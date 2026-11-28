@@ -2,7 +2,7 @@
  * «صوت شاهين البشري» — the owner's request (2026-11-14): Shaheen's replies said in a professional human voice
  * (a man's or a woman's, Egyptian Arabic for Arabic visitors), not the device's robotic voice.
  *
- *   GET  /api/voice/status                                           →  { human: boolean }
+ *   GET  /api/voice/status                                           →  { human, reason, retryAfterMs? }
  *   POST /api/voice/speak  { text, language, dialect?, gender, mood? }  →  audio/wav (24 kHz mono)
  *   GET  /api/voice/say-words                                        →  { words: { written: said } }
  *   POST /api/voice/say-words  { from, to }                           →  { ok }   (src/utils/sayWords.ts)
@@ -255,7 +255,17 @@ export function createVoiceRouter(deps: { env?: Env; fetch?: Fetch; memory?: Sha
 
   router.get('/status', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ human: voiceEnabled(env) && budget.available() && rest.wait(voiceModels(env)) === 0 });
+    const modelsWait = rest.wait(voiceModels(env));
+    const enabled = voiceEnabled(env);
+    const available = budget.available();
+    const human = enabled && available && modelsWait === 0;
+    // Safe, non-secret diagnostics: distinguish missing/disabled configuration from quota pauses.
+    const reason = human ? 'ready'
+      : !env.GEMINI_API_KEY?.trim() ? 'missing_key'
+      : (env.SHAM_VOICE_ENGINE || '').trim().toLowerCase() === 'off' ? 'disabled'
+      : !available ? 'budget_or_auth_pause'
+      : modelsWait > 0 ? 'provider_cooldown' : 'unavailable';
+    res.json({ human, reason, ...(modelsWait > 0 ? { retryAfterMs: modelsWait } : {}) });
   });
 
   // «شاهين بيتعلم النطق من الناس»: what visitors taught often enough (text only, no visitor data).
