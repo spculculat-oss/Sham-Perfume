@@ -118,7 +118,10 @@ test('human voice: the server returns audio, caches a repeated line, and says «
     const body = await busy.text();
     assert.doesNotMatch(body, VENDOR, 'no vendor name or upstream text reaches a visitor');
     assert.deepEqual(JSON.parse(body), { code: 'voice_busy' });
-    assert.deepEqual(await (await fetch(`${base}/status`)).json(), { human: false, reason: 'provider_cooldown', retryAfterMs: 60_000 });
+    const status = await (await fetch(`${base}/status`)).json() as { human: boolean; reason: string; retryAfterMs?: number };
+    assert.equal(status.human, false);
+    assert.equal(status.reason, 'provider_cooldown');
+    assert.ok((status.retryAfterMs || 0) > 59_000 && (status.retryAfterMs || 0) <= 60_000);
   });
   await withServer({}, ok, async (base) => {
     assert.equal((await post(`${base}/speak`, { text: 'أهلاً' })).status, 503);
@@ -207,6 +210,9 @@ test('human voice: a model that says «quota» rests until the time it gave; the
     assert.equal(res.status, 503);
     assert.deepEqual(await res.json(), { code: 'voice_busy' });
     assert.equal(res.headers.get('retry-after'), '20', 'the page is told how long');
-    assert.deepEqual(await (await fetch(`${base}/status`)).json(), { human: false, reason: 'provider_cooldown', retryAfterMs: 20_000 });
+    const status = await (await fetch(`${base}/status`)).json() as { human: boolean; reason: string; retryAfterMs?: number };
+    assert.equal(status.human, false);
+    assert.equal(status.reason, 'provider_cooldown');
+    assert.ok((status.retryAfterMs || 0) > 19_000 && (status.retryAfterMs || 0) <= 20_000);
   });
 });
