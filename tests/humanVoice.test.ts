@@ -102,7 +102,7 @@ test('human voice: the server returns audio, caches a repeated line, and says «
   let calls = 0;
   const ok = (async () => { calls += 1; return engineReply(); }) as typeof fetch;
   await withServer({ GEMINI_API_KEY: 'k' }, ok, async (base) => {
-    assert.deepEqual(await (await fetch(`${base}/status`)).json(), { human: true });
+    assert.deepEqual(await (await fetch(`${base}/status`)).json(), { human: true, reason: 'ready' });
     const first = await post(`${base}/speak`, { text: 'خلصت ولا لسه؟', language: 'ar', gender: 'female' });
     assert.equal(first.status, 200);
     assert.equal(first.headers.get('content-type'), 'audio/wav');
@@ -118,10 +118,11 @@ test('human voice: the server returns audio, caches a repeated line, and says «
     const body = await busy.text();
     assert.doesNotMatch(body, VENDOR, 'no vendor name or upstream text reaches a visitor');
     assert.deepEqual(JSON.parse(body), { code: 'voice_busy' });
-    assert.deepEqual(await (await fetch(`${base}/status`)).json(), { human: false });
+    assert.deepEqual(await (await fetch(`${base}/status`)).json(), { human: false, reason: 'provider_cooldown', retryAfterMs: 60_000 });
   });
   await withServer({}, ok, async (base) => {
     assert.equal((await post(`${base}/speak`, { text: 'أهلاً' })).status, 503);
+    assert.deepEqual(await (await fetch(`${base}/status`)).json(), { human: false, reason: 'missing_key' });
   });
 });
 
@@ -206,6 +207,6 @@ test('human voice: a model that says «quota» rests until the time it gave; the
     assert.equal(res.status, 503);
     assert.deepEqual(await res.json(), { code: 'voice_busy' });
     assert.equal(res.headers.get('retry-after'), '20', 'the page is told how long');
-    assert.deepEqual(await (await fetch(`${base}/status`)).json(), { human: false });
+    assert.deepEqual(await (await fetch(`${base}/status`)).json(), { human: false, reason: 'provider_cooldown', retryAfterMs: 20_000 });
   });
 });
