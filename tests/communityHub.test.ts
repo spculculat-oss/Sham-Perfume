@@ -105,6 +105,19 @@ test('discussions: threads, replies, one vote each, the author marks the solving
   await assert.rejects(hub.thread(ctx, lina.id, other.id), { code: 'NOT_FOUND' }, 'moderated threads disappear');
 });
 
+test('automatically rejects explicit or obscene text in comments and discussion content', async () => {
+  const author = await member('ModerationAuthor');
+  const commenter = await member('ModerationCommenter');
+  const post = await social.createPost(ctx, author.id, { body: 'مشاركة عن تجربة عطر جديدة' });
+  await assert.rejects(social.addComment(ctx, commenter.id, post.id, 'fuck'), { code: 'CONTENT_NOT_ALLOWED' });
+  assert.equal((await social.comments(ctx, author.id, post.id)).length, 0, 'rejected comments are never published');
+
+  await assert.rejects(hub.createThread(ctx, commenter.id, { title: 'نقاش عادي', body: 'محتوى porn هنا' }), { code: 'CONTENT_NOT_ALLOWED' });
+  const thread = await hub.createThread(ctx, commenter.id, { title: 'نقاش حول التعتيق' });
+  await assert.rejects(hub.replyThread(ctx, author.id, thread.id, 'fuck'), { code: 'CONTENT_NOT_ALLOWED' });
+  assert.equal((await hub.thread(ctx, commenter.id, thread.id)).replyList.length, 0, 'rejected replies are never published');
+});
+
 test('discussion formula attachments respect private, friends and public recipe visibility', async () => {
   const perfumer = await member('FormulaMaker');
   const friend = await member('FormulaFriend');

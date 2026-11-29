@@ -226,6 +226,7 @@ export async function addComment(ctx: Ctx, userId: string, postId: string, body:
   const post = await getPost(ctx, userId, postId);
   const text = clean(body, 2000);
   if (!text) fail(400, 'EMPTY_COMMENT');
+  if (classifyCommunityPost(text)) fail(422, 'CONTENT_NOT_ALLOWED');
   await ctx.sql.query(`INSERT INTO comments (id, post_id, author_id, body) VALUES ($1,$2,$3,$4)`, [newId('c'), postId, userId, text]);
   await notify(ctx, post.author.id, 'comment', userId, postId);
   return comments(ctx, userId, postId);
