@@ -83,6 +83,7 @@ export interface StoryGroup { user: PublicUser; mine: boolean; seen: boolean; la
 export interface Thread {
   id: string; category: string; title: string; body: string; tags: string[]; author: PublicUser; mine: boolean; votes: number; voted: boolean;
   replies: number; solvedReply: string | null; pinned: boolean; createdAt: string; lastAt: string;
+  recipe: { id: string; title: string; data: Record<string, unknown> } | null;
 }
 export interface ThreadReply { id: string; body: string; createdAt: string; author: PublicUser; mine: boolean; accepted: boolean }
 export interface ThreadView extends Thread { replyList: ThreadReply[] }
