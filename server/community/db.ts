@@ -85,7 +85,7 @@ export async function connectPglite(dataDir?: string): Promise<Sql> {
   return wrap(db);
 }
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS community_meta (key text PRIMARY KEY, value text NOT NULL)`,
@@ -482,13 +482,16 @@ export const SCHEMA: string[] = [
     title text NOT NULL,
     body text NOT NULL DEFAULT '',
     tags jsonb NOT NULL DEFAULT '[]',
+    recipe_id text REFERENCES recipes(id) ON DELETE SET NULL,
     solved_reply text,
     pinned boolean NOT NULL DEFAULT false,
     status text NOT NULL DEFAULT 'visible',
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     last_at timestamptz NOT NULL DEFAULT clock_timestamp()
   )`,
+  `ALTER TABLE threads ADD COLUMN IF NOT EXISTS recipe_id text REFERENCES recipes(id) ON DELETE SET NULL`,
   `CREATE INDEX IF NOT EXISTS threads_last ON threads (last_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS threads_recipe ON threads (recipe_id)`,
   `CREATE TABLE IF NOT EXISTS thread_replies (
     id text PRIMARY KEY,
     thread_id text NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
