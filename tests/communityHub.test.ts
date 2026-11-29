@@ -105,6 +105,39 @@ test('discussions: threads, replies, one vote each, the author marks the solving
   await assert.rejects(hub.thread(ctx, lina.id, other.id), { code: 'NOT_FOUND' }, 'moderated threads disappear');
 });
 
+test('discussion formula attachments respect private, friends and public recipe visibility', async () => {
+  const perfumer = await member('FormulaMaker');
+  const friend = await member('FormulaFriend');
+  const stranger = await member('FormulaStranger');
+  await befriend(perfumer, friend);
+
+  const formulaData = {
+    formulation: { concentrationPercent: 20, bottleVolumeMl: 50, concentrationType: 'edp' },
+    pyramidNotes: [{ nameAr: 'عود', nameEn: 'Oud', category: 'base', percentageOfOil: 35 }],
+  };
+  const privateRecipe = await svc.saveRecipe(ctx, perfumer.id, { title: 'Private Oud', data: formulaData, visibility: 'private' });
+  const privateThread = await hub.createThread(ctx, perfumer.id, { title: 'مراجعة تركيبة خاصة', category: 'review', recipeId: privateRecipe.id });
+  assert.equal((await hub.thread(ctx, perfumer.id, privateThread.id)).recipe?.id, privateRecipe.id, 'the owner sees their private formula');
+  assert.equal((await hub.thread(ctx, friend.id, privateThread.id)).recipe, null, 'private formula data stays private even when the discussion is readable');
+
+  const friendsRecipe = await svc.saveRecipe(ctx, perfumer.id, { title: 'Friends Oud', data: formulaData, visibility: 'friends' });
+  const friendsThread = await hub.createThread(ctx, perfumer.id, { title: 'رأي الأصدقاء في التركيبة', category: 'review', recipeId: friendsRecipe.id });
+  assert.equal((await hub.thread(ctx, friend.id, friendsThread.id)).recipe?.id, friendsRecipe.id, 'accepted friends can see a friends-only formula');
+  assert.equal((await hub.thread(ctx, stranger.id, friendsThread.id)).recipe, null, 'strangers cannot read friends-only formula data');
+
+  const publicRecipe = await svc.saveRecipe(ctx, perfumer.id, { title: 'Public Oud', data: formulaData, visibility: 'public' });
+  const publicThread = await hub.createThread(ctx, perfumer.id, { title: 'تركيبة متاحة للنقد العام', category: 'review', recipeId: publicRecipe.id });
+  const visible = await hub.thread(ctx, stranger.id, publicThread.id);
+  assert.equal(visible.recipe?.id, publicRecipe.id);
+  assert.equal(visible.recipe?.data.formulation && (visible.recipe.data.formulation as { concentrationPercent: number }).concentrationPercent, 20);
+
+  await assert.rejects(
+    hub.createThread(ctx, stranger.id, { title: 'محاولة إرفاق تركيبة الغير', recipeId: publicRecipe.id }),
+    { code: 'NOT_FOUND' },
+    'a member cannot attach another member\'s recipe',
+  );
+});
+
 test('reviews: one per member, real average, «verified purchase» only with a paid order', async () => {
   const buyer = await member('Buyer'); const visitor = await member('Visitor');
   const SKU = 'SP-OUD-001';
