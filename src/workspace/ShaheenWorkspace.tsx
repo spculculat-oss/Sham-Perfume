@@ -114,8 +114,9 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
   const [editor, setEditor] = useState<EditorState>({ lang: 'python', code: STARTERS.python });
   const [incomingImage, setIncomingImage] = useState<Blob | null>(null);
 
-  // Sync finished messages into the multi-thread store.
+  // Sync finished messages into the multi-thread store; skip every partial stream update.
   useEffect(() => {
+    if (items.some((item) => item.streaming)) return;
     setThreads((prev) => {
       const next = upsertThreadItems(prev, activeThreadId, items);
       saveThreads(next);
