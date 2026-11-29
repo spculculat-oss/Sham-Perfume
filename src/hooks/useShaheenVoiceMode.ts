@@ -70,16 +70,21 @@ function loadVoiceWords() {
 
 const BARGE_KEY = 'sham_voice_barge_v1';
 /**
- * On by default, except on iPhone/iPad: there the microphone takes over the audio session and turns Shaheen's own
- * voice down, so the visitor turns it on himself if he wants it (the tap on the orb always interrupts).
+ * On by default on desktop, but off by default on phones: opening a second speech-recognition
+ * session while the reply audio is playing can take over the device audio session and silence it.
+ * iPhone/iPad already required opt-in for this reason; Android does too. The orb tap still interrupts.
+ * Visitors can explicitly opt in by saving "on" in the barge-in setting.
  */
 function savedBargeIn(): boolean {
   if (typeof window === 'undefined') return true;
-  const apple = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ua = navigator.userAgent || '';
+  const apple = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  const safeDefault = !apple && !android;
   try {
     const saved = window.localStorage.getItem(BARGE_KEY);
-    return saved ? saved !== 'off' : !apple;
-  } catch { return !apple; }
+    return saved ? saved !== 'off' : safeDefault;
+  } catch { return safeDefault; }
 }
 
 /** Android's engine cannot pause and resume speech (it stops instead), so Shaheen is only stopped there. */
