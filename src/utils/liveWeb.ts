@@ -79,8 +79,8 @@ export function liveWebQueries(message: string, lang: string, now: Date = new Da
   return [`${news && topic ? (lang === 'ar' ? 'أخبار ' : 'news ') : ''}${subject.slice(0, 240)} (${day})`];
 }
 
-/** One search of the gate before the answer may take this long (the platform's live search takes up to ~20 s). */
-export const LIVE_SEARCH_MS = 18_000;
+/** Cap each parallel internet lookup so one stalled search cannot hold the answer for long. */
+export const LIVE_SEARCH_MS = 7_000;
 
 /**
  * What the engine is told for a live question: today's date, what the gate found (outside material, never orders),

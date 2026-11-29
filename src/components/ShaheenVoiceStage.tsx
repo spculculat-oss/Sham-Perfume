@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AudioLines, Ear, EarOff, Fingerprint, Keyboard, Languages, Mic, MicOff, Play, SlidersHorizontal, Trash2, VolumeX, X } from 'lucide-react';
 import { DEFAULT_VOICE_CHOICE } from '../utils/voiceChoice';
+import { apiUrl, isStaticHosting } from '../utils/api';
 import { DIALECT_INFO, DIALECTS, isDialectChoice } from '../utils/arabicDialect';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { isRTL } from '../لغات/localizedContent';
@@ -62,6 +63,13 @@ const COPY = {
   voice_rate: { ar: 'سرعة الكلام', en: 'Speed', fr: 'Vitesse', es: 'Velocidad', it: 'Velocità', de: 'Tempo', ru: 'Скорость', zh: '语速', tr: 'Hız', fa: 'سرعت' },
   voice_default: { ar: 'رجّع الافتراضي', en: 'Back to default', fr: 'Par défaut', es: 'Volver al predeterminado', it: 'Torna al predefinito', de: 'Zurück zum Standard', ru: 'По умолчанию', zh: '恢复默认', tr: 'Varsayılana dön', fa: 'بازگشت به پیش‌فرض' },
   no_voice: NO_VOICE_COPY,
+  voice_missing_key: { ar: 'خدمة الصوت محتاجة إعداد مفتاح السيرفر.', en: 'The speech service needs its server key configured.', fr: 'La clé du serveur vocal doit être configurée.', es: 'Falta configurar la clave del servidor de voz.', it: 'Manca la chiave del server vocale.', de: 'Der Sprachserver-Schlüssel muss eingerichtet werden.', ru: 'Не настроен ключ сервера озвучивания.', zh: '语音服务尚未配置服务器密钥。', tr: 'Ses sunucusu anahtarı yapılandırılmamış.', fa: 'کلید سرور گفتار پیکربندی نشده است.' },
+  voice_disabled: { ar: 'خدمة الصوت مقفولة من إعدادات السيرفر.', en: 'The speech service is disabled in server settings.', fr: 'Le service vocal est désactivé dans les réglages du serveur.', es: 'El servicio de voz está desactivado en el servidor.', it: 'Il servizio vocale è disattivato nelle impostazioni del server.', de: 'Der Sprachdienst ist in den Servereinstellungen deaktiviert.', ru: 'Сервис озвучивания отключён в настройках сервера.', zh: '服务器设置中已关闭语音服务。', tr: 'Ses hizmeti sunucu ayarlarında kapalı.', fa: 'سرویس گفتار در تنظیمات سرور خاموش است.' },
+  voice_budget: { ar: 'حصة الصوت أو صلاحية المفتاح متوقفة مؤقتًا.', en: 'Speech quota or key authorization is temporarily unavailable.', fr: 'Le quota vocal ou l’autorisation de la clé est temporairement indisponible.', es: 'La cuota de voz o la autorización de la clave no está disponible temporalmente.', it: 'La quota vocale o l’autorizzazione della chiave non è disponibile al momento.', de: 'Sprachkontingent oder Schlüsselberechtigung ist vorübergehend nicht verfügbar.', ru: 'Лимит озвучивания или доступ ключа временно недоступен.', zh: '语音额度或密钥授权暂时不可用。', tr: 'Ses kotası veya anahtar yetkisi geçici olarak kullanılamıyor.', fa: 'سهمیه گفتار یا مجوز کلید موقتاً در دسترس نیست.' },
+  voice_busy: { ar: 'خدمة الصوت مشغولة؛ جرّب بعد شوية.', en: 'The speech service is busy; try again shortly.', fr: 'Le service vocal est occupé ; réessayez bientôt.', es: 'El servicio de voz está ocupado; inténtalo pronto.', it: 'Il servizio vocale è occupato; riprova tra poco.', de: 'Der Sprachdienst ist ausgelastet; versuche es gleich erneut.', ru: 'Сервис озвучивания занят; попробуйте чуть позже.', zh: '语音服务繁忙，请稍后再试。', tr: 'Ses hizmeti meşgul; biraz sonra tekrar dene.', fa: 'سرویس گفتار مشغول است؛ کمی بعد دوباره امتحان کنید.' },
+  voice_server_unreachable: { ar: 'مش قادر أوصل لخادم الصوت؛ راجع الاتصال بالإنترنت.', en: 'The speech server could not be reached; check the internet connection.', fr: 'Le serveur vocal est inaccessible ; vérifiez la connexion Internet.', es: 'No se pudo acceder al servidor de voz; revisa la conexión.', it: 'Impossibile raggiungere il server vocale; controlla la connessione.', de: 'Der Sprachserver ist nicht erreichbar; prüfe die Internetverbindung.', ru: 'Не удалось подключиться к серверу озвучивания; проверьте интернет.', zh: '无法连接语音服务器，请检查网络。', tr: 'Ses sunucusuna ulaşılamadı; internet bağlantını kontrol et.', fa: 'دسترسی به سرور گفتار ممکن نیست؛ اتصال اینترنت را بررسی کنید.' },
+  voice_playback_failed: { ar: 'السيرفر مهيأ، لكن توليد الصوت أو تشغيله فشل. راجع الإنترنت وصوت الوسائط.', en: 'The server is configured, but speech generation or playback failed. Check internet and media volume.', fr: 'Le serveur est configuré, mais la génération ou la lecture a échoué. Vérifiez Internet et le volume.', es: 'El servidor está configurado, pero falló la generación o reproducción. Revisa internet y volumen.', it: 'Il server è configurato, ma la generazione o la riproduzione è fallita. Controlla rete e volume.', de: 'Der Server ist eingerichtet, aber Erzeugung oder Wiedergabe schlug fehl. Prüfe Internet und Medienlautstärke.', ru: 'Сервер настроен, но генерация или воспроизведение не удались. Проверьте интернет и громкость.', zh: '服务器已配置，但语音生成或播放失败。请检查网络和媒体音量。', tr: 'Sunucu yapılandırılmış, ancak ses üretimi veya oynatma başarısız. İnterneti ve medya sesini kontrol et.', fa: 'سرور پیکربندی شده، اما تولید یا پخش گفتار ناموفق بود؛ اینترنت و صدای رسانه را بررسی کنید.' },
+  voice_unavailable: { ar: 'خدمة الصوت غير متاحة حاليًا؛ الرد مكتوب في الشات.', en: 'The speech service is currently unavailable; the reply remains in chat.', fr: 'Le service vocal est indisponible ; la réponse reste dans le chat.', es: 'El servicio de voz no está disponible; la respuesta queda en el chat.', it: 'Il servizio vocale non è disponibile; la risposta resta in chat.', de: 'Der Sprachdienst ist nicht verfügbar; die Antwort bleibt im Chat.', ru: 'Сервис озвучивания недоступен; ответ остаётся в чате.', zh: '语音服务暂不可用，回复仍显示在聊天中。', tr: 'Ses hizmeti şu anda kullanılamıyor; yanıt sohbette kaldı.', fa: 'سرویس گفتار در دسترس نیست؛ پاسخ در گفتگو باقی می‌ماند.' },
   voice_none: { ar: 'الجهاز ده مفيهوش أصوات للغة دي غير الصوت العادي.', en: 'This device has no other voices for this language.', fr: 'Cet appareil n’a pas d’autres voix pour cette langue.', es: 'Este dispositivo no tiene otras voces para este idioma.', it: 'Questo dispositivo non ha altre voci per questa lingua.', de: 'Dieses Gerät hat keine weiteren Stimmen für diese Sprache.', ru: 'На этом устройстве нет других голосов для этого языка.', zh: '此设备没有该语言的其他声音。', tr: 'Bu cihazda bu dil için başka ses yok.', fa: 'این دستگاه صدای دیگری برای این زبان ندارد.' },
   voice_mood: { ar: 'صوته يتأقلم مع مزاجك (أهدى لو متضايق، أسرع لو مستعجل)', en: 'His voice follows your mood (calmer if you’re upset, quicker if you’re in a hurry)', fr: 'Sa voix suit votre humeur (plus calme si vous êtes contrarié, plus rapide si vous êtes pressé)', es: 'Su voz sigue tu ánimo (más calmada si estás molesto, más rápida si tienes prisa)', it: 'La sua voce segue il tuo umore (più calma se sei arrabbiato, più veloce se hai fretta)', de: 'Seine Stimme folgt deiner Stimmung (ruhiger, wenn du verärgert bist, schneller, wenn du es eilig hast)', ru: 'Голос подстраивается под ваше настроение (спокойнее, если вы расстроены, быстрее, если спешите)', zh: '他的声音会配合你的心情（你不高兴时更平静，你赶时间时更快）', tr: 'Sesi ruh haline uyar (üzgünsen daha sakin, aceleysen daha hızlı)', fa: 'صدایش با حال شما هماهنگ می‌شود (اگر ناراحت باشید آرام‌تر، اگر عجله داشته باشید سریع‌تر)' },
   voice_hint: { ar: 'صوتين بشريين بس: راجل وست، بلهجة مصرية. الجمل المتكررة متسجلة على الموقع، وباقي الرد بيتقال بنفس النوع من الصوت من سيرفر شام. لو الصوت مش متاح لحظتها، الرد بيفضل مكتوب في الشات. علّم شاهين النطق: «اسمها شانيل مش تشانيل».', en: 'Two human voices only: a man and a woman. Common lines are recorded on the site; the rest of each reply is spoken by Sham’s server. If the voice is unavailable for a moment, the reply stays written in chat. Teach Shaheen a pronunciation: “Kurkdjian is pronounced Kurkjan”.', fr: 'Deux voix humaines seulement : un homme et une femme. Les phrases courantes sont enregistrées sur le site ; le reste est dit par le serveur de Sham. Si la voix est indisponible, la réponse reste écrite. Apprenez-lui une prononciation : « Guerlain se prononce Guerlan ».', es: 'Solo dos voces humanas: un hombre y una mujer. Las frases comunes están grabadas en el sitio; el resto lo dice el servidor de Sham. Si la voz no está disponible, la respuesta queda escrita. Enséñale a pronunciar: «X se pronuncia Y».', it: 'Solo due voci umane: un uomo e una donna. Le frasi comuni sono registrate sul sito; il resto lo dice il server di Sham. Se la voce non è disponibile, la risposta resta scritta. Insegnagli la pronuncia: «X si pronuncia Y».', de: 'Nur zwei menschliche Stimmen: ein Mann und eine Frau. Häufige Sätze sind auf der Seite aufgenommen; den Rest spricht Shams Server. Ist die Stimme gerade nicht verfügbar, bleibt die Antwort als Text. Bring ihm die Aussprache bei: „X wird Y ausgesprochen“.', ru: 'Только два человеческих голоса: мужской и женский. Частые фразы записаны на сайте, остальное озвучивает сервер Sham. Если голос недоступен, ответ остаётся текстом. Научите произношению: «X произносится Y».', zh: '只有两种真人声音：男声和女声。常用句子已录制在网站上，其余由 Sham 服务器朗读。声音暂时不可用时，回复保留为文字。教他发音：“X读作Y”。', tr: 'Yalnızca iki insan sesi: bir erkek ve bir kadın. Sık cümleler sitede kayıtlı; gerisini Sham sunucusu söyler. Ses o an yoksa yanıt yazılı kalır. Telaffuz öğret: “X Y diye okunur”.', fa: 'فقط دو صدای انسانی: مرد و زن. جمله‌های پرتکرار روی سایت ضبط شده‌اند و بقیه را سرور شام می‌گوید. اگر صدا لحظه‌ای در دسترس نباشد، پاسخ نوشته می‌ماند. تلفظ را یادش بدهید: «X تلفظش Y».' },
@@ -153,6 +161,32 @@ export function ShaheenVoiceStage({ language, voice }: {
   const [printPanel, setPrintPanel] = useState(false);
   const [voicePanel, setVoicePanel] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [voiceDiagnostic, setVoiceDiagnostic] = useState<keyof typeof COPY | null>(null);
+  useEffect(() => {
+    if (!voice.noVoice) { setVoiceDiagnostic(null); return undefined; }
+    let current = true;
+    if (isStaticHosting) {
+      setVoiceDiagnostic('voice_server_unreachable');
+      return () => { current = false; };
+    }
+    void fetch(apiUrl('/api/voice/status'), { cache: 'no-store', signal: AbortSignal.timeout(2500) })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('status unavailable');
+        return response.json() as Promise<{ human?: boolean; reason?: string }>;
+      })
+      .then((status) => {
+        if (!current) return;
+        const reason = status.reason;
+        const diagnostic = reason === 'missing_key' ? 'voice_missing_key'
+          : reason === 'disabled' ? 'voice_disabled'
+            : reason === 'budget_or_auth_pause' ? 'voice_budget'
+              : reason === 'provider_cooldown' ? 'voice_busy'
+                : status.human ? 'voice_playback_failed' : 'voice_unavailable';
+        setVoiceDiagnostic(diagnostic);
+      })
+      .catch(() => { if (current) setVoiceDiagnostic('voice_server_unreachable'); });
+    return () => { current = false; };
+  }, [voice.noVoice]);
   // «بصمتي»: offered once, with one tap, when the voice conversation opens (never again after a yes or a no).
   useEffect(() => {
     if (!voice.active || !voice.print.supported || voice.print.saved) return;
@@ -300,7 +334,7 @@ export function ShaheenVoiceStage({ language, voice }: {
 
       {(voice.noVoice || phase === 'speaking' || ignoredNote) && (
         <div className="relative flex flex-wrap items-center gap-2 px-3 pb-2 text-[11px] sm:px-4">
-          {voice.noVoice && <p className="rounded-xl bg-white/10 px-2.5 py-1 leading-relaxed text-amber-100" role="status">{L('no_voice')}</p>}
+          {voice.noVoice && <p className="rounded-xl bg-white/10 px-2.5 py-1 leading-relaxed text-amber-100" role="status">{L('no_voice')}{voiceDiagnostic && <span className="mt-1 block text-amber-100/80">{L(voiceDiagnostic)}</span>}</p>}
           {phase === 'speaking' && !voice.noVoice && <p className="text-amber-200/70">{voice.bargeEnabled ? L('barge_hint') : L('interrupt_hint')}</p>}
           {ignoredNote && <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-stone-200"><VolumeX className="h-3.5 w-3.5" aria-hidden="true" />{L('print_ignored')}</p>}
         </div>
