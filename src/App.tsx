@@ -1316,6 +1316,7 @@ export default function App() {
                   currencyCode={currentEnvironment.currencyCode}
                   onShowToast={(msg) => showToast(msg)}
                   onNavigate={(tabId) => navigateToTab(tabId)}
+                  isStaticHosting={isStaticHosting}
                   onTransferFragranceToCalculator={(payload) => {
                     setFormulaTitle(payload.title);
                     setFormulaNotes(payload.notes);
