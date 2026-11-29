@@ -68,7 +68,7 @@ export interface Post {
   id: string; body: string; image: string | null; visibility: 'public' | 'friends'; createdAt: string; editedAt: string | null;
   saved?: boolean;
   author: PublicUser; mine: boolean; comments: number; reactions: Record<string, number>; myReaction: string | null;
-  recipe: { id: string; title: string; data: Record<string, unknown> } | null;
+  recipe?: { id: string; title: string; data: Record<string, unknown> } | null;
   /** «استفتاء» من استوديو جوجل (server/community/social.ts): سؤال + 2–6 خيارات وأصواتها. */
   poll?: PostPoll | null;
 }
@@ -83,6 +83,7 @@ export interface StoryGroup { user: PublicUser; mine: boolean; seen: boolean; la
 export interface Thread {
   id: string; category: string; title: string; body: string; tags: string[]; author: PublicUser; mine: boolean; votes: number; voted: boolean;
   replies: number; solvedReply: string | null; pinned: boolean; createdAt: string; lastAt: string;
+  recipe: { id: string; title: string; data: Record<string, unknown> } | null;
 }
 export interface ThreadReply { id: string; body: string; createdAt: string; author: PublicUser; mine: boolean; accepted: boolean }
 export interface ThreadView extends Thread { replyList: ThreadReply[] }

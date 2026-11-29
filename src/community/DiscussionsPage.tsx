@@ -4,8 +4,9 @@
  * (chosen by the person who asked). Every thread and reply is a real member's; an empty salon invites the first one.
  */
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ChevronUp, MessageCircle, MessageSquare, Plus, Search, Send, Share2, Trash2, X } from 'lucide-react';
+import { CheckCircle2, ChevronUp, FlaskConical, MessageCircle, MessageSquare, Plus, Search, Send, Share2, Trash2, X } from 'lucide-react';
 import { cx, type Thread, type ThreadView } from './api';
+import DiscussionRecipeCard from './DiscussionRecipeCard';
 import { pulseNow } from './session';
 import { Avatar, Btn, Card, Sheet, Spinner, errorText, inputClass, timeAgo, tx, useLoad, type Lang } from './ui';
 
@@ -106,6 +107,7 @@ export function DiscussionsPage({ lang, go, toast, onOpenMessenger, threadId }: 
                   {th.pinned && <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">📌 {t('مثبّت', 'Pinned')}</span>}
                   <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-700">{categoryLabel(th.category, lang)}</span>
                   {th.solvedReply && <span className="flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800"><CheckCircle2 className="h-3 w-3" />{t('اتحلّت', 'Solved')}</span>}
+                  {th.recipe && <span className="flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900"><FlaskConical className="h-3 w-3" />{t('تركيبة مرفقة', 'Formula attached')}</span>}
                   <span className="ms-auto text-[11px] text-stone-400">{timeAgo(th.lastAt, lang)}</span>
                 </div>
                 <h3 className="text-base font-bold text-stone-900 group-hover:text-amber-800">{th.title}</h3>
@@ -202,6 +204,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
                 </div>
               </div>
               {data.body && <p className="whitespace-pre-wrap text-sm leading-7 text-stone-700">{data.body}</p>}
+              {data.recipe && <DiscussionRecipeCard lang={lang} recipe={data.recipe} toast={toast} />}
               {!!data.tags.length && <div className="flex flex-wrap gap-1.5">{data.tags.map((tag) => <span key={tag} className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] text-stone-600">#{tag}</span>)}</div>}
               <div className="flex flex-wrap gap-2">
                 {!data.mine && onOpenMessenger && <Btn small variant="soft" onClick={() => onOpenMessenger(data.author.id)}><MessageCircle className="h-3.5 w-3.5" />{t('راسل صاحب السؤال', 'Message the author')}</Btn>}
