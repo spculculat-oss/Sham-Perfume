@@ -5,28 +5,18 @@ import { BookLibrary } from './library/BookLibrary';
 import React, { useState, useEffect, Suspense, useCallback, useRef, lazy } from 'react';
 import { Header } from './components/Header';
 import { ToastNotification } from './components/ToastNotification';
-import { UserProfilePage } from './components/UserProfilePage';
 import { Hero } from './components/Hero';
 import { HomeHub } from './components/HomeHub';
 import { VisitorLocalDashboard } from './components/VisitorLocalDashboard';
-import { ClockToolsProvider } from './components/clock/ClockTools';
 import { SectionsGateway } from './components/SectionsGateway';
-import { Storefront } from './components/Storefront';
-import { ProductDetail } from './components/ProductDetail';
-import { ConcentrationCalculator } from './components/ConcentrationCalculator';
-import { PyramidCalculator } from './components/PyramidCalculator';
-import { AlcoholDilutionCalculator } from './components/AlcoholDilutionCalculator';
-import { CostCalculator } from './components/CostCalculator';
-import { FormulaLibrary } from './components/FormulaLibrary';
-import { ProjectStudio } from './components/ProjectStudio';
 import { WorldPerfumesLibrary, worldPerfumeStudyDisclaimer, worldPerfumeStudyTitle } from './components/WorldPerfumesLibrary';
-import { MoleculeStudio } from './components/MoleculeStudio';
-import { RawMaterialsEncyclopedia } from './components/RawMaterialsEncyclopedia';
-import { AgingAndFixativesGuide } from './components/AgingAndFixativesGuide';
-import { MacerationTimeSimulator } from './components/MacerationTimeSimulator';
-import { ManufacturingSpecSheet } from './components/ManufacturingSpecSheet';
 import { PerfumerAIChatbot } from './components/PerfumerAIChatbot';
-import { PerfumerMasterLabView } from './components/PerfumerMasterLabView';
+import { FloatingDockManager } from './components/FloatingDock';
+import { Footer } from './components/Footer';
+import { TopPromoHub } from './components/TopPromoHub';
+import { CookieConsent } from './components/CookieConsent';
+import { ClockToolsProvider } from './components/clock/ClockTools';
+import { NavigationBreadcrumbs } from './components/NavigationBreadcrumbs';
 // «جديد من جوجل استوديو»: the designer lab, its AR/3D simulators and the crystal flacon studio.
 // Loaded on their own (three.js is heavy) so the rest of the site is not slowed down.
 const PerfumerDesignerLab = lazy(() => import('./components/PerfumerDesignerLab').then((m) => ({ default: m.PerfumerDesignerLab })));
@@ -38,16 +28,6 @@ const ThreePerfumeStudio = lazy(() => import('./components/ThreePerfumeStudio').
 const WorldPerfumeNews = lazy(() => import('./components/WorldPerfumeNews').then((m) => ({ default: m.WorldPerfumeNews })));
 import { ShamAssistant } from './assistant/ShamAssistant';
 import SpecialistsHub from './components/SpecialistsHub';
-import { FloatingDockManager } from './components/FloatingDock';
-import { Footer } from './components/Footer';
-import { LocalizedNumberInput } from './components/LocalizedNumberInput';
-import { TopPromoHub } from './components/TopPromoHub';
-import { NavigationBreadcrumbs } from './components/NavigationBreadcrumbs';
-import { CountryAndAddressModal } from './components/CountryAndAddressModal';
-import { AuthModal } from './components/AuthModal';
-import { DataPrivacyModal } from './components/DataPrivacyModal';
-import { LegalCenter } from './components/LegalCenter';
-import { CookieConsent } from './components/CookieConsent';
 import { trackPlatformVisit } from './utils/visitTracker';
 import { useSeo } from './hooks/useSeo';
 import {
@@ -114,11 +94,34 @@ import { getSessionToken } from './community/api';
 import { profileFromMember, saveCurrentUserProfile } from './utils/authStorage';
 import { useSessionPick } from './community/session';
 import { ErrorBoundary, lazyWithReload } from './utils/lazyRetry';
-import { CommunityShareBar } from './components/CommunityShareBar';
 import { formulaDraft, SHARE_SECTIONS } from './community/share';
 import { ClockCalculatorLoading, ENGINEERING_WINDOW_ID, type ClockCalculatorState } from './components/clock/ClockCalculatorLauncher';
 
 // «مجتمع شام» (social, messenger, member and merchant portals): its own bundle, loaded on the first #community visit.
+// Screens that open on their own tab: split out of the first download, so the home page a visitor lands on does
+// not carry the calculators, the libraries, the store and the studio. `lazyWithReload` retries a failed chunk the
+// same way the admin screens do (src/utils/lazyRetry.ts).
+const UserProfilePage = lazyWithReload(() => import('./components/UserProfilePage').then((m) => ({ default: m.UserProfilePage })));
+const Storefront = lazyWithReload(() => import('./components/Storefront').then((m) => ({ default: m.Storefront })));
+const ProductDetail = lazyWithReload(() => import('./components/ProductDetail').then((m) => ({ default: m.ProductDetail })));
+const ConcentrationCalculator = lazyWithReload(() => import('./components/ConcentrationCalculator').then((m) => ({ default: m.ConcentrationCalculator })));
+const PyramidCalculator = lazyWithReload(() => import('./components/PyramidCalculator').then((m) => ({ default: m.PyramidCalculator })));
+const AlcoholDilutionCalculator = lazyWithReload(() => import('./components/AlcoholDilutionCalculator').then((m) => ({ default: m.AlcoholDilutionCalculator })));
+const CostCalculator = lazyWithReload(() => import('./components/CostCalculator').then((m) => ({ default: m.CostCalculator })));
+const FormulaLibrary = lazyWithReload(() => import('./components/FormulaLibrary').then((m) => ({ default: m.FormulaLibrary })));
+const ProjectStudio = lazyWithReload(() => import('./components/ProjectStudio').then((m) => ({ default: m.ProjectStudio })));
+const MoleculeStudio = lazyWithReload(() => import('./components/MoleculeStudio').then((m) => ({ default: m.MoleculeStudio })));
+const RawMaterialsEncyclopedia = lazyWithReload(() => import('./components/RawMaterialsEncyclopedia').then((m) => ({ default: m.RawMaterialsEncyclopedia })));
+const AgingAndFixativesGuide = lazyWithReload(() => import('./components/AgingAndFixativesGuide').then((m) => ({ default: m.AgingAndFixativesGuide })));
+const MacerationTimeSimulator = lazyWithReload(() => import('./components/MacerationTimeSimulator').then((m) => ({ default: m.MacerationTimeSimulator })));
+const ManufacturingSpecSheet = lazyWithReload(() => import('./components/ManufacturingSpecSheet').then((m) => ({ default: m.ManufacturingSpecSheet })));
+const PerfumerMasterLabView = lazyWithReload(() => import('./components/PerfumerMasterLabView').then((m) => ({ default: m.PerfumerMasterLabView })));
+const LocalizedNumberInput = lazyWithReload(() => import('./components/LocalizedNumberInput').then((m) => ({ default: m.LocalizedNumberInput })));
+const CountryAndAddressModal = lazyWithReload(() => import('./components/CountryAndAddressModal').then((m) => ({ default: m.CountryAndAddressModal })));
+const AuthModal = lazyWithReload(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
+const DataPrivacyModal = lazyWithReload(() => import('./components/DataPrivacyModal').then((m) => ({ default: m.DataPrivacyModal })));
+const LegalCenter = lazyWithReload(() => import('./components/LegalCenter').then((m) => ({ default: m.LegalCenter })));
+const CommunityShareBar = lazyWithReload(() => import('./components/CommunityShareBar').then((m) => ({ default: m.CommunityShareBar })));
 const CommunityApp = lazyWithReload(() => import('./community/CommunityApp'));
 /** Sections whose result is the site's current perfume formula (the share bar offers it as a recipe card). */
 const FORMULA_SHARE_TABS = new Set(['concentration', 'pyramid', 'molecule_studio', 'maceration_simulator']);
@@ -1198,7 +1201,8 @@ export default function App() {
 
         {/* On the news route, put the shared clock below the desk so the first story is easy to reach. */}
         {!inNews && clockDashboard}
-        {activeTab === 'studio' && (
+{activeTab === 'studio' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>dio' && (
           <ProjectStudio
             lang={currentLang}
             projects={projects}
@@ -1219,6 +1223,7 @@ export default function App() {
             onPrint={handleOpenSpecModal}
             defaultCurrency={currentEnvironment.currencyCode}
           />
+          </Suspense>
         )}
 
         {/* Give the community, workspace, reading hall and news desk their own first screen. */}
@@ -1263,7 +1268,8 @@ export default function App() {
           )}
 
           {/* «شارك في المجتمع»: what the visitor made or asks in this section → a post, a discussion or a story. */}
-          {SHARE_SECTIONS[activeTab] && !inNews && (
+{SHARE_SECTIONS[activeTab] && !inNews && (
+            <Suspense fallback={null}>inNews && (
             <CommunityShareBar
               tab={activeTab}
               lang={currentLang}
@@ -1276,6 +1282,7 @@ export default function App() {
                 title: activeProject.name, formulation: activeProject.formula.formulation, pyramidNotes: activeProject.pyramid, notes: activeProject.description,
               }, currentLang) : undefined}
             />
+            </Suspense>
           )}
 
           {/* The home page mixes the two sections; «العطور» opens the perfume hub on its own. */}
@@ -1311,7 +1318,8 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'concentration' && (
+{activeTab === 'concentration' && (
+            <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
             <ConcentrationCalculator
               formulation={formulation}
               setFormulation={setFormulation}
@@ -1326,6 +1334,7 @@ export default function App() {
               macerationDays={macerationDays}
               setMacerationDays={setMacerationDays}
             />
+            </Suspense>
           )}
 
         {inNews && (
@@ -1335,7 +1344,7 @@ export default function App() {
                 <WorldPerfumeNews currentLang={currentLang} onApplyNewsNotesToCalculator={handleApplyToConcentrationCalculator} onAddNoteToPyramid={handleAddMaterialToPyramid} />
               </Suspense>
             </ErrorBoundary>
-            <div className="mt-6"><CommunityShareBar tab={activeTab} lang={currentLang} navigate={(tab) => navigateToTab(tab)} /></div>
+            <div className="mt-6"><Suspense fallback={null}><CommunityShareBar tab={activeTab} lang={currentLang} navigate={(tab) => navigateToTab(tab)} /></Suspense></div>
           </>
         )}
 
@@ -1362,6 +1371,7 @@ export default function App() {
         )}
 
         {activeTab === 'molecule_studio' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <MoleculeStudio
             currentLang={currentLang}
             formulation={formulation}
@@ -1379,9 +1389,11 @@ export default function App() {
             onLoadWorldFormula={handleLoadWorldFormula}
             onPrintWorldFormula={handlePrintWorldFormula}
           />
+          </Suspense>
         )}
 
         {activeTab === 'raw_materials' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <RawMaterialsEncyclopedia
             key={materialSearch?.at ?? 'default'}
             currentLang={currentLang}
@@ -1391,9 +1403,11 @@ export default function App() {
             onToggleFavorite={activeProjectId ? handleToggleProjectFavorite : undefined}
             onAddIngredientToProject={activeProjectId ? handleAddProjectIngredient : undefined}
           />
+          </Suspense>
         )}
 
         {activeTab === 'pyramid' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <PyramidCalculator
             currentLang={currentLang}
             formulation={formulation}
@@ -1401,9 +1415,11 @@ export default function App() {
             setPyramidNotes={setPyramidNotes}
             result={calculationResult}
           />
+          </Suspense>
         )}
 
         {activeTab === 'alcohol' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <AlcoholDilutionCalculator
             key={alcoholPreset?.at ?? 'default'}
             currentLang={currentLang}
@@ -1411,9 +1427,11 @@ export default function App() {
             initialTarget={alcoholPreset?.to}
             initialVolumeMl={alcoholPreset?.volume}
           />
+          </Suspense>
         )}
 
         {activeTab === 'costing' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <CostCalculator
             key={activeProjectId ?? 'unassigned-costing'}
             currentLang={currentLang}
@@ -1424,9 +1442,11 @@ export default function App() {
             onCostingChange={activeProjectId ? handleProjectCostingChange : undefined}
             projectMode={Boolean(activeProjectId)}
           />
+          </Suspense>
         )}
 
         {activeTab === 'library' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <FormulaLibrary
             currentLang={currentLang}
             savedFormulas={savedFormulas}
@@ -1437,6 +1457,7 @@ export default function App() {
             onOpenProject={(project) => { handleSelectProject(project); navigateToTab('studio'); }}
             onOpenStudio={() => navigateToTab('studio')}
           />
+          </Suspense>
         )}
 
         {activeTab === 'workspace' && (
@@ -1514,7 +1535,8 @@ export default function App() {
           </Suspense>
         )}
 
-        {activeTab === 'master_ai' && (
+{activeTab === 'master_ai' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>_ai' && (
           <PerfumerMasterLabView
             currentLang={currentLang}
             onApplyToConcentrationCalculator={handleApplyToConcentrationCalculator}
@@ -1524,9 +1546,11 @@ export default function App() {
             onPrintSpecSheet={handlePrintSpecSheetForFormula}
             onOpenTool={handleOpenShaheenTool}
           />
+          </Suspense>
         )}
 
         {activeTab === 'guide' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <AgingAndFixativesGuide
             currentLang={currentLang}
             formulation={formulation}
@@ -1535,9 +1559,11 @@ export default function App() {
             }}
             onNavigateToTab={(tab) => navigateToTab(tab)}
           />
+          </Suspense>
         )}
 
         {activeTab === 'maceration_simulator' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <div className="space-y-6 animate-in fade-in">
             <MacerationTimeSimulator
               currentLang={currentLang}
@@ -1553,6 +1579,7 @@ export default function App() {
               onNavigateToTab={(tab) => navigateToTab(tab)}
             />
           </div>
+          </Suspense>
         )}
 
         {(activeTab === 'community' || activeTab.startsWith('community/')) && (
@@ -1564,6 +1591,7 @@ export default function App() {
         )}
 
         {activeTab === 'store' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <Storefront
             onClose={() => navigateToTab('home')}
             currentLang={currentLang}
@@ -1572,9 +1600,11 @@ export default function App() {
             onRequireAuth={handleOpenAuthModal}
             shaheenQuery={storeQuery}
           />
+          </Suspense>
         )}
 
         {activeTab === 'productDetail' && productId && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <ProductDetail
             productId={productId}
             currentLang={currentLang}
@@ -1582,6 +1612,7 @@ export default function App() {
             onRequireAuth={handleOpenAuthModal}
             onClose={() => navigateToTab('store')}
           />
+          </Suspense>
         )}
       </main>
         {inNews && clockDashboard}
@@ -1626,6 +1657,7 @@ export default function App() {
 
       {/* Save Formula Modal */}
       {isSaveModalOpen && (
+        <Suspense fallback={null}>(
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={handleCloseSaveModal}
@@ -1731,10 +1763,12 @@ export default function App() {
             </form>
           </div>
         </div>
+        </Suspense>
       )}
 
       {/* Printable Manufacturing Specification Sheet Modal */}
-      {isSpecModalOpen && (
+{isSpecModalOpen && (
+        <Suspense fallback={null}>en && (
         <ManufacturingSpecSheet
           formulaTitle={formulaTitle}
           author={formulaAuthor}
@@ -1748,10 +1782,12 @@ export default function App() {
           currentLang={currentLang}
           onClose={handleCloseSpecModal}
         />
+        </Suspense>
       )}
 
       {/* User Profile Page */}
       {showProfilePage && profileUser && (
+          <Suspense fallback={null}>(
         <UserProfilePage
           user={profileUser}
           currentLang={currentLang}
@@ -1759,11 +1795,13 @@ export default function App() {
           onLogout={handleLogout}
           onClose={handleCloseProfilePage}
         />
+          </Suspense>
       )}
 
       {/* User Authentication & Account Modal */}
       {isAuthModalOpen && (
-        <AuthModal
+        <Suspense fallback={null}>
+          <AuthModal
           currentLang={currentLang}
           onSuccess={handleAuthSuccess}
           onOpenPrivacyPolicy={() => {
@@ -1772,11 +1810,13 @@ export default function App() {
           }}
           onClose={handleCloseAuthModal}
         />
+        </Suspense>
       )}
 
       {/* World Countries & Detailed Facility Address Modal */}
       {isEnvironmentModalOpen && (
-        <CountryAndAddressModal
+        <Suspense fallback={null}>
+          <CountryAndAddressModal
           currentProfile={currentEnvironment}
           currentAddress={detailedAddress}
           currentUser={currentUser}
@@ -1790,20 +1830,24 @@ export default function App() {
           currentLang={currentLang}
           onSelectLanguage={handleSelectLanguage}
         />
+        </Suspense>
       )}
 
       {/* User Data Protection & GDPR Privacy Modal */}
       {isPrivacyModalOpen && (
-        <DataPrivacyModal
+        <Suspense fallback={null}>
+          <DataPrivacyModal
           currentLang={currentLang}
           currentUser={currentUser}
           onUserDataWiped={handleUserDataWiped}
           onClose={handleClosePrivacyModal}
         />
+        </Suspense>
       )}
 
       {/* Legal Center — L-08..L-20, L-37 Fix: شامل الشروط والخصوصية وUN1266 وAI */}
       {isLegalCenterOpen && (
+          <Suspense fallback={null}>
         <LegalCenter
           currentLang={currentLang}
           initialTab={legalInitialTab as any}
@@ -1812,6 +1856,7 @@ export default function App() {
             setIsLegalCenterOpen(false);
           }}
         />
+          </Suspense>
       )}
 
       {/* Cookie Consent Banner — L-12 Fix: GDPR/ePrivacy consent */}

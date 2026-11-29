@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupportedLanguage } from '../types/i18n';
 import { bargeIn, mergeHeard, speechLocaleFor, speechWindow, talkChunks } from '../utils/shaheenVoice';
 import { saveVoiceChoice, savedVoiceChoice, type VoiceChoice } from '../utils/voiceChoice';
+import { storeProducts } from '../utils/liveStore';
 import { HUMAN_VOICES, clipFinder, clipGender, humanClipUrl, playHumanClip, type HumanVoiceName } from '../utils/humanVoiceClips';
 import { loadSharedSayWords, playHumanSpeech, saveSayWord, sayItRight, unlockHumanVoice, type HumanSpeechHandle } from '../utils/humanVoice';
 import { anchorPair, learnedLine, teachingPair } from '../utils/sayWords';
@@ -55,7 +56,9 @@ function saveHeardFix(from: string, to: string) {
 let voiceWords: Promise<{ lexicon: Lexicon; shared: Record<string, string> }> | undefined;
 function loadVoiceWords() {
   voiceWords ??= Promise.all([
-    import('../utils/liveStore').then((store) => store.storeProducts()).then((products) => products.flatMap((product) => [
+    // Static, not `import()`: the store's catalog is already in the main bundle (the storefront imports it), so a
+    // dynamic import here would only add a wrapper — Vite warns about exactly that (INEFFECTIVE_DYNAMIC_IMPORT).
+    Promise.resolve().then(() => storeProducts()).then((products) => products.flatMap((product) => [
       product.nameAr || '', product.nameEn || '', product.brand || '',
       ...(product.notes ? [...(product.notes.top || []), ...(product.notes.heart || []), ...(product.notes.base || [])] : []),
     ]).filter(Boolean)).catch(() => [] as string[]),

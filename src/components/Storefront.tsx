@@ -1,7 +1,7 @@
 import { checkoutClosed, checkoutOpened } from '../utils/checkoutHistory';
 import { trackInsight, viewedForTaste } from '../utils/insightsTracker';
 import { budgetsToHome, localizeChatPrices } from '../utils/chatPrices';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Clock,
@@ -38,7 +38,9 @@ import { CheckoutPayPanel } from './CheckoutPayPanel';
 import { localOnlyProfile, requireCustomerLogin } from '../utils/paymentAccess';
 import { PaymentEnvironmentModal } from './PaymentEnvironmentModal';
 import { ShamAccountDesk } from './ShamAccountDesk';
-import { StoreSalesCategoryChart } from './StoreSalesCategoryChart';
+// The sales chart is the only thing on the site that uses recharts (~800 KB of source): load it with the analytics
+// window that shows it, never with the storefront itself.
+const StoreSalesCategoryChart = lazy(() => import('./StoreSalesCategoryChart').then((m) => ({ default: m.StoreSalesCategoryChart })));
 import { saveMerchant } from '../utils/merchantDataStore';
 import type { SavedPaymentMethod } from '../utils/customerPaymentVault';
 import { FAMILIES, searchText, type Family, type Gender, type StoreProduct } from '../utils/storeCatalog';
@@ -1991,10 +1993,12 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
             >
               <X className="w-5 h-5" />
             </button>
-            <StoreSalesCategoryChart
-              currentLang={currentLang}
-              currencyCode={L.currency}
-            />
+            <Suspense fallback={<div className="py-16 text-center text-stone-500" role="status">{pickArEn(currentLang, 'بنحسب أرقام المبيعات…', 'Reading the sales figures…')}</div>}>
+              <StoreSalesCategoryChart
+                currentLang={currentLang}
+                currencyCode={L.currency}
+              />
+            </Suspense>
           </div>
         </div>
       )}

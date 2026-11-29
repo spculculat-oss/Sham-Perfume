@@ -7,7 +7,7 @@
  * the files that match, before he reads any of them — the way a professional coding agent explores a codebase
  * instead of guessing file names. No network here, no AI call.
  */
-import { foldText } from './thinkingCraft';
+import { foldText } from './thinkingCraft.ts';
 
 export const CODE_MAP_FILE = 'code-map.json';
 /** Folders that are mapped, and what is left out (robots' data, translation packs, build output). */
