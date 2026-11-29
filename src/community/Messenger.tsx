@@ -4,18 +4,36 @@
  * new ones arrive by light polling (only what changed since the last look).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BellOff, Bell, Check, CheckCheck, Copy, Flag, FlaskConical, ImagePlus, LogOut, Mic, MoreVertical, Pencil, Plus, Reply, Search, Send, Smile, Square, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BellOff, Bell, Check, CheckCheck, Copy, Flag, FlaskConical, ImagePlus, LogOut, Mic, MoreVertical, Pencil, Phone, Plus, Radio, Reply, Search, Send, Smile, Square, Trash2, UserPlus, Users, Video, X } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { blobToDataUrl, cx, resizeImage, type ChatSummary, type ChatView, type Message, type PublicUser } from './api';
 import { pulseNow, setFastPulse, type SessionState } from './session';
 import { RecipeCard, RecipePicker } from './SocialPortal';
 import { Avatar, Badge, Btn, Card, Empty, Sheet, Spinner, clock, errorText, inputClass, timeAgo, tx, type Lang } from './ui';
+// «جديد من جوجل استوديو»: أحداث WebSocket اللحظية (رسائل/كتابة/مكالمات) من useMessengerCall.
+import type { MessengerWsEvent } from './useMessengerCall';
 
 const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 const EMOJI = ['😀', '😂', '😍', '🥰', '😎', '🤔', '😅', '😢', '😡', '👍', '👏', '🙏', '💪', '🔥', '🌹', '🌸', '✨', '💯', '🎉', '❤️', '💛', '🤍', '🧴', '🫙', '🌿', '🍋', '🌙', '☕', '👌', '✅'];
 
-interface Props { lang: Lang; session: SessionState; chatId?: string; go: (route: string) => void; toast: (s: string) => void }
+interface Props {
+  lang: Lang; session: SessionState; chatId?: string; go: (route: string) => void; toast: (s: string) => void;
+  /** «جديد من جوجل استوديو»: بدء مكالمة صوت/فيديو وبث حي من داخل المحادثة (اختياري — الواجهة القديمة تعمل بدونه). */
+  onStartCall?: StartMessengerCallFn;
+  onOpenGoLive?: (opts?: { conversationId?: string | null; conversationTitle?: string }) => void;
+  /** «جديد من جوجل استوديو»: اشتراك لحظي في أحداث الدردشة عبر WebSocket (useMessengerCall). */
+  subscribeChatEvent?: (listener: (ev: MessengerWsEvent) => void) => () => void;
+}
 
-export default function Messenger({ lang, session, chatId, go, toast }: Props) {
+/** «جديد من جوجل استوديو»: توقيع زر بدء المكالمة في الماسنجر (useMessengerCall.startCall). */
+export type StartMessengerCallFn = (
+  conversationId: string,
+  mode: 'audio' | 'video',
+  peer?: PublicUser | null,
+  meta?: { isGroup?: boolean; title?: string },
+) => void;
+
+export default function Messenger({ lang, session, chatId, go, toast, onStartCall, onOpenGoLive, subscribeChatEvent }: Props) {
   const t = tx(lang);
   const [chats, setChats] = useState<ChatSummary[] | null>(null);
   const [filter, setFilter] = useState('');
@@ -29,10 +47,30 @@ export default function Messenger({ lang, session, chatId, go, toast }: Props) {
   const lastAt = session.pulse?.lastAt;
   useEffect(() => { void loadChats(); }, [lastAt, chatId, loadChats]);
   useEffect(() => { const id = setInterval(() => { if (document.visibilityState === 'visible') void loadChats(); }, 15_000); return () => clearInterval(id); }, [loadChats]);
+  // «جديد من جوجل استوديو»: تحديث لحظي عبر WebSocket — رسائل جديدة وكتابة ومكالمات بلا انتظار النبض.
+  useEffect(() => {
+    if (!subscribeChatEvent) return;
+    return subscribeChatEvent((ev) => {
+      if (ev.type === 'chat:typing') {
+        setChats((prev) => prev
+          ? prev.map((c) => {
+            if (c.id !== ev.conversationId) return c;
+            const next = ev.active
+              ? Array.from(new Set([...c.typing, ev.userId]))
+              : c.typing.filter((uid) => uid !== ev.userId);
+            return { ...c, typing: next };
+          })
+          : prev);
+        return;
+      }
+      if (ev.type === 'chat:message' || ev.type === 'chat:message-deleted' || ev.type === 'chat:message-edited' || ev.type === 'chat:pulse') void loadChats();
+    });
+  }, [subscribeChatEvent, loadChats]);
 
   const shown = useMemo(() => (chats || []).filter((c) => !filter.trim() || c.title.toLowerCase().includes(filter.trim().toLowerCase())), [chats, filter]);
 
   return (
+    <MotionConfig reducedMotion="user">
     <Card className="grid grid-cols-[minmax(0,1fr)] h-[calc(100vh-190px)] min-h-[520px] overflow-hidden md:grid-cols-[320px_minmax(0,1fr)]">
       <aside className={`flex min-h-0 flex-col border-e border-stone-100 ${chatId ? 'hidden md:flex' : 'flex'}`}>
         <div className="space-y-3 border-b border-stone-100 p-3">
@@ -54,7 +92,11 @@ export default function Messenger({ lang, session, chatId, go, toast }: Props) {
             const other = c.kind === 'direct' ? c.members[0] : undefined;
             return (
               <button key={c.id} type="button" onClick={() => go(`messenger/${c.id}`)}
-                className={`flex w-full items-center gap-3 px-3 py-2.5 text-start transition cursor-pointer ${chatId === c.id ? 'bg-amber-50' : 'hover:bg-stone-50'}`}>
+                className={`relative flex w-full items-center gap-3 px-3 py-2.5 text-start transition cursor-pointer ${chatId === c.id ? 'bg-amber-50' : 'hover:bg-stone-50'}`}>
+                {chatId === c.id && (
+                  <motion.span layoutId="messenger-active-rail" transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                    className="absolute inset-y-1.5 start-0 w-1 rounded-e-full bg-amber-700" />
+                )}
                 {other ? <Avatar user={other} size={48} /> : <GroupAvatar members={c.members} />}
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2"><span className={`truncate text-sm ${c.unread ? 'font-black text-stone-900' : 'font-semibold text-stone-800'}`}>{c.title || t('محادثة', 'Chat')}</span>
@@ -71,14 +113,17 @@ export default function Messenger({ lang, session, chatId, go, toast }: Props) {
         </div>
       </aside>
       <section className={`min-h-0 ${chatId ? 'flex' : 'hidden md:flex'} flex-col`}>
-        {chatId ? <ChatPane key={chatId} id={chatId} lang={lang} session={session} go={go} toast={toast} onChanged={loadChats} />
+        {chatId ? <ChatPane key={chatId} id={chatId} lang={lang} session={session} go={go} toast={toast} onChanged={loadChats} onStartCall={onStartCall} onOpenGoLive={onOpenGoLive} subscribeChatEvent={subscribeChatEvent} />
           : <div className="flex flex-1 items-center justify-center"><Empty icon={<Send className="h-12 w-12" />} title={t('اختار محادثة', 'Pick a chat')} body={t('رسائلك مشفّرة على السيرفر ومحدش يشوفها غير المشاركين فيها.', 'Your messages are encrypted on the server — only the people in the chat can read them.')} /></div>}
       </section>
+      <AnimatePresence initial={false}>
       {newChat && <PeoplePicker lang={lang} title={t('محادثة جديدة', 'New chat')} single onClose={() => setNewChat(false)}
         onDone={async ([u]) => { try { const { id } = await cx<{ id: string }>('/community/chats/direct', { body: { userId: u.id } }); setNewChat(false); go(`messenger/${id}`); } catch (e) { toast(errorText(e, lang)); } }} />}
       {newGroup && <PeoplePicker lang={lang} title={t('مجموعة جديدة', 'New group')} friendsOnly withTitle onClose={() => setNewGroup(false)}
         onDone={async (people, title) => { try { const { id } = await cx<{ id: string }>('/community/chats/group', { body: { title, members: people.map((p) => p.id) } }); setNewGroup(false); go(`messenger/${id}`); } catch (e) { toast(errorText(e, lang)); } }} />}
+      </AnimatePresence>
     </Card>
+    </MotionConfig>
   );
 }
 
@@ -115,7 +160,7 @@ function systemText(text: string, members: PublicUser[], lang: Lang) {
 
 /* ------------------------------------------------ chat pane ------------------------------------------------ */
 
-function ChatPane({ id, lang, session, go, toast, onChanged }: { id: string; lang: Lang; session: SessionState; go: (r: string) => void; toast: (s: string) => void; onChanged: () => void }) {
+function ChatPane({ id, lang, session, go, toast, onChanged, onStartCall, onOpenGoLive, subscribeChatEvent }: { id: string; lang: Lang; session: SessionState; go: (r: string) => void; toast: (s: string) => void; onChanged: () => void; onStartCall?: StartMessengerCallFn; onOpenGoLive?: (opts?: { conversationId?: string | null; conversationTitle?: string }) => void; subscribeChatEvent?: (listener: (ev: MessengerWsEvent) => void) => () => void }) {
   const t = tx(lang);
   const Back = lang === 'ar' ? ArrowRight : ArrowLeft;
   const [view, setView] = useState<ChatView | null>(null);
@@ -129,6 +174,9 @@ function ChatPane({ id, lang, session, go, toast, onChanged }: { id: string; lan
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [headerMenu, setHeaderMenu] = useState(false);
   const [addPeople, setAddPeople] = useState(false);
+  // «جديد من جوجل استوديو»: لا نواقص متصفح حظر (confirm/prompt) — نافذة تأكيد/إدخال مخصصة بدلها.
+  const [ask, setAsk] = useState<{ title: string; body?: string; danger?: boolean; input?: boolean; initialInput?: string; onYes: (inputText: string) => void } | null>(null);
+  const [askText, setAskText] = useState('');
   const meId = session.me!.id;
 
   const merge = (incoming: Message[]) => setView((v) => {
@@ -140,6 +188,18 @@ function ChatPane({ id, lang, session, go, toast, onChanged }: { id: string; lan
 
   const markRead = useCallback(() => { if (document.visibilityState === 'visible') void cx(`/community/chats/${id}/read`, { body: {} }).then(() => { void pulseNow(); }).catch(() => {}); }, [id]);
 
+  // «جديد من جوجل استوديو»: المزامنة التزايدية نفسها تُستدعى من مؤقّت الدوران ومن دفعة WebSocket اللحظية.
+  const sync = useCallback(async () => {
+    if (!since.current || document.visibilityState === 'hidden') return;
+    try {
+      const next = await cx<ChatView>(`/community/chats/${id}/messages?since=${encodeURIComponent(since.current)}`, { timeoutMs: 10_000 });
+      since.current = next.serverTime;
+      setView((v) => (v ? { ...v, members: next.members, conversation: next.conversation } : v));
+      if (next.messages.length) { merge(next.messages); if (next.messages.some((m) => !m.mine)) markRead(); }
+    } catch { /* next poll */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   useEffect(() => {
     let live = true;
     (async () => {
@@ -149,19 +209,19 @@ function ChatPane({ id, lang, session, go, toast, onChanged }: { id: string; lan
         setView(first); since.current = first.serverTime; setOlderDone(first.messages.length < 40); markRead();
       } catch (e) { if (live) setError(errorText(e, lang)); }
     })();
-    const poll = setInterval(async () => {
-      if (!since.current || document.visibilityState === 'hidden') return;
-      try {
-        const next = await cx<ChatView>(`/community/chats/${id}/messages?since=${encodeURIComponent(since.current)}`, { timeoutMs: 10_000 });
-        if (!live) return;
-        since.current = next.serverTime;
-        setView((v) => (v ? { ...v, members: next.members, conversation: next.conversation } : v));
-        if (next.messages.length) { merge(next.messages); if (next.messages.some((m) => !m.mine)) markRead(); }
-      } catch { /* next poll */ }
-    }, 2500);
+    const poll = setInterval(() => { void sync(); }, 2500);
     return () => { live = false; clearInterval(poll); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, sync]);
+
+  // «جديد من جوجل استوديو»: رسالة/تفاعل/قراءة جديدة في هذه المحادثة تصل لحظياً عبر WebSocket.
+  useEffect(() => {
+    if (!subscribeChatEvent) return;
+    return subscribeChatEvent((ev) => {
+      if (ev.conversationId !== id) return;
+      if (ev.type === 'chat:message' || ev.type === 'chat:message-deleted' || ev.type === 'chat:message-edited' || ev.type === 'chat:reaction' || ev.type === 'chat:read') void sync();
+    });
+  }, [subscribeChatEvent, id, sync]);
 
   useEffect(() => { if (stick.current && list.current) list.current.scrollTop = list.current.scrollHeight; }, [view?.messages.length]);
 
@@ -186,7 +246,10 @@ function ChatPane({ id, lang, session, go, toast, onChanged }: { id: string; lan
     try { await cx(`/community/messages/${m.id}`, { method: 'PATCH', body: { text } }); merge([{ ...m, text, editedAt: new Date().toISOString() }]); setEditing(null); } catch (e) { toast(errorText(e, lang)); }
   };
   const remove = async (m: Message) => {
-    if (!confirm(t('حذف الرسالة عند الجميع؟', 'Delete for everyone?'))) return;
+    setAsk({ title: t('حذف الرسالة عند الجميع؟', 'Delete for everyone?'), danger: true, onYes: () => { void doRemove(m); } });
+    return;
+  };
+  const doRemove = async (m: Message) => {
     try { await cx(`/community/messages/${m.id}`, { method: 'DELETE' }); merge([{ ...m, deleted: true, text: '', attachment: null }]); onChanged(); } catch (e) { toast(errorText(e, lang)); }
   };
   const react = async (m: Message, emoji: string) => {
@@ -229,15 +292,37 @@ function ChatPane({ id, lang, session, go, toast, onChanged }: { id: string; lan
           <span className="min-w-0"><span className="block truncate font-bold text-stone-900">{direct ? other?.name : view.conversation.title}</span>
             <span className={`block truncate text-xs ${typing.length ? 'text-emerald-600' : 'text-stone-500'}`}>{status}</span></span>
         </button>
+        {/* «جديد من جوجل استوديو»: البث الحي والمكالمات الصوتية والمرئية من داخل المحادثة. */}
+        {onOpenGoLive && (
+          <button type="button" onClick={() => onOpenGoLive({ conversationId: id, conversationTitle: direct ? other?.name : view.conversation.title })}
+            title={t('بدء بث حي في هذه المحادثة', 'Go Live here')}
+            className="flex h-9 shrink-0 items-center gap-1 rounded-xl bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer whitespace-nowrap">
+            <Radio className="h-4 w-4" /><span className="hidden lg:inline">{t('لايف', 'Live')}</span>
+          </button>
+        )}
+        {onStartCall && (
+          <>
+            <button type="button" onClick={() => onStartCall(id, 'audio', other, { isGroup: !direct, title: view.conversation.title })}
+              title={t('مكالمة صوتية مباشرة', 'Start live voice call')}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 transition cursor-pointer">
+              <Phone className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={() => onStartCall(id, 'video', other, { isGroup: !direct, title: view.conversation.title })}
+              title={t('مكالمة فيديو مباشرة', 'Start live video call')}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-900 text-amber-300 hover:bg-amber-900 hover:text-white transition cursor-pointer">
+              <Video className="h-4 w-4" />
+            </button>
+          </>
+        )}
         <div className="relative">
           <button type="button" onClick={() => setHeaderMenu((m) => !m)} className="rounded-full p-2 text-stone-600 hover:bg-stone-100 cursor-pointer"><MoreVertical className="h-5 w-5" /></button>
           {headerMenu && (
             <div className="absolute end-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-stone-200 bg-white text-sm shadow-xl" onMouseLeave={() => setHeaderMenu(false)}>
               <MenuItem icon={view.conversation.muted ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />} label={view.conversation.muted ? t('إلغاء كتم الإشعارات', 'Unmute') : t('كتم الإشعارات', 'Mute')} onClick={() => { setHeaderMenu(false); void updateGroup({ muted: !view.conversation.muted }); }} />
               {!direct && <MenuItem icon={<UserPlus className="h-4 w-4" />} label={t('إضافة أعضاء', 'Add members')} onClick={() => { setHeaderMenu(false); setAddPeople(true); }} />}
-              {!direct && <MenuItem icon={<Pencil className="h-4 w-4" />} label={t('تغيير اسم المجموعة', 'Rename group')} onClick={() => { setHeaderMenu(false); const title = prompt(t('الاسم الجديد:', 'New name:'), view.conversation.title); if (title?.trim()) void updateGroup({ title: title.trim() }); }} />}
-              {direct && other && <MenuItem icon={<X className="h-4 w-4" />} label={t('حظر', 'Block')} danger onClick={() => { setHeaderMenu(false); if (confirm(t('حظر هذا الحساب؟', 'Block this account?'))) void cx(`/community/blocks/${other.id}`, { body: {} }).then(() => { toast(t('تم الحظر', 'Blocked')); go('messenger'); }); }} />}
-              <MenuItem icon={<LogOut className="h-4 w-4" />} danger label={direct ? t('إخفاء المحادثة', 'Hide chat') : t('مغادرة المجموعة', 'Leave group')} onClick={() => { setHeaderMenu(false); if (confirm(direct ? t('إخفاء المحادثة؟ هترجع لو وصلت رسالة جديدة.', 'Hide this chat?') : t('مغادرة المجموعة؟', 'Leave the group?'))) void updateGroup({ leave: true }).then(() => go('messenger')); }} />
+              {!direct && <MenuItem icon={<Pencil className="h-4 w-4" />} label={t('تغيير اسم المجموعة', 'Rename group')} onClick={() => { setHeaderMenu(false); setAskText(view.conversation.title); setAsk({ title: t('تغيير اسم المجموعة', 'Rename group'), input: true, initialInput: view.conversation.title, onYes: (title) => { if (title.trim()) void updateGroup({ title: title.trim() }); } }); }} />}
+              {direct && other && <MenuItem icon={<X className="h-4 w-4" />} label={t('حظر', 'Block')} danger onClick={() => { setHeaderMenu(false); setAsk({ title: t('حظر هذا الحساب؟', 'Block this account?'), danger: true, onYes: () => { void cx(`/community/blocks/${other.id}`, { body: {} }).then(() => { toast(t('تم الحذر', 'Blocked')); go('messenger'); }); } }); }} />}
+              <MenuItem icon={<LogOut className="h-4 w-4" />} danger label={direct ? t('إخفاء المحادثة', 'Hide chat') : t('مغادرة المجموعة', 'Leave group')} onClick={() => { setHeaderMenu(false); setAsk({ title: direct ? t('إخفاء المحادثة؟ هترجع لو وصلت رسالة جديدة.', 'Hide this chat?') : t('مغادرة المجموعة؟', 'Leave the group?'), danger: true, onYes: () => { void updateGroup({ leave: true }).then(() => go('messenger')); } }); }} />
             </div>
           )}
         </div>
@@ -274,6 +359,22 @@ function ChatPane({ id, lang, session, go, toast, onChanged }: { id: string; lan
         onCancel={() => { setReply(null); setEditing(null); }} onSend={send} onEdit={edit} toast={toast} />
       {addPeople && <PeoplePicker lang={lang} title={t('إضافة أعضاء', 'Add members')} friendsOnly exclude={view.members.map((m) => m.id)} onClose={() => setAddPeople(false)}
         onDone={async (people) => { setAddPeople(false); await updateGroup({ add: people.map((p) => p.id) }, t('تمت الإضافة', 'Added')); }} />}
+      {/* «جديد من جوجل استوديو»: نافذة تأكيد/إدخال مخصصة (لا confirm/prompt من المتصفح). */}
+      {ask && (
+        <Sheet title={ask.title} onClose={() => setAsk(null)}>
+          <div className="space-y-4">
+            {ask.body && <p className="text-sm text-stone-600">{ask.body}</p>}
+            {ask.input && (
+              <input autoFocus className={inputClass} value={askText} onChange={(e) => setAskText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { const text = askText; setAsk(null); ask.onYes(text); } }} />
+            )}
+            <div className="flex justify-end gap-2">
+              <Btn small variant="soft" onClick={() => setAsk(null)}>{t('إلغاء', 'Cancel')}</Btn>
+              <Btn small variant={ask.danger ? 'danger' : 'primary'} onClick={() => { const text = askText; setAsk(null); ask.onYes(text); }}>{t('تأكيد', 'Confirm')}</Btn>
+            </div>
+          </div>
+        </Sheet>
+      )}
     </>
   );
 }

@@ -38,6 +38,15 @@ const memory = ((globalThis as { __shamLiveFx?: Entry }).__shamLiveFx ??= { at: 
 /** Forget the in-memory answer (tests). */
 export function resetLiveFx() { memory.at = 0; memory.data = undefined; memory.pending = undefined; }
 
+/**
+ * The refresh that is running right now, if any — or a resolved promise.
+ *
+ * The tests used `setTimeout(…, 5)` to wait for a refresh, which is a guess: the `finally` that clears
+ * `pending` runs as a microtask, so on a loaded runner (the patrol runs the whole suite in parallel) it can
+ * land after the timer and the test fails with no bug to find. Awaiting this is exact — no timing involved.
+ */
+export function whenLiveFxSettled(): Promise<void> { return memory.pending ?? Promise.resolve(); }
+
 /** On where the site is really served; SHAM_LIVE_FX=off turns the direct request off (the repository file still counts). */
 export const liveFxEnabled = (env: Env) => liveDataEnabled(env) && env.SHAM_LIVE_FX?.trim().toLowerCase() !== 'off';
 

@@ -370,7 +370,7 @@ export const AUTO_TOTAL_MS = 20_000;
 export const PICTURE_ENGINE_MS = 22_000;
 export const PICTURE_TOTAL_MS = 46_000;
 /** A live question searches first (up to LIVE_SEARCH_MS), then the engines answer: the most it may take in all. */
-export const LIVE_TOTAL_MS = 48_000;
+export const LIVE_TOTAL_MS = 28_000;
 /** One search of the gate inside a chat answer (a slow search must not eat the whole answer's time). */
 export const PICTURE_SEARCH_MS = 17_000; // room for a Google search tried on a second model
 /** «بوابة الإنترنت» as the chat uses it (server/core/netGate.ts). */

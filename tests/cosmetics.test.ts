@@ -1,154 +1,173 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { renderToStaticMarkup } from 'react-dom/server';
-import React from 'react';
-import { COSMETIC_INGREDIENTS } from '../src/utils/cosmeticIngredients';
-import {
-  CONCERNS, COSMETIC_PRODUCTS, SKIN_TYPES, checkCosmeticFormula, cosmeticFor, cosmeticReply, formulateCosmetic, looksCosmetic, readCosmeticBrief,
-  type Concern,
-} from '../src/utils/cosmeticFormulator';
-import {
-  COSMETIC_CONCERN_TEXT, COSMETIC_INGREDIENT_TEXT, COSMETIC_LESSONS, COSMETIC_PRODUCT_TEXT, COSMETIC_ROLE_TEXT, COSMETIC_SKIN_TEXT,
-  COSMETIC_STEPS, COSMETIC_WARNINGS, COSMETICS_UI,
-} from '../src/لغات/cosmeticsL10n';
-import { loc, type LText } from '../src/لغات/localize';
-import { designFor } from '../src/utils/shaheenDesigner';
-import { productSection, sectionFromHash } from '../src/utils/storeSections';
-import { SCHOOL_EXPERTS, fieldsOf } from '../src/utils/shaheenAgent';
-import { SCIENCE_TRACKS } from '../src/data/sciences';
-import { harvestInlineTexts } from '../scripts/shaheen-languages/translator';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import test from 'node:test';
+import express from 'express';
+import { createAiToolsRouter } from '../server/aiTools';
+import {
+  COSMETIC_INGREDIENTS,
+  COSMETIC_PRESETS,
+  buildCosmeticSpecText,
+  calculateCosmeticBatch,
+  normalizeLinesTo100,
+} from '../src/utils/cosmeticFormulation';
 
-const ARABIC = /[\u0600-\u06FF]/;
-
-test('cosmetics formulator: every product × skin × goal × option gives a safe formula that adds up to 100 %', () => {
-  let n = 0;
-  for (const product of COSMETIC_PRODUCTS) for (const skin of SKIN_TYPES) {
-    for (const concerns of [[], ...CONCERNS.map((c) => [c]), ['acne', 'glow', 'aging']] as Concern[][]) {
-      for (const scent of [false, true]) for (const nutFree of [false, true]) {
-        const f = formulateCosmetic({ product, skin, concerns, batch: 250, scent, nutFree, vegan: nutFree });
-        assert.deepEqual(checkCosmeticFormula(f), [], `${product}/${skin}/${concerns.join('+')}/${scent}/${nutFree}`);
-        const grams = f.lines.reduce((s, l) => s + l.grams, 0);
-        assert.ok(Math.abs(grams - 250) < 0.05, `grams add up to the batch (${grams})`);
-        n += 1;
-      }
-    }
+async function withServer(router: express.Router, run: (baseUrl: string) => Promise<void>) {
+  const app = express();
+  app.use(express.json());
+  app.use('/api', router);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.once('listening', resolve));
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+  try {
+    await run(`http://127.0.0.1:${port}`);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
-  assert.ok(n > 1000);
+}
+
+test('all curated COSMETIC_PRESETS balance cleanly to 100% and pass core formulation diagnostics', () => {
+  assert.ok(COSMETIC_PRESETS.length >= 6);
+  assert.ok(COSMETIC_INGREDIENTS.length >= 16);
+
+  for (const preset of COSMETIC_PRESETS) {
+    const res = calculateCosmeticBatch({
+      category: preset.category,
+      targetSkin: preset.targetSkin,
+      unitWeightG: preset.unitWeightG,
+      unitCount: 10,
+      lines: preset.lines,
+    });
+    assert.equal(res.isBalanced, true, `Preset ${preset.id} is unbalanced (${res.totalPercent}%)`);
+    assert.ok(res.stabilityScore >= 80, `Preset ${preset.id} scored too low (${res.stabilityScore})`);
+    assert.equal(res.totalBatchGrams, preset.unitWeightG * 10);
+    assert.ok(res.inciListDescending.length === res.rows.length);
+  }
 });
 
-test('cosmetics formulator: water always brings a preservative, and the safety rules hold', () => {
-  for (const product of COSMETIC_PRODUCTS) {
-    const f = formulateCosmetic({ product, skin: 'normal', concerns: [], batch: 100 });
-    const preserved = f.lines.some((l) => l.id === 'preservative');
-    assert.equal(preserved, f.hasWater, `${product}: preservative ⇔ water`);
-    if (f.hasWater) assert.ok(f.warnings.includes('preservative_required') && f.ph, product);
-    assert.ok(f.warnings.includes('patch_test') && f.warnings.includes('not_medicine'), product);
-  }
-  // Sensitive skin never gets essential oils, even when asked.
-  const sensitive = formulateCosmetic({ product: 'face_cream', skin: 'sensitive', concerns: ['soothing'], batch: 100, scent: true });
-  assert.ok(!sensitive.lines.some((l) => l.id === 'lavender' || l.id === 'tea_tree'));
-  assert.ok(sensitive.warnings.includes('sensitive_no_scent'));
-  // Lips: never essential oils.
-  assert.ok(!formulateCosmetic({ product: 'lip_balm', skin: 'normal', concerns: [], batch: 30, scent: true }).lines.some((l) => l.id === 'lavender'));
-  // Nut-free: no nut ingredient anywhere.
-  for (const product of COSMETIC_PRODUCTS) {
-    const f = formulateCosmetic({ product, skin: 'dry', concerns: [], batch: 100, nutFree: true });
-    assert.ok(!f.lines.some((l) => ['argan', 'almond', 'shea'].includes(l.id)), product);
-  }
-  // A broken formula is caught.
-  const broken = formulateCosmetic({ product: 'face_cream', skin: 'normal', concerns: [], batch: 100 });
-  broken.lines = broken.lines.filter((l) => l.id !== 'preservative');
-  assert.ok(checkCosmeticFormula(broken).some((p) => /preservative|total/.test(p)));
+test('calculateCosmeticBatch detects microbial risk, emulsion separation, mist clouding, and dermal limits', () => {
+  // 1. Unpreserved cream + low emulsifier
+  const riskyCream = calculateCosmeticBatch({
+    category: 'hydrating_cream',
+    targetSkin: 'sensitive',
+    unitWeightG: 50,
+    unitCount: 5,
+    lines: [
+      { ingredientId: 'distilled_water', percent: 70 },
+      { ingredientId: 'shea_butter', percent: 24 },
+      { ingredientId: 'olivem_1000', percent: 1.5 }, // low emulsifier vs 24% oil
+      { ingredientId: 'fragrance_blend', percent: 4.5 }, // high for facial cream & sensitive skin
+    ],
+  });
+  const ids = Object.fromEntries(riskyCream.diagnostics.map((d) => [d.id, d.level]));
+  assert.equal(ids['preservative-check'], 'alert');
+  assert.equal(ids['emulsion-stability'], 'alert');
+  assert.equal(ids['dermal-fragrance'], 'caution');
+  assert.equal(ids['sensitive-skin'], 'caution');
+
+  // 2. Mist without enough solubilizer
+  const cloudyMist = calculateCosmeticBatch({
+    category: 'botanical_mist',
+    targetSkin: 'all',
+    unitWeightG: 100,
+    unitCount: 2,
+    lines: [
+      { ingredientId: 'distilled_water', percent: 95.5 },
+      { ingredientId: 'polysorbate_20', percent: 1.0 },
+      { ingredientId: 'preservative_geogard', percent: 1.0 },
+      { ingredientId: 'fragrance_blend', percent: 2.5 }, // ratio 0.4:1 < 1.8
+    ],
+  });
+  const mistCheck = cloudyMist.diagnostics.find((d) => d.id === 'solubilizer-clarity');
+  assert.equal(mistCheck?.level, 'caution');
+
+  // 3. Anhydrous makhmariya passes without preservative alert
+  const balm = calculateCosmeticBatch({
+    category: 'makhmariya_balm',
+    targetSkin: 'all',
+    unitWeightG: 20,
+    unitCount: 4,
+    lines: COSMETIC_PRESETS.find((p) => p.id === 'royal_oud_makhmariya')!.lines,
+  });
+  assert.equal(balm.diagnostics.some((d) => d.id === 'anhydrous-check' && d.level === 'pass'), true);
 });
 
-test('cosmetics: every ingredient, product, role, step and warning has its words in Arabic and English', () => {
-  for (const x of COSMETIC_INGREDIENTS) {
-    const text = COSMETIC_INGREDIENT_TEXT[x.id];
-    assert.ok(text, x.id);
-    for (const v of [text.name, text.does, text.note]) assert.ok(ARABIC.test(v.ar) && v.en && !ARABIC.test(v.en), x.id);
-    assert.ok(COSMETIC_ROLE_TEXT[x.role], x.role);
-    assert.ok(x.typical[0] <= x.typical[1] && x.typical[1] <= x.max, `${x.id} range`);
-  }
-  for (const p of COSMETIC_PRODUCTS) assert.ok(COSMETIC_PRODUCT_TEXT[p]);
-  for (const s of SKIN_TYPES) assert.ok(COSMETIC_SKIN_TEXT[s]);
-  for (const c of CONCERNS) assert.ok(COSMETIC_CONCERN_TEXT[c]);
-  const all: LText[] = [
-    ...Object.values(COSMETICS_UI), ...Object.values(COSMETIC_WARNINGS), ...Object.values(COSMETIC_STEPS).flat(),
-    ...COSMETIC_LESSONS.flatMap((l) => [l.title, l.question, l.answer]),
+test('normalizeLinesTo100 balances carrier base and buildCosmeticSpecText formats descending INCI', () => {
+  const unbalanced = [
+    { ingredientId: 'distilled_water', percent: 60 },
+    { ingredientId: 'glycerin', percent: 5 },
+    { ingredientId: 'preservative_geogard', percent: 1 },
   ];
-  for (const v of all) assert.ok(ARABIC.test(v.ar) && v.en && !ARABIC.test(v.en), v.en);
+  const balanced = normalizeLinesTo100(unbalanced, 'facial_serum');
+  const sum = balanced.reduce((acc, l) => acc + l.percent, 0);
+  assert.equal(Number(sum.toFixed(2)), 100);
+  assert.equal(balanced.find((l) => l.ingredientId === 'distilled_water')?.percent, 94);
+
+  const res = calculateCosmeticBatch({
+    category: 'facial_serum',
+    targetSkin: 'all',
+    unitWeightG: 30,
+    unitCount: 5,
+    lines: balanced,
+  });
+  const specEn = buildCosmeticSpecText(res, 'Hydra Serum', 'en');
+  assert.match(specEn, /INCI: Aqua, Glycerin, Phenoxyethanol, Ethylhexylglycerin/);
 });
 
-test('cosmetics: a non-Arabic visitor never reads Arabic, and the translator can find every text', () => {
-  for (const lang of ['en', 'fr', 'de', 'ja', 'sw', 'tr'] as const) {
-    const f = formulateCosmetic({ product: 'face_cream', skin: 'dry', concerns: ['glow'], batch: 100, scent: true });
-    assert.ok(!ARABIC.test(cosmeticReply(f, lang)), `${lang} reply`);
-    for (const l of COSMETIC_LESSONS) assert.ok(!ARABIC.test(loc(lang, l.answer)), `${lang} ${l.id}`);
+test('POST /api/ai/cosmetic-advise validates input (400) and checks server key (503)', async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    await withServer(createAiToolsRouter(), async (base) => {
+      const badRes = await fetch(`${base}/api/ai/cosmetic-advise`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ingredients: [] }),
+      });
+      assert.equal(badRes.status, 400);
+      const badJson = (await badRes.json()) as { code: string };
+      assert.equal(badJson.code, 'EMPTY_COSMETIC_FORMULA');
+
+      const missingKeyRes = await fetch(`${base}/api/ai/cosmetic-advise`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          formulaTitle: 'Rose Cream',
+          category: 'hydrating_cream',
+          ingredients: [{ name: 'Aqua', inci: 'Aqua', phase: 'A', percent: 70 }],
+        }),
+      });
+      assert.equal(missingKeyRes.status, 503);
+      const missingJson = (await missingKeyRes.json()) as { code: string };
+      assert.equal(missingJson.code, 'MISSING_API_KEY');
+    });
+  } finally {
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
   }
-  // «المترجم الذكي» reads {ar, en} on one line: every English text of the file must be found.
-  const source = readFileSync(fileURLToPath(new URL('../src/لغات/cosmeticsL10n.ts', import.meta.url)), 'utf8');
-  const found = new Set(harvestInlineTexts(source).map((h) => h.en));
-  for (const v of [...Object.values(COSMETICS_UI), ...COSMETIC_LESSONS.map((l) => l.answer), ...Object.values(COSMETIC_WARNINGS)]) {
-    if (/\p{L}{2,}/u.test(v.en)) assert.ok(found.has(v.en), `the translator cannot see: ${v.en.slice(0, 50)}`);
-  }
 });
 
-test('Shaheen reads a cosmetic request, answers it with the formula, and the perfume designer steps aside', () => {
-  const brief = readCosmeticBrief('اعملي تركيبة كريم مرطب لبشرة جافة 200 جرام');
-  assert.equal(brief?.product, 'face_cream');
-  assert.equal(brief?.skin, 'dry');
-  assert.equal(brief?.batch, 200);
-  assert.equal(readCosmeticBrief('ازاي اعمل مرطب شفايف نباتي')?.product, 'lip_balm');
-  assert.equal(readCosmeticBrief('ازاي اعمل مرطب شفايف نباتي')?.vegan, true);
-  assert.equal(readCosmeticBrief('عايز وصفة سيروم للحبوب')?.product, 'gel_serum');
-  assert.equal(readCosmeticBrief('عايز وصفة سيروم للحبوب')?.skin, 'oily');
-  assert.equal(readCosmeticBrief('how do I make a whipped body butter, nut-free')?.product, 'body_butter');
-  assert.equal(readCosmeticBrief('make me a hair oil for dry hair')?.product, 'hair_oil');
-  assert.equal(readCosmeticBrief('اعمل غسول وش للبشرة الدهنية')?.product, 'face_wash');
-  // Not formula requests: a knowledge question, a perfume.
-  assert.equal(readCosmeticBrief('ايه فايدة الكريم المرطب؟'), undefined);
-  assert.equal(looksCosmetic('صمم عطر فيه ورد وفانيليا'), false);
-  assert.ok(designFor('صمم عطر فيه ورد وفانيليا', 'ar')?.design, 'perfume design still works');
-  assert.equal(designFor('اعملي تركيبة كريم مرطب للوش', 'ar'), undefined, 'a cream is not a perfume');
+test('CosmeticsStudio follows hygiene rules, uses motion/react animations, and is wired into App, Header, Breadcrumbs, Footer & HomeHub', () => {
+  const studioSrc = readFileSync(join(process.cwd(), 'src/components/CosmeticsStudio.tsx'), 'utf8');
+  assert.equal(/\bstyle=/.test(studioSrc), false, 'CosmeticsStudio must not use inline style=');
+  assert.equal(/\b(window\.)?(confirm|prompt|alert)\s*\(/.test(studioSrc), false);
+  assert.match(studioSrc, /from ['"]motion\/react['"]/);
+  assert.match(studioSrc, /<MotionConfig\s+reducedMotion="user">/);
+  assert.match(studioSrc, /<AnimatePresence\b/);
+  assert.match(studioSrc, /layoutId="cosmetics-subtab-pill"/);
 
-  const ar = cosmeticFor('اعملي تركيبة كريم مرطب لبشرة جافة', 'ar');
-  assert.ok(ar && ar.lang === 'ar');
-  assert.match(ar.reply, /المرحلة \(أ\)/);
-  assert.match(ar.reply, /مادة حافظة/);
-  assert.match(ar.reply, /اختبار الرقعة/);
-  assert.match(ar.reply, /الكمية مش مذكورة/);
-  const en = cosmeticFor('give me a recipe for a face serum for glow', 'en');
-  assert.ok(en && en.lang === 'en' && /Phase A/.test(en.reply) && !ARABIC.test(en.reply));
-});
+  const appSrc = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
+  const headerSrc = readFileSync(join(process.cwd(), 'src/components/Header.tsx'), 'utf8');
+  const crumbsSrc = readFileSync(join(process.cwd(), 'src/components/NavigationBreadcrumbs.tsx'), 'utf8');
+  const footerSrc = readFileSync(join(process.cwd(), 'src/components/Footer.tsx'), 'utf8');
+  const homeSrc = readFileSync(join(process.cwd(), 'src/components/HomeHub.tsx'), 'utf8');
+  const arSrc = readFileSync(join(process.cwd(), 'src/components/HomeARPortals.tsx'), 'utf8');
 
-test('cosmetics science: a track, a school expert who owns its questions, and the store sections', () => {
-  const track = SCIENCE_TRACKS.find((t) => t.id === 'cosmetics');
-  assert.ok(track && COSMETIC_LESSONS.every((l) => track.lessons.some((x) => x.id === l.id)), 'every page lesson is in the track');
-  assert.match(track.boundaryAr, /مفيش/);
-  assert.ok(SCHOOL_EXPERTS.some((e) => e.field === 'cosmetics'));
-  assert.equal(fieldsOf('ازاي اختار سيروم وكريم مرطب لبشرتي الدهنية؟')[0]?.field, 'cosmetics');
-  assert.equal(fieldsOf('ايه أحسن تركيز للعطر عشان يثبت؟')[0]?.field, 'perfume');
-
-  assert.equal(productSection({ category: 'رجالي' }), 'perfumes');
-  assert.equal(productSection({ category: 'Skin care' }), 'cosmetics');
-  assert.equal(productSection({ category: 'كريمات' }), 'cosmetics');
-  assert.equal(sectionFromHash('#store?section=cosmetics'), 'cosmetics');
-  assert.equal(sectionFromHash('#store'), 'all');
-});
-
-test('the cosmetics page and the home gateway render in Arabic and in English without Arabic', async () => {
-  (globalThis as { React?: unknown }).React = React;
-  const { default: CosmeticsHub } = await import('../src/components/CosmeticsHub');
-  const { SectionsGateway } = await import('../src/components/SectionsGateway');
-  const ar = renderToStaticMarkup(React.createElement(CosmeticsHub, { currentLang: 'ar', onNavigate: () => {} }));
-  assert.match(ar, /مستحضرات التجميل/);
-  assert.match(ar, /المرحلة \(أ\)/);
-  for (const lang of ['en', 'de'] as const) {
-    const html = renderToStaticMarkup(React.createElement(CosmeticsHub, { currentLang: lang, onNavigate: () => {} }))
-      + renderToStaticMarkup(React.createElement(SectionsGateway, { currentLang: lang, onNavigate: () => {} }));
-    assert.ok(!ARABIC.test(html.replace(/<[^>]+>/g, ' ')), `${lang} shows Arabic`);
-    assert.match(html, /Phase A|Phase/);
-  }
+  assert.match(appSrc, /<CosmeticsStudio\b/);
+  assert.match(appSrc, /activeTab === 'cosmetics'/);
+  assert.match(headerSrc, /id:\s*'cosmetics'/);
+  assert.match(crumbsSrc, /tabConfigs\.cosmetics/);
+  assert.match(footerSrc, /setActiveTab\('cosmetics'\)/);
+  assert.match(homeSrc, /onNavigate\('cosmetics'\)/);
+  assert.match(arSrc, /case 'cosmetics':/);
 });

@@ -9,6 +9,8 @@
 import type { Row } from './db';
 import { newId } from './crypto';
 import { USER_COLUMNS, areFriends, audio, clean, fail, image, isBlocked, publicUser, type Ctx } from './service';
+// «جديد من جوجل استوديو»: دفع فوري عبر WebSocket (realtimeHub) عند إرسال/تعديل/حذف الرسائل.
+import { broadcastToUser, broadcastToUsers } from './realtimeHub';
 
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
 const KINDS = ['text', 'image', 'voice', 'recipe'] as const;
@@ -46,7 +48,7 @@ export async function conversations(ctx: Ctx, userId: string) {
   const now = Date.now();
   return rows.map((r) => {
     const others = people.filter((p) => p.conversation_id === r.id);
-    const preview = r.lm_id ? (r.lm_deleted ? '' : r.lm_kind === 'text' ? ctx.vault.open(r.lm_body).slice(0, 120) : '') : '';
+    const preview = r.lm_id ? (r.lm_deleted ? '' : (r.lm_kind === 'text' || r.lm_kind === 'system') ? ctx.vault.open(r.lm_body).slice(0, 120) : '') : '';
     return {
       id: r.id, kind: r.kind, title: r.kind === 'group' ? r.title : others[0]?.name || '', muted: r.muted, unread: r.unread, lastAt: iso(r.last_at),
       members: others.map(publicUser),
@@ -212,7 +214,21 @@ export async function send(ctx: Ctx, userId: string, conversationId: string, inp
   await ctx.sql.query(`UPDATE conversations SET last_at = clock_timestamp() WHERE id = $1`, [conversationId]);
   await ctx.sql.query(`UPDATE members SET last_read_at = clock_timestamp(), typing_until = NULL WHERE conversation_id = $1 AND user_id = $2`, [conversationId, userId]);
   const [row] = await ctx.sql.query(`SELECT * FROM messages WHERE id = $1`, [id]);
-  return messageView(ctx, row, userId, [], new Map());
+  const msgView = messageView(ctx, row, userId, [], new Map());
+  // «جديد من جوجل استوديو»: الرسالة تُدفع لحظياً لكل الأعضاء المتصلين عبر /ws/messenger-calls.
+  const peers = await ctx.sql.query(
+    `SELECT user_id FROM members WHERE conversation_id = $1 AND left_at IS NULL`,
+    [conversationId]
+  );
+  for (const p of peers) {
+    const uid = String(p.user_id);
+    broadcastToUser(uid, {
+      type: 'chat:message',
+      conversationId,
+      message: { ...msgView, mine: uid === userId },
+    });
+  }
+  return msgView;
 }
 
 async function ownMessage(ctx: Ctx, userId: string, messageId: string) {

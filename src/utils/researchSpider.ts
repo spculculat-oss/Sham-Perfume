@@ -63,7 +63,7 @@ export function createResearchSpider(request: Request, options: SpiderOptions = 
           init?.signal?.throwIfAborted();
           checkSource(target.origin);
           stats.requests++;
-          const response = await request(url, { ...init, signal: AbortSignal.timeout(options.timeoutMs ?? 8000) });
+          const response = await request(url, { ...init, signal: AbortSignal.timeout(options.timeoutMs ?? 5000) });
           if (response.status === 429 || response.status === 503) {
             deferSource(target.origin, response.headers.get('retry-after'));
           }

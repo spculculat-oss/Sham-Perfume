@@ -324,3 +324,32 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   .sham-ws-shimmer, .sham-ws-caret, .sham-ws-card-in { animation: none !important; }
   .sham-ws-shimmer { background: none; color: var(--ws-muted); }
 }
+
+/* «جديد من جوجل استوديو»: تأثير نبض ناعم ولطيف عند التمرير (Hover Soft Pulse Effect) */
+@keyframes soft-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.03);
+  }
+}
+
+@layer utilities {
+  .soft-pulse-hover {
+    transition: transform 0.3s ease, opacity 0.3s ease;
+  }
+
+  .soft-pulse-hover:hover {
+    animation: soft-pulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soft-pulse-hover:hover {
+    animation: none;
+    transform: none;
+  }
+}

@@ -282,6 +282,25 @@ const COMMUNITY_PROMOS: PlatformPromo[] = [
     description: { ar: 'تصفّح دليل المتاجر وصفحات البائعين ضمن مجتمع شام.', en: 'Browse the store directory and seller pages in Sham Community.' },
     visual: 'store',
   }),
+  /* «جديد من جوجل استوديو»: الفيديو والمجموعات والفعاليات في مجتمع شام. */
+  makeTabPromo('community_watch', 'community/watch', {
+    tag: { ar: 'فيديو المجتمع', en: 'Community video' },
+    title: { ar: 'شاهد ريلز المعمل العطري', en: 'Watch atelier reels' },
+    description: { ar: 'افتح صفحة الفيديو لمتابعة مقاطع المعمل والعطور من الأعضاء.', en: 'Open the video page for lab and fragrance clips from members.' },
+    visual: 'community',
+  }),
+  makeTabPromo('community_groups', 'community/groups', {
+    tag: { ar: 'مجموعات المجتمع', en: 'Community groups' },
+    title: { ar: 'انضم إلى مجموعات العطارين', en: 'Join fragrance-maker groups' },
+    description: { ar: 'تصفّح المجموعات العامة والخاصة وانشر داخل مجموعتك.', en: 'Browse public and closed groups and post inside your group.' },
+    visual: 'community',
+  }),
+  makeTabPromo('community_events', 'community/events', {
+    tag: { ar: 'فعاليات المجتمع', en: 'Community events' },
+    title: { ar: 'ورش وبثوث ولقاءات العطور', en: 'Workshops, live streams, and meetups' },
+    description: { ar: 'تابع الفعاليات القادمة وسجّل حضورك (going/interested).', en: 'Follow upcoming events and RSVP (going/interested).' },
+    visual: 'community',
+  }),
 ];
 
 const SPECIAL_PROMOS: PlatformPromo[] = [

@@ -26,6 +26,8 @@ const WIKI_LANGS = new Set(['ar', 'en', 'fr', 'de', 'es', 'it', 'tr', 'ru', 'zh'
 /** The sections at the end of an article that never answer anything. */
 const TAIL = /^(مراجع|المراجع|المصادر|مصادر|انظر أيضا|انظر أيضًا|وصلات خارجية|روابط خارجية|ملاحظات|قراءات إضافية|References|See also|External links|Notes|Further reading|Bibliography|Sources)\s*$/m;
 const CONTEXT: Record<string, string> = { ar: 'عطور', en: 'perfume' };
+export const RESEARCH_TIMEOUT_MS = 5_000;
+export const RESEARCH_ARTICLES = 2;
 const SCENT = /عطر|عطور|رائح|بخور|perfum|fragran|scent|odou?r|aroma|parfum/i;
 
 const clip = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`);
@@ -131,9 +133,9 @@ export function analyse(texts: { source: WebSource; text: string }[], question: 
 export async function research(fetchFn: Fetch, question: string, lang: string, options: { articles?: number; timeoutMs?: number; userAgent?: string } = {}): Promise<Research | undefined> {
   const queries = researchQueries(question, lang);
   if (!queries) return undefined;
-  const signal = AbortSignal.timeout(options.timeoutMs ?? 9000);
+  const signal = AbortSignal.timeout(options.timeoutMs ?? RESEARCH_TIMEOUT_MS);
   // The plain search and the one in the perfume context, merged: an article named after the topic first.
-  const max = Math.max(1, Math.min(6, Math.floor(options.articles || 3)));
+  const max = Math.max(1, Math.min(6, Math.floor(options.articles || RESEARCH_ARTICLES)));
   let words = researchWords(question);
   const found: string[] = []; let query = ''; let suggestion: string | undefined;
   const searches = await Promise.all(queries.map((q) =>

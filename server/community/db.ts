@@ -85,7 +85,7 @@ export async function connectPglite(dataDir?: string): Promise<Sql> {
   return wrap(db);
 }
 
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 
 export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS community_meta (key text PRIMARY KEY, value text NOT NULL)`,
@@ -541,6 +541,48 @@ export const SCHEMA: string[] = [
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_2fa_pending_expires_at timestamptz`,
   /* The member page's cover picture, chosen from the member's own device (a resized data image, like the avatar). */
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS banner text`,
+  /* v15 — «جديد من جوجل استوديو»: مجموعات وفعاليات المجتمع (GroupsPage / EventsPage). المجموعات الخاصة تُقفل
+     محتواها عن غير الأعضاء، والفعاليات تحتفظ بحالة الحضور (going/interested). إضافة فقط — لا يمسّ أي جدول قائم. */
+  `ALTER TABLE posts ADD COLUMN IF NOT EXISTS group_id text`,
+  `CREATE INDEX IF NOT EXISTS posts_group ON posts (group_id, created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS community_groups (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    category text NOT NULL DEFAULT 'general',
+    privacy text NOT NULL DEFAULT 'public',
+    cover text,
+    creator_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS group_members (
+    group_id text NOT NULL REFERENCES community_groups(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role text NOT NULL DEFAULT 'member',
+    joined_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (group_id, user_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS group_members_user ON group_members (user_id)`,
+  `CREATE TABLE IF NOT EXISTS events (
+    id text PRIMARY KEY,
+    creator_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    location text NOT NULL DEFAULT '',
+    is_online boolean NOT NULL DEFAULT false,
+    starts_at timestamptz NOT NULL,
+    cover text,
+    category text NOT NULL DEFAULT 'workshop',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS events_starts ON events (starts_at ASC)`,
+  `CREATE TABLE IF NOT EXISTS event_rsvps (
+    event_id text NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status text NOT NULL DEFAULT 'interested',
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (event_id, user_id)
+  )`,
 ];
 
 /** Creates the tables (idempotent) and records the schema version. */

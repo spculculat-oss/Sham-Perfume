@@ -112,6 +112,8 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
 
   // Deep routes («community/messenger/<id>», «store/<slug>»…) show their section's name, never the raw route.
   tabConfigs.community = { label: pickArEn(currentLang, 'مجتمع شام', 'Sham Community'), icon: Users };
+  // «جديد من جوجل استوديو»: مسار التجميل متعدد الطبقات (cosmetics/hub/studio) يعرض اسم القسم نفسه.
+  tabConfigs.cosmetics = { label: cosmeticsText(currentLang, 'sectionCosmetics'), icon: Sparkles };
   const configFor = (tab: string) => tabConfigs[tab] || tabConfigs[tab.split('/')[0]];
   const prettify = (tab: string) => tab.split('/')[0].replace(/_/g, ' ');
   const currentConfig = configFor(activeTab) || { label: prettify(activeTab), icon: Sparkles };

@@ -171,6 +171,17 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   const agent = (req: express.Request) => String(req.headers['user-agent'] || '').slice(0, 200);
   /** Client IP for the device record: the first X-Forwarded-For hop (set by the host) else the socket. */
   const ip = (req: express.Request) => (String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim().replace(/^::ffff:/, '').slice(0, 64);
+  /** «جديد من جوجل استوديو»: مسار عام — يعمل بجلسة أو بدونها (الزائر = guest) للمجموعات والفعاليات. */
+  const optional = (handler: (ctx: svc.Ctx, viewerId: string, req: express.Request, res: express.Response) => Promise<unknown>): Handler => async (req, res) => {
+    try {
+      const ctx = await community.ready();
+      if (!ctx) { await notConfigured(res); return; }
+      const token = bearer(req);
+      const user = token ? await svc.authenticate(ctx, token) : undefined;
+      const out = await handler(ctx, user?.id || 'guest', req, res);
+      if (!res.headersSent) res.json(out ?? { ok: true });
+    } catch (error) { sendError(res, error); }
+  };
 
   /* ------------------------------------------ status & accounts ------------------------------------------ */
   router.get('/community/status', async (_req, res) => { res.json(await community.status()); });
@@ -283,6 +294,17 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   router.post('/community/discussions/:id/vote', member((ctx, u, req) => hub.voteThread(ctx, u.id, p(req, 'id'), req.body?.on)));
   router.post('/community/discussions/:id/solve', member((ctx, u, req) => hub.solveThread(ctx, u.id, p(req, 'id'), req.body?.replyId ?? null)));
   router.delete('/community/discussion-replies/:id', member(async (ctx, u, req) => { await hub.deleteReply(ctx, u.id, p(req, 'id')); }));
+
+  /* ---------------- «جديد من جوجل استوديو»: المجموعات والفعاليات ---------------- */
+  // عام للتصفح (زائر = guest)؛ الإنشاء والانضمام والحضور تتطلب عضوية. لا يمسّ أي مسار قائم.
+  router.get('/community/groups', optional((ctx, viewerId, req) => social.listGroups(ctx, viewerId, { category: req.query.category, mine: req.query.mine })));
+  router.post('/community/groups', member((ctx, u, req) => social.createGroup(ctx, u.id, req.body || {})));
+  router.get('/community/groups/:id', optional((ctx, viewerId, req) => social.getGroup(ctx, viewerId, p(req, 'id'))));
+  router.post('/community/groups/:id/join', member((ctx, u, req) => social.joinGroup(ctx, u.id, p(req, 'id'))));
+  router.delete('/community/groups/:id/join', member((ctx, u, req) => social.leaveGroup(ctx, u.id, p(req, 'id'))));
+  router.get('/community/events', optional((ctx, viewerId, req) => social.listEvents(ctx, viewerId, { filter: req.query.filter })));
+  router.post('/community/events', member((ctx, u, req) => social.createEvent(ctx, u.id, req.body || {})));
+  router.post('/community/events/:id/rsvp', member((ctx, u, req) => social.rsvpEvent(ctx, u.id, p(req, 'id'), req.body?.status ?? null)));
   // Product reviews: everyone reads (the signed-in visitor also sees «mine» / «helpful»), members write.
   router.get('/community/reviews/:sku', open(async (ctx, req) => hub.reviews(ctx, (await svc.authenticate(ctx, bearer(req)))?.id || null, p(req, 'sku'))));
   router.post('/community/reviews/:sku', member((ctx, u, req) => hub.saveReview(ctx, u.id, p(req, 'sku'), req.body || {})));
