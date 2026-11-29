@@ -129,7 +129,7 @@ test('discussion formula attachments respect private, friends and public recipe 
   const publicThread = await hub.createThread(ctx, perfumer.id, { title: 'تركيبة متاحة للنقد العام', category: 'review', recipeId: publicRecipe.id });
   const visible = await hub.thread(ctx, stranger.id, publicThread.id);
   assert.equal(visible.recipe?.id, publicRecipe.id);
-  assert.equal(visible.recipe?.data.formulation && (visible.recipe.data.formulation as { concentrationPercent: number }).concentrationPercent, 20);
+  assert.equal((visible.recipe?.data.formulation as { concentrationPercent?: number } | undefined)?.concentrationPercent, 20);
 
   await assert.rejects(
     hub.createThread(ctx, stranger.id, { title: 'محاولة إرفاق تركيبة الغير', recipeId: publicRecipe.id }),
