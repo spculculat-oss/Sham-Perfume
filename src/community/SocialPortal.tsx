@@ -473,18 +473,24 @@ function WelcomeCard({ lang, go, name }: { lang: Lang; go: Go; name: string }) {
 
 /* ------------------------------------------------- Composer ------------------------------------------------- */
 
-function Composer({
+// «جديد من جوجل استوديو»: صفحات المجموعات تعيد استخدام نفس محرر المنشور — يُصدَّر الآن.
+export function Composer({
   lang,
   session,
   onPosted,
   toast,
   go,
+  groupId,
+  groupName,
 }: {
   lang: Lang;
   session: SessionState;
   onPosted: (p: Post) => void;
   toast: (s: string) => void;
   go: Go;
+  /** «جديد من جوجل استوديو»: النشر داخل مجموعة (GroupsPage). */
+  groupId?: string;
+  groupName?: string;
 }) {
   const t = tx(lang);
   const me = session.me;
@@ -536,7 +542,7 @@ function Composer({
     try {
       const fullBody = feeling ? `[شعور: ${feeling}]\n\n${body}` : body;
       const post = await cx<Post>('/community/posts', {
-        body: { body: fullBody, image, visibility, recipeId: recipe?.id, poll: pollDraft },
+        body: { body: fullBody, image, visibility, recipeId: recipe?.id, poll: pollDraft, groupId: groupId || undefined },
       });
       onPosted(post);
       setBody('');
@@ -921,6 +927,7 @@ export function PostCard({
   onRemove,
   toast,
   onOpenMessenger,
+  onCreated,
 }: {
   post: Post;
   lang: Lang;
@@ -929,6 +936,8 @@ export function PostCard({
   onRemove: (id: string) => void;
   toast: (s: string) => void;
   onOpenMessenger?: (userId: string) => void;
+  /** «جديد من جوجل استوديو»: إشعار الأب بمنشور مشارَك جديد (مشاركة/اقتباس من داخل مجموعة). */
+  onCreated?: (p: Post) => void;
 }) {
   const t = tx(lang);
   const [showComments, setShowComments] = useState(false);

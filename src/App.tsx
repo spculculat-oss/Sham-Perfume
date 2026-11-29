@@ -126,6 +126,8 @@ const CommunityApp = lazyWithReload(() => import('./community/CommunityApp'));
 /** Sections whose result is the site's current perfume formula (the share bar offers it as a recipe card). */
 const FORMULA_SHARE_TABS = new Set(['concentration', 'pyramid', 'molecule_studio', 'maceration_simulator']);
 const CosmeticsHub = lazyWithReload(() => import('./components/CosmeticsHub'));
+// «جديد من جوجل استوديو»: استوديو التجميل المتقدم — وضع إضافي جنب المصنع الموجود، بيفضل الاثنان متاحين.
+const CosmeticsStudio = lazyWithReload(() => import('./components/CosmeticsStudio').then((m) => ({ default: m.CosmeticsStudio })));
 const DesignersStudio = lazyWithReload(() => import('./components/DesignersStudio'));
 const IslamicLibrary = lazyWithReload(() => import('./library/islamic/IslamicLibrary'));
 // «مساحة شاهين»: the general assistant (loaded only when opened — its document and code tools are heavy).
@@ -209,6 +211,8 @@ export default function App() {
       return 'home';
     }
   });
+  // «قسم التجميل» له وضعان: المصنع الموجود (الافتراضي) والاستوديو المتقدم من جوجل استوديو.
+  const [cosmeticsView, setCosmeticsView] = useState<'hub' | 'studio'>('hub');
   // A product link opened directly (a product page's «اطلب من المتجر» button, a shared link) must show that
   // product at once — not an empty detail page until the hash changes.
   const [productId, setProductId] = useState<number | null>(() => {
@@ -1290,7 +1294,44 @@ export default function App() {
 
           {activeTab === 'cosmetics' && (
             <Suspense fallback={<div className="py-16 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-rose-700" /></div>}>
-              <CosmeticsHub currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)} />
+              {/* المصنع البسيط (الموجود) والاستوديو المتقدم (إضافة جوجل استوديو) — وضعان في نفس القسم، لا يحذف أحدهما الآخر. */}
+              <div className="max-w-3xl mx-auto mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/60 p-2">
+                {([
+                  ['hub', pickArEn(currentLang, 'مصنع مستحضرات التجميل', 'Cosmetics workbench')],
+                  ['studio', pickArEn(currentLang, 'استوديو التركيب المتقدم (جديد من جوجل استوديو)', 'Advanced formulation studio (new from Google AI Studio)')],
+                ] as Array<['hub' | 'studio', string]>).map(([view, label]) => (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => setCosmeticsView(view)}
+                    className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition ${cosmeticsView === view ? 'bg-rose-800 text-white shadow' : 'text-rose-900 hover:bg-rose-100'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {cosmeticsView === 'studio' ? (
+                <CosmeticsStudio
+                  currentLang={currentLang}
+                  currencyCode={currentEnvironment.currencyCode}
+                  onShowToast={(msg) => showToast(msg)}
+                  onNavigate={(tabId) => navigateToTab(tabId)}
+                  onTransferFragranceToCalculator={(payload) => {
+                    setFormulaTitle(payload.title);
+                    setFormulaNotes(payload.notes);
+                    setFormulation((prev) => ({
+                      ...prev,
+                      bottleVolumeMl: payload.bottleVolumeMl,
+                      concentrationPercent: payload.concentrationPercent,
+                      concentrationType: payload.concentrationType,
+                    }));
+                    navigateToTab('concentration');
+                    showToast(fmt(L('toast_loaded_world_tpl'), { title: payload.title }));
+                  }}
+                />
+              ) : (
+                <CosmeticsHub currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)} />
+              )}
             </Suspense>
           )}
 

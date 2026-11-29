@@ -17,6 +17,11 @@ import { createCalculatorTutorRouter } from './calculatorTutor';
 import { createNewsRouter } from './newsExplain';
 import { createVoiceRouter } from './voiceSpeak';
 import { createStudioVoiceRouter } from './studioVoice';
+// «جديد من جوجل استوديو»: أدوات الذكاء الاصطناعي (التوافق، تصميم الملصقات، الصوت)، وكيل شاهين الذكي
+// متعدد الخطوات، وخرائط جوجل الملموسة — كلها إضافات بجانب أدوات الخادم الموجودة.
+import { createAiToolsRouter } from './aiTools';
+import { createShaheenAgentRouter } from './shaheenAgent';
+import { createMapsRouter } from './maps';
 import { corsMiddleware } from './cors';
 import { createCommunity, createCommunityRouter } from './community/router';
 import { createContractsRouter } from './contracts/router';
@@ -36,6 +41,8 @@ if (trustProxy) app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustPr
 app.use('/api', corsMiddleware(process.env.SHAM_CORS_ORIGINS));
 // «مجتمع شام» carries pictures and voice notes: a larger body limit only on its routes (parsed once).
 app.use(['/api/community', '/api/admin/community'], express.json({ limit: '3mb' }));
+// «جديد من جوجل استوديو»: وكيل شاهين الذكي يستقبل صورًا ومرفقات مع السؤال (server/shaheenAgent.ts).
+app.use('/api/shaheen/agent', express.json({ limit: '5mb' }));
 // «مساحة شاهين»: the visitor's files and pages travel with his question (an image to edit too).
 app.use('/api/workspace', express.json({ limit: '4mb' }));
 app.use('/api/admin/owner-room', express.json({ limit: '512kb' })); // the files Shaheen reads in the owner's room
@@ -93,6 +100,11 @@ app.use('/api/news', createNewsRouter());
 // «صوت شاهين البشري»: replies in a human man's or woman's voice — POST /api/voice/speak (server/voiceSpeak.ts).
 app.use('/api/voice', createVoiceRouter({ memory: shamCore.memory }));
 app.use('/api/ai', createStudioVoiceRouter());
+// «جديد من جوجل استوديو» — الوكيل الذكي شاهين (SSE متعدد الخطوات) + أدوات الذكاء (التوافق، الملصقات،
+// التفريغ الصوتي، الموسيقى، مشورة التجميل) + خرائط جوجل الملموسة. إضافات مستقلة بجانب الموجود.
+app.use('/api', createShaheenAgentRouter({ repo: shamCore.repo }));
+app.use('/api', createAiToolsRouter());
+app.use('/api', createMapsRouter());
 // «منارة شاهين»: the live SEO files and the public status snapshot. The static build also ships copies of
 // robots/sitemap/llms/feed, so crawlers are served even on GitHub Pages.
 app.use('/api', createSeoRouter(shamCore.seo));
@@ -101,7 +113,8 @@ app.use(createSeoRootRouter(shamCore.seo));
 app.use('/api', createStoreRouter({ repo: shamCore.repo, health: shamCore.runtime.health }));
 // «الدفع في متجر شام»: country, Kashier payment sessions and their verified results (server/checkout.ts).
 // «مجتمع شام»: accounts, merchants' and users' portals, «بوابة السوشيال» and the messenger (server/community).
-const community = createCommunity();
+// Exported for server.ts, which attaches the live-voice and messenger-call WebSocket servers to it.
+export const community = createCommunity();
 app.use('/api', createCommunityRouter(community));
 // «مسؤول التعاقدات»: supplier agreements with electronic consent (decision L-40, server/contracts) — same database.
 app.use('/api', createContractsRouter(community, { env: process.env, finance: shamCore.finance }));
