@@ -364,6 +364,7 @@ function ModerationView({ open, onChange }: { open: (id: string) => void; onChan
         {reports.loading ? <Loading /> : !reports.data?.length ? <p className={`${card} text-sm text-stone-500`}>{T('لا توجد بلاغات مفتوحة')} ✅</p> : reports.data.map((r) => (
           <div key={r.id} className={`${card} space-y-2 text-sm`}>
             <p><Pill tone="bg-rose-100 text-rose-700">{r.targetKind || r.kind}</Pill> <span className="font-mono text-xs">{r.targetId}</span></p>
+            {r.preview && <p className="max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-stone-50 p-2 text-xs text-stone-700">{r.preview}</p>}
             <p className="text-stone-700">{r.reason || '—'}</p>
             <p className="text-xs text-stone-500">{T('من')}: {r.reporter || '—'} · {date(r.createdAt)}</p>
             <div className="flex flex-wrap gap-1.5">

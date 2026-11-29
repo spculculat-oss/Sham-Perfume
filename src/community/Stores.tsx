@@ -4,7 +4,7 @@
  * so buyers pay once, through the site, and never see a supplier link or a merchant contact.
  */
 import { useState } from 'react';
-import { Check, ShoppingBag, Store } from 'lucide-react';
+import { Check, Flag, ShoppingBag, Store } from 'lucide-react';
 import { addToCart, useCart } from '../utils/storeCart';
 import { useStoreMoney } from '../utils/storeCheckout';
 import { cx, type StorePage as StorePageData, type StoreSummary } from './api';
@@ -46,6 +46,16 @@ export function StorePage({ lang, go, slug }: Props & { slug: string }) {
   if (loading) return <Spinner />;
   if (error || !data) return <Card><Empty title={errorText(error, lang)} action={<Btn small variant="soft" onClick={() => go('stores')}>{t('كل المتاجر', 'All stores')}</Btn>} /></Card>;
   const add = (sku: string) => { addToCart(sku); setAdded(sku); setTimeout(() => setAdded((s) => (s === sku ? '' : s)), 1500); };
+  const reportProduct = async (sku: string) => {
+    const reason = prompt(t('إيه سبب الإبلاغ عن المنتج؟', 'Why are you reporting this product?'));
+    if (reason === null) return;
+    try {
+      await cx('/community/reports', { body: { kind: 'product', id: sku, reason } });
+      window.alert(t('وصل البلاغ للإدارة، شكراً لك', 'Thanks — your report was sent to the administration'));
+    } catch (e) {
+      window.alert(errorText(e, lang));
+    }
+  };
   return (
     <div className="space-y-4">
       <Card className="overflow-hidden">
@@ -81,6 +91,9 @@ export function StorePage({ lang, go, slug }: Props & { slug: string }) {
               <p className="text-2xl font-black text-amber-900">{money.price(open.priceEgp)}</p>
               {open.description && <p className="whitespace-pre-wrap text-sm leading-relaxed text-stone-700">{open.description}</p>}
               <p className="text-xs text-stone-500">🏪 {data.store.name}</p>
+              <button type="button" onClick={() => void reportProduct(open.sku)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-rose-700 cursor-pointer">
+                <Flag className="h-3.5 w-3.5" />{t('إبلاغ عن المنتج', 'Report product')}
+              </button>
               <Btn className="w-full" disabled={!open.inStock} onClick={() => add(open.sku)}>{added === open.sku ? <><Check className="h-4 w-4" />{t('اتضاف للسلة', 'Added')}</> : <><ShoppingBag className="h-4 w-4" />{t('أضف للسلة', 'Add to basket')}</>}</Btn>
             </div>
           </div>

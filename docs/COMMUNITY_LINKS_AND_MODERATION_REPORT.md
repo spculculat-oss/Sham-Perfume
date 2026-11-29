@@ -1,6 +1,6 @@
 # Community post links and automated moderation report
 
-**Status:** Implemented in the working branch; not deployed to production. The community database migration is additive and is applied by the existing migration runner on the next server start after release (schema version 12). No production database was accessed or changed during this work.
+**Status:** Historical implementation report. The current code in this checkout uses community schema version 14 (`server/community/db.ts`). This document describes the narrower original feed-post moderation change and is not a complete inventory of all community moderation features. No production database status is asserted here.
 
 ## Link rendering
 
@@ -20,7 +20,9 @@
 ## Important limits
 
 - This is a deterministic keyword filter, **not** contextual AI moderation and not an exhaustive list of abuse. Quoting or educational use of one of the matched explicit terms may be incorrectly flagged; the admin review/reversal path exists for that reason. Ambiguous generic educational language is intentionally not included in the rules.
-- Only the text field of feed posts is inspected. Images are not automatically analyzed. Comments, stories, discussion threads/replies, private messages, product reviews, and off-site pages are not covered by this specific bot change. This report does not claim those spaces are moderated by the new rules.
+- The automatic strike/suspension/ban workflow described above applies to feed posts. That does not mean all other content types share that enforcement workflow.
+- Current server-side checks also reject matching text when adding comments, creating discussion threads, or replying to threads (`server/community/social.ts`, `server/community/hub.ts`). Those checks do not create a moderation case or apply the feed-post strike workflow.
+- This report does not establish automated image analysis or equivalent text moderation for stories, private messages, product reviews, or off-site pages. Verify each surface independently before claiming it is covered.
 - A `banned` state blocks the member's Sham account/session and authenticated community API use; it does not attempt IP blocking, erase the account, or prevent anonymous visitors from viewing public parts of the site.
 - The admin panel can review cases proactively. This change does not add a separate member appeal submission form or promise a review SLA.
 

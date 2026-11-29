@@ -4,7 +4,7 @@
  * new ones arrive by light polling (only what changed since the last look).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BellOff, Bell, Check, CheckCheck, Copy, FlaskConical, ImagePlus, LogOut, Mic, MoreVertical, Pencil, Plus, Reply, Search, Send, Smile, Square, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BellOff, Bell, Check, CheckCheck, Copy, Flag, FlaskConical, ImagePlus, LogOut, Mic, MoreVertical, Pencil, Plus, Reply, Search, Send, Smile, Square, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { blobToDataUrl, cx, resizeImage, type ChatSummary, type ChatView, type Message, type PublicUser } from './api';
 import { pulseNow, setFastPulse, type SessionState } from './session';
 import { RecipeCard, RecipePicker } from './SocialPortal';
@@ -194,6 +194,14 @@ function ChatPane({ id, lang, session, go, toast, onChanged }: { id: string; lan
     const next = m.myReaction === emoji ? null : emoji;
     try { await cx(`/community/messages/${m.id}/react`, { body: { emoji: next } }); } catch (e) { toast(errorText(e, lang)); }
   };
+  const reportMessage = async (m: Message) => {
+    const reason = prompt(t('إيه سبب الإبلاغ عن الرسالة؟', 'Why are you reporting this message?'));
+    if (reason === null) return;
+    try {
+      await cx('/community/reports', { body: { kind: 'message', id: m.id, reason } });
+      toast(t('وصل البلاغ للإدارة، شكراً لك', 'Thanks — your report was sent to the administration'));
+    } catch (e) { toast(errorText(e, lang)); }
+  };
   const updateGroup = async (body: Record<string, unknown>, done?: string) => {
     try { await cx(`/community/chats/${id}`, { method: 'PATCH', body }); if (done) toast(done); onChanged(); setView((v) => (v && body.muted !== undefined ? { ...v, conversation: { ...v.conversation, muted: Boolean(body.muted) } } : v)); } catch (e) { toast(errorText(e, lang)); }
   };
@@ -254,6 +262,7 @@ function ChatPane({ id, lang, session, go, toast, onChanged }: { id: string; lan
                   menuOpen={menuFor === m.id} onMenu={(open) => setMenuFor(open ? m.id : null)}
                   onReply={() => { setReply(m); setMenuFor(null); }} onReact={(e) => void react(m, e)}
                   onEdit={() => { setEditing(m); setMenuFor(null); }} onDelete={() => { setMenuFor(null); void remove(m); }}
+                  onReport={() => { setMenuFor(null); void reportMessage(m); }}
                   onCopy={() => { void navigator.clipboard?.writeText(m.text); setMenuFor(null); toast(t('تم النسخ', 'Copied')); }} />
               )}
             </div>
@@ -273,9 +282,9 @@ const MenuItem = ({ icon, label, onClick, danger }: { icon: React.ReactNode; lab
   <button type="button" onClick={onClick} className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-start hover:bg-stone-50 cursor-pointer ${danger ? 'text-rose-600' : 'text-stone-700'}`}>{icon}{label}</button>
 );
 
-function Bubble({ m, lang, grouped, showName, name, sender, read, replyName, menuOpen, onMenu, onReply, onReact, onEdit, onDelete, onCopy }: {
+function Bubble({ m, lang, grouped, showName, name, sender, read, replyName, menuOpen, onMenu, onReply, onReact, onEdit, onDelete, onReport, onCopy }: {
   m: Message; lang: Lang; grouped: boolean; showName: boolean; name: string; sender?: PublicUser; read: boolean; replyName: string; menuOpen: boolean;
-  onMenu: (open: boolean) => void; onReply: () => void; onReact: (emoji: string) => void; onEdit: () => void; onDelete: () => void; onCopy: () => void;
+  onMenu: (open: boolean) => void; onReply: () => void; onReact: (emoji: string) => void; onEdit: () => void; onDelete: () => void; onReport: () => void; onCopy: () => void;
 }) {
   const t = tx(lang);
   const reactions = Object.entries(m.reactions).filter(([, n]) => n > 0);
@@ -322,6 +331,7 @@ function Bubble({ m, lang, grouped, showName, name, sender, read, replyName, men
             <MenuItem icon={<Reply className="h-4 w-4" />} label={t('رد', 'Reply')} onClick={onReply} />
             {m.text && <MenuItem icon={<Copy className="h-4 w-4" />} label={t('نسخ', 'Copy')} onClick={onCopy} />}
             {canEdit && <MenuItem icon={<Pencil className="h-4 w-4" />} label={t('تعديل', 'Edit')} onClick={onEdit} />}
+            {!m.mine && <MenuItem icon={<Flag className="h-4 w-4" />} danger label={t('إبلاغ', 'Report')} onClick={onReport} />}
             {m.mine && <MenuItem icon={<Trash2 className="h-4 w-4" />} danger label={t('حذف عند الجميع', 'Delete for everyone')} onClick={onDelete} />}
           </div>
         )}

@@ -216,7 +216,9 @@ test('social: public and friends-only posts, reactions, comments, friend request
   await assert.rejects(social.profile(ctx, lina.id, sara.handle), { code: 'NOT_FOUND' });
   await assert.rejects(social.requestFriend(ctx, lina.id, sara.id), { code: 'NOT_FOUND' });
   await social.report(ctx, lina.id, { kind: 'post', id: pub.id, reason: 'spam' });
-  assert.equal((await admin.reports(ctx)).filter((r) => r.targetId === pub.id).length, 1);
+  const matchingReport = (await admin.reports(ctx)).find((r) => r.targetId === pub.id);
+  assert.equal(matchingReport?.kind, 'post');
+  assert.match(matchingReport?.preview || '', /أول تجربة عود/);
   await admin.moderate(ctx, 'post', pub.id, 'hidden', 'reported');
   assert.ok(!(await social.feed(ctx, omar.id)).some((p) => p.id === pub.id), 'hidden by the administration');
 });

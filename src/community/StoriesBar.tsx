@@ -4,7 +4,7 @@
  * sees who viewed it and can delete it. Nothing here is invented: an empty strip invites the first story.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, Globe2, ImagePlus, Plus, Send, Trash2, Users, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Flag, Globe2, ImagePlus, Plus, Send, Trash2, Users, X } from 'lucide-react';
 import { cx, resizeImage, type PublicUser, type StoryGroup } from './api';
 import { Avatar, Btn, Sheet, Spinner, errorText, inputClass, timeAgo, tx, useLoad, type Lang } from './ui';
 
@@ -133,6 +133,14 @@ function StoryViewer({ lang, groups, start, onClose, onReply, toast }: { lang: L
   const remove = async () => {
     try { await cx(`/community/stories/${story.id}`, { method: 'DELETE' }); setDeleted((s) => new Set(s).add(story.id)); toast(t('اتمسحت القصة', 'Story deleted')); } catch (e) { toast(errorText(e, lang)); }
   };
+  const reportStory = async () => {
+    const reason = prompt(t('إيه سبب الإبلاغ عن القصة؟', 'Why are you reporting this story?'));
+    if (reason === null) return;
+    try {
+      await cx('/community/reports', { body: { kind: 'story', id: story.id, reason } });
+      toast(t('وصل البلاغ للإدارة، شكراً لك', 'Thanks — your report was sent to the administration'));
+    } catch (e) { toast(errorText(e, lang)); }
+  };
 
   return (
     <div className="fixed inset-0 z-[75] flex items-center justify-center bg-stone-950/90 p-2 backdrop-blur-md sm:p-4" onClick={onClose}>
@@ -180,9 +188,14 @@ function StoryViewer({ lang, groups, start, onClose, onReply, toast }: { lang: L
               <button type="button" onClick={() => void remove()} className="rounded-xl bg-rose-600/80 p-2.5 text-white hover:bg-rose-600 cursor-pointer" title={t('مسح القصة', 'Delete story')}><Trash2 className="h-4 w-4" /></button>
             </div>
           ) : (
-            <button type="button" onClick={() => onReply(group.user.id)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/20 py-2.5 text-xs font-bold text-white backdrop-blur hover:bg-white/30 cursor-pointer">
-              <Send className="h-4 w-4" />{t('رد برسالة في الماسنجر', 'Reply in Messenger')}
-            </button>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => onReply(group.user.id)} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-white/20 py-2.5 text-xs font-bold text-white backdrop-blur hover:bg-white/30 cursor-pointer">
+                <Send className="h-4 w-4" />{t('رد برسالة في الماسنجر', 'Reply in Messenger')}
+              </button>
+              <button type="button" onClick={() => void reportStory()} className="rounded-xl bg-white/20 p-2.5 text-white backdrop-blur hover:bg-rose-600 cursor-pointer" title={t('إبلاغ عن القصة', 'Report story')}>
+                <Flag className="h-4 w-4" />
+              </button>
+            </div>
           )}
         </div>
 
