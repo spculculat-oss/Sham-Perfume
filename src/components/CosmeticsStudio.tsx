@@ -31,6 +31,8 @@ import { isRTL } from '../لغات/localizedContent';
 import { LText, makeT, pickArEn } from '../لغات/localize';
 // «نظافة اللغة الرقمية»: حقول الأرقام تتبع لغة الموقع (LocalizedNumberInput) لا لغة المتصفح.
 import { LocalizedNumberInput } from './LocalizedNumberInput';
+// نداء API واحد موحّد: يحترم API_BASE (خادم نفس الأصل أو VITE_API_BASE_URL) ويرفض نسخة النشر الثابت بنظافة.
+import { ApiError, ApiUnavailableError, requestApi } from '../utils/api';
 import {
   COSMETIC_CATEGORIES,
   COSMETIC_INGREDIENTS,
@@ -58,6 +60,8 @@ interface CosmeticsStudioProps {
     notes: string;
   }) => void;
   onNavigate?: (tab: string) => void;
+  /** «نشر ثابت»: نسخة GitHub Pages بلا خادم — التدقيق الذكي معطّل ويظهر سبب واضح بدل نداء فاشل. */
+  isStaticHosting?: boolean;
 }
 
 interface CosmeticAdviseResult {
@@ -153,6 +157,7 @@ const S = {
   add_to_batch: { ar: 'إضافة للخلطة النشطة', en: 'Add to Active Batch', fr: 'Ajouter au lot actif', es: 'Añadir al lote', it: 'Aggiungi al lotto', de: 'Zur Charge hinzufügen', ru: 'Добавить в рецептуру', zh: '添加到当前配方', tr: 'Aktif Partiye Ekle', fa: 'افزودن به فرمول فعال' },
   load_recipe_btn: { ar: 'تحميل الوصفة في المعمل', en: 'Load into Workbench', fr: 'Charger dans l’atelier', es: 'Cargar en el taller', it: 'Carica in laboratorio', de: 'In Werkbank laden', ru: 'Загрузить в лабораторию', zh: '加载到配方工作台', tr: 'Tezgâha Yükle', fa: 'بارگذاری در آزمایشگاه' },
   modal_pick_ing: { ar: 'اختر مادة تجميلية لإضافتها إلى الخلطة', en: 'Select a Cosmetic Ingredient to Add', fr: 'Choisir un ingrédient cosmétique', es: 'Elegir ingrediente cosmético', it: 'Seleziona ingrediente cosmetico', de: 'Kosmetik-Rohstoff auswählen', ru: 'Выберите косметический компонент', zh: '选择要添加的护肤原料', tr: 'Eklenecek Kozmetik Bileşeni Seçin', fa: 'انتخاب ماده آرایشی برای افزودن' },
+  audit_static: { ar: 'التدقيق الذكي يحتاج خادماً حياً؛ هذه النسخة ثابتة للعرض — الفحص الفيزيائي المباشر أعلاه يعمل كاملاً.', en: 'The smart advisory needs a live server; this is a static-only build — the direct physical diagnostics above remain fully active.', fr: 'L’audit avancé nécessite un serveur actif ; cette version est statique — les diagnostics directs ci-dessus restent actifs.', es: 'La auditoría avanzada requiere un servidor activo; esta versión es estática — el diagnóstico directo sigue activo.', it: 'L’audit richiede un server attivo; versione statica — la diagnostica diretta rimane attiva.', de: 'Die Prüfung erfordert einen aktiven Server; statische Version — die direkten Diagnosen oben bleiben aktiv.', ru: 'Для углублённого аудита нужен активный сервер; это статическая сборка — прямая диагностика выше активна.', zh: '智能审计需要在线服务器；此为静态版本 — 上方的物理稳定性诊断仍然可用。', tr: 'Gelişmiş denetim canlı sunucu ister; statik sürüm — yukarıdaki doğrudan kontroller aktif.', fa: 'تحلیل پیشرفته سرور فعال می‌خواهد؛ نسخه ایستا است — سنجش مستقیم فوق فعال است.' },
   audit_unavailable: { ar: 'يتطلب فحص التدقيق الذكي تفعيل مفتاح الخادم في البيئة؛ تم الاعتماد على الفحص الفيزيائي المباشر أعلاه.', en: 'Automated advisory requires a configured server key; direct physical stability diagnostics above remain active.', fr: 'L’audit avancé nécessite une clé serveur configurée ; les diagnostics directs ci-dessus restent actifs.', es: 'La auditoría avanzada requiere clave de servidor; el diagnóstico directo sigue activo.', it: 'L’audit richiede una chiave server configurata; la diagnostica diretta rimane attiva.', de: 'Die Laborprüfung erfordert einen konfigurierten Serverschlüssel; die direkte Stabilitätsprüfung bleibt aktiv.', ru: 'Для углублённого аудита нужен ключ сервера; прямая диагностика выше активна.', zh: '智能配方审计需要配置服务端密钥；上方物理稳定性校验持续可用。', tr: 'Gelişmiş denetim sunucu anahtarı gerektirir; yukarıdaki doğrudan kontroller aktiftir.', fa: 'تحلیل پیشرفته نیازمند کلید پیکربندی‌شده سرور است؛ سنجش مستقیم فوق فعال است.' },
   temp_cold: { ar: 'تحضير على البارد', en: 'Cold Process', fr: 'À froid', es: 'En frío', it: 'A freddo', de: 'Kaltverarbeitung', ru: 'Холодный процесс', zh: '冷配工艺', tr: 'Soğuk İşlem', fa: 'فرآیند سرد' },
   temp_hot: { ar: 'استحلاب ساخن', en: 'Hot Process', fr: 'À chaud', es: 'En caliente', it: 'A caldo', de: 'Heißemulsion', ru: 'Горячий процесс', zh: '热乳化工艺', tr: 'Sıcak Emülsiyon', fa: 'امولسیون گرم' },
@@ -167,6 +172,7 @@ export const CosmeticsStudio: React.FC<CosmeticsStudioProps> = ({
   onShowToast,
   onTransferFragranceToCalculator,
   onNavigate,
+  isStaticHosting = false,
 }) => {
   const L = makeT(currentLang, S);
   const isRtl = isRTL(currentLang);
@@ -303,6 +309,12 @@ export const CosmeticsStudio: React.FC<CosmeticsStudioProps> = ({
   };
 
   const handleRunStabilityAudit = async () => {
+    // نسخة النشر الثابت (GitHub Pages بلا خادم): سبب واضح فوراً، بلا نداء فاشل.
+    if (isStaticHosting) {
+      setAuditResult(null);
+      setAuditError(L('audit_static'));
+      return;
+    }
     setAuditLoading(true);
     setAuditError(null);
     try {
@@ -319,23 +331,25 @@ export const CosmeticsStudio: React.FC<CosmeticsStudioProps> = ({
           percent: r.percent,
         })),
       };
-      const res = await fetch('/api/ai/cosmetic-advise', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok || !data?.advice) {
-        if (data?.code === 'MISSING_API_KEY' || res.status === 503) {
-          setAuditError(L('audit_unavailable'));
-        } else {
-          setAuditError(data?.error || L('audit_unavailable'));
-        }
+      // requestApi يحترم API_BASE: نفس الأصل على الخادم، أو خادم منشور لنسخة VITE_API_BASE_URL.
+      const data = await requestApi<{ advice?: CosmeticAdviseResult; error?: string; code?: string }>(
+        '/api/ai/cosmetic-advise',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        },
+      );
+      if (!data?.advice) {
+        // الخادم موجود لكن مفتاح الـAI غير مفعل في بيئته — الفحص الفيزيائي المحلي يبقى المرجع.
+        setAuditError(data?.code === 'MISSING_API_KEY' ? L('audit_unavailable') : data?.error || L('audit_unavailable'));
         return;
       }
       setAuditResult(data.advice);
-    } catch {
-      setAuditError(L('audit_unavailable'));
+    } catch (e) {
+      if (e instanceof ApiUnavailableError) setAuditError(L('audit_static'));
+      else if (e instanceof ApiError && (e.status === 503 || e.code === 'MISSING_API_KEY')) setAuditError(L('audit_unavailable'));
+      else setAuditError(L('audit_unavailable'));
     } finally {
       setAuditLoading(false);
     }
