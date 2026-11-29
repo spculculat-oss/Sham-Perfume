@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { FX_FRESH_MS, FX_SOURCE_URL, fxFromSource, liveFxRates, resetLiveFx } from '../server/core/liveFx';
+import { FX_FRESH_MS, FX_SOURCE_URL, fxFromSource, liveFxRates, resetLiveFx, whenLiveFxSettled } from '../server/core/liveFx';
 import { adoptKeptFx, FX_MAX_AGE_MS, FX_STORE_KEY, keepServerFx } from '../src/utils/fxBoot';
 import { BUNDLED_FX, type FxTable } from '../src/utils/pricing';
 
@@ -47,7 +47,9 @@ test('the server asks the rates service itself, at most every 6 hours, and keeps
   clock += 2 * 60_000;
   const stale = await liveFxRates(LIVE, request, () => clock);
   assert.equal(stale.rates.EGP, 50.25, 'later requests answer at once while it refreshes');
-  await new Promise((r) => setTimeout(r, 5));
+  // Wait for the refresh itself, never for a guessed delay: `setTimeout(…, 5)` lost that race on a loaded
+  // runner and failed task #675 in the patrol with no bug behind it.
+  await whenLiveFxSettled();
   assert.equal((await liveFxRates(LIVE, request, () => clock)).rates.EGP, 51);
   assert.equal(calls.filter((u) => u === FX_SOURCE_URL).length, 2);
   resetLiveFx();
