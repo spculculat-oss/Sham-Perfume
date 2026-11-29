@@ -4,9 +4,10 @@
  * (chosen by the person who asked). Every thread and reply is a real member's; an empty salon invites the first one.
  */
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ChevronUp, FlaskConical, MessageCircle, MessageSquare, Plus, Search, Send, Share2, Trash2, X } from 'lucide-react';
+import { CheckCircle2, ChevronUp, Flag, FlaskConical, MessageCircle, MessageSquare, Plus, Search, Send, Share2, Trash2, X } from 'lucide-react';
 import { cx, type Thread, type ThreadView } from './api';
 import DiscussionRecipeCard from './DiscussionRecipeCard';
+import ReportDialog from './ReportDialog';
 import { pulseNow } from './session';
 import { Avatar, Btn, Card, Sheet, Spinner, errorText, inputClass, timeAgo, tx, useLoad, type Lang } from './ui';
 
@@ -163,6 +164,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
   const t = tx(lang);
   const th = useLoad(() => cx<ThreadView>(`/community/discussions/${id}`), [id]);
   const [reply, setReply] = useState('');
+  const [reportTarget, setReportTarget] = useState<{ kind: 'thread' | 'reply'; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<ThreadView | unknown>, done?: string) => {
     try { const out = await fn(); if (out && typeof out === 'object' && 'replyList' in out) th.setData(out as ThreadView); if (done) toast(done); void pulseNow(); } catch (e) { toast(errorText(e, lang)); }
@@ -176,6 +178,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
     const url = `${location.origin}${location.pathname}#community/discussions/${id}`;
     try { await navigator.clipboard.writeText(url); toast(t('اتنسخ رابط النقاش', 'Link copied')); } catch { toast(url); }
   };
+  const reportContent = (kind: 'thread' | 'reply', targetId: string) => setReportTarget({ kind, id: targetId });
   const data = th.data;
 
   return (
@@ -185,6 +188,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
           <span className="text-xs font-bold text-stone-500">{data ? categoryLabel(data.category, lang) : ''}</span>
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => void share()} className="rounded-full p-2 text-stone-500 hover:bg-stone-100 cursor-pointer" title={t('نسخ الرابط', 'Copy link')}><Share2 className="h-4 w-4" /></button>
+            {data && !data.mine && <button type="button" onClick={() => void reportContent('thread', data.id)} className="rounded-full p-2 text-stone-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer" title={t('إبلاغ عن النقاش', 'Report discussion')}><Flag className="h-4 w-4" /></button>}
             <button type="button" onClick={onClose} className="rounded-full p-2 text-stone-500 hover:bg-stone-100 cursor-pointer" aria-label={t('إغلاق', 'Close')}><X className="h-4 w-4" /></button>
           </div>
         </div>
@@ -226,6 +230,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
                       <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] font-bold">
                         {data.mine && <button type="button" className="text-emerald-700 hover:underline cursor-pointer" onClick={() => void run(() => cx(`/community/discussions/${id}/solve`, { body: { replyId: r.accepted ? null : r.id } }), r.accepted ? undefined : t('اتعلّمت كإجابة معتمدة ✅', 'Marked as the answer ✅'))}>
                           {r.accepted ? t('إلغاء الاعتماد', 'Unmark') : t('اعتمد كإجابة', 'Mark as answer')}</button>}
+                        {!r.mine && <button type="button" className="text-stone-400 hover:text-rose-700 cursor-pointer" onClick={() => void reportContent('reply', r.id)}>{t('إبلاغ', 'Report')}</button>}
                         {(r.mine || data.mine) && <button type="button" className="text-stone-400 hover:text-rose-600 cursor-pointer" onClick={() => void run(async () => { await cx(`/community/discussion-replies/${r.id}`, { method: 'DELETE' }); return cx<ThreadView>(`/community/discussions/${id}`); })}>{t('مسح', 'Delete')}</button>}
                       </div>
                     </div>
@@ -242,6 +247,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
           </div>
         )}
       </div>
+      {reportTarget && <ReportDialog lang={lang} kind={reportTarget.kind} targetId={reportTarget.id} onClose={() => setReportTarget(null)} toast={toast} />}
     </div>
   );
 }

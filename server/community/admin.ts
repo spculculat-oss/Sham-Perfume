@@ -238,12 +238,22 @@ export async function moderate(ctx: Ctx, kind: ModeratedKind, id: string, status
   await audit(ctx, `${kind}_${status}`, id, note);
 }
 
-const reportView = (r: Row) => ({ id: r.id, reporterId: r.reporter_id, reporter: r.reporter_name, kind: r.target_kind, targetId: r.target_id, reason: r.reason, status: r.status, note: r.admin_note, createdAt: iso(r.created_at), resolvedAt: iso(r.resolved_at) });
+const reportView = (r: Row) => ({ id: r.id, reporterId: r.reporter_id, reporter: r.reporter_name, kind: r.target_kind, targetId: r.target_id, preview: r.target_preview || '', reason: r.reason, status: r.status, note: r.admin_note, createdAt: iso(r.created_at), resolvedAt: iso(r.resolved_at) });
 
 export async function reports(ctx: Ctx, status: unknown = 'open') {
   const params: unknown[] = [];
   const filter = ['open', 'resolved', 'dismissed'].includes(String(status)) ? (params.push(status), `WHERE r.status = $1`) : '';
-  const rows = await ctx.sql.query(`SELECT r.*, u.name AS reporter_name FROM reports r LEFT JOIN users u ON u.id = r.reporter_id ${filter} ORDER BY r.created_at DESC LIMIT 200`, params);
+  const rows = await ctx.sql.query(`SELECT r.*, u.name AS reporter_name,
+      CASE r.target_kind
+        WHEN 'post' THEN (SELECT left(p.body, 700) FROM posts p WHERE p.id = r.target_id)
+        WHEN 'comment' THEN (SELECT left(c.body, 700) FROM comments c WHERE c.id = r.target_id)
+        WHEN 'story' THEN (SELECT left(s.caption, 700) FROM stories s WHERE s.id = r.target_id)
+        WHEN 'thread' THEN (SELECT left(t.title || E'\\n' || t.body, 700) FROM threads t WHERE t.id = r.target_id)
+        WHEN 'reply' THEN (SELECT left(tr.body, 700) FROM thread_replies tr WHERE tr.id = r.target_id)
+        WHEN 'review' THEN (SELECT left(pr.title || E'\\n' || pr.body, 700) FROM product_reviews pr WHERE pr.id = r.target_id)
+        ELSE NULL
+      END AS target_preview
+     FROM reports r LEFT JOIN users u ON u.id = r.reporter_id ${filter} ORDER BY r.created_at DESC LIMIT 200`, params);
   return rows.map(reportView);
 }
 
