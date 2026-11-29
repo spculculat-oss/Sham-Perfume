@@ -25,3 +25,10 @@ test('the workspace chat carries the same voice button and stage as the site cha
   assert.match(panel, /<ShaheenVoiceStage /);
   assert.match(panel, /voice\.beginOutgoingTurn\(\)/, 'a typed message during the voice conversation is answered aloud too');
 });
+
+test('workspace composer stays in the visible flex column on short desktop viewports', () => {
+  const panel = readFileSync(new URL('../src/workspace/ChatPanel.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /className="relative flex h-full min-h-0 flex-col"/, 'the chat column may shrink instead of clipping its bottom composer');
+  assert.match(panel, /data-testid="ws-input"/, 'text entry remains in the docked composer');
+  assert.match(panel, /data-testid="ws-voice"/, 'the voice control remains in the same composer');
+});

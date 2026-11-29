@@ -559,7 +559,7 @@ export function ChatPanel({
 
   return (
     <div
-      className="relative flex h-full min-h-[34rem] flex-col"
+      className="relative flex h-full min-h-0 flex-col"
       data-testid="ws-chat"
       onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}

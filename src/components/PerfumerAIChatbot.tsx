@@ -1116,7 +1116,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
             className={`fixed z-50 bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col no-print transition-all ${
               isFullScreen
                 ? 'inset-3 sm:inset-6'
-                : `bottom-20 ${rtl ? 'right-3 sm:right-6' : 'left-3 sm:left-6'} w-[calc(100vw-1.5rem)] sm:w-[640px] lg:w-[780px] h-[86vh]`
+                : `bottom-4 sm:bottom-6 ${rtl ? 'right-3 sm:right-6' : 'left-3 sm:left-6'} w-[calc(100vw-1.5rem)] sm:w-[640px] lg:w-[780px] h-[86dvh] max-h-[calc(100dvh-5rem)]`
             }`}
           >
             {/* 1. Compact Slim Header with Expiry Info */}
