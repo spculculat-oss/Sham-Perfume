@@ -298,6 +298,7 @@ export const ADMIN_STRINGS: Record<string, AdminDict> = {
   'الوصف البديل للصورة': { en: 'Image alt text' },
   'لا يوجد محرك ذكاء اصطناعي مهيأ؛ راجع إعدادات شاهين في لوحة الإدارة.': { en: 'No AI engine is configured; check Shaheen’s settings in the admin panel.' },
   'شاهين لم يتمكن من إعداد تصور هذه المرة. لم يتم إنشاء نتيجة بديلة وهمية؛ جرّب لاحقاً.': { en: 'Shaheen could not prepare a design plan this time. No fake fallback was created; try again later.' },
+  'الطلب استغرق وقتاً أطول من اللازم ولم يصل الرد. جرّب مرة أخرى؛ ولو تكرر اختصر الوصف أو جرّب تخصصاً آخر.': { en: 'The request took longer than the panel waits, so the answer never arrived. Try again; if it repeats, shorten the brief or pick another specialty.' },
   'شاهين متوقف حالياً من إعدادات الإدارة.': { en: 'Shaheen is currently disabled in the admin settings.' },
   'المنتج غير موجود أو غير ظاهر في كتالوج شام.': { en: 'The product is missing or not visible in Sham’s catalogue.' },
   'طلبات تصميم كثيرة في وقت قصير؛ انتظر دقائق ثم جرّب.': { en: 'Too many design requests in a short time; wait a few minutes and try again.' },
