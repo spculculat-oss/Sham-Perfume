@@ -79,9 +79,15 @@ test('the in-chat voice bar speaks the site\'s ten main languages and keeps the 
   }
   assert.match(stage, /interrupt/);
   assert.match(stage, /toggleMute/);
+  assert.match(stage, /apiUrl\('\/api\/voice\/status'\)/, 'voice failure checks the server and shows an actionable reason');
+  for (const key of ['voice_missing_key', 'voice_disabled', 'voice_budget', 'voice_busy', 'voice_server_unreachable', 'voice_playback_failed']) assert.match(stage, new RegExp(`${key}: \\{ ar:`), key);
+  const hook = readFileSync(new URL('../src/hooks/useShaheenVoiceMode.ts', import.meta.url), 'utf8');
+  assert.match(hook, /words: 45, opener: true/, 'voice responses stop at a shorter spoken summary');
+  assert.match(hook, /words: 45, locale:/, 'continuing the answer stays concise too');
   assert.match(stage, /prefers-reduced-motion/);
-  // The level meter only reads loudness on the device; it never records or sends the sound.
-  assert.doesNotMatch(stage, /MediaRecorder|fetch\(|sendBeacon|XMLHttpRequest/);
+  // The level meter only reads loudness on the device; the separate status check sends no microphone data.
+  const meter = stage.slice(stage.indexOf('function useMicrophoneLevel'), stage.indexOf('/**\n * The voice conversation'));
+  assert.doesNotMatch(meter, /MediaRecorder|fetch\(|sendBeacon|XMLHttpRequest/);
   // «جوه الشات نفسه»: docked above the messages of both chats, never a full-screen page over them.
   assert.doesNotMatch(button, /<ShaheenVoiceStage /);
   for (const path of ['../src/components/PerfumerAIChatbot.tsx', '../src/components/PerfumerMasterLabView.tsx']) {

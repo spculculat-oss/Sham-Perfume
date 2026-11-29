@@ -748,7 +748,7 @@ export function useShaheenVoiceMode({ language, messages, isLoading, disabled = 
       cancelRecognition();
       setLastHeard(said);
       setInterim('');
-      const next = spokenReply(more, { language: languageRef.current, dialect: dialectRef.current, words: 90, locale: localeRef.current });
+      const next = spokenReply(more, { language: languageRef.current, dialect: dialectRef.current, words: 45, locale: localeRef.current });
       restRef.current = next.rest;
       speakReply(next.say || more, () => scheduleListening(350));
       return;
@@ -1338,7 +1338,7 @@ export function useShaheenVoiceMode({ language, messages, isLoading, disabled = 
     // «شاهين بيتكلم مش بيقرا»: the reply said the way people talk, and a long one only up to «تحب أكمّلك الباقي؟».
     // A whole answer (about 90 words) before «تحب أكمّلك الباقي؟» — a shorter cut felt like he stopped mid-answer.
     const replyVoice = voiceFor(response.text);
-    const spoken = spokenReply(response.text, { language: replyVoice.language, dialect: replyVoice.dialect, words: 90, opener: true, locale: speechLocaleFor(replyVoice.language, currentStoreCountry(), replyVoice.dialect) });
+    const spoken = spokenReply(response.text, { language: replyVoice.language, dialect: replyVoice.dialect, words: 45, opener: true, locale: speechLocaleFor(replyVoice.language, currentStoreCountry(), replyVoice.dialect) });
     restRef.current = spoken.rest;
     speakReply(spoken.say || response.text, () => scheduleListening(350));
   }, [active, clearPendingTurn, isLoading, messages, replyReady, scheduleListening, speakReply, voiceFor, waiting]);

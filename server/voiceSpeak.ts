@@ -129,14 +129,59 @@ export function speechBody(env: Env, req: SpeechRequest) {
   };
 }
 
-/** Raw 16-bit mono PCM («audio/L16; rate=24000») wrapped in a WAV header so every browser can play it. */
+/**
+ * TTS engines sometimes return technically valid but extremely quiet PCM. Raise quiet speech toward a
+ * predictable playback level, without clipping louder samples or boosting it more than 18 dB.
+ * This changes amplitude only; sample rate, timing, language and voice remain untouched.
+ */
+function normalizePcm16(pcm: Buffer): Buffer {
+  let peak = 0;
+  for (let i = 0; i + 1 < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
+  if (peak === 0) return pcm;
+  const gain = Math.min(8, 28_000 / peak);
+  if (gain <= 1.01) return pcm;
+  const out = Buffer.from(pcm);
+  for (let i = 0; i + 1 < out.length; i += 2) {
+    const sample = Math.round(pcm.readInt16LE(i) * gain);
+    out.writeInt16LE(Math.max(-32_768, Math.min(32_767, sample)), i);
+  }
+  return out;
+}
+
+/** Normalize standard PCM16 WAV files too; leave compressed or unrecognized WAV formats byte-for-byte intact. */
+function normalizePcmWav(wav: Buffer): Buffer {
+  if (wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') return wav;
+  let offset = 12;
+  let pcm16 = false;
+  let dataOffset = -1;
+  let dataLength = 0;
+  while (offset + 8 <= wav.length) {
+    const id = wav.toString('ascii', offset, offset + 4);
+    const size = wav.readUInt32LE(offset + 4);
+    const start = offset + 8;
+    if (start + size > wav.length) return wav;
+    if (id === 'fmt ' && size >= 16) pcm16 = wav.readUInt16LE(start) === 1 && wav.readUInt16LE(start + 14) === 16;
+    if (id === 'data') { dataOffset = start; dataLength = size; break; }
+    offset = start + size + (size % 2);
+  }
+  if (!pcm16 || dataOffset < 0) return wav;
+  const samples = wav.subarray(dataOffset, dataOffset + dataLength);
+  const pcm = normalizePcm16(samples);
+  if (pcm === samples) return wav;
+  const out = Buffer.from(wav);
+  pcm.copy(out, dataOffset);
+  return out;
+}
+
+/** Raw 16-bit mono PCM («audio/L16; rate=24000») wrapped so every browser can play it at a useful level. */
 export function pcmToWav(pcm: Buffer, rate = 24000): Buffer {
+  const audiblePcm = normalizePcm16(pcm);
   const header = Buffer.alloc(44);
-  header.write('RIFF', 0); header.writeUInt32LE(36 + pcm.length, 4); header.write('WAVE', 8);
+  header.write('RIFF', 0); header.writeUInt32LE(36 + audiblePcm.length, 4); header.write('WAVE', 8);
   header.write('fmt ', 12); header.writeUInt32LE(16, 16); header.writeUInt16LE(1, 20); header.writeUInt16LE(1, 22);
   header.writeUInt32LE(rate, 24); header.writeUInt32LE(rate * 2, 28); header.writeUInt16LE(2, 32); header.writeUInt16LE(16, 34);
-  header.write('data', 36); header.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([header, pcm]);
+  header.write('data', 36); header.writeUInt32LE(audiblePcm.length, 40);
+  return Buffer.concat([header, audiblePcm]);
 }
 
 /** The audio in the engine's reply (`candidates[].content.parts[].inlineData`, or the older `steps[].content[]`), as WAV bytes. */
@@ -168,7 +213,7 @@ export function audioFromReply(data: unknown): Buffer | undefined {
   let rate = 24000;
   for (const block of blocks) {
     const bytes = Buffer.from(block.data, 'base64');
-    if (bytes.length > 44 && bytes.toString('ascii', 0, 4) === 'RIFF') return bytes;
+    if (bytes.length > 44 && bytes.toString('ascii', 0, 4) === 'RIFF') return normalizePcmWav(bytes);
     if (/l16|pcm/i.test(block.mime)) {
       const m = /rate=(\d{4,6})/i.exec(block.mime);
       if (m) rate = Number(m[1]);

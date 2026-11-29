@@ -72,6 +72,27 @@ test('human voice: only clean visitor text reaches the engine (no tags, bounded 
   assert.equal(wav.length, 44 + pcm.length);
 });
 
+test('human voice: quiet PCM and standard PCM16 WAV speech are boosted safely, while silence is unchanged', () => {
+  const quiet = Buffer.alloc(480);
+  for (let i = 0; i < quiet.length; i += 2) quiet.writeInt16LE(i % 4 === 0 ? 100 : -100, i);
+  const wrapped = audioFromReply({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;codec=pcm;rate=24000', data: quiet.toString('base64') } }] } }] })!;
+  assert.equal(wrapped.readInt16LE(44), 800, 'quiet PCM receives the capped 18 dB gain');
+  assert.equal(wrapped.readInt16LE(46), -800, 'signed samples keep their polarity');
+
+  const wav = Buffer.alloc(44 + quiet.length);
+  wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVE', 8);
+  wav.write('fmt ', 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(24000, 24); wav.writeUInt32LE(48000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+  wav.write('data', 36); wav.writeUInt32LE(quiet.length, 40); quiet.copy(wav, 44);
+  const normalizedWav = audioFromReply({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } }] } }] })!;
+  assert.equal(normalizedWav.readInt16LE(44), 800, 'already-WAV PCM is normalized as well');
+  assert.equal(normalizedWav.readUInt32LE(24), 24000, 'WAV metadata is preserved');
+
+  const silence = Buffer.alloc(480);
+  const silentWav = audioFromReply({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: silence.toString('base64') } }] } }] })!;
+  assert.equal(silentWav.readInt16LE(44), 0, 'digital silence is never amplified');
+});
+
 test('human voice: a model that refuses or is busy hands the line to the next one', async () => {
   const urls: string[] = [];
   const flaky = (async (url: string) => {

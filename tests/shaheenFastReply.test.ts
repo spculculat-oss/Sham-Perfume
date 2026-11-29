@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { callEngine, fastGeminiModel, GEMINI_FAST_MODEL } from '../server/core/engines';
 import { askWorkspace, googleHelps, webSearch } from '../server/workspace';
+import { LIVE_SEARCH_MS } from '../src/utils/liveWeb';
+import { LIVE_TOTAL_MS } from '../server/shaheen';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 const sse = (text: string) => new Response(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] })}\n\n`, { status: 200, headers: { 'content-type': 'text/event-stream' } });
@@ -10,6 +12,11 @@ const models = (...names: string[]) => json({ models: names.map((n) => ({ name: 
 const silent = (signal?: AbortSignal | null) => new Promise<Response>((_, reject) => {
   const keep = setTimeout(() => {}, 60_000); // the test's event loop stays alive while the line is silent
   signal?.addEventListener('abort', () => { clearTimeout(keep); reject(signal.reason ?? new DOMException('aborted', 'AbortError')); }, { once: true });
+});
+
+test('live internet lookup is bounded so a slow search does not hold the answer open', () => {
+  assert.equal(LIVE_SEARCH_MS, 7000);
+  assert.equal(LIVE_TOTAL_MS, 28000);
 });
 
 test('«سرعة شاهين»: chats start on the fast model unless the owner chose one', () => {

@@ -108,7 +108,7 @@ export const browserMemory: OfflineMemory = {
     const sources = { lessons: Array.isArray(docs.docs) ? docs.docs : [], materials: RAW_MATERIALS_DATABASE, memory: { ...site, entries: [...readLocal().entries, ...site.entries] } };
     const lookUp = typeof fetch === 'function' ? async (q: string, l: string) => {
       const { research } = await import('./webResearch');
-      return research(fetch.bind(globalThis) as never, q, l, { timeoutMs: 9000 });
+      return research(fetch.bind(globalThis) as never, q, l, { timeoutMs: 5000 });
     } : undefined;
     const result = await runAgent(question, lang, { sources, lexicon: agentLexicon(sources), research: lookUp });
     if (result.understanding.outOfScope) return undefined;
@@ -118,7 +118,7 @@ export const browserMemory: OfflineMemory = {
   async research(question, lang) {
     if (typeof import.meta.env?.MODE !== 'string' || typeof fetch !== 'function') return undefined;
     const [{ researchAnswer }, { createResearchSpider }] = await Promise.all([import('./webResearch'), import('./researchSpider')]);
-    researchSpider ??= createResearchSpider(fetch.bind(globalThis) as never, { timeoutMs: 9000 });
+    researchSpider ??= createResearchSpider(fetch.bind(globalThis) as never, { timeoutMs: 5000 });
     const found = await researchSpider.search(question, lang);
     return found ? { answer: researchAnswer(found), sources: found.sources } : undefined;
   },
