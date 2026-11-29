@@ -40,6 +40,7 @@ import {
   type LiveDisplayState, type LivePanelTab,
 } from './LiveInfoPanel';
 import { extractLiveInfo } from './liveInfo';
+import { createStreamBatch } from './streamBatch';
 
 /**
  * «صوت شاهين في المساحة»: the same voice conversation as the site chat sees the workspace chat as finished turns
@@ -146,8 +147,22 @@ export function ChatPanel({
   const endRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Finished messages keep their parsed live-info snapshot across stream renders.
+  const liveInfoCache = useRef(new WeakMap<ChatItem, ReturnType<typeof extractLiveInfo>>());
+  const liveInfoFor = (item: ChatItem) => {
+    if (item.error) return null;
+    const cached = liveInfoCache.current.get(item);
+    if (cached) return cached;
+    const info = extractLiveInfo(item.text, item.sources, item.image);
+    liveInfoCache.current.set(item, info);
+    return info;
+  };
 
-  useEffect(() => { storeChat(items); }, [items]);
+  useEffect(() => {
+    // Draft text changes often; persist once the turn is complete, not on every streamed token.
+    if (items.some((item) => item.streaming)) return;
+    storeChat(items);
+  }, [items]);
   useEffect(() => () => { abort.current?.abort(); stopSpeech.current?.(); }, []);
 
   // Auto-size composer textarea cleanly up to 200px.
@@ -294,25 +309,31 @@ export function ChatPanel({
       const draftId = `draft-${Date.now()}`;
       let draft = '';
       let draftSources: WsSource[] | undefined;
-      const showDraft = () => setItems((prev) => {
+      const flushDraft = () => setItems((prev) => {
         const item: ChatItem = { role: 'assistant', text: draft, streaming: true, id: draftId, ...(draftSources?.length ? { sources: draftSources } : {}) };
         return prev.some((m) => m.id === draftId) ? prev.map((m) => (m.id === draftId ? item : m)) : [...prev, item];
       });
-      const dropDraft = () => setItems((prev) => prev.filter((m) => m.id !== draftId));
+      // Bound expensive markdown/live-info parsing and rendering to ~20 updates per second.
+      const draftBatch = createStreamBatch(flushDraft, 50);
+      const dropDraft = () => { draftBatch.cancel(); setItems((prev) => prev.filter((m) => m.id !== draftId)); };
       setStage(useWeb ? 'searching_web' : deep ? 'deep_thinking' : 'thinking');
       let out: Awaited<ReturnType<typeof askStream>>;
       try {
         out = await askStream({ messages, language: lang, context: files, ...(useWeb ? { search: true } : {}), ...(deep ? { deep: true } : {}) }, (event) => {
           if (controller.signal.aborted) return;
           if (event.type === 'stage') setStage(event.stage === 'searching' ? 'searching_web' : event.stage === 'thinking' ? 'deep_thinking' : event.stage === 'reviewing' ? 'reviewing' : 'writing');
-          else if (event.type === 'sources') { draftSources = event.sources; if (event.sources.length) showDraft(); }
-          else if (event.type === 'delta') { draft += event.text; showDraft(); }
+          else if (event.type === 'sources') { draftSources = event.sources; if (event.sources.length) draftBatch.schedule(); }
+          else if (event.type === 'delta') { draft += event.text; draftBatch.schedule(); }
           else if (event.type === 'reset') { draft = ''; dropDraft(); setStage('thinking'); }
         }, controller.signal);
       } catch (error) {
         // Stopped by the visitor: what was written so far stays as the reply.
         if (controller.signal.aborted && draft.trim()) {
-          setItems((prev) => prev.map((m) => (m.id === draftId ? { role: 'assistant', text: draft.trim(), ...(draftSources?.length ? { sources: draftSources } : {}) } : m)));
+          draftBatch.cancel();
+          const partial: ChatItem = { role: 'assistant', text: draft.trim(), id: draftId, ...(draftSources?.length ? { sources: draftSources } : {}) };
+          setItems((prev) => prev.some((m) => m.id === draftId)
+            ? prev.map((m) => (m.id === draftId ? partial : m))
+            : [...prev, partial]);
           return;
         }
         dropDraft();
@@ -320,9 +341,10 @@ export function ChatPanel({
       }
       if (controller.signal.aborted) { dropDraft(); return; }
       onReached?.();
+      // The finished reply takes the draft's place; cancel a queued partial render before replacing it.
+      draftBatch.cancel();
       // Only generate when the assistant supplies an explicit image request; do not override refusals.
       const wanted = imageRequest(out.reply);
-      // The finished reply takes the draft's place (same message, so words already on screen never jump).
       const reply: ChatItem = { role: 'assistant', text: out.reply, id: draftId, ...(out.sources.length ? { sources: out.sources } : {}) };
       setItems((prev) => (prev.some((m) => m.id === draftId) ? prev.map((m) => (m.id === draftId ? reply : m)) : [...prev, reply]));
       if (wanted) {
@@ -650,7 +672,7 @@ export function ChatPanel({
                 const isSpokenMsg = (speaking === i) || (voice.active && voice.speaking && i === lastAssistantIdx);
                 const msgSpokenChunk = isSpokenMsg ? activeSpoken : undefined;
                 const isLastAssistant = i === lastAssistantIdx;
-                const info = !m.error ? extractLiveInfo(m.text, m.sources, m.image) : null;
+                const info = liveInfoFor(m);
                 const htmlBlock = info?.codeBlocks.find((b) => b.runnable === 'html');
 
                 return (
