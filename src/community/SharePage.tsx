@@ -52,19 +52,20 @@ export function SharePage({ lang, go, toast }: { lang: Lang; go: Go; toast: (s: 
   const publish = async () => {
     setBusy(true);
     try {
+      let recipeId: string | undefined;
+      if ((dest === 'post' || dest === 'discussion') && attachRecipe && draft.recipe) {
+        const recipeVisibility = dest === 'discussion' ? 'public' : visibility;
+        const saved = await cx<{ id: string }>('/community/me/recipes', { body: { title: (edited.title || draft.recipe.title).slice(0, SHARE_LIMITS.title), data: draft.recipe.data, notes: '', visibility: recipeVisibility } });
+        recipeId = saved.id;
+      }
       if (dest === 'post') {
-        let recipeId: string | undefined;
-        if (attachRecipe && draft.recipe) {
-          const saved = await cx<{ id: string }>('/community/me/recipes', { body: { title: (edited.title || draft.recipe.title).slice(0, SHARE_LIMITS.title), data: draft.recipe.data, notes: '', visibility } });
-          recipeId = saved.id;
-        }
         const post = await cx<Post>('/community/posts', { body: { body: postText(edited, lang), visibility, recipeId } });
         clearShareDraft();
         toast(t('اتنشر في المجتمع ✅', 'Shared to the community ✅'));
         go(`post/${post.id}`);
       } else if (dest === 'discussion') {
         const th = threadDraft(edited, lang);
-        const made = await cx<ThreadView>('/community/discussions', { body: { ...th, category } });
+        const made = await cx<ThreadView>('/community/discussions', { body: { ...th, category, recipeId } });
         clearShareDraft();
         toast(t('اتفتح النقاش في المجلس ✅', 'Discussion opened in the salon ✅'));
         go(`discussions/${made.id}`);
@@ -138,7 +139,7 @@ export function SharePage({ lang, go, toast }: { lang: Lang; go: Go; toast: (s: 
           </div>
         )}
 
-        {dest === 'post' && draft.recipe && (
+        {dest !== 'story' && draft.recipe && (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-xs font-bold text-stone-700 cursor-pointer">
               <input type="checkbox" checked={attachRecipe} onChange={(e) => setAttachRecipe(e.target.checked)} className="h-4 w-4 accent-amber-700" />
