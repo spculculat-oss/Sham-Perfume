@@ -124,6 +124,8 @@ test('discussion formula attachments respect private, friends and public recipe 
   const friendsThread = await hub.createThread(ctx, perfumer.id, { title: 'رأي الأصدقاء في التركيبة', category: 'review', recipeId: friendsRecipe.id });
   assert.equal((await hub.thread(ctx, friend.id, friendsThread.id)).recipe?.id, friendsRecipe.id, 'accepted friends can see a friends-only formula');
   assert.equal((await hub.thread(ctx, stranger.id, friendsThread.id)).recipe, null, 'strangers cannot read friends-only formula data');
+  assert.equal((await hub.threads(ctx, friend.id, { category: 'review' })).find((thread) => thread.id === friendsThread.id)?.recipe?.id, friendsRecipe.id, 'the discussion list applies the same friend visibility');
+  assert.equal((await hub.threads(ctx, stranger.id, { category: 'review' })).find((thread) => thread.id === friendsThread.id)?.recipe, null, 'the discussion list does not leak friends-only formulas');
 
   const publicRecipe = await svc.saveRecipe(ctx, perfumer.id, { title: 'Public Oud', data: formulaData, visibility: 'public' });
   const publicThread = await hub.createThread(ctx, perfumer.id, { title: 'تركيبة متاحة للنقد العام', category: 'review', recipeId: publicRecipe.id });
@@ -201,4 +203,21 @@ test('HTTP: reviews are public to read, stories and discussions need an account'
     const anon = await (await fetch(`${base}/community/reviews/SKU-1`)).json();
     assert.equal(anon.reviews[0].mine, false);
   } finally { server.close(); }
+});
+
+
+test('schema v14 upgrades an existing v13 community database without losing threads', async () => {
+  const legacy = await connectPglite();
+  try {
+    await migrate(legacy);
+    await legacy.query(`INSERT INTO community_meta (key, value) VALUES ('schema', '13') ON CONFLICT (key) DO UPDATE SET value = '13'`);
+    await legacy.query(`ALTER TABLE threads DROP COLUMN recipe_id`);
+    await migrate(legacy);
+    const [column] = await legacy.query(`SELECT column_name FROM information_schema.columns WHERE table_name = 'threads' AND column_name = 'recipe_id'`);
+    const [version] = await legacy.query(`SELECT value FROM community_meta WHERE key = 'schema'`);
+    assert.ok(column, 'the additive migration restores the formula reference column');
+    assert.equal(Number(version.value), 14);
+  } finally {
+    await legacy.close();
+  }
 });
