@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import {
   Printer,
   Sparkles,
@@ -33,7 +33,9 @@ import { wsText } from '../workspace/strings';
 import { t } from '../لغات/i18n';
 import { cosmeticsText } from '../لغات/cosmeticsL10n';
 import { LanguageSelector } from './LanguageSelector';
-import { AdminMerchantManagement } from './AdminMerchantManagement';
+// The merchant-management screen (and the recharts it draws with) opens from one button in this header: it is
+// loaded when that button is used, so the header of every page stays light.
+const AdminMerchantManagement = lazy(() => import('./AdminMerchantManagement').then((m) => ({ default: m.AdminMerchantManagement })));
 import { UserProfile } from '../types/auth';
 import { UserEnvironmentProfile } from '../utils/environmentAdapter';
 import { LText, makeT, pickArEn } from '../لغات/localize';
@@ -728,10 +730,12 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
     {/* Admin Management Modal */}
     {showAdminModal && (
-      <AdminMerchantManagement
-        onClose={() => setShowAdminModal(false)}
-        currentLang={currentLang}
-      />
+      <Suspense fallback={null}>
+        <AdminMerchantManagement
+          onClose={() => setShowAdminModal(false)}
+          currentLang={currentLang}
+        />
+      </Suspense>
     )}
     </>
   );

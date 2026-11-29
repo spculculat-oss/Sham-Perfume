@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { CODE_MAP_FILE, CODE_MAP_ROOTS, CODE_MAP_SKIP, CODE_MAP_SOURCE, codeMapEntry, type CodeMap } from './src/utils/codeMap';
+import { CODE_MAP_FILE, CODE_MAP_ROOTS, CODE_MAP_SKIP, CODE_MAP_SOURCE, codeMapEntry, type CodeMap } from './src/utils/codeMap.ts';
 
 /** «خريطة الكود» for Shaheen's coding work in the owner's room (src/utils/codeMap.ts), from the code being built. */
 function buildCodeMap(root: string): CodeMap {
