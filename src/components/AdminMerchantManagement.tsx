@@ -100,6 +100,7 @@ const S: Record<string, LText> = {
   order_status_delivered: { ar:'تسليم', en:'Delivered', fr:'Livré', es:'Entregado', it:'Consegnato', de:'Zugegangen', ru:'Доставлен', zh:'已送达', tr:'Teslim Edildi', fa:'تحویل شده' },
   order_status_completed: { ar:'مكتمل', en:'Completed', fr:'Terminé', es:'Completado', it:'Completato', de:'Abgeschlossen', ru:'Завершен', zh:'已完成', tr:'Tamamlandı', fa:'تکمیل شده' },
   order_status_cancelled: { ar:'ملغى', en:'Cancelled', fr:'Annulé', es:'Cancelado', it:'Annullato', de:'Storniert', ru:'Отменен', zh:'已取消', tr:'İptal Edildi', fa:'لغو شده' },
+  view: { ar:'عرض', en:'View', fr:'Voir', es:'Ver', it:'Vedi', de:'Ansehen', ru:'Показать', zh:'查看', tr:'Görüntüle', fa:'نمایش' },
 };
 
 const emptyAdminMerchantProductDraft = (): AdminMerchantProductDraft => ({
