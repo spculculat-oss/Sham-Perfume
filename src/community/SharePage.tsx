@@ -24,7 +24,7 @@ export function SharePage({ lang, go, toast }: { lang: Lang; go: Go; toast: (s: 
   const [title, setTitle] = useState(draft?.title || '');
   const [body, setBody] = useState(draft?.body || '');
   const [visibility, setVisibility] = useState<'public' | 'friends'>('public');
-  const [attachRecipe, setAttachRecipe] = useState(Boolean(draft?.recipe));
+  const [attachRecipe, setAttachRecipe] = useState(() => Boolean(draft?.recipe && defaultDestination(draft) === 'post'));
   const [category, setCategory] = useState<string>(() => (draft ? threadCategory(draft.source) : 'cafe'));
   const [busy, setBusy] = useState(false);
 
@@ -102,7 +102,7 @@ export function SharePage({ lang, go, toast }: { lang: Lang; go: Go; toast: (s: 
       <Card className="p-4 sm:p-5 space-y-4">
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('هتنشرها فين؟', 'Where to share?')}>
           {options.map((o) => (
-            <button key={o.id} type="button" role="radio" aria-checked={dest === o.id} onClick={() => setDest(o.id)} data-testid={`share-dest-${o.id}`}
+            <button key={o.id} type="button" role="radio" aria-checked={dest === o.id} onClick={() => { if (dest !== o.id && o.id === 'discussion') setAttachRecipe(false); setDest(o.id); }} data-testid={`share-dest-${o.id}`}
               className={`flex items-start gap-2.5 rounded-2xl border p-3 text-start transition cursor-pointer ${dest === o.id ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-200' : 'border-stone-200 hover:border-amber-300'}`}>
               <span className="mt-0.5 text-amber-800">{o.icon}</span>
               <span><span className="block text-sm font-black text-stone-900">{o.label}</span><span className="block text-[11px] text-stone-500">{o.hint}</span></span>
@@ -146,6 +146,7 @@ export function SharePage({ lang, go, toast }: { lang: Lang; go: Go; toast: (s: 
               <FlaskConical className="h-4 w-4 text-amber-700" />{t('أرفق كارت التركيبة (الأعضاء يقدروا يفتحوها في الحاسبة)', 'Attach the formula card (members can open it in the calculator)')}
             </label>
             {attachRecipe && <RecipeCard lang={lang} title={edited.title || draft.recipe.title} data={draft.recipe.data} />}
+            {dest === 'discussion' && attachRecipe && <p className="text-xs leading-5 text-amber-900">{t('مجلس النقاش عام؛ إرفاق التركيبة يعني إتاحتها لأعضاء المجتمع مع النقاش. لن تُرفق تلقائياً.', 'The discussion salon is public to community members. Attaching this formula makes it visible with the discussion. It is not attached automatically.')}</p>}
           </div>
         )}
 
