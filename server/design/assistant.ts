@@ -10,6 +10,15 @@ import { withHandbook } from '../../src/utils/botHandbook';
 type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 
+/**
+ * The panel stops waiting at 50 s (src/admin/DesignStudioPanel.tsx). The server must answer before that, always:
+ * a request the panel already dropped can only surface as a network error, never as the real code the merchant
+ * needs to see. 36 s + 12 s per engine keeps the worst case inside the panel's window with room to spare.
+ */
+export const DESIGN_PANEL_TIMEOUT_MS = 50_000;
+export const DESIGN_TOTAL_TIMEOUT_MS = 36_000;
+export const DESIGN_ENGINE_TIMEOUT_MS = 12_000;
+
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const clip = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const textArray = (value: unknown, maxItems: number, maxText: number) => Array.isArray(value)
@@ -233,18 +242,23 @@ export async function createDesignBrief(input: DesignBriefRequest, options: {
   if (!candidates.length) throw new AssistantError(503, 'PROVIDER_NOT_CONFIGURED', 'لا يوجد محرك ذكاء اصطناعي مهيأ حالياً.');
 
   const lesson = designLessonFor(input.specialty);
+  // The budget starts with the request, not after the reports: the panel gives up at DESIGN_PANEL_TIMEOUT_MS, and a
+  // timer that started later let the whole call (reports + engines) outlive it. The panel then saw a dead request
+  // and showed a network error instead of the real one — the "خطأ استجابة" of task #638.
+  const total = AbortSignal.timeout(DESIGN_TOTAL_TIMEOUT_MS);
   const [guidance, collaboration] = await Promise.all([
     supervisorGuidance('design_agent', env, request).catch(() => ''),
     buildDesignCollaborationContext({ env, fetch: request, product: options.product, specialty: input.specialty }).catch(() => ({ prompt: '', team: [], sources: [] })),
   ]);
   const system = designSystem(input, guidance, lesson);
   const prompt = designPrompt(input, options.product, collaboration.prompt);
-  const total = AbortSignal.timeout(42_000);
   let timedOut = false;
   for (const id of candidates) {
     if (total.aborted) { timedOut = true; break; }
     const engine = engineStatuses(env).find((item) => item.id === id);
-    const signal = AbortSignal.any([total, AbortSignal.timeout(16_000)]);
+    // Leave room for the next engine: one slow provider must not eat the whole budget and leave the rest
+    // untried, which was how a single stuck model turned into the panel's timeout.
+    const signal = AbortSignal.any([total, AbortSignal.timeout(DESIGN_ENGINE_TIMEOUT_MS)]);
     try {
       const raw = await callEngine(id, withHandbook('design_expert', system), [{ role: 'user', text: prompt }], {
         env,

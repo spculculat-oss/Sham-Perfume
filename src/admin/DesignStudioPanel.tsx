@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, Copy, Image, Loader2, Palette, RefreshCw, Sparkles } from 'lucide-react';
 import type { Product } from '../../server/core/types';
+import { DESIGN_PANEL_TIMEOUT_MS } from '../../server/design/assistant';
 import type { DesignBriefRequest, DesignBriefResponse, DesignCreativeBrief, DesignObjective, DesignPlatform, DesignSpecialty } from '../types/design';
 import { copyChatText } from '../utils/clipboard';
 import { T } from './adminL10n';
@@ -161,7 +162,9 @@ export default function DesignStudioPanel() {
       };
       const data = await adminRequest<DesignBriefResponse>('/design/brief', {
         ...send('POST', request),
-        signal: AbortSignal.timeout(50_000),
+        // The panel's own deadline, shared with the server so a slow run still arrives as its real error code:
+        // the server stops at DESIGN_TOTAL_TIMEOUT_MS, always below this one.
+        signal: AbortSignal.timeout(DESIGN_PANEL_TIMEOUT_MS),
       });
       setResult(data);
     } catch (cause) {
@@ -411,6 +414,11 @@ function formatBrief(creative: DesignCreativeBrief, retailPrice?: DesignBriefRes
 }
 
 function errorText(error: unknown): string {
+  // Our own deadline fired: the server was still working. Say that plainly instead of showing the raw browser
+  // message ("The operation was aborted"), which reads like a broken connection.
+  if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
+    return T('الطلب استغرق وقتاً أطول من اللازم ولم يصل الرد. جرّب مرة أخرى؛ ولو تكرر اختصر الوصف أو جرّب تخصصاً آخر.');
+  }
   const code = error instanceof AdminApiError ? error.code : '';
   if (code === 'PROVIDER_NOT_CONFIGURED') return T('لا يوجد محرك ذكاء اصطناعي مهيأ؛ راجع إعدادات شاهين في لوحة الإدارة.');
   if (code === 'PROVIDER_UNAVAILABLE' || code === 'PROVIDER_TIMEOUT') return T('شاهين لم يتمكن من إعداد تصور هذه المرة. لم يتم إنشاء نتيجة بديلة وهمية؛ جرّب لاحقاً.');

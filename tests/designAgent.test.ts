@@ -194,3 +194,36 @@ test('no configured engine yields an honest error instead of a canned design', a
     { code: 'PROVIDER_NOT_CONFIGURED' },
   );
 });
+
+test('the design budget is ordered: server total < panel deadline, and one engine cannot eat it all', async () => {
+  const { DESIGN_ENGINE_TIMEOUT_MS, DESIGN_PANEL_TIMEOUT_MS, DESIGN_TOTAL_TIMEOUT_MS } = await import('../server/design/assistant');
+  // The panel stops waiting first; if the server is still working after that, the merchant sees a dead request
+  // instead of the real code — that is exactly the «خطأ استجابة» of task #638, so the order is the whole point.
+  assert.ok(DESIGN_TOTAL_TIMEOUT_MS < DESIGN_PANEL_TIMEOUT_MS,
+    'the server must finish before the panel gives up');
+  assert.ok(DESIGN_PANEL_TIMEOUT_MS - DESIGN_TOTAL_TIMEOUT_MS >= 5_000,
+    'leave room for the answer to travel after the last engine returns');
+  assert.ok(DESIGN_ENGINE_TIMEOUT_MS < DESIGN_TOTAL_TIMEOUT_MS,
+    'one engine must not be able to use the whole budget');
+  assert.ok(DESIGN_TOTAL_TIMEOUT_MS / DESIGN_ENGINE_TIMEOUT_MS >= 2,
+    'at least two engines must fit, or a second provider is never tried');
+});
+
+test('the budget starts with the request, not after the supporting reports', () => {
+  const source = readFileSync(new URL('../server/design/assistant.ts', import.meta.url), 'utf8');
+  const body = source.slice(source.indexOf('export async function createDesignBrief'));
+  const budget = body.indexOf('AbortSignal.timeout(DESIGN_TOTAL_TIMEOUT_MS)');
+  const reports = body.indexOf('buildDesignCollaborationContext');
+  assert.ok(budget > 0, 'the total budget is created in createDesignBrief');
+  assert.ok(reports > 0, 'the supporting reports are still gathered');
+  // The reports are awaited inside the budget: a timer that starts afterwards excludes their time from it, and
+  // the call then outlives the panel even though every constant looks right on its own.
+  assert.ok(budget < reports, 'the budget must be armed before the reports are requested');
+});
+
+test('the panel waits with the shared constant and reports its own deadline honestly', () => {
+  const panel = readFileSync(new URL('../src/admin/DesignStudioPanel.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /DESIGN_PANEL_TIMEOUT_MS/, 'the panel uses the shared deadline, not a private number');
+  assert.doesNotMatch(panel, /AbortSignal\.timeout\(\d/, 'no hard-coded timeout may drift from the server again');
+  assert.match(panel, /AbortError/, 'a deadline that fired is reported as such, not as a broken connection');
+});
