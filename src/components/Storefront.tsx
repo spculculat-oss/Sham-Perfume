@@ -1870,6 +1870,16 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
                           amountLabel={money.money(bill.total)}
                           onStoreEmail={sendToStore}
                         />
+                      ) : directMethods.length > 0 ? (
+                        /* A guest can order through «بنك شام» (InstaPay, transfer, wallet, cash on delivery) without
+                           an account — the merchant confirms after seeing the money (this file's `pay()` says so).
+                           The sign-in button used to sit right above those very methods, so a guest read "sign in
+                           to pay" and left a basket he could already submit. Task #403. */
+                        <p className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] leading-5 text-emerald-900" role="status" data-testid="checkout-guest-direct">
+                          {pickArEn(currentLang,
+                            'تقدر تطلب دلوقتي من غير حساب: اختار وسيلة الدفع تحت والتاجر هيأكد الطلب بعد ما يشوف التحويل. سجّل دخولك بس لو عايز تدفع بالبطاقة أو تحفظ بياناتك.',
+                            'You can order right now without an account: pick a method below and the merchant confirms after seeing the transfer. Sign in only if you want to pay by card or save your details.')}
+                        </p>
                       ) : (
                         <><button type="button" onClick={() => { requireCustomerLogin(); onRequireAuth?.(); }} className="w-full rounded-xl bg-stone-900 py-2.5 text-sm font-bold text-white" data-testid="checkout-sign-in">{pickArEn(currentLang, 'سجّل الدخول لحفظ البطاقة أو المحفظة', 'Sign in to save a card or wallet')}</button>{localOnlyProfile() && <p className="text-[11px] leading-5 text-amber-900 bg-amber-50 rounded-xl p-2 mt-2" role="status" data-testid="checkout-local-only">{pickArEn(currentLang, 'دخولك الحالي محفوظ على هذا الجهاز فقط. الدفع يحتاج حساباً مسجّلاً ومؤكَّداً على خادم شام.', 'Your current sign-in exists on this device only. Paying needs a registered account verified by the Sham server.')}</p>}</>
                       )}
