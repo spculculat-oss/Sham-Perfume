@@ -13,6 +13,7 @@
 import type { Row } from './db';
 import { newId } from './crypto';
 import { USER_COLUMNS, clean, fail, image, publicUser, type Ctx } from './service';
+import { classifyCommunityPost } from './contentModeration';
 
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
 const NOT_BLOCKED = (col: string) => `NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker = $1 AND b.blocked = ${col}) OR (b.blocker = ${col} AND b.blocked = $1))`;
@@ -135,6 +136,8 @@ export async function threads(ctx: Ctx, viewerId: string, options: { category?: 
 export async function createThread(ctx: Ctx, userId: string, input: { category?: unknown; title?: unknown; body?: unknown; tags?: unknown; recipeId?: unknown }) {
   const title = clean(input.title, 160);
   if (title.length < 5) fail(400, 'INVALID_FIELD', 'title');
+  const body = clean(input.body, 6000);
+  if (classifyCommunityPost(`${title}\n${body}`)) fail(422, 'CONTENT_NOT_ALLOWED');
   const category = THREAD_CATEGORIES.includes(input.category as typeof THREAD_CATEGORIES[number]) ? String(input.category) : 'cafe';
   const [{ n }] = await ctx.sql.query(`SELECT count(*)::int AS n FROM threads WHERE author_id = $1 AND created_at > now() - interval '1 hour'`, [userId]);
   if (n >= 10) fail(429, 'RATE_LIMITED');
@@ -146,7 +149,7 @@ export async function createThread(ctx: Ctx, userId: string, input: { category?:
   }
   const id = newId('t');
   await ctx.sql.query(`INSERT INTO threads (id, author_id, category, title, body, tags, recipe_id) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-    [id, userId, category, title, clean(input.body, 6000), JSON.stringify(tagsOf(input.tags)), recipeId]);
+    [id, userId, category, title, body, JSON.stringify(tagsOf(input.tags)), recipeId]);
   return thread(ctx, userId, id);
 }
 
@@ -167,6 +170,7 @@ export async function replyThread(ctx: Ctx, userId: string, id: string, body: un
   const t = await thread(ctx, userId, id);
   const text = clean(body, 4000);
   if (!text) fail(400, 'EMPTY_COMMENT');
+  if (classifyCommunityPost(text)) fail(422, 'CONTENT_NOT_ALLOWED');
   const [{ n }] = await ctx.sql.query(`SELECT count(*)::int AS n FROM thread_replies WHERE author_id = $1 AND created_at > now() - interval '1 hour'`, [userId]);
   if (n >= 60) fail(429, 'RATE_LIMITED');
   await ctx.sql.query(`INSERT INTO thread_replies (id, thread_id, author_id, body) VALUES ($1,$2,$3,$4)`, [newId('tr'), id, userId, text]);
