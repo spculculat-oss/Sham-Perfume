@@ -210,3 +210,42 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
     reader.readAsDataURL(blob);
   });
 }
+
+// ─── «جديد من جوجل استوديو»: مجموعات وفعاليات المجتمع ─────────────────────────
+export interface CommunityGroup {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  privacy: 'public' | 'closed';
+  cover: string;
+  createdAt: string;
+  memberCount: number;
+  postCount: number;
+  joined: boolean;
+  myRole: 'admin' | 'member' | null;
+  mine: boolean;
+  creator: PublicUser | null;
+}
+export interface GroupDetail {
+  group: CommunityGroup;
+  locked: boolean;
+  members: (PublicUser & { groupRole?: string })[];
+  posts: Post[];
+}
+export interface CommunityEvent {
+  id: string;
+  title: string;
+  description: string;
+  location: string;
+  isOnline: boolean;
+  startsAt: string;
+  cover: string;
+  category: string;
+  createdAt: string;
+  goingCount: number;
+  interestedCount: number;
+  myRsvp: 'going' | 'interested' | null;
+  mine: boolean;
+  creator: PublicUser;
+}

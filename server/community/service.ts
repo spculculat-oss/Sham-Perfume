@@ -72,6 +72,14 @@ export function audio(value: unknown, maxKb = 1200): string {
 }
 const CRAFT = ['hobbyist', 'perfumer', 'master_lab'];
 const LANG = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
+const PRESET_SCENE = /^(scene|cover):[a-z0-9_]{2,32}$/;
+/** «جديد من جوجل استوديو»: غلاف مجموعة/فعالية — إما مشهد جاهز (scene:…) أو صورة مرفوعة. */
+export function sceneOrImage(value: unknown, maxKb = 450): string | null {
+  if (value === undefined || value === null || value === '') return null;
+  const text = String(value);
+  if (PRESET_SCENE.test(text)) return text;
+  return image(text, maxKb, true);
+}
 
 /* ------------------------------------------- shapes ------------------------------------------- */
 

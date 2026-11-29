@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCheck, ImagePlus, Maximize2, Minus, Send, Smile, X } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { cx, resizeImage, type ChatView, type Message } from './api';
 import { pulseNow } from './session';
 import { Avatar, Spinner, errorText, tx, type Lang } from './ui';
@@ -80,16 +81,19 @@ export function FloatingMessengerDock({ lang, userId, onClose, onExpand, toast }
   if (minimized) {
     return (
       <FloatingDock id="messenger" lang={lang} className="fixed bottom-4 end-4 z-[60] sm:end-6">
+      <MotionConfig reducedMotion="user">
       <div className="flex cursor-pointer items-center gap-2.5 rounded-full border border-amber-200 bg-white p-2 shadow-xl transition hover:scale-105 hover:border-amber-400" onClick={() => setMinimized(false)}>
         <span className="relative">{other ? <Avatar user={other} size={38} ring /> : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-600 text-white">💬</span>}</span>
         <span className="pe-1 text-xs font-bold text-stone-900">{name}</span>
         <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} className="rounded-full p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 cursor-pointer" aria-label={t('إغلاق', 'Close')}><X className="h-3.5 w-3.5" /></button>
       </div>
+      </MotionConfig>
       </FloatingDock>
     );
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="fixed inset-x-2 bottom-2 z-[60] flex h-[460px] max-h-[75vh] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl sm:inset-x-auto sm:end-6 sm:w-[340px]">
       <div className="flex items-center gap-2 bg-gradient-to-r from-amber-800 to-amber-950 px-3 py-2 text-white">
         {other ? <Avatar user={other} size={32} /> : <span className="h-8 w-8 rounded-full bg-white/20" />}
@@ -126,11 +130,15 @@ export function FloatingMessengerDock({ lang, userId, onClose, onExpand, toast }
         <div ref={endRef} />
       </div>
 
-      {showEmoji && (
-        <div className="flex flex-wrap gap-1 border-t border-stone-100 bg-white px-2 py-1.5">
-          {QUICK_EMOJIS.map((e) => <button key={e} type="button" onClick={() => setText((x) => x + e)} className="rounded-lg p-1 text-lg hover:bg-stone-100 cursor-pointer">{e}</button>)}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {showEmoji && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+            <div className="flex flex-wrap gap-1 border-t border-stone-100 bg-white px-2 py-1.5">
+              {QUICK_EMOJIS.map((e) => <button key={e} type="button" onClick={() => setText((x) => x + e)} className="rounded-lg p-1 text-lg hover:bg-stone-100 cursor-pointer">{e}</button>)}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <div className="flex items-center gap-1.5 border-t border-stone-100 bg-white p-2">
         <button type="button" onClick={() => file.current?.click()} disabled={!chatId} className="rounded-full p-1.5 text-amber-700 hover:bg-amber-50 cursor-pointer disabled:opacity-40" title={t('صورة', 'Photo')}><ImagePlus className="h-5 w-5" /></button>
         <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { void sendImage(e.target.files?.[0]); e.target.value = ''; }} />
@@ -140,5 +148,6 @@ export function FloatingMessengerDock({ lang, userId, onClose, onExpand, toast }
         <button type="button" onClick={() => void send()} disabled={!text.trim() || busy} className="rounded-full bg-amber-700 p-2 text-white hover:bg-amber-800 cursor-pointer disabled:opacity-40" aria-label={t('إرسال', 'Send')}><Send className="h-4 w-4" /></button>
       </div>
     </div>
+    </MotionConfig>
   );
 }

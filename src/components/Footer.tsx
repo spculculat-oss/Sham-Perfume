@@ -16,6 +16,8 @@ const S = {
   link_world: { ar: 'أشهر العطور العالمية (بكرات روج، أفينتوس، توم فورد)', en: 'Iconic World Perfumes (Baccarat Rouge, Aventus, Tom Ford)', fr: 'Parfums iconiques (Baccarat Rouge, Aventus, Tom Ford)', es: 'Perfumes icónicos (Baccarat Rouge, Aventus, Tom Ford)', it: 'Profumi iconici (Baccarat Rouge, Aventus, Tom Ford)', de: 'Ikoniche Parfüms (Baccarat Rouge, Aventus, Tom Ford)', ru: 'Знаменитые ароматы (Baccarat Rouge, Aventus, Tom Ford)', zh: '世界名香（Baccarat Rouge、Aventus、Tom Ford）', tr: 'İkonik parfümler (Baccarat Rouge, Aventus, Tom Ford)', fa: 'عطرهای مشهور جهان (باکارا روژ، آونتوس، تام فورد)' },
   link_raw: { ar: 'موسوعة المواد الخام، المذيبات، والأمبروكسان', en: 'Raw Materials, Solvents & Ambroxan Encyclopedia', fr: 'Encyclopédie des matières premières, solvants et ambroxan', es: 'Enciclopedia de materias primas, disolventes y ambroxán', it: 'Enciclopedia di materie prime, solventi e ambroxan', de: 'Enzyklopädie: Rohstoffe, Lösemittel & Ambroxan', ru: 'Энциклопедия сырья, растворителей и амброксана', zh: '原料、溶剂与龙涎香醚百科', tr: 'Hammadde, çözücü ve ambroksan ansiklopedisi', fa: 'دانشنامه مواد اولیه، حلال‌ها و آمبروکسان' },
   link_ai: { ar: 'الخبير شاهين · استشارة عطرية ذكية', en: 'Master Shahin · smart perfume advice', fr: 'Maître Shahin · conseil parfum', es: 'Maestro Shahin · asesoría de perfumes', it: 'Maestro Shahin · consulenza profumi', de: 'Meister Shahin · Duftberatung', ru: 'Мастер Шахин · советы по ароматам', zh: 'Shahin 大师 · 香水咨询', tr: 'Usta Shahin · parfüm danışmanlığı', fa: 'استاد شاهین · مشاوره عطر' },
+  /* «جديد من جوجل استوديو»: رابط سريع لقسم التجميل (استوديو مستحضرات التجميل). */
+  link_cosmetics: { ar: 'مستحضرات التجميل · كريمات وسيرومات وسشوار', en: 'Cosmetics · creams, serums & skincare studio', fr: 'Cosmétiques · crèmes, sérums et studio soins', es: 'Cosmética · cremas, sérums y estudio de cuidado', it: 'Cosmetici · creme, sieri e studio di cura', de: 'Kosmetik · Cremes, Seren & Pflege-Studio', ru: 'Косметика · кремы, сыворотки и студия ухода', zh: '化妆品 · 面霜、精华与护理工作室', tr: 'Kozmetik · kremler, serumlar ve bakım stüdyosu', fa: 'آرایشی · کرم‌ها، سرم‌ها و استودیو مراقبت' },
   tools_title: { ar: 'الحاسبات والمعايير المعملية', en: 'Lab Calculators & Standards', fr: 'Calculateurs et normes de laboratoire', es: 'Calculadoras y normas de laboratorio', it: 'Calcolatori e norme di laboratorio', de: 'Laborrechner & Normen', ru: 'Калькуляторы и лабораторные стандарты', zh: '实验室计算器与标准', tr: 'Laboratuvar hesaplayıcıları ve standartlar', fa: 'ماشین‌حساب‌ها و استانداردهای آزمایشگاهی' },
   link_conc: { ar: 'حاسبة نسب التركيز وتعبئة الزجاجات (مستخلص عطر، ماء عطر، ماء تواليت)', en: 'Concentration & Bottling Calculator (Extrait, EDP, EDT)', fr: 'Calculateur de concentration et embouteillage (Extrait, EDP, EDT)', es: 'Calculadora de concentración y embotellado (Extrait, EDP, EDT)', it: 'Calcolatore di concentrazione e imbottigliamento (Extrait, EDP, EDT)', de: 'Konzentrations- & Abfüllrechner (Extrait, EDP, EDT)', ru: 'Калькулятор концентрации и розлива (Extrait, EDP, EDT)', zh: '浓度与灌装计算器（Extrait、EDP、EDT）', tr: 'Konsantrasyon ve dolum hesaplayıcısı (Extrait, EDP, EDT)', fa: 'ماشین‌حساب غلظت و پرکردن بطری (Extrait, EDP, EDT)' },
   link_pyramid: { ar: 'حاسبة الهرم العطري وتوافق النوتات', en: 'Fragrance Pyramid & Note Compatibility Calculator', fr: 'Calculateur de pyramide olfactive et compatibilité', es: 'Calculadora de pirámide olfativa y compatibilidad', it: 'Calcolatore di piramide olfattiva e compatibilità', de: 'Duftpyramiden- & Kompatibilitätsrechner', ru: 'Калькулятор пирамиды и совместимости нот', zh: '香调金字塔与香气协调计算器', tr: 'Koku piramidi ve nota uyum hesaplayıcısı', fa: 'ماشین‌حساب هرم عطری و سازگاری نت‌ها' },
@@ -125,6 +127,16 @@ export const Footer: React.FC<FooterProps> = ({
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   <span>{L('link_ai')}</span>
+                </button>
+              </li>
+              {/* «جديد من جوجل استوديو»: قسم التجميل من قائمة الأخبار السريعة. */}
+              <li>
+                <button
+                  onClick={() => setActiveTab('cosmetics')}
+                  className="hover:text-amber-400 transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  <span>{L('link_cosmetics')}</span>
                 </button>
               </li>
             </ul>

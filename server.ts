@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import app from './server/app';
+import app, { community } from './server/app';
+// «جديد من جوجل استوديو»: الصوت الحي ومكالمات/بث ماسنجر شام عبر WebSocket — يُربطان بنفس خادم HTTP.
+import { attachLiveVoiceServer } from './server/liveVoice';
+import { attachMessengerCallServer } from './server/community/callSignaling';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -25,6 +28,10 @@ async function startServer() {
     const boundPort = typeof address === 'object' && address ? address.port : PORT;
     console.log(`Server started on http://0.0.0.0:${boundPort}`);
   });
+  // «جديد من جوجل استوديو»: الصوت الحي (server/liveVoice.ts) ومكالمات الماسنجر والبث المباشر
+  // (server/community/callSignaling.ts) على مسار /ws/messenger-calls.
+  attachLiveVoiceServer(server);
+  attachMessengerCallServer(server, community);
 }
 
 startServer().catch((error) => {
