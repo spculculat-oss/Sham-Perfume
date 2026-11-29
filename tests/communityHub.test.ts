@@ -210,6 +210,9 @@ test('schema v14 upgrades an existing v13 community database without losing thre
   const legacy = await connectPglite();
   try {
     await migrate(legacy);
+    const legacyCtx: svc.Ctx = { sql: legacy, vault: new Vault(KEY), env: {} };
+    const owner = await svc.register(legacyCtx, { name: 'Legacy Member', email: 'legacy.member@example.com', password: PASSWORD });
+    await legacy.query(`INSERT INTO threads (id, author_id, category, title, body, tags) VALUES ('legacy-thread', $1, 'review', 'Old discussion survives', 'Keep this thread', '[]')`, [owner.me.id]);
     await legacy.query(`INSERT INTO community_meta (key, value) VALUES ('schema', '13') ON CONFLICT (key) DO UPDATE SET value = '13'`);
     await legacy.query(`ALTER TABLE threads DROP COLUMN recipe_id`);
     await migrate(legacy);
@@ -217,6 +220,8 @@ test('schema v14 upgrades an existing v13 community database without losing thre
     const [version] = await legacy.query(`SELECT value FROM community_meta WHERE key = 'schema'`);
     assert.ok(column, 'the additive migration restores the formula reference column');
     assert.equal(Number(version.value), 14);
+    const [thread] = await legacy.query(`SELECT title, body FROM threads WHERE id = 'legacy-thread'`);
+    assert.deepEqual(thread, { title: 'Old discussion survives', body: 'Keep this thread' }, 'existing discussion data survives the additive migration');
   } finally {
     await legacy.close();
   }
