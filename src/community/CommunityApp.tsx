@@ -88,7 +88,7 @@ export default function CommunityApp({ lang: siteLang, route, navigate, onSigned
   if (session.status === 'loading') body = <Spinner />;
   else if (session.status === 'disabled' || session.status === 'offline') body = <NotReady lang={lang} offline={session.status === 'offline'} />;
   else if (page === 'stores') body = <StoreDirectory lang={lang} go={go} />;
-  else if (page === 'store' && a) body = <StorePage lang={lang} go={go} slug={a} />;
+  else if (page === 'store' && a) body = <StorePage lang={lang} go={go} slug={a} toast={setToast} />;
   else if (page === 'news') body = <GeneralNewsPeriodic lang={lang} go={go} toast={setToast} />;
   // «جديد من جوجل استوديو»: صفحات المجموعات والفعاليات ومشاهدة الفيديو — عامة للزوار مثل المتاجر والأخبار.
   else if (page === 'watch') body = <WatchPage lang={lang} go={go} toast={setToast} />;

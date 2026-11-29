@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, ChevronUp, Flag, FlaskConical, MessageCircle, MessageSquare, Plus, Search, Send, Share2, Trash2, X } from 'lucide-react';
 import { cx, type Thread, type ThreadView } from './api';
 import DiscussionRecipeCard from './DiscussionRecipeCard';
+import ReportDialog from './ReportDialog';
 import { pulseNow } from './session';
 import { Avatar, Btn, Card, Sheet, Spinner, errorText, inputClass, timeAgo, tx, useLoad, type Lang } from './ui';
 
@@ -163,6 +164,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
   const t = tx(lang);
   const th = useLoad(() => cx<ThreadView>(`/community/discussions/${id}`), [id]);
   const [reply, setReply] = useState('');
+  const [reportTarget, setReportTarget] = useState<{ kind: 'thread' | 'reply'; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<ThreadView | unknown>, done?: string) => {
     try { const out = await fn(); if (out && typeof out === 'object' && 'replyList' in out) th.setData(out as ThreadView); if (done) toast(done); void pulseNow(); } catch (e) { toast(errorText(e, lang)); }
@@ -176,14 +178,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
     const url = `${location.origin}${location.pathname}#community/discussions/${id}`;
     try { await navigator.clipboard.writeText(url); toast(t('اتنسخ رابط النقاش', 'Link copied')); } catch { toast(url); }
   };
-  const reportContent = async (kind: 'thread' | 'reply', targetId: string) => {
-    const reason = prompt(t('إيه سبب الإبلاغ؟', 'Why are you reporting this?'));
-    if (reason === null) return;
-    try {
-      await cx('/community/reports', { body: { kind, id: targetId, reason } });
-      toast(t('وصل البلاغ للإدارة، شكراً لك', 'Thanks — your report was sent to the administration'));
-    } catch (e) { toast(errorText(e, lang)); }
-  };
+  const reportContent = (kind: 'thread' | 'reply', targetId: string) => setReportTarget({ kind, id: targetId });
   const data = th.data;
 
   return (
@@ -252,6 +247,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
           </div>
         )}
       </div>
+      {reportTarget && <ReportDialog lang={lang} kind={reportTarget.kind} targetId={reportTarget.id} onClose={() => setReportTarget(null)} toast={toast} />}
     </div>
   );
 }

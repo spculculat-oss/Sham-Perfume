@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, Flag, Globe2, ImagePlus, Plus, Send, Trash2, Users, X } from 'lucide-react';
 import { cx, resizeImage, type PublicUser, type StoryGroup } from './api';
 import { Avatar, Btn, Sheet, Spinner, errorText, inputClass, timeAgo, tx, useLoad, type Lang } from './ui';
+import ReportDialog from './ReportDialog';
 
 /** Text-only story backgrounds (the server accepts these names only). */
 export const STORY_BG: Record<string, string> = {
@@ -99,6 +100,7 @@ function StoryViewer({ lang, groups, start, onClose, onReply, toast }: { lang: L
   const [i, setI] = useState(() => Math.max(0, groups[start].items.findIndex((s) => !s.seen)));
   const [paused, setPaused] = useState(false);
   const [viewers, setViewers] = useState<(PublicUser & { seenAt: string })[] | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const [deleted, setDeleted] = useState<Set<string>>(new Set());
   const group = groups[g];
   const items = group.items.filter((s) => !deleted.has(s.id));
@@ -133,14 +135,7 @@ function StoryViewer({ lang, groups, start, onClose, onReply, toast }: { lang: L
   const remove = async () => {
     try { await cx(`/community/stories/${story.id}`, { method: 'DELETE' }); setDeleted((s) => new Set(s).add(story.id)); toast(t('اتمسحت القصة', 'Story deleted')); } catch (e) { toast(errorText(e, lang)); }
   };
-  const reportStory = async () => {
-    const reason = prompt(t('إيه سبب الإبلاغ عن القصة؟', 'Why are you reporting this story?'));
-    if (reason === null) return;
-    try {
-      await cx('/community/reports', { body: { kind: 'story', id: story.id, reason } });
-      toast(t('وصل البلاغ للإدارة، شكراً لك', 'Thanks — your report was sent to the administration'));
-    } catch (e) { toast(errorText(e, lang)); }
-  };
+  const reportStory = () => setReportOpen(true);
 
   return (
     <div className="fixed inset-0 z-[75] flex items-center justify-center bg-stone-950/90 p-2 backdrop-blur-md sm:p-4" onClick={onClose}>
@@ -210,6 +205,7 @@ function StoryViewer({ lang, groups, start, onClose, onReply, toast }: { lang: L
             ))}
           </div>
         )}
+        {reportOpen && <ReportDialog lang={lang} kind="story" targetId={story.id} onClose={() => setReportOpen(false)} toast={toast} />}
       </div>
     </div>
   );

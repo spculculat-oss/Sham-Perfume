@@ -9,6 +9,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { blobToDataUrl, cx, resizeImage, type ChatSummary, type ChatView, type Message, type PublicUser } from './api';
 import { pulseNow, setFastPulse, type SessionState } from './session';
 import { RecipeCard, RecipePicker } from './SocialPortal';
+import ReportDialog from './ReportDialog';
 import { Avatar, Badge, Btn, Card, Empty, Sheet, Spinner, clock, errorText, inputClass, timeAgo, tx, type Lang } from './ui';
 // «جديد من جوجل استوديو»: أحداث WebSocket اللحظية (رسائل/كتابة/مكالمات) من useMessengerCall.
 import type { MessengerWsEvent } from './useMessengerCall';
@@ -173,6 +174,7 @@ function ChatPane({ id, lang, session, go, toast, onChanged, onStartCall, onOpen
   const [editing, setEditing] = useState<Message | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [headerMenu, setHeaderMenu] = useState(false);
+  const [reportingMessage, setReportingMessage] = useState<Message | null>(null);
   const [addPeople, setAddPeople] = useState(false);
   // «جديد من جوجل استوديو»: لا نواقص متصفح حظر (confirm/prompt) — نافذة تأكيد/إدخال مخصصة بدلها.
   const [ask, setAsk] = useState<{ title: string; body?: string; danger?: boolean; input?: boolean; initialInput?: string; onYes: (inputText: string) => void } | null>(null);
@@ -257,14 +259,7 @@ function ChatPane({ id, lang, session, go, toast, onChanged, onStartCall, onOpen
     const next = m.myReaction === emoji ? null : emoji;
     try { await cx(`/community/messages/${m.id}/react`, { body: { emoji: next } }); } catch (e) { toast(errorText(e, lang)); }
   };
-  const reportMessage = async (m: Message) => {
-    const reason = prompt(t('إيه سبب الإبلاغ عن الرسالة؟', 'Why are you reporting this message?'));
-    if (reason === null) return;
-    try {
-      await cx('/community/reports', { body: { kind: 'message', id: m.id, reason } });
-      toast(t('وصل البلاغ للإدارة، شكراً لك', 'Thanks — your report was sent to the administration'));
-    } catch (e) { toast(errorText(e, lang)); }
-  };
+  const reportMessage = (m: Message) => { setMenuFor(null); setReportingMessage(m); };
   const updateGroup = async (body: Record<string, unknown>, done?: string) => {
     try { await cx(`/community/chats/${id}`, { method: 'PATCH', body }); if (done) toast(done); onChanged(); setView((v) => (v && body.muted !== undefined ? { ...v, conversation: { ...v.conversation, muted: Boolean(body.muted) } } : v)); } catch (e) { toast(errorText(e, lang)); }
   };
@@ -375,6 +370,7 @@ function ChatPane({ id, lang, session, go, toast, onChanged, onStartCall, onOpen
           </div>
         </Sheet>
       )}
+      {reportingMessage && <ReportDialog lang={lang} kind="message" targetId={reportingMessage.id} onClose={() => setReportingMessage(null)} toast={toast} />}
     </>
   );
 }
