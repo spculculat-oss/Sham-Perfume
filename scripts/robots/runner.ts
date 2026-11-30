@@ -143,11 +143,13 @@ export async function runRobot(robot: Robot, env: Record<string, string>, exec: 
 export const snapshotFiles = (changed: string[]) => changed.filter(inSnapshot);
 
 /** The last finished run of each robot, in the shape the pre-meeting check and the patrol read (runs.ts → serverRuns). */
-export function lastFinished(runs: RobotServerRun[], url: string): Record<string, { conclusion: string | null; status: string; at: string; url: string; failedStep?: string; errors?: string[] }> {
+export function lastFinished(runs: RobotServerRun[], url: string): Record<string, { conclusion: string | null; status: string; at: string; url: string; failedStep?: string; errors?: string[]; skipped?: string[] }> {
   const out: ReturnType<typeof lastFinished> = {};
   for (const r of [...runs].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))) {
     if (r.status !== 'completed' || r.conclusion === 'skipped' || out[r.workflow]) continue;
-    out[r.workflow] = { conclusion: r.conclusion, status: r.status, at: r.updatedAt, url: `${url}/status`, ...(r.failedStep ? { failedStep: r.failedStep } : {}), ...(r.errors?.length ? { errors: r.errors } : {}) };
+    // `skipped` travels with the run: the pre-meeting check needs it to tell «its step was not run on the free plan»
+    // from «it broke», and without it a plan limit read as a breakdown (#637).
+    out[r.workflow] = { conclusion: r.conclusion, status: r.status, at: r.updatedAt, url: `${url}/status`, ...(r.failedStep ? { failedStep: r.failedStep } : {}), ...(r.errors?.length ? { errors: r.errors } : {}), ...(r.skipped?.length ? { skipped: r.skipped } : {}) };
   }
   return out;
 }

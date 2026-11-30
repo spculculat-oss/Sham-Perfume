@@ -18,7 +18,26 @@ export interface RunInfo {
   conclusion: string | null; status: string; at: string; url?: string;
   /** When it failed: the first failed step and the run's own error annotations (runs.ts → failureDetail). */
   failedStep?: string; errors?: string[];
+  /**
+   * On the robots' server (scripts/robots/server.mts): the scheduled steps it did NOT run because the free plan
+   * cannot carry them. It is not a fault and must not be counted as one.
+   */
+  skipped?: string[];
 }
+/** Steps only the bigger server runs (the local AI teacher, the photo cleaner, a phone browser, a site build). */
+export const HEAVY_NOTE_AR = 'خطوات محتاجة سيرفر أكبر اتخطّت (مش عطل)';
+
+/**
+ * The run steps that write a bot's own report, as they appear in `skipped` and in `failedStep`
+ * (scripts/robots/registry.ts). Used only to tell «its own step did not run» from «somebody else's did».
+ */
+const BOT_STEPS: Partial<Record<BotId, RegExp>> = {
+  importer: /imports the products|Import supplier products/i,
+  images: /منقّح الصور|contact marks|clean\.py/i,
+  catalog_review: /مراجعة المنتجات|catalog/i,
+};
+const botStepRegex = (id: BotId) => BOT_STEPS[id] || new RegExp(id, 'i');
+
 export type BotStatus = 'ok' | 'warn' | 'fail' | 'idle';
 export interface BotCheck {
   id: BotId;
@@ -651,10 +670,20 @@ export function runPrecheck(reports: Record<string, unknown>, runs: Record<strin
       if (age === undefined) { c.problems.push('لسه ما كتبش تقرير'); }
       else {
         c.reportAt = at; c.ageHours = Math.round(age * 10) / 10;
-        raise('ok');
-        if (bot.everyHours && age > bot.everyHours * 4 && bot.workflow && onDemand?.has(bot.workflow)) c.ideas.push(ON_DEMAND_AR);
-        else if (bot.everyHours && age > bot.everyHours * 4) { raise('fail'); c.problems.push(`التقرير متأخر جداً (${Math.round(age)} ساعة، المفروض كل ${bot.everyHours})`); c.fixes.push('إعادة تشغيل الروبوت ومراجعة سبب التوقف'); }
-        else if (bot.everyHours && age > bot.everyHours * 2) { raise('warn'); c.problems.push(`التقرير متأخر (${Math.round(age)} ساعة، المفروض كل ${bot.everyHours})`); c.fixes.push('إعادة تشغيل الروبوت'); }
+        // Only a step of this very robot can excuse its silence: a skip that belongs to another robot says nothing
+        // about this report, and would hide a broken robot behind a healthy neighbour's skip.
+        const skippedOwn = run?.skipped?.find((s) => botStepRegex(bot.id).test(s));
+        if (skippedOwn) {
+          // The step that writes this robot's report was skipped on the free server: there is no new report because
+          // nothing ran it, not because it broke. Reported as a fact, with no «متأخر» on top of it.
+          c.ideas.push(`${HEAVY_NOTE_AR}: ${skippedOwn.slice(0, 120)}`);
+          raise('ok');
+        } else {
+          raise('ok');
+          if (bot.everyHours && age > bot.everyHours * 4 && bot.workflow && onDemand?.has(bot.workflow)) c.ideas.push(ON_DEMAND_AR);
+          else if (bot.everyHours && age > bot.everyHours * 4) { raise('fail'); c.problems.push(`التقرير متأخر جداً (${Math.round(age)} ساعة، المفروض كل ${bot.everyHours})`); c.fixes.push('إعادة تشغيل الروبوت ومراجعة سبب التوقف'); }
+          else if (bot.everyHours && age > bot.everyHours * 2) { raise('warn'); c.problems.push(`التقرير متأخر (${Math.round(age)} ساعة، المفروض كل ${bot.everyHours})`); c.fixes.push('إعادة تشغيل الروبوت'); }
+        }
         for (const x of ownChecks(bot.id, o(report), now)) {
           if (x.level !== 'note') raise(x.level);
           if (x.problem) c.problems.push(x.problem);

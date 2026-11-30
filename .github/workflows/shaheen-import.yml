@@ -1,4 +1,4 @@
-name: Shaheen product importer and page reviewer (every 2 hours)
+name: Shaheen product importer and page reviewer (on request — robots run on their own server)
 
 # «مستورد شاهين»: every 2 hours «الخبير شاهين» transfers the supplier's products into «متجر شام» with
 # all their data and photos (sitemap + schema.org Product data on each product page; when a page has no
