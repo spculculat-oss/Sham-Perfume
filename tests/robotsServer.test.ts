@@ -238,7 +238,8 @@ test('the pre-meeting check and the patrol judge the robots by their runs on the
   const file = join(dir, 'runs.json');
   const runs: RobotServerRun[] = [
     { id: 1, workflow: 'shaheen-seo.yml', status: 'completed', conclusion: 'failure', trigger: 'schedule', createdAt: '2026-11-19T05:23:00Z', updatedAt: '2026-11-19T05:40:00Z', failedStep: 'Run one Manaret Shaheen cycle', errors: ['x'] },
-    { id: 2, workflow: 'shaheen-seo.yml', status: 'completed', conclusion: 'success', trigger: 'schedule', createdAt: '2026-11-19T11:23:00Z', updatedAt: '2026-11-19T11:40:00Z' },
+    // A step left out on the free plan must reach the check: otherwise «it was skipped» reads as «it broke» (#637).
+    { id: 2, workflow: 'shaheen-seo.yml', status: 'completed', conclusion: 'success', trigger: 'schedule', createdAt: '2026-11-19T11:23:00Z', updatedAt: '2026-11-19T11:40:00Z', skipped: ['«منقّح الصور» — heavy'] },
     { id: 3, workflow: 'shaheen-news.yml', status: 'completed', conclusion: 'skipped', trigger: 'schedule', createdAt: '2026-11-19T03:07:00Z', updatedAt: '2026-11-19T03:07:01Z' },
   ];
   writeFileSync(file, JSON.stringify(lastFinished(runs, 'https://sham-robots.onrender.com')));
@@ -247,6 +248,7 @@ test('the pre-meeting check and the patrol judge the robots by their runs on the
   try {
     const got = await fetchRuns('spculculat-oss/Sham-Perfume', undefined);
     assert.equal(got['shaheen-seo.yml']?.conclusion, 'success', 'the newest finished run');
+    assert.deepEqual(got['shaheen-seo.yml']?.skipped, ['«منقّح الصور» — heavy'], 'and what the plan could not carry');
     assert.equal(got['shaheen-news.yml'], undefined, 'a skipped run says nothing');
   } finally { if (before === undefined) delete process.env.SHAM_ROBOTS_RUNS; else process.env.SHAM_ROBOTS_RUNS = before; }
   // On the server the timetables run again: their reports can be late; elsewhere they are on demand.

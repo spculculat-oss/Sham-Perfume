@@ -1,5 +1,6 @@
 /**
- * «ذاكرة شاهين» — GitHub Actions runs this every 2 hours (.github/workflows/shaheen-import.yml):
+ * «ذاكرة شاهين» — a step of the importer (.github/workflows/shaheen-import.yml). It runs on the robots' server with
+ * that robot's timetable; on GitHub the workflow is manual only (no robot runs on a timer there — 2026-11):
  *   node --import tsx scripts/shaheen-memory/run.mts
  * 1. Collects what the live server learned from visitors' questions (GET /api/admin/shaheen-memory, needs the
  *    SHAM_ADMIN_TOKEN secret — skipped without it; the supervisor's checked answers are learned anyway).
