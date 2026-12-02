@@ -77,3 +77,13 @@
 - Run `npm run lint`, `npm test`, and `npm run build` plus targeted browser/API checks. Merge only after required checks pass.
 - Preserve current behavior and data. Database changes must be additive migrations with migration tests and safe rollback/recovery notes.
 - Do not claim a feature is deployed or production-verified solely because a source build succeeds.
+
+## Phase 1 delivery record — 2026-12-02
+
+The first moderation hardening tranche is merged:
+
+- PR #722 records the source-backed capability inventory and staged roadmap.
+- PR #723 adds member appeals for eligible automatic feed-post moderation cases, with an administrator review queue and audit trail. Accepting an appeal restores the post and reverses its matching strike; it does not lift an independent account ban. Banned-member recovery appeals remain a separately scoped follow-up.
+- PR #724 adds contextual report previews for members, products, stores, and private messages. Private-message previews expose metadata only, never message text or attachments.
+
+Validation was run against isolated branches for each PR using the repository's Pages workflow. Type checking, regression tests, Vercel build and route tests, EdgeOne checks, Pages path checks, and SEO checks passed after the migration-test expectations and report-preview SQL were corrected. The final merged main revision is undergoing its own release verification before deployment.
