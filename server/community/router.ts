@@ -22,6 +22,7 @@ import * as hub from './hub';
 import * as chat from './messenger';
 import * as mail from './mail';
 import * as admin from './admin';
+import * as appeals from './appeals';
 import { adminSecret } from '../core/adminSecret';
 
 type Env = Record<string, string | undefined>;
@@ -317,6 +318,8 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   router.get('/community/friends', member((ctx, u) => social.friends(ctx, u.id)));
   router.post('/community/friends/:id', member(async (ctx, u, req) => ({ relation: await social.requestFriend(ctx, u.id, p(req, 'id')) })));
   router.delete('/community/friends/:id', member(async (ctx, u, req) => ({ relation: await social.removeFriend(ctx, u.id, p(req, 'id')) })));
+  router.get('/community/me/moderation', member((ctx, u) => appeals.mine(ctx, u.id)));
+  router.post('/community/me/moderation/:id/appeal', member((ctx, u, req) => appeals.submit(ctx, u.id, p(req, 'id'), req.body?.reason)));
   router.get('/community/blocks', member((ctx, u) => social.blockedList(ctx, u.id)));
   router.post('/community/blocks/:id', member(async (ctx, u, req) => { await social.block(ctx, u.id, p(req, 'id')); }));
   router.delete('/community/blocks/:id', member(async (ctx, u, req) => { await social.unblock(ctx, u.id, p(req, 'id')); }));
@@ -383,6 +386,8 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   router.post(`${A}/orders/:id/status`, boss(async (ctx, req) => { await admin.setOrderStatus(ctx, p(req, 'id'), req.body?.status, String(req.body?.note || '')); }));
   router.get(`${A}/posts`, boss((ctx, req) => admin.posts(ctx, req.query)));
   router.get(`${A}/moderation/cases`, boss((ctx, req) => admin.moderationCases(ctx, req.query.status)));
+  router.get(`${A}/moderation/appeals`, boss((ctx, req) => appeals.list(ctx, req.query.status)));
+  router.post(`${A}/moderation/appeals/:id/review`, boss((ctx, req) => appeals.review(ctx, p(req, 'id'), req.body || {})));
   router.post(`${A}/moderation/cases/:id/review`, boss(async (ctx, req) => { await admin.reviewModerationCase(ctx, p(req, 'id'), req.body || {}); }));
   router.post(`${A}/posts/:id/moderate`, boss(async (ctx, req) => { await admin.moderate(ctx, 'post', p(req, 'id'), req.body?.status, String(req.body?.note || '')); }));
   router.post(`${A}/comments/:id/moderate`, boss(async (ctx, req) => { await admin.moderate(ctx, 'comment', p(req, 'id'), req.body?.status, String(req.body?.note || '')); }));
