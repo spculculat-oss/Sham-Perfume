@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-10-18T09:51:46.407Z",
+ "updatedAt": "2026-12-02T23:22:09.049Z",
  "authors": [
   "s.p.culculat@gmail.com"
  ],
@@ -8,10 +8,134 @@
   "test": "success",
   "build": "success",
   "pages": "success",
-  "at": "2026-10-18T09:51:46.407Z",
-  "sha": "7177e86f8a2ba32af955f7c754aae936a1f5897e"
+  "at": "2026-12-02T23:22:09.049Z",
+  "sha": "e1af395a92c32816ab12c9ba6dcdceaedefe18f6"
  },
  "commits": [
+  {
+   "sha": "4d7aef1fbc5a7ad139a50887bbc361b7e0f40dbf",
+   "date": "2026-12-02T19:49:57+02:00",
+   "title": "test(shaheen): reject stale headlines when refresh fails",
+   "summary": "",
+   "files": 1,
+   "additions": 15,
+   "deletions": 0,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [
+    {
+     "level": "info",
+     "kind": "tests",
+     "text": "ضاف/حدّث 1 ملف اختبارات"
+    }
+   ],
+   "verdict": "received"
+  },
+  {
+   "sha": "a525bf046282974e47858f19cc4b9537c46a264f",
+   "date": "2026-12-02T19:49:48+02:00",
+   "title": "fix(shaheen): reject stale bundled perfume news",
+   "summary": "",
+   "files": 1,
+   "additions": 7,
+   "deletions": 0,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
+  {
+   "sha": "600f5df035c832f26f41e0ade53fed734450a1c9",
+   "date": "2026-12-02T19:48:29+02:00",
+   "title": "test(shaheen): cover mixed-language routing and freshness guards",
+   "summary": "",
+   "files": 1,
+   "additions": 52,
+   "deletions": 0,
+   "added": [
+    "tests/shaheenReasoningQuality.test.ts"
+   ],
+   "deleted": [],
+   "modified": 0,
+   "flags": [
+    {
+     "level": "info",
+     "kind": "tests",
+     "text": "ضاف/حدّث 1 ملف اختبارات"
+    }
+   ],
+   "verdict": "received"
+  },
+  {
+   "sha": "d968df6b98332907ae7fbe041445b7dc3efa1401",
+   "date": "2026-12-02T19:42:49+02:00",
+   "title": "test(shaheen): keep unrelated benchmark facts out of recall",
+   "summary": "",
+   "files": 1,
+   "additions": 2,
+   "deletions": 2,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [
+    {
+     "level": "info",
+     "kind": "tests",
+     "text": "ضاف/حدّث 1 ملف اختبارات"
+    }
+   ],
+   "verdict": "received"
+  },
+  {
+   "sha": "040219a45af289e7dc1120b07ec793576890cb45",
+   "date": "2026-12-02T19:41:01+02:00",
+   "title": "fix(shaheen): keep recalled history within deterministic bounds",
+   "summary": "",
+   "files": 1,
+   "additions": 0,
+   "deletions": 7,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
+  {
+   "sha": "52c40d04b8804601442bb0be9f998f4ab99ce17c",
+   "date": "2026-12-02T19:40:51+02:00",
+   "title": "test(shaheen): cover long conversation recall and privacy",
+   "summary": "",
+   "files": 1,
+   "additions": 19,
+   "deletions": 5,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [
+    {
+     "level": "info",
+     "kind": "tests",
+     "text": "ضاف/حدّث 1 ملف اختبارات"
+    }
+   ],
+   "verdict": "received"
+  },
+  {
+   "sha": "f4ac298de4108b9a8c4d86e95cb0147df00abc7d",
+   "date": "2026-12-02T19:40:49+02:00",
+   "title": "feat(shaheen): retrieve relevant older conversation turns",
+   "summary": "",
+   "files": 1,
+   "additions": 38,
+   "deletions": 11,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
   {
    "sha": "6271a804f4d5242ab1a01cfed2cbd7cb5b300638",
    "date": "2026-10-18T12:41:04+03:00",
@@ -166,6 +290,13 @@
   }
  ],
  "reviewed": [
+  "f4ac298de4108b9a8c4d86e95cb0147df00abc7d",
+  "52c40d04b8804601442bb0be9f998f4ab99ce17c",
+  "040219a45af289e7dc1120b07ec793576890cb45",
+  "d968df6b98332907ae7fbe041445b7dc3efa1401",
+  "600f5df035c832f26f41e0ade53fed734450a1c9",
+  "a525bf046282974e47858f19cc4b9537c46a264f",
+  "4d7aef1fbc5a7ad139a50887bbc361b7e0f40dbf",
   "46af362519b1c174cedbb72baebd36920d4e8283",
   "eef70b421e951b5bf6ae05d41e1f15dc0717918f",
   "89c6f944691ad79addfbb4f1a8db53cb908e9e6a",
@@ -174,5 +305,5 @@
   "5e3b1f2d2b244e8b3078bedea92d8f09398bd0af",
   "6271a804f4d5242ab1a01cfed2cbd7cb5b300638"
  ],
- "head": "7177e86f8a2ba32af955f7c754aae936a1f5897e"
+ "head": "e1af395a92c32816ab12c9ba6dcdceaedefe18f6"
 }
