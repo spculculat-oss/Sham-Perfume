@@ -1,8 +1,8 @@
 {
  "version": 1,
- "updatedAt": "2026-11-13T03:28:52.785Z",
+ "updatedAt": "2026-12-02T21:25:05.832Z",
  "sources": {
-  "catalogAt": "2026-11-12T23:44:49.270Z",
+  "catalogAt": "2026-11-20T19:17:57.374Z",
   "total": 1212,
   "published": 1161,
   "liveStock": true,
@@ -37,14 +37,6 @@
   {
    "sku": "AFN-657",
    "nameAr": "9 بي إم بور فام من أفنان",
-   "brand": "Afnan",
-   "priority": "normal",
-   "units30": 0,
-   "reasonAr": "نفد"
-  },
-  {
-   "sku": "AFN-870",
-   "nameAr": "9 صباحاً للنساء من أفنان",
    "brand": "Afnan",
    "priority": "normal",
    "units30": 0,
@@ -92,7 +84,7 @@
   },
   {
    "sku": "VOL-596",
-   "nameAr": "أبف ذا كلاودز من فولار",
+   "nameAr": "أبف ذا كلاودز من فولاري",
    "brand": "Volare",
    "priority": "normal",
    "units30": 0,
@@ -116,7 +108,7 @@
   },
   {
    "sku": "RAY-996",
-   "nameAr": "أدونيس إيكاروس من ريحان",
+   "nameAr": "أدونيس إكاروس من ريهان 100 مل أو دو بارفان",
    "brand": "Rayhaan",
    "priority": "normal",
    "units30": 0,
@@ -124,7 +116,7 @@
   },
   {
    "sku": "ARD-199",
-   "nameAr": "أرابيان نايت أرد الزعفران 100 مل",
+   "nameAr": "أرابيان نايت أرض الزعفران 100 مل",
    "brand": "Ard Al Zaafaran",
    "priority": "normal",
    "units30": 0,
@@ -204,32 +196,8 @@
   },
   {
    "sku": "MOO-1072",
-   "nameAr": "أروما مود 100 مل أودو بارفان للجنسين",
+   "nameAr": "أروما مود",
    "brand": "Mood Perfume",
-   "priority": "normal",
-   "units30": 0,
-   "reasonAr": "نفد"
-  },
-  {
-   "sku": "FRE-972",
-   "nameAr": "أروماتكس تياس مي فرنش أفينيو",
-   "brand": "French Avenue",
-   "priority": "normal",
-   "units30": 0,
-   "reasonAr": "نفد"
-  },
-  {
-   "sku": "FRE-971",
-   "nameAr": "أروماتكس ماغنيتيك فرنش أفينيو",
-   "brand": "French Avenue",
-   "priority": "normal",
-   "units30": 0,
-   "reasonAr": "نفد"
-  },
-  {
-   "sku": "MAI-895",
-   "nameAr": "أفانت باي ميسون ألامبرا",
-   "brand": "Maison Alhambra",
    "priority": "normal",
    "units30": 0,
    "reasonAr": "نفد"
@@ -243,8 +211,16 @@
    "reasonAr": "نفد"
   },
   {
+   "sku": "MAI-895",
+   "nameAr": "أفانت من ميزون الحمراء",
+   "brand": "Maison Alhambra",
+   "priority": "normal",
+   "units30": 0,
+   "reasonAr": "نفد"
+  },
+  {
    "sku": "AFN-824",
-   "nameAr": "أفنان سوبريمسي إنسنس",
+   "nameAr": "أفنان سوبريماسي إنسنس",
    "brand": "Afnan",
    "priority": "normal",
    "units30": 0,
@@ -252,7 +228,7 @@
   },
   {
    "sku": "GRA-817",
-   "nameAr": "أفينتو مزيل عرق للجسم من جراندور",
+   "nameAr": "أفينتو مزيل عرق للجسم من غراندور",
    "brand": "Grandeur",
    "priority": "normal",
    "units30": 0,
@@ -260,7 +236,7 @@
   },
   {
    "sku": "FRE-964",
-   "nameAr": "أكسيس من فرنش أفنيو",
+   "nameAr": "أكسيس من فرنش أفينيو",
    "brand": "French Avenue",
    "priority": "normal",
    "units30": 0,
@@ -268,7 +244,7 @@
   },
   {
    "sku": "MAI-805",
-   "nameAr": "أكيلو بور أوم من ميزون الحمبرا",
+   "nameAr": "أكيلو بور أوم من ميزون الحمراء",
    "brand": "Maison Alhambra",
    "priority": "normal",
    "units30": 0,
@@ -276,8 +252,16 @@
   },
   {
    "sku": "MAI-574",
-   "nameAr": "ألبين هوم سبورت من ميسون ألامبرا",
+   "nameAr": "ألبين هوم سبورت من ميزون الحمراء",
    "brand": "Maison Alhambra",
+   "priority": "normal",
+   "units30": 0,
+   "reasonAr": "نفد"
+  },
+  {
+   "sku": "PEN-1095",
+   "nameAr": "ألترا مارين من بندورا سنتس",
+   "brand": "Pendora",
    "priority": "normal",
    "units30": 0,
    "reasonAr": "نفد"
@@ -300,7 +284,7 @@
   },
   {
    "sku": "ASD-1084",
-   "nameAr": "أميرة العرب بريف روز من للتافة",
+   "nameAr": "أميرة العرب بريف روز من لطافة",
    "brand": "Asdaaf",
    "priority": "normal",
    "units30": 0,
@@ -309,14 +293,6 @@
   {
    "sku": "LAT-110",
    "nameAr": "أنا الأبيض بودري من لطافة 60 مل",
-   "brand": "Lattafa",
-   "priority": "normal",
-   "units30": 0,
-   "reasonAr": "نفد"
-  },
-  {
-   "sku": "LAT-144",
-   "nameAr": "أنخيل من لاميوز لطافة 100 مل ماء عطر نسائي",
    "brand": "Lattafa",
    "priority": "normal",
    "units30": 0,
@@ -347,8 +323,16 @@
    "reasonAr": "نفد"
   },
   {
+   "sku": "BUJ-1057",
+   "nameAr": "أنفورجيتابل من بوجيرامي",
+   "brand": "Bujairami",
+   "priority": "normal",
+   "units30": 0,
+   "reasonAr": "نفد"
+  },
+  {
    "sku": "MAI-582",
-   "nameAr": "أوبرا روج من ميسون ألامبرا",
+   "nameAr": "أوبرا روج من ميزون الحمراء",
    "brand": "Maison Alhambra",
    "priority": "normal",
    "units30": 0,
@@ -356,7 +340,7 @@
   },
   {
    "sku": "MAI-464",
-   "nameAr": "أوبرا نوار من ميسون ألهامبرا",
+   "nameAr": "أوبرا نوار من ميزون الحمراء",
    "brand": "Maison Alhambra",
    "priority": "normal",
    "units30": 0,
@@ -380,7 +364,7 @@
   },
   {
    "sku": "MAI-631",
-   "nameAr": "أوبيولنس ليذر من مايسون أهلامبرا",
+   "nameAr": "أوبيولنس ليذر من ميزون الحمراء",
    "brand": "Maison Alhambra",
    "priority": "normal",
    "units30": 0,
@@ -420,7 +404,7 @@
   },
   {
    "sku": "ARM-900",
-   "nameAr": "أوديسي ماندارين سكاي باي أرماف",
+   "nameAr": "أوديسي ماندارين سكاي من أرماف",
    "brand": "Armaf",
    "priority": "normal",
    "units30": 0,
@@ -459,24 +443,40 @@
    "reasonAr": "نفد"
   },
   {
-   "sku": "PEN-1095",
-   "nameAr": "أولترا مارين من بندورا سنتس",
-   "brand": "Pendora",
+   "sku": "BUJ-1055",
+   "nameAr": "أوشن آيز من بوجيرامي",
+   "brand": "Bujairami",
    "priority": "normal",
    "units30": 0,
    "reasonAr": "نفد"
   },
   {
    "sku": "MAI-905",
-   "nameAr": "أوليفيا من ميزون أهلامبرا",
+   "nameAr": "أوليفيا من ميزون الحمراء",
    "brand": "Maison Alhambra",
    "priority": "normal",
    "units30": 0,
    "reasonAr": "نفد"
   },
   {
+   "sku": "FRE-972",
+   "nameAr": "أوماتيك تي ز مي من فرنش أفينيو",
+   "brand": "French Avenue",
+   "priority": "normal",
+   "units30": 0,
+   "reasonAr": "نفد"
+  },
+  {
+   "sku": "FRE-971",
+   "nameAr": "أوماتيك ماغنيتيك من فرنش أفينيو",
+   "brand": "French Avenue",
+   "priority": "normal",
+   "units30": 0,
+   "reasonAr": "نفد"
+  },
+  {
    "sku": "BUJ-1017",
-   "nameAr": "أونلي إيفر باي بوجيرامي",
+   "nameAr": "أونلي إيفر من بوجيرامي",
    "brand": "Bujairami",
    "priority": "normal",
    "units30": 0,
@@ -484,7 +484,7 @@
   },
   {
    "sku": "ZIM-443",
-   "nameAr": "أيكون باي زيمايا",
+   "nameAr": "أيكون من زيمايا",
    "brand": "Zimaya",
    "priority": "normal",
    "units30": 0,
