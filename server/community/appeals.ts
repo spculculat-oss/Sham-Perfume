@@ -77,7 +77,7 @@ export async function review(ctx: Ctx, appealId: string, input: { decision?: unk
       if (!member || Number(member.moderation_strikes) !== Number(row.strike)) fail(409, 'MODERATION_CASE_STALE');
       await tx.query(
         `UPDATE users SET moderation_strikes = GREATEST(0, moderation_strikes - 1),
-          post_suspended_until = NULL, status = CASE WHEN status = 'banned' THEN 'active' ELSE status END
+          post_suspended_until = NULL
          WHERE id = $1`, [row.user_id]);
       if (row.post_id) await tx.query(`UPDATE posts SET status = 'visible' WHERE id = $1 AND status = 'deleted'`, [row.post_id]);
       await tx.query(`UPDATE moderation_cases SET review_status = 'reversed', review_note = $1, reviewed_at = now() WHERE id = $2`, [note, row.case_id]);
