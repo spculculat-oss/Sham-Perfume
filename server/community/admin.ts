@@ -251,6 +251,10 @@ export async function reports(ctx: Ctx, status: unknown = 'open') {
         WHEN 'thread' THEN (SELECT left(t.title || E'\\n' || t.body, 700) FROM threads t WHERE t.id = r.target_id)
         WHEN 'reply' THEN (SELECT left(tr.body, 700) FROM thread_replies tr WHERE tr.id = r.target_id)
         WHEN 'review' THEN (SELECT left(pr.title || E'\\n' || pr.body, 700) FROM product_reviews pr WHERE pr.id = r.target_id)
+        WHEN 'user' THEN (SELECT left(concat('العضو: ', u2.name, ' (@', u2.handle, ') — الحالة: ', u2.status), 700) FROM users u2 WHERE u2.id = r.target_id)
+        WHEN 'product' THEN (SELECT left(concat('المنتج: ', p.name, ' — المتجر: ', m.store_name, ' — الحالة: ', p.status), 700) FROM merchant_products p LEFT JOIN merchants m ON m.user_id = p.merchant_id WHERE p.id = r.target_id)
+        WHEN 'store' THEN (SELECT left(concat('المتجر: ', m.store_name, ' — الحالة: ', m.status), 700) FROM merchants m WHERE m.user_id = r.target_id OR m.slug = r.target_id)
+        WHEN 'message' THEN (SELECT left(concat('رسالة خاصة — النوع: ', msg.kind, ' — المرسل: ', coalesce(mu.name, 'عضو غير متاح'), ' — المحادثة: ', CASE WHEN c.kind = 'group' THEN coalesce(c.title, 'مجموعة') ELSE 'محادثة مباشرة' END, ' — الوقت: ', to_char(msg.created_at, 'YYYY-MM-DD HH24:MI'), CASE WHEN msg.deleted_at IS NOT NULL THEN ' — محذوفة' ELSE ''), 700) FROM messages msg JOIN conversations c ON c.id = msg.conversation_id LEFT JOIN users mu ON mu.id = msg.sender_id WHERE msg.id = r.target_id)
         ELSE NULL
       END AS target_preview
      FROM reports r LEFT JOIN users u ON u.id = r.reporter_id ${filter} ORDER BY r.created_at DESC LIMIT 200`, params);
