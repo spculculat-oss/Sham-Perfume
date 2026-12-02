@@ -85,7 +85,7 @@ export async function connectPglite(dataDir?: string): Promise<Sql> {
   return wrap(db);
 }
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS community_meta (key text PRIMARY KEY, value text NOT NULL)`,
@@ -583,6 +583,18 @@ export const SCHEMA: string[] = [
     updated_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (event_id, user_id)
   )`,
+  /* v16 — member-submitted appeals for automatic feed-post moderation; one appeal per case. */
+  `CREATE TABLE IF NOT EXISTS moderation_appeals (
+    id text PRIMARY KEY,
+    case_id text NOT NULL UNIQUE REFERENCES moderation_cases(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reason text NOT NULL,
+    status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','accepted','rejected')),
+    admin_note text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    reviewed_at timestamptz
+  )`,
+  `CREATE INDEX IF NOT EXISTS moderation_appeals_status ON moderation_appeals (status, created_at DESC)`,
 ];
 
 /** Creates the tables (idempotent) and records the schema version. */
