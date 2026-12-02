@@ -126,6 +126,9 @@ test('the server uses the published lessons and headlines, refreshing them from 
   assert.equal(calls.filter((c) => c.endsWith('sham-training.json')).length, 1, 'Cached between requests');
   assert.equal(asksForNews('ايه آخر أخبار العطور؟'), true);
   assert.equal(asksForNews('كم يوم اعتق العطر'), false);
-  assert.match(await newsContext('ايه الجديد في العطور؟', 'ar', env, fetcher), /إطلاق عطر جديد/);
-  assert.equal(await newsContext('كم يوم اعتق العطر', 'ar', env, fetcher), '');
+  // The clock is pinned to the fixture's own date: the freshness guard is the thing under test here, and a test
+  // that reads `Date.now()` silently turns red the day the calendar walks past the fixture (#726).
+  const AT = Date.parse(updatedAt);
+  assert.match(await newsContext('ايه الجديد في العطور؟', 'ar', env, fetcher, AT), /إطلاق عطر جديد/);
+  assert.equal(await newsContext('كم يوم اعتق العطر', 'ar', env, fetcher, AT), '');
 });

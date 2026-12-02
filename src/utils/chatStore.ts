@@ -100,11 +100,15 @@ export function chatHistory(messages: ChatMessage[]) {
 
   // Keep a 16-turn recent tail and use the remaining request budget for up to four older,
   // complete exchanges (8 turns). Retrieval is local, extractive, same-chat only, and skips
-  // likely contact/payment data. This preserves the API's 24-turn / 16k-character contract.
+  // likely contact/payment data. This preserves the API's 24-turn / 16k-character contract:
+  // the tail plus the recalled turns are cut down to 24 turns and 16 000 characters here, so a
+  // caller can never send more than the server accepts (tests/chatStore.test.ts pins both).
   const tailCount = 16;
   let tailStart = Math.max(0, candidates.length - tailCount);
   let tailSize = candidates.slice(tailStart).reduce((sum, turn) => sum + turn.text.length, 0);
-  while (tailStart < candidates.length - 1 && tailSize > 10000) {
+  // The tail is cut only by the server's own ceiling (16 000 characters): the 16 most recent turns stay whole
+  // whenever they fit, and recall gets whatever is left over — never a trade that squeezes the live conversation.
+  while (tailStart < candidates.length - 1 && tailSize > 16000) {
     tailSize -= candidates[tailStart].text.length;
     tailStart++;
   }
@@ -114,7 +118,14 @@ export function chatHistory(messages: ChatMessage[]) {
     latestQuestion,
     { recentTurnCount: candidates.length - tailStart, maxTurns: 8, maxChars: 6000 },
   );
-  const selected = new Set([...recalled, ...Array.from({ length: candidates.length - tailStart }, (_, i) => tailStart + i)]);
+  const tail = Array.from({ length: candidates.length - tailStart }, (_, i) => tailStart + i);
+  // Recall first: an old exchange is worth recalling only if it still fits after the recent tail.
+  const room = { turns: Math.max(0, 24 - tail.length), chars: Math.max(0, 16000 - tailSize) };
+  const recalledFit = recalled
+    .filter((index) => room.turns > 0 && candidates[index].text.length <= room.chars)
+    .sort((a, b) => a - b)
+    .filter((index) => { const cost = candidates[index].text.length; if (room.turns <= 0 || cost > room.chars) return false; room.turns -= 1; room.chars -= cost; return true; });
+  const selected = new Set([...recalledFit, ...tail]);
   const history = [...selected].sort((a, b) => a - b).map((index) => candidates[index]);
   // Shadow-only: snapshot the browser's available transcript alongside the bounded request history.
   // It is neither persisted nor logged, and comparison summaries never contain message text.

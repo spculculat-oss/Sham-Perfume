@@ -4,11 +4,18 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { routeEnhanced } from '../server/core/router';
+import { routeEnhanced, type RouteResult } from '../server/core/router';
 import { defaultServices } from '../server/core/seed';
 import { asksForNews, newsContext } from '../server/core/liveData';
 
 const services = defaultServices();
+/**
+ * The router answers its own entities type (`notes?: string`), but `routeEnhanced`'s return type is widened by
+ * `RoutingDecision` (`Record<string, string | number | undefined>`) — so reading a field directly made the test file
+ * fail `tsc` with «string | number is not assignable to string» (#726). Narrow the field the way a caller must.
+ */
+const notesOf = (result: Pick<RouteResult, 'entities'>): string =>
+  typeof result.entities.notes === 'string' ? result.entities.notes : '';
 
 test('Shaheen routes English perfumery expertise to the fragrance expert, not the shop', () => {
   const result = routeEnhanced('I love oud; suggest notes for winter and improve longevity', services);
@@ -20,7 +27,7 @@ test('Shaheen understands mixed Egyptian Arabic and English fragrance terms', ()
   const result = routeEnhanced('بحب oud وعايز أعرف ايه notes مناسبة و longevity أعلى', services);
   assert.equal(result.intent, 'perfume_expert');
   assert.notEqual(result.serviceId, 'store');
-  assert.match(result.entities.notes ?? '', /عود/);
+  assert.match(notesOf(result), /عود/);
 });
 
 test('Shaheen routes a complete concentration calculation to the calculator path', () => {
