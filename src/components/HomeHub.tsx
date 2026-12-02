@@ -60,11 +60,22 @@ import {
   Star,
   ThumbsUp,
   X,
+  MessageSquarePlus,
 } from 'lucide-react';
 // «جديد من جوجل استوديو»: حركة «motion/react» بمقاطع AnimatePresence واحترام تفضيل تقليل الحركة.
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+// «نظافة اللغة الرقمية»: حقل ساعات الثبات في نموذج التقييم يتبع لغة الموقع لا لغة المتصفح.
+import { LocalizedNumberInput } from './LocalizedNumberInput';
 // «جديد من جوجل استوديو»: تقييمات التركيبات الإيجابية (تبويب «تقييمات العطور»).
-import { getFormulaPositiveReviews, voteFormulaReviewHelpful, type FormulaReviewItem } from '../utils/formulaReviews';
+import {
+  addFormulaReview,
+  getAvailableFormulasForReview,
+  getFormulaPositiveReviews,
+  getHelpfulVotedIds,
+  voteFormulaReviewHelpful,
+  type FormulaFamilyFilter,
+  type FormulaReviewItem,
+} from '../utils/formulaReviews';
 
 import heroImg from '../assets/images/hero_luxury_perfume_1791692409081.jpg';
 import labImg from '../assets/images/perfume_lab_compounding_1791692420116.jpg';
@@ -185,6 +196,16 @@ const S = {
   prev_window: { ar: 'النافذة السابقة', en: 'Previous Window', fr: 'Fenêtre précédente', es: 'Ventana anterior', it: 'Finestra precedente', de: 'Vorheriges Fenster', ru: 'Предыдущее окно', zh: '上一个窗口', tr: 'Önceki Pencere', fa: 'پنجره قبلی' },
   next_window: { ar: 'النافذة التالية', en: 'Next Window', fr: 'Fenêtre suivante', es: 'Siguiente ventana', it: 'Finestra successiva', de: 'Nächstes Fenster', ru: 'Следующее окно', zh: '下一个窗口', tr: 'Sonraki Pencere', fa: 'پنجره بعدی' },
   all_dispatches: { ar: 'كافة اللوحات والتحديثات داخل هذه النافذة', en: 'All live dispatches & metrics in this window', fr: 'Toutes les dépêches de cette fenêtre', es: 'Todas las actualizaciones de esta ventana', it: 'Tutti gli aggiornamenti in questa finestra', de: 'Alle Live-Einträge in diesem Fenster', ru: 'Все обновления в этом окне', zh: '此窗口内的全部实时动态与指标', tr: 'Bu penceredeki tüm canlı veriler', fa: 'تمام به‌روزرسانی‌های این پنجره' },
+  /* «تكملة من جوجل استوديو»: نصوص نموذج إضافة التقييم وفلترة العائلات. */
+  reviews_add_btn: { ar: 'أضف تقييماً لتركيبة', en: 'Add Formula Review', fr: 'Ajouter un avis', es: 'Añadir reseña', it: 'Aggiungi recensione', de: 'Bewertung hinzufügen', ru: 'Добавить отзыв', zh: '添加配方评价', tr: 'Yorum ekle', fa: 'افزودن نظر جدید' },
+  reviews_all_pos: { ar: 'كل الإيجابية (4★–5★)', en: 'All Positive (4★–5★)', fr: 'Tous positifs (4★–5★)', es: 'Todas positivas (4★–5★)', it: 'Tutte positive (4★–5★)', de: 'Alle positiven (4★–5★)', ru: 'Все положительные (4★–5★)', zh: '全部好评 (4★–5★)', tr: 'Tüm olumlular (4★–5★)', fa: 'همه نظرات مثبت (۴★–۵★)' },
+  reviews_open_formula: { ar: 'فتح التركيبة', en: 'Open Formula', fr: 'Ouvrir la formule', es: 'Abrir fórmula', it: 'Apri formula', de: 'Formel öffnen', ru: 'Открыть формулу', zh: '查看配方', tr: 'Formülü aç', fa: 'مشاهده فرمول' },
+  reviews_submit_btn: { ar: 'نشر التقييم الإيجابي', en: 'Publish Review', fr: 'Publier l’avis', es: 'Publicar reseña', it: 'Pubblica recensione', de: 'Bewertung veröffentlichen', ru: 'Опубликовать отзыв', zh: '发布评价', tr: 'Yorumu Yayınla', fa: 'ثبت ارزیابی' },
+  reviews_cancel_btn: { ar: 'إلغاء', en: 'Cancel', fr: 'Annuler', es: 'Cancelar', it: 'Annullare', de: 'Abbrechen', ru: 'Отмена', zh: '取消', tr: 'İptal', fa: 'لغو' },
+  reviews_select_formula: { ar: 'اختر التركيبة العطرية', en: 'Select Fragrance Formula', fr: 'Choisir la formule', es: 'Seleccionar fórmula', it: 'Seleziona formula', de: 'Formel auswählen', ru: 'Выберите формулу', zh: '选择香水配方', tr: 'Formül seçin', fa: 'انتخاب فرمول عطر' },
+  reviews_your_name: { ar: 'اسمك أو صفتك', en: 'Your Name', fr: 'Votre nom', es: 'Tu nombre', it: 'Il tuo nome', de: 'Ihr Name', ru: 'Ваше имя', zh: '您的称呼', tr: 'Adınız', fa: 'نام شما' },
+  reviews_headline_ph: { ar: 'عنوان مختصر للتجربة (مثال: ثبات مذهل بعد التعتيق)', en: 'Short headline (e.g., Remarkable longevity after aging)', fr: 'Titre court', es: 'Título breve', it: 'Titolo breve', de: 'Kurztitel', ru: 'Короткий заголовок', zh: '简短标题', tr: 'Kısa başlık', fa: 'عنوان کوتاه' },
+  reviews_comment_ph: { ar: 'اكتب انطباعك عن الفوحان والتدرج العطري…', en: 'Share your notes on projection, trail, and drydown…', fr: 'Partagez votre avis sur le sillage et la tenue…', es: 'Comparte tu opinión sobre proyección y evolución…', it: 'Condividi le tue note su scia e persistenza…', de: 'Teilen Sie Ihre Eindrücke zu Sillage und Haltbarkeit…', ru: 'Поделитесь впечатлением о шлейфе и стойкости…', zh: '分享留香与扩散体验…', tr: 'Yayılım ve kalıcılık hakkındaki düşünceleriniz…', fa: 'تجربه خود از پخش بو و ماندگاری را بنویسید…' },
   cat_reviews: { ar: 'تقييمات العطور', en: 'Perfume Reviews', fr: 'Avis Parfums', es: 'Reseñas de Perfumes', it: 'Recensioni Profumi', de: 'Parfümbewertungen', ru: 'Отзывы об ароматах', zh: '香水评价', tr: 'Parfüm Yorumları', fa: 'نظرات عطرها' },
   reviews_title: { ar: 'تقييمات العطور الإيجابية للتركيبات', en: 'Latest Positive Formula Reviews', fr: 'Derniers avis positifs sur les formules', es: 'Últimas reseñas positivas de fórmulas', it: 'Ultime recensioni positive delle formule', de: 'Neueste positive Formelbewertungen', ru: 'Последние положительные отзывы о формулах', zh: '最新香水配方好评', tr: 'En son olumlu formül yorumları', fa: 'آخرین ارزیابی‌های مثبت ترکیب‌ها' },
   reviews_sub: { ar: 'آراء وتجارب صنّاع العطور والعملاء على أحدث التركيبات المختبرة في المعمل (4★ إلى 5★)', en: 'Verified evaluations from perfumers and collectors on tested atelier formulations (4★–5★)', fr: 'Évaluations vérifiées des parfumeurs et amateurs sur nos formules testées (4★–5★)', es: 'Evaluaciones verificadas de perfumistas y clientes en fórmulas probadas (4★–5★)', it: 'Valutazioni verificate di profumieri e clienti sulle formule testate (4★–5★)', de: 'Verifizierte Bewertungen von Parfümeuren und Kunden zu getesteten Formeln (4★–5★)', ru: 'Проверенные отзывы парфюмеров и ценителей об испытанных формулах (4★–5★)', zh: '调香师与收藏者对实验室测试配方的真实好评（4★–5★）', tr: 'Test edilen formüller hakkında parfümör ve kullanıcıların doğrulanmış olumlu yorumları (4★–5★)', fa: 'ارزیابی‌های واقعی عطرسازان و مشتریان درباره فرمول‌های آزمایش‌شده (۴★ تا ۵★)' },
@@ -366,9 +387,63 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   // Animate pulse on index change
   const [animatingPortals, setAnimatingPortals] = useState<Record<string, boolean>>({});
 
-  // «جديد من جوجل استوديو»: تقييمات التركيبات الإيجابية (تُقرأ من مخزن المتصفح المحلي) + فلتر 5 نجوم.
+  // «جديد من جوجل استوديو»: تقييمات التركيبات الإيجابية (تُقرأ من مخزن المتصفح المحلي) + فلاتر النجوم والعائلات.
   const [formulaReviews, setFormulaReviews] = useState<FormulaReviewItem[]>(() => getFormulaPositiveReviews());
-  const [reviewsOnlyFive, setReviewsOnlyFive] = useState(false);
+  const [votedReviewIds, setVotedReviewIds] = useState<string[]>(() => getHelpfulVotedIds());
+  const [reviewStarFilter, setReviewStarFilter] = useState<'all' | '5'>('all');
+  const [reviewFamilyFilter, setReviewFamilyFilter] = useState<FormulaFamilyFilter>('all');
+  const [showReviewComposer, setShowReviewComposer] = useState(false);
+  const availableFormulaOptions = getAvailableFormulasForReview(savedFormulas);
+  const [draftFormulaId, setDraftFormulaId] = useState(() => availableFormulaOptions[0]?.id || '');
+  const [draftReviewerName, setDraftReviewerName] = useState(currentUser?.name || '');
+  const [draftRating, setDraftRating] = useState<4 | 5>(5);
+  const [draftHeadline, setDraftHeadline] = useState('');
+  const [draftComment, setDraftComment] = useState('');
+  const [draftLongevity, setDraftLongevity] = useState(12);
+
+  // تقييم جديد اتنشر من أي مكان في الموقع → حدّث القائمة فوراً (حدث addFormulaReview).
+  useEffect(() => {
+    const refreshReviews = () => {
+      setFormulaReviews(getFormulaPositiveReviews());
+      setVotedReviewIds(getHelpfulVotedIds());
+    };
+    window.addEventListener('sham-formula-review-added', refreshReviews);
+    return () => window.removeEventListener('sham-formula-review-added', refreshReviews);
+  }, []);
+
+  const handleVoteFormulaHelpful = (reviewId: string) => {
+    if (voteFormulaReviewHelpful(reviewId)) {
+      setFormulaReviews(getFormulaPositiveReviews());
+      setVotedReviewIds(getHelpfulVotedIds());
+    }
+  };
+
+  const handleSubmitFormulaReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draftComment.trim()) return;
+    const picked = availableFormulaOptions.find((f) => f.id === draftFormulaId) || availableFormulaOptions[0];
+    if (!picked) return;
+    addFormulaReview({
+      formulaId: picked.id,
+      formulaTitleAr: picked.titleAr,
+      formulaTitleEn: picked.titleEn,
+      olfactoryFamily: picked.olfactoryFamily,
+      concentrationLabel: picked.concentrationLabel,
+      batchCode: picked.batchCode,
+      sourceTab: picked.sourceTab,
+      reviewerName: draftReviewerName || currentUser?.name || (isRtl ? 'عاشق العطور' : 'Perfume Lover'),
+      rating: draftRating,
+      headline: draftHeadline,
+      comment: draftComment,
+      longevityHours: draftLongevity,
+      sillageAr: draftLongevity >= 14 ? 'فوحان قوي وممتد' : 'فوحان متوازن أنيق',
+      sillageEn: draftLongevity >= 14 ? 'Strong lasting sillage' : 'Balanced refined trail',
+    });
+    setFormulaReviews(getFormulaPositiveReviews());
+    setDraftHeadline('');
+    setDraftComment('');
+    setShowReviewComposer(false);
+  };
   // «جديد من جوجل استوديو»: إطار معرض البطل النشط + نافذة المعاينة المفتوحة (نوافذ المعمل).
   const [heroShowcaseIdx, setHeroShowcaseIdx] = useState(0);
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
@@ -1255,8 +1330,12 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     setActiveWindowId(filteredPortals[nextIdx].id);
   };
 
-  // «جديد من جوجل استوديو»: بطاقات التقييمات المعروضة (فلتر 5★ اختياري) ومتوسطها.
-  const visibleReviews = reviewsOnlyFive ? formulaReviews.filter((r) => r.rating === 5) : formulaReviews;
+  // «جديد من جوجل استوديو»: بطاقات التقييمات المعروضة (فلتر نجوم + عائلة عطرية) ومتوسطها.
+  const visibleReviews = formulaReviews.filter((r) => {
+    if (reviewStarFilter === '5' && r.rating < 5) return false;
+    if (reviewFamilyFilter !== 'all' && r.olfactoryFamily !== reviewFamilyFilter) return false;
+    return true;
+  });
   const avgReviewRating = formulaReviews.length
     ? formulaReviews.reduce((sum, r) => sum + r.rating, 0) / formulaReviews.length
     : 0;
@@ -1796,20 +1875,172 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               </h2>
               <p className="mt-0.5 text-xs text-stone-500">{L('reviews_sub')}</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700">
                 <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
                 {L('reviews_avg_lbl')}: {avgReviewRating.toFixed(1)}★
               </span>
+              <div className="flex items-center gap-1 rounded-xl border border-stone-200/80 bg-stone-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => setReviewStarFilter('all')}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    reviewStarFilter === 'all' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  {L('reviews_all_pos')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReviewStarFilter('5')}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    reviewStarFilter === '5' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  {L('reviews_only_5')}
+                </button>
+              </div>
+              {/* «تكملة من جوجل استوديو»: زر فتح نموذج إضافة تقييم إيجابي. */}
               <button
                 type="button"
-                onClick={() => setReviewsOnlyFive((v) => !v)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${reviewsOnlyFive ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50'}`}
+                onClick={() => setShowReviewComposer((prev) => !prev)}
+                className="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold whitespace-nowrap text-amber-100 transition-colors hover:bg-amber-900 cursor-pointer"
               >
-                {L('reviews_only_5')}
+                <MessageSquarePlus className="h-4 w-4 text-amber-400" />
+                <span>{L('reviews_add_btn')}</span>
               </button>
             </div>
           </div>
+
+          {/* «تكملة من جوجل استوديو»: فلترة العائلات العطرية للتقييمات. */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            {(
+              [
+                { id: 'all', label: pickArEn(currentLang, 'جميع العائلات', 'All Families') },
+                { id: 'oriental', label: pickArEn(currentLang, 'شرقي وعود', 'Oriental & Oud') },
+                { id: 'floral', label: pickArEn(currentLang, 'زهري', 'Floral') },
+                { id: 'woody', label: pickArEn(currentLang, 'خشبي', 'Woody') },
+                { id: 'citrus', label: pickArEn(currentLang, 'حمضي وأروماتيك', 'Citrus & Aromatic') },
+                { id: 'gourmand', label: pickArEn(currentLang, 'جورماند', 'Gourmand') },
+              ] as Array<{ id: FormulaFamilyFilter; label: string }>
+            ).map((fam) => (
+              <button
+                key={fam.id}
+                type="button"
+                onClick={() => setReviewFamilyFilter(fam.id)}
+                className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  reviewFamilyFilter === fam.id
+                    ? 'border-amber-800 bg-amber-800 text-white'
+                    : 'border-stone-200 bg-white text-stone-700 hover:border-amber-400'
+                }`}
+              >
+                {fam.label}
+              </button>
+            ))}
+          </div>
+
+          {/* «تكملة من جوجل استوديو»: نموذج نشر تقييم إيجابي (4★–5★) لتركيبة مختبرة. */}
+          {showReviewComposer && (
+            <form
+              onSubmit={handleSubmitFormulaReview}
+              className="space-y-4 rounded-2xl border border-amber-500/35 bg-[#fffdf8] p-5 shadow-sm sm:p-6"
+            >
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-stone-700">{L('reviews_select_formula')}</span>
+                  <select
+                    value={draftFormulaId}
+                    onChange={(e) => setDraftFormulaId(e.target.value)}
+                    className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none focus:border-amber-600 cursor-pointer"
+                  >
+                    {availableFormulaOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {pickArEn(currentLang, opt.titleAr, opt.titleEn)} ({opt.concentrationLabel})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-stone-700">{L('reviews_your_name')}</span>
+                  <input
+                    type="text"
+                    value={draftReviewerName}
+                    onChange={(e) => setDraftReviewerName(e.target.value)}
+                    placeholder={pickArEn(currentLang, 'مثال: م. سارة الحسن', 'e.g. Eng. Sara')}
+                    className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none focus:border-amber-600"
+                  />
+                </label>
+
+                <div className="space-y-1">
+                  <span className="block text-xs font-bold text-stone-700">{L('reviews_avg_lbl')}</span>
+                  <div className="flex items-center gap-2">
+                    {([5, 4] as const).map((stars) => (
+                      <button
+                        key={stars}
+                        type="button"
+                        onClick={() => setDraftRating(stars)}
+                        className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer ${
+                          draftRating === stars
+                            ? 'border-amber-600 bg-amber-50 text-amber-900'
+                            : 'border-stone-200 bg-white text-stone-600'
+                        }`}
+                      >
+                        <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                        <span className="font-mono-numbers tabular-nums">{stars}.0</span>
+                      </button>
+                    ))}
+                    <label className="ms-auto flex items-center gap-1.5 text-xs text-stone-700">
+                      <LocalizedNumberInput
+                        lang={currentLang}
+                        integer
+                        min={2}
+                        max={36}
+                        value={draftLongevity}
+                        onValue={(n) => setDraftLongevity(Math.max(2, Math.min(36, Math.trunc(n) || 8)))}
+                        className="w-16 rounded-xl border border-stone-200 bg-white px-2 py-1.5 text-xs font-mono-numbers tabular-nums text-stone-900"
+                      />
+                      <span>{L('reviews_longevity_unit')}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <input
+                type="text"
+                value={draftHeadline}
+                onChange={(e) => setDraftHeadline(e.target.value)}
+                placeholder={L('reviews_headline_ph')}
+                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none focus:border-amber-600"
+              />
+
+              <textarea
+                rows={3}
+                required
+                value={draftComment}
+                onChange={(e) => setDraftComment(e.target.value)}
+                placeholder={L('reviews_comment_ph')}
+                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none focus:border-amber-600"
+              />
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowReviewComposer(false)}
+                  className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 cursor-pointer"
+                >
+                  {L('reviews_cancel_btn')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={!availableFormulaOptions.length}
+                  className="rounded-xl bg-amber-800 px-5 py-2 text-xs font-bold text-white hover:bg-amber-900 disabled:opacity-50 cursor-pointer"
+                >
+                  {L('reviews_submit_btn')}
+                </button>
+              </div>
+            </form>
+          )}
           {!visibleReviews.length ? (
             <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/60 p-10 text-center text-sm text-stone-500">
               {pickArEn(currentLang, 'لا تقييمات بعد — ستظهر هنا أول تجربة تُنشر.', 'No reviews yet — the first published experience will appear here.')}
@@ -1817,7 +2048,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
               <AnimatePresence initial={false}>
-                {visibleReviews.slice(0, 12).map((r) => (
+                {visibleReviews.map((r) => (
                   <motion.article
                     key={r.id}
                     initial={{ opacity: 0, y: 8 }}
@@ -1839,17 +2070,32 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                       <p className="text-sm font-bold text-stone-800">{pickArEn(currentLang, r.headlineAr, r.headlineEn)}</p>
                       <p className="line-clamp-3 text-xs text-stone-600">{pickArEn(currentLang, r.commentAr, r.commentEn)}</p>
                     </div>
-                    <div className="mt-3 flex items-center justify-between border-t border-amber-900/10 pt-2.5">
-                      <span className="truncate text-[11px] font-semibold text-stone-500">{pickArEn(currentLang, r.reviewerNameAr, r.reviewerNameEn)}</span>
-                      <span className="flex shrink-0 items-center gap-2 text-[11px] text-stone-500">
-                        <span className="font-mono-numbers font-bold text-amber-800">{r.longevityHours || '—'} {L('reviews_longevity_unit')}</span>
+                    {/* «تكملة من جوجل استوديو»: تصويت مفيد (مرة واحدة) + فتح التركيبة في قسمها. */}
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-amber-900/10 pt-2.5">
+                      <span className="flex min-w-0 items-center gap-2 text-[11px] text-stone-500">
+                        <span className="truncate font-semibold">{pickArEn(currentLang, r.reviewerNameAr, r.reviewerNameEn)}</span>
+                        <span className="shrink-0 font-mono-numbers font-bold text-amber-800">{r.longevityHours || '—'} {L('reviews_longevity_unit')}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => { voteFormulaReviewHelpful(r.id); setFormulaReviews(getFormulaPositiveReviews()); }}
-                          className="flex items-center gap-1 rounded-lg bg-stone-100 px-2 py-1 font-semibold text-stone-600 transition-colors hover:bg-amber-100 hover:text-amber-800 cursor-pointer"
+                          onClick={() => handleVoteFormulaHelpful(r.id)}
+                          disabled={votedReviewIds.includes(r.id)}
+                          className={`inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default ${
+                            votedReviewIds.includes(r.id) ? 'text-emerald-700' : 'text-stone-600 hover:bg-amber-100 hover:text-amber-800'
+                          }`}
                         >
-                          <ThumbsUp className="h-3 w-3" />
+                          <ThumbsUp className={`h-3 w-3 ${votedReviewIds.includes(r.id) ? 'fill-emerald-600 text-emerald-600' : ''}`} />
                           {L('reviews_helpful_btn')} {r.helpfulCount || 0}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate(r.sourceTab === 'formulas' ? 'library' : r.sourceTab)}
+                          title={L('reviews_open_formula')}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 cursor-pointer"
+                        >
+                          <span>{L('reviews_open_formula')}</span>
+                          {isRtl ? <ArrowLeft className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
                         </button>
                       </span>
                     </div>
