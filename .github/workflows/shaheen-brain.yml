@@ -1,18 +1,15 @@
 name: Shaheen's brain lab (weekly)
 
-# «مختبر عقل شاهين» — Shaheen's own model, built from what he already knows, with no AI platform:
-#   1. the training files (scripts/shaheen-brain/dataset.mts, no AI, no network): his reviewed memory, the lessons,
-#      the lab and the people-skills drills — personal data, prices and AI-vendor names removed; a fixed share is
-#      held out as the exam paper. On main they are published as the GitHub release «shaheen-brain-data» (outside the
-#      repository history) and the data card goes into src/data/live/shaheen-brain.json;
-#   2. the training itself runs on a free GPU (Kaggle / Colab): scripts/shaheen-brain/train_lora.py (LoRA → GGUF →
-#      the owner's Hugging Face repo, see SHAHEEN_BRAIN.md) — GitHub runners have no GPU;
-#   3. the exam (scripts/shaheen-brain/plan.mts + exam.mts): the newest trained brain (latest.json in the repository
-#      variable SHAHEEN_BRAIN_HF_REPO, or the link given by hand) and the current brain both sit the same paper on
-#      this runner with llama.cpp. The new one is approved only if it leaks nothing, passes every honesty question and
-#      scores at least as well — then «مدرسة شاهين» uses it as her local teacher (scripts/shaheen-brain/teacher.mts).
-# Weekly (Friday 03:20 UTC), by hand (task: dataset | exam), on main when this lab changes (step 1 only), and a
-# rehearsal of step 1 on arena/** branches.
+# «مختبر عقل شاهين» — the source data, fine-tuning and exam remain Shaheen's own and owner-gated.
+#   1. Training files are built offline from reviewed material; personal data, prices and vendor names are dropped,
+#      and a stable held-out paper is never trained on. On main, the dataset task publishes the files outside history.
+#   2. Optional manual task `augment`: a self-hosted OmniRoute gateway may suggest question paraphrases from public
+#      lessons/lab only. It receives questions only (never answers, visitor chats, memory or exam rows); results are
+#      a short-lived review artifact and are never added to training automatically. Requires an explicit free-model
+#      confirmation and owner-configured endpoint/key/model.
+#   3. Actual LoRA training stays on the owner's free GPU (Kaggle / Colab); the exam still runs the current and new
+#      local models on the same held-out paper. Only a candidate that is honest and scores at least as well is approved.
+# GitHub robots are manual-only; no schedule or automatic OmniRoute calls.
 
 on:
   # Paused on GitHub (2026-11): robots no longer run on a schedule here. GitHub Actions is used only to build,
@@ -20,10 +17,15 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'dataset = training files only; exam = training files + examine a trained brain'
+        description: 'dataset = training files only; exam = examine a trained brain; augment = review-only question candidates'
         type: choice
-        options: [exam, dataset]
+        options: [exam, dataset, augment]
         default: exam
+      confirm_free_model:
+        description: 'For augment only: confirm your self-hosted endpoint and this explicit model have a current free quota'
+        type: boolean
+        required: false
+        default: false
       model_url:
         description: 'A trained brain to examine (https link to a .gguf on Hugging Face or GitHub) — optional'
         required: false
@@ -67,7 +69,7 @@ jobs:
   brain:
     name: «مختبر عقل شاهين» — training files and the exam
     needs: owner
-    if: needs.owner.outputs.allowed == 'true'
+    if: needs.owner.outputs.allowed == 'true' && inputs.task != 'augment'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
@@ -202,3 +204,47 @@ jobs:
           node scripts/ci/publish.mjs "مختبر عقل شاهين $(date -u +%Y-%m-%dT%H:%MZ)" \
             src/data/live/shaheen-brain.json \
             || { echo "::error::Could not push the brain report"; exit 1; }
+
+  # Manual-only, read-only data augmentation; the result is an artifact for the owner, never training input.
+  augment:
+    name: «مرشحات تدريب شاهين» — review only
+    needs: owner
+    if: needs.owner.outputs.allowed == 'true' && github.ref == 'refs/heads/main' && inputs.task == 'augment'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up pinned Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Generate paraphrase candidates through the self-hosted gateway
+        env:
+          SHAHEEN_OMNIROUTE_BASE_URL: ${{ vars.SHAHEEN_OMNIROUTE_BASE_URL }}
+          SHAHEEN_OMNIROUTE_API_KEY: ${{ secrets.SHAHEEN_OMNIROUTE_API_KEY }}
+          SHAHEEN_OMNIROUTE_MODEL: ${{ vars.SHAHEEN_OMNIROUTE_MODEL }}
+          SHAHEEN_OMNIROUTE_FREE_MODEL_CONFIRMED: ${{ inputs.confirm_free_model }}
+          SHAHEEN_OMNIROUTE_MAX_EXAMPLES: '12'
+          BRAIN_OUT: ${{ runner.temp }}/shaheen-omniroute-augmentation
+        run: node --import tsx scripts/shaheen-brain/augment.mts
+      - name: Upload the owner-review artifact (7 days)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: shaheen-omniroute-candidates-${{ github.run_id }}
+          path: ${{ runner.temp }}/shaheen-omniroute-augmentation/shaheen-omniroute-candidates.jsonl
+          if-no-files-found: error
+          retention-days: 7
