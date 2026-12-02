@@ -24,7 +24,7 @@
 - Current server-side checks also reject matching text when adding comments, creating discussion threads, or replying to threads (`server/community/social.ts`, `server/community/hub.ts`). Those checks do not create a moderation case or apply the feed-post strike workflow.
 - This report does not establish automated image analysis or equivalent text moderation for stories, private messages, product reviews, or off-site pages. Verify each surface independently before claiming it is covered.
 - A `banned` state blocks the member's Sham account/session and authenticated community API use; it does not attempt IP blocking, erase the account, or prevent anonymous visitors from viewing public parts of the site.
-- A signed-in member can submit one reasoned appeal for their own open automatic feed-post moderation case from «بوابتي → مراجعة قرارات الإشراف». The admin queue requires a decision note: accepting reverses the matching strike and restores the removed post; rejecting confirms the case. Submission and decisions are written to the audit log.
+- A signed-in member can submit one reasoned appeal for their own open automatic feed-post moderation case from «بوابتي → مراجعة قرارات الإشراف». The admin queue requires a decision note: accepting reverses the matching strike and restores the removed post; rejecting confirms the case. Submission and decisions are written to the audit log. Accepting a post appeal does not lift an independent account ban.
 - This first appeal flow requires an active member session. A second strike invalidates sessions and bans the account, so a banned member cannot submit through this form until a separately authenticated account-recovery appeal path is implemented. Do not imply that this limitation is solved.
 
 ## Verification
