@@ -219,7 +219,7 @@ test('HTTP: reviews are public to read, stories and discussions need an account'
 });
 
 
-test('schema v15 upgrades an existing v13 community database without losing threads', async () => {
+test('schema v16 upgrades an existing v13 community database without losing threads', async () => {
   const legacy = await connectPglite();
   try {
     await migrate(legacy);
@@ -232,7 +232,7 @@ test('schema v15 upgrades an existing v13 community database without losing thre
     const [column] = await legacy.query(`SELECT column_name FROM information_schema.columns WHERE table_name = 'threads' AND column_name = 'recipe_id'`);
     const [version] = await legacy.query(`SELECT value FROM community_meta WHERE key = 'schema'`);
     assert.ok(column, 'the additive migration restores the formula reference column');
-    assert.equal(Number(version.value), 15);
+    assert.equal(Number(version.value), 16);
     const [thread] = await legacy.query(`SELECT title, body FROM threads WHERE id = 'legacy-thread'`);
     assert.deepEqual(thread, { title: 'Old discussion survives', body: 'Keep this thread' }, 'existing discussion data survives the additive migration');
   } finally {
