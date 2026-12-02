@@ -45,6 +45,7 @@ import {
   STATUS_LABELS_AR,
 } from './email';
 import { adminSecret } from './adminSecret';
+import { ALLOWED as DISPATCHABLE_ROBOTS, dispatchRobot, dispatchOptionsFrom, publicDispatch, REASON_AR, robotButtons } from './robotDispatch';
 
 type Env = Record<string, string | undefined>;
 
@@ -615,6 +616,22 @@ export function createShamCore(options: CoreOptions = {}) {
 
   // ---- «خزنة فهم الزوار»: the owner's studies of visitors, customers and countries ----
   admin.use('/insights', insights.admin);
+
+  // ---- «شغّل روبوت دلوقتي»: the owner starts a robot from his panel; nothing about the token leaves the server ----
+  admin.get('/robots', wrap(async (_req, res) => {
+    res.json({
+      robots: robotButtons(),
+      configured: Boolean(dispatchOptionsFrom({}, env).token),
+    });
+  }));
+  admin.post('/robots/run', wrap(async (req, res) => {
+    const { workflow, shift, token, repo } = dispatchOptionsFrom(req.body, env);
+    if (!workflow) throw new AssistantError(400, 'WORKFLOW_REQUIRED', 'اكتب اسم الروبوت');
+    if (!token) throw new AssistantError(503, 'GITHUB_TOKEN_MISSING', REASON_AR.GITHUB_TOKEN_MISSING);
+    const result = await dispatchRobot(workflow, { token, repo, shift, ref: 'main', fetch: options.fetch as typeof fetch });
+    // 200 = it was queued (202 to the caller reads as «accepted, nothing to wait for»); anything else carries the reason.
+    res.status(result.ok ? 202 : result.status).json(publicDispatch(result, req));
+  }));
 
   // ---- «روبوت التعداد — دولة المنصة»: global visit census, world heatmap data & public statement ----
   // «روبوت سلوك الزائر العطري»: the anonymous lab counters — read by scripts/shaheen-scent with the admin token.
