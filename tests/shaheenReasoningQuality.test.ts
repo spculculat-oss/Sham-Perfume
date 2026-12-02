@@ -20,7 +20,7 @@ test('Shaheen understands mixed Egyptian Arabic and English fragrance terms', ()
   const result = routeEnhanced('بحب oud وعايز أعرف ايه notes مناسبة و longevity أعلى', services);
   assert.equal(result.intent, 'perfume_expert');
   assert.notEqual(result.serviceId, 'store');
-  assert.match(result.entities.notes ?? '', /عود/);
+  assert.match(String(result.entities.notes ?? ''), /عود/);
 });
 
 test('Shaheen routes a complete concentration calculation to the calculator path', () => {
