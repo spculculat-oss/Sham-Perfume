@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/prepare-local-voices.mjs && tsx server.ts",
+    "light:serve": "node scripts/light/server.mts",
     "build": "node scripts/prepare-local-voices.mjs && vite build && node --import tsx scripts/product-pages.mts dist && node --import tsx scripts/seo-build.mts dist",
     "start": "tsx server.ts",
     "preview": "vite preview",

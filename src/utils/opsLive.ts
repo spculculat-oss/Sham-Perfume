@@ -67,6 +67,26 @@ export const OFF_GITHUB: ReadonlySet<string> = new Set(Object.keys(SCHEDULES).fi
  */
 export const ROBOTS_SERVER_URLS: readonly string[] = ['https://sham3331-sham-robots.hf.space', 'https://sham-robots.onrender.com'];
 export const ROBOTS_SERVER_URL = ROBOTS_SERVER_URLS[0];
+
+// ── «الروبوتات الخفيفة» (Northflank, scripts/light) ─────────────────────────────────────────────────────────
+/**
+ * The light box's address, when the owner has deployed one: `VITE_LIGHT_ROBOTS_URL` at build time (Vercel →
+ * Environment Variables, then a redeploy), e.g. https://light--sham-robots--<team>.code.run. Empty = no box yet, and
+ * the map says nothing about it. It answers the same `/status` shape, so the map reads it like the robots' server.
+ */
+const cleanUrl = (raw: unknown): string => {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  try {
+    const url = new URL(raw.trim());
+    return url.protocol === 'https:' ? url.origin : '';
+  } catch { return ''; }
+};
+// `import.meta.env` is Vite's, and this file is also read by Node (the tests and the robots' server), where it does
+// not exist — so it is read through a local shape instead of the bundle-only type.
+const buildEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+export const LIGHT_ROBOTS_URL = cleanUrl(buildEnv?.VITE_LIGHT_ROBOTS_URL);
+/** The light jobs the map can colour: one id per light robot (scripts/light/jobs.ts). */
+export const LIGHT_JOBS: readonly string[] = ['site', 'store', 'payments', 'community', 'fence', 'sitemap'];
 /** One robot run on the server, as its /status page lists it. */
 export interface RobotServerRun {
   id: number; workflow: string; status: 'queued' | 'in_progress' | 'completed';
@@ -203,7 +223,7 @@ const ON_DEMAND_AR: Partial<Record<BotId, string>> = {
 };
 const hours = (iso: string, now: number) => (now - Date.parse(iso)) / 3_600_000;
 
-export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finished: Record<string, GhRun>; workflows?: GhWorkflow[]; fallback?: FallbackRun; now: number; pausedBy?: PausedBy; onRobotServer?: boolean }): BotLive {
+export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finished: Record<string, GhRun>; workflows?: GhWorkflow[]; fallback?: FallbackRun; now: number; pausedBy?: PausedBy; onRobotServer?: boolean; lightServer?: boolean }): BotLive {
   const { now } = input;
   const wf = bot.workflow;
   if (!wf) return { id: bot.id, state: 'ondemand', noteAr: ON_DEMAND_AR[bot.id] || 'بيشتغل عند الطلب' };
@@ -211,6 +231,16 @@ export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finish
   const next = nextAt ? new Date(nextAt).toISOString() : undefined;
   const disabled = input.workflows?.find((w) => fileOf(w.path) === wf && w.state !== 'active');
   if (disabled) return { id: bot.id, state: 'stopped', noteAr: 'متوقفة: التشغيل الآلي بتاعها اتقفل', next: undefined };
+  // «الروبوتات الخفيفة»: the watchdog robots now run on a small box of the owner's (scripts/light), not on GitHub —
+  // their next turn comes from that box's timetables, and none of them pretends to be waiting for a GitHub schedule.
+  if (LIGHT_JOBS.includes(wf.replace(/\.yml$/, ''))) {
+    const turn = nextRunOf(wf, now);
+    return {
+      id: bot.id, state: 'waiting', next: turn ? new Date(turn).toISOString() : undefined,
+      noteAr: input.onRobotServer || input.lightServer ? 'شغالة على سيرفر الروبوتات الخفيفة — مش على جيتهاب'
+        : 'شغالة على سيرفر الروبوتات الخفيفة (الخريطة مش شايفاه دلوقتي)',
+    };
+  }
 
   const live = input.latest[wf];
   if (live && ACTIVE.has(live.status)) {
@@ -258,9 +288,9 @@ export function pausedByOf(bot: Bot, controls?: OwnerControls, stateOrders?: Sta
   return undefined;
 }
 
-export function allLive(input: { runs: GhRun[]; workflows?: GhWorkflow[]; fallback?: Partial<Record<BotId, FallbackRun>>; now: number; controls?: OwnerControls; stateOrders?: StateOrders; onRobotServer?: boolean }): BotLive[] {
+export function allLive(input: { runs: GhRun[]; workflows?: GhWorkflow[]; fallback?: Partial<Record<BotId, FallbackRun>>; now: number; controls?: OwnerControls; stateOrders?: StateOrders; onRobotServer?: boolean; lightServer?: boolean }): BotLive[] {
   const latest = latestByWorkflow(input.runs); const finished = lastFinishedByWorkflow(input.runs);
-  return BOTS.map((b) => botLive(b, { latest, finished, workflows: input.workflows, fallback: input.fallback?.[b.id], now: input.now, pausedBy: pausedByOf(b, input.controls, input.stateOrders), onRobotServer: input.onRobotServer }));
+  return BOTS.map((b) => botLive(b, { latest, finished, workflows: input.workflows, fallback: input.fallback?.[b.id], now: input.now, pausedBy: pausedByOf(b, input.controls, input.stateOrders), onRobotServer: input.onRobotServer, lightServer: input.lightServer }));
 }
 
 // ── «بيعمل إيه دلوقتي» in plain Arabic ───────────────────────────────────────────────────────────────────────

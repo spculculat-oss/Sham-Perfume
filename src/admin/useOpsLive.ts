@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { mergeRuns, ROBOTS_SERVER_URLS, serverRunsAsGh, type GhJob, type GhRun, type GhWorkflow, type RobotServerStatus } from '../utils/opsLive';
+import { LIGHT_ROBOTS_URL, mergeRuns, ROBOTS_SERVER_URLS, serverRunsAsGh, type GhJob, type GhRun, type GhWorkflow, type RobotServerStatus } from '../utils/opsLive';
 
 /**
  * Live GitHub Actions state of the public repository, read in the admin's browser without any key.
@@ -33,6 +33,8 @@ export interface OpsLiveState {
   loading: boolean;
   /** The robots' server (Render) answered on the last refresh: its runs are in `runs` too. */
   robotServer?: RobotServerStatus;
+  /** «الروبوتات الخفيفة» (Northflank) answered: its jobs are in `runs` too, under the same job ids. */
+  robotJobs?: RobotServerStatus;
 }
 
 /**
@@ -46,13 +48,18 @@ const serverJobs = (server?: RobotServerStatus): Record<number, GhJob[]> => Obje
 
 /** The address that answered last (asked first next time). */
 let serverUrl = ROBOTS_SERVER_URLS[0];
+async function ask(url: string): Promise<RobotServerStatus | undefined> {
+  try {
+    const r = await fetch(`${url}/status`, { cache: 'no-store', signal: AbortSignal.timeout(8_000) });
+    const s = r.ok ? await r.json() as RobotServerStatus : undefined;
+    // A light box (scripts/light) answers the same fields with its job ids in `workflow` — one reader for both.
+    return s && Array.isArray(s.runs) ? s : undefined;
+  } catch { return undefined; }
+}
 async function robotServer(): Promise<RobotServerStatus | undefined> {
   for (const url of [serverUrl, ...ROBOTS_SERVER_URLS.filter((u) => u !== serverUrl)]) {
-    try {
-      const r = await fetch(`${url}/status`, { cache: 'no-store', signal: AbortSignal.timeout(8_000) });
-      const s = r.ok ? await r.json() as RobotServerStatus : undefined;
-      if (s && Array.isArray(s.runs)) { serverUrl = url; return s; }
-    } catch { /* asleep or not there: the next address */ }
+    const s = await ask(url);
+    if (s) { serverUrl = url; return s; }
   }
   return undefined;
 }
@@ -86,9 +93,14 @@ export function useOpsLive(enabled = true): OpsLiveState & { refresh: () => void
     busy.current = true; tick.current++; lastAt.current = Date.now();
     setState((s) => ({ ...s, loading: true }));
     try {
-      const [ghRuns, server] = await Promise.all([gh<{ workflow_runs?: GhRun[] }>('/runs?per_page=100&branch=main&exclude_pull_requests=true'), robotServer()]);
+      const [ghRuns, server, light] = await Promise.all([
+        gh<{ workflow_runs?: GhRun[] }>('/runs?per_page=100&branch=main&exclude_pull_requests=true'),
+        robotServer(),
+        // The light box (Northflank) is asked by the same map: one poll, two addresses, no key at either.
+        LIGHT_ROBOTS_URL ? ask(LIGHT_ROBOTS_URL) : Promise.resolve(undefined),
+      ]);
       const githubRuns = ghRuns.workflow_runs || [];
-      const runs = mergeRuns(githubRuns, serverRunsAsGh(server, serverUrl));
+      const runs = mergeRuns(mergeRuns(githubRuns, serverRunsAsGh(server, serverUrl)), light ? serverRunsAsGh(light, LIGHT_ROBOTS_URL) : []);
       let workflows: GhWorkflow[] | undefined;
       if (Date.now() - workflowsAt.current > WORKFLOWS_EVERY_MS) {
         workflows = (await gh<{ workflows?: GhWorkflow[] }>('/workflows?per_page=100')).workflows;
@@ -101,7 +113,7 @@ export function useOpsLive(enabled = true): OpsLiveState & { refresh: () => void
         for (const r of running) { jobs[r.id] = (await gh<{ jobs?: GhJob[] }>(`/runs/${r.id}/jobs?per_page=20`)).jobs || []; seenJobs.current.add(r.id); }
       }
       setState((s) => ({
-        runs, robotServer: server, workflows: workflows || s.workflows, at: Date.now(), loading: false, error: false, limitedUntil: undefined, everyMs: paceMs(remaining),
+        runs, robotServer: server, robotJobs: light, workflows: workflows || s.workflows, at: Date.now(), loading: false, error: false, limitedUntil: undefined, everyMs: paceMs(remaining),
         // Keep the steps of runs still running when they were not re-read this time.
         jobs: { ...Object.fromEntries(Object.entries(s.jobs).filter(([id]) => running.some((r) => String(r.id) === id))), ...jobs, ...serverJobs(server) },
       }));

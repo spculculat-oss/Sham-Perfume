@@ -67,6 +67,34 @@ one at a time:
 
 The Arabic setup steps for the owner are in `docs/RENDER_ROBOTS.md`.
 
+### The light robots (2026-10): the pressure taken off GitHub
+
+Moving *everything* off GitHub failed for one reason worth writing down: `scripts/robots/` runs a full copy of the site
+(bun install, its own clone, a TypeScript runner) — that needs a real server, so it was never something a cheap box
+could take. What a cheap box **can** take is the opposite kind of robot: the one that only asks the live site a
+question and writes one line.
+
+- **Code:** `scripts/light/` — `jobs.ts` (the checks, no imports, `fetch` injected), `server.mts` (`/`, `/health`,
+  `/status`), `Dockerfile` (Node 22, **nothing installed**: no bun, no site copy). Arabic steps:
+  `docs/NORTHFLANK_ROBOTS.md`.
+- **What moves:** the site check, the store, payment settings, Shahin's space, the admin door (401 to a stranger is
+  the healthy answer) and the sitemap. What does not: anything that clones, installs, runs the site's code or asks an
+  AI engine (patrol, council, pre-check, importer, scouts, news, SEO, doctor, brain) — and `aistudio-bridge` /
+  `aistudio-intake`, which must run where the push happened.
+- **Honest cost:** Northflank's *Sandbox* needs a payment method even though it is free ("a valid payment method is
+  required… regardless of plan selection"). No card means another host (Hugging Face, or any machine) — the image
+  is portable.
+- **The measurement** (`src/utils/robotBudget.ts`, pinned by `tests/lightRobots.test.ts`): three days of `gh run list`
+  show one push to `main` costs three runs (the build, then the keys check and the product-pages check that follow
+  it). The busiest day seen was 66 runs / ~322 minutes; the seven light robots need ~14 runs a day and under a
+  minute of the box's time in a full round.
+- **Wiring:** the admin's live map reads the light box's `/status` too, when `VITE_LIGHT_ROBOTS_URL` is set at build
+  time — same shape, one poll, no key at either end.
+- **Turning GitHub off for them is a separate, later step:** the workflows keep their manual button until the new box
+  is seen answering. Lowering coverage before a replacement is live is how a watchdog becomes decoration.
+
+
+
 **Essential work that runs now, within the commitments:**
 
 - **Exchange rates.** The site's own server asks the public rates service at most every 6 hours per instance
