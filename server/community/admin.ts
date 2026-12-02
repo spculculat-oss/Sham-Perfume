@@ -243,7 +243,7 @@ const reportView = (r: Row) => ({ id: r.id, reporterId: r.reporter_id, reporter:
 export async function reports(ctx: Ctx, status: unknown = 'open') {
   const params: unknown[] = [];
   const filter = ['open', 'resolved', 'dismissed'].includes(String(status)) ? (params.push(status), `WHERE r.status = $1`) : '';
-  const rows = await ctx.sql.query(\`SELECT r.*, u.name AS reporter_name,
+  const rows = await ctx.sql.query(`SELECT r.*, u.name AS reporter_name,
       CASE r.target_kind
         WHEN 'post' THEN (SELECT left(p.body, 700) FROM posts p WHERE p.id = r.target_id)
         WHEN 'comment' THEN (SELECT left(c.body, 700) FROM comments c WHERE c.id = r.target_id)
@@ -265,7 +265,7 @@ export async function reports(ctx: Ctx, status: unknown = 'open') {
      LEFT JOIN merchants target_store ON r.target_kind = 'store' AND (target_store.user_id = r.target_id OR target_store.slug = r.target_id)
      LEFT JOIN messages msg ON r.target_kind = 'message' AND msg.id = r.target_id
      LEFT JOIN users message_sender ON message_sender.id = msg.sender_id
-     \${filter} ORDER BY r.created_at DESC LIMIT 200\`, params);
+     ${filter} ORDER BY r.created_at DESC LIMIT 200`, params);
   return rows.map(reportView);
 }
 
