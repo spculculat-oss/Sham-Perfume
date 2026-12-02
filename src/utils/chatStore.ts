@@ -17,6 +17,7 @@ import { heardNote } from './heardFix';
 import { ApiError, isStaticHosting, requestApi, visitorId, type ChatResponse } from './api';
 import { savedDialectChoice } from './arabicDialect';
 import { compareLegacyContext, createUnifiedConversationContext, shaheenMessageToUnifiedTurn } from './unifiedConversationContext';
+import { selectRelevantExchangeIndices } from './conversationRecall';
 import { forgetDrawings, freshReplies } from './shaheenDrawings';
 import { IMAGE_READ, defaultFileQuestion, defaultImageQuestion, fileTurn, imageTurn, imageWords, parseImageDataUrl, withImageText, type FileReading, type ImageReading } from './imageReading';
 import { readOnDevice } from './browserOcr';
@@ -81,30 +82,60 @@ export function canAnswerFromMemory(error: unknown): boolean {
 }
 
 export function chatHistory(messages: ChatMessage[]) {
-  const history: { role: 'user' | 'assistant'; text: string; sources?: ChatMessage['sources'] }[] = [];
-  let size = 0; let latestAssistantSeen = false;
-  for (const message of [...messages].reverse()) {
+  type HistoryTurn = { role: 'user' | 'assistant'; text: string; sources?: ChatMessage['sources'] };
+  const candidates: HistoryTurn[] = [];
+  const latestAssistantIndex = messages.reduce((last, message, index) => message.role === 'assistant' ? index : last, -1);
+  for (let index = 0; index < messages.length; index++) {
+    const message = messages[index];
     if (message.id === 'welcome' || message.kind === 'error' || message.id.startsWith('bot-err-') ||
       message.id.startsWith('err-') || message.id.startsWith('expired-notice-')) continue;
     // The «🎧 سمعت … وفهمتها …» line under a spoken message is for the visitor, not part of what he said; under a typed
     // one, «✍️ فهمت سؤالك كده: «…»» holds what he meant (that is what the conversation carries).
     const said = message.role === 'user' ? withImageText(meantText(message.text), message.image?.text ?? message.file?.text, TURN_LIMIT) : message.text;
     const text = compactTurn(said.trim());
-    if (!text || size + text.length > 16000 || history.length === 24) break;
-    const sources = message.role === 'assistant' && !latestAssistantSeen ? message.sources : undefined;
-    if (message.role === 'assistant') latestAssistantSeen = true;
-    history.unshift({ role: message.role, text, ...(sources?.length ? { sources } : {}) });
-    size += text.length;
+    if (!text) continue;
+    const sources = message.role === 'assistant' && index === latestAssistantIndex ? message.sources : undefined;
+    candidates.push({ role: message.role, text, ...(sources?.length ? { sources } : {}) });
   }
-  // Shadow-only: snapshot the browser's available transcript alongside the existing bounded history.
-  // It is neither persisted nor sent to the server, and comparison summaries never contain message text.
+
+  // Keep a 16-turn recent tail and use the remaining request budget for up to four older,
+  // complete exchanges (8 turns). Retrieval is local, extractive, same-chat only, and skips
+  // likely contact/payment data. This preserves the API's 24-turn / 16k-character contract:
+  // the tail plus the recalled turns are cut down to 24 turns and 16 000 characters here, so a
+  // caller can never send more than the server accepts (tests/chatStore.test.ts pins both).
+  const tailCount = 16;
+  let tailStart = Math.max(0, candidates.length - tailCount);
+  let tailSize = candidates.slice(tailStart).reduce((sum, turn) => sum + turn.text.length, 0);
+  // The tail is cut only by the server's own ceiling (16 000 characters): the 16 most recent turns stay whole
+  // whenever they fit, and recall gets whatever is left over — never a trade that squeezes the live conversation.
+  while (tailStart < candidates.length - 1 && tailSize > 16000) {
+    tailSize -= candidates[tailStart].text.length;
+    tailStart++;
+  }
+  const latestQuestion = [...candidates].reverse().find((turn) => turn.role === 'user')?.text ?? '';
+  const recalled = selectRelevantExchangeIndices(
+    candidates,
+    latestQuestion,
+    { recentTurnCount: candidates.length - tailStart, maxTurns: 8, maxChars: 6000 },
+  );
+  const tail = Array.from({ length: candidates.length - tailStart }, (_, i) => tailStart + i);
+  // Recall first: an old exchange is worth recalling only if it still fits after the recent tail.
+  const room = { turns: Math.max(0, 24 - tail.length), chars: Math.max(0, 16000 - tailSize) };
+  const recalledFit = recalled
+    .filter((index) => room.turns > 0 && candidates[index].text.length <= room.chars)
+    .sort((a, b) => a - b)
+    .filter((index) => { const cost = candidates[index].text.length; if (room.turns <= 0 || cost > room.chars) return false; room.turns -= 1; room.chars -= cost; return true; });
+  const selected = new Set([...recalledFit, ...tail]);
+  const history = [...selected].sort((a, b) => a - b).map((index) => candidates[index]);
+  // Shadow-only: snapshot the browser's available transcript alongside the bounded request history.
+  // It is neither persisted nor logged, and comparison summaries never contain message text.
   try {
     const unifiedShadow = createUnifiedConversationContext({
       surface: 'shaheen',
       turns: messages.map((message) => shaheenMessageToUnifiedTurn(message)),
     });
     void compareLegacyContext(history, unifiedShadow);
-  } catch { /* Shadow-only failures must never affect the legacy answer path. */ }
+  } catch { /* Shadow-only failures must never affect the answer path. */ }
   return history;
 }
 

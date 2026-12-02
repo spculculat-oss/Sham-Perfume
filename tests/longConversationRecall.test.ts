@@ -72,15 +72,29 @@ test('Long Conversation Recall: Core retrieves a relevant old exchange only from
   assert.equal(otherHistory.some((turn) => turn.content.includes('بفضل العود الدافي في الشتاء')), false);
 });
 
-test('Long Conversation Recall: raw Shaheen history does not include opening facts after 40 messages', () => {
-  const messages = Array.from({ length: 40 }, (_, index) => ({
+test('Long Conversation Recall: Shaheen retrieves relevant opening facts after 40 synthetic turns', () => {
+  const messages = Array.from({ length: 41 }, (_, index) => ({
     id: `shaheen-synthetic-${index + 1}`,
     role: index % 2 === 0 ? 'user' : 'assistant',
     text: index === 0
       ? 'اسمي سلمى وبحب العود وميزانيتي في حدود 800'
-      : index === 39 ? 'فاكر ايه عني؟' : `رسالة اصطناعية رقم ${index + 1}`,
+      : index === 40 ? 'كنت قلت بحب العود وميزانيتي كام؟' : `رسالة اصطناعية رقم ${index + 1}`,
   })) as ChatMessage[];
   const outgoingHistory = chatHistory(messages);
-  assert.equal(outgoingHistory.some((turn) => /سلمى|عود|800/.test(turn.text)), false);
-  assert.equal(outgoingHistory.some((turn) => turn.text === 'فاكر ايه عني؟'), true);
+  assert.ok(outgoingHistory.some((turn) => /سلمى|عود|800/.test(turn.text)), 'the relevant opening exchange is recalled');
+  assert.ok(outgoingHistory.some((turn) => turn.text === 'كنت قلت بحب العود وميزانيتي كام؟'));
+  assert.ok(outgoingHistory.length <= 24, 'the server history limit is preserved');
+  assert.ok(outgoingHistory.reduce((sum, turn) => sum + turn.text.length, 0) <= 16000, 'the server character limit is preserved');
+});
+
+test('Long Conversation Recall: Shaheen does not retrieve likely sensitive old contact details', () => {
+  const messages = Array.from({ length: 41 }, (_, index) => ({
+    id: `shaheen-private-synthetic-${index + 1}`,
+    role: index % 2 === 0 ? 'user' : 'assistant',
+    text: index === 0
+      ? 'رقم تليفوني 01012345678 وبحب العود'
+      : index === 40 ? 'كنت قلت رقم تليفوني ايه؟' : `رسالة اصطناعية رقم ${index + 1}`,
+  })) as ChatMessage[];
+  const outgoingHistory = chatHistory(messages);
+  assert.equal(outgoingHistory.some((turn) => /01012345678/.test(turn.text)), false);
 });

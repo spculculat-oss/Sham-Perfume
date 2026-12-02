@@ -81,10 +81,24 @@ const NEWS_QUESTION = /(?:اخبار|أخبار|خبر|جديد|الجديد|ا�
 export const asksForNews = (question: string) => NEWS_QUESTION.test(question);
 
 /** A short block of today's real headlines for Shaheen's prompt, only when the visitor asks about news. */
-export async function newsContext(question: string, language: string, env: Env = process.env, request: typeof fetch = fetch): Promise<string> {
+// The bulletin is refreshed every 12 hours; tolerate one missed refresh, but never label an old
+// bundled/cache copy as current news after a prolonged outage.
+const MAX_NEWS_AGE_MS = 36 * 60 * 60_000;
+
+export async function newsContext(
+  question: string,
+  language: string,
+  env: Env = process.env,
+  request: typeof fetch = fetch,
+  /** «دلوقتي» — injected so a test can pin the clock instead of depending on the day it runs. */
+  now: number = Date.now(),
+): Promise<string> {
   if (!liveDataEnabled(env) || !asksForNews(question)) return '';
   const news = await liveNews(env, request).catch(() => undefined);
   if (!news?.items.length) return '';
+  const publishedAt = Date.parse(news.updatedAt);
+  const age = now - publishedAt;
+  if (!Number.isFinite(publishedAt) || age < -5 * 60_000 || age > MAX_NEWS_AGE_MS) return '';
   const lines = news.items.slice(0, 10).map((i) => `- ${language === 'ar' ? i.title.ar : i.title.en} (${i.source}${i.publishedAt ? `، ${i.publishedAt.slice(0, 10)}` : ''})`);
   return `\nآخر أخبار العطور الحقيقية التي جمعتَها من الإنترنت بتاريخ ${news.updatedAt.slice(0, 10)} (استخدمها إذا سأل المستخدم عن الأخبار أو الجديد، ولا تخترع أخباراً غيرها، وأحِله لصفحة «أخبار العطور» في الموقع للتفاصيل):\n${lines.join('\n')}`;
 }
