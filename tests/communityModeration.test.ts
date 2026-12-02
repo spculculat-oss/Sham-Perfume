@@ -126,3 +126,18 @@ test('a rejected appeal confirms the moderation case without restoring the remov
     await assert.rejects(appeals.review(ctx, appeal.id, { decision: 'accepted', note: 'Attempt to review twice.' }), { code: 'APPEAL_ALREADY_REVIEWED' });
   } finally { await sql.close(); }
 });
+
+
+test('schema v16 upgrades an existing v15 database with the additive appeals table', async () => {
+  const sql: Sql = await connectPglite();
+  try {
+    await migrate(sql);
+    await sql.query(`DROP TABLE moderation_appeals`);
+    await sql.query(`UPDATE community_meta SET value = '15' WHERE key = 'schema'`);
+    await migrate(sql);
+    const [table] = await sql.query(`SELECT to_regclass('moderation_appeals') AS name`);
+    const [version] = await sql.query(`SELECT value FROM community_meta WHERE key = 'schema'`);
+    assert.equal(table.name, 'moderation_appeals');
+    assert.equal(Number(version.value), 16);
+  } finally { await sql.close(); }
+});
