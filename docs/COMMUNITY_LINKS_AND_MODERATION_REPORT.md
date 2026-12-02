@@ -1,6 +1,6 @@
 # Community post links and automated moderation report
 
-**Status:** Historical implementation report. The current code in this checkout uses community schema version 14 (`server/community/db.ts`). This document describes the narrower original feed-post moderation change and is not a complete inventory of all community moderation features. No production database status is asserted here.
+**Status:** Historical implementation report. The current code in this checkout uses community schema version 15 (`server/community/db.ts`). This document describes the narrower original feed-post moderation change and is not a complete inventory of all community moderation features. No production database status is asserted here.
 
 ## Link rendering
 
