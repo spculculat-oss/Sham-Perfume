@@ -181,12 +181,12 @@ function ChatPane({ id, lang, session, go, toast, onChanged, onStartCall, onOpen
   const [askText, setAskText] = useState('');
   const meId = session.me!.id;
 
-  const merge = (incoming: Message[]) => setView((v) => {
+  const merge = useCallback((incoming: Message[]) => setView((v) => {
     if (!v) return v;
     const byId = new Map(v.messages.map((m) => [m.id, m]));
     for (const m of incoming) byId.set(m.id, m);
     return { ...v, messages: [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt)) };
-  });
+  }), []);
 
   const markRead = useCallback(() => { if (document.visibilityState === 'visible') void cx(`/community/chats/${id}/read`, { body: {} }).then(() => { void pulseNow(); }).catch(() => {}); }, [id]);
 
@@ -221,9 +221,15 @@ function ChatPane({ id, lang, session, go, toast, onChanged, onStartCall, onOpen
     if (!subscribeChatEvent) return;
     return subscribeChatEvent((ev) => {
       if (ev.conversationId !== id) return;
-      if (ev.type === 'chat:message' || ev.type === 'chat:message-deleted' || ev.type === 'chat:message-edited' || ev.type === 'chat:reaction' || ev.type === 'chat:read') void sync();
+      if (ev.type === 'chat:message') {
+        merge([ev.message]);
+        if (!ev.message.mine && document.visibilityState === 'visible') markRead();
+        onChanged();
+        return;
+      }
+      if (ev.type === 'chat:message-deleted' || ev.type === 'chat:message-edited' || ev.type === 'chat:reaction' || ev.type === 'chat:read' || ev.type === 'chat:pulse') void sync();
     });
-  }, [subscribeChatEvent, id, sync]);
+  }, [subscribeChatEvent, id, sync, merge, markRead, onChanged]);
 
   useEffect(() => { if (stick.current && list.current) list.current.scrollTop = list.current.scrollHeight; }, [view?.messages.length]);
 
