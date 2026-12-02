@@ -260,7 +260,7 @@ export async function editMessage(ctx: Ctx, userId: string, messageId: string, t
 
 /** «حذف للجميع»: the content is erased from the database, a «message deleted» marker stays. */
 export async function deleteMessage(ctx: Ctx, userId: string, messageId: string) {
-  await ownMessage(ctx, userId, messageId);
+  const row = await ownMessage(ctx, userId, messageId);
   await ctx.sql.query(`UPDATE messages SET body_enc = NULL, attachment_enc = NULL, deleted_at = clock_timestamp(), touched_at = clock_timestamp() WHERE id = $1`, [messageId]);
   await ctx.sql.query(`DELETE FROM message_reactions WHERE message_id = $1`, [messageId]);
   await broadcastConversation(ctx, row.conversation_id, { type: 'chat:message-deleted', conversationId: row.conversation_id, messageId });
