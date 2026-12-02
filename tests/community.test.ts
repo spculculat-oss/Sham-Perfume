@@ -233,7 +233,7 @@ test('social: public and friends-only posts, reactions, comments, friend request
 /* ----------------------------------------------- messenger ----------------------------------------------- */
 
 test('messenger: live WebSocket events reach only connected conversation members', async () => {
-  const hana = await newMember('Live Hana'); const karim = await newMember('Live Karim'); const outsider = await newMember('Live Outsider');
+  const hana = await newMember('Live-Hana'); const karim = await newMember('Live-Karim'); const outsider = await newMember('Live-Outsider');
   const id = await chat.openDirect(ctx, hana.id, karim.id);
   const received = new Map<string, Array<Record<string, unknown>>>();
   const socket = (uid: string) => {
