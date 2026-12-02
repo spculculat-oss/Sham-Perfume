@@ -50,3 +50,18 @@ test('Shaheen fails closed on current-news requests when live data is disabled',
   assert.equal(answer, '');
   assert.equal(networkCalled, false);
 });
+
+test('Shaheen never presents a stale bundled bulletin as current news after a refresh failure', async () => {
+  let refreshAttempted = false;
+  const answer = await newsContext(
+    'What are the latest perfume launches?',
+    'en',
+    { NODE_ENV: 'production', SHAM_LIVE_DATA_URL: 'https://offline.invalid/' },
+    (async () => {
+      refreshAttempted = true;
+      return new Response('', { status: 503 });
+    }) as typeof fetch,
+  );
+  assert.equal(refreshAttempted, true);
+  assert.equal(answer, '', 'stale bundled headlines must not enter the current-news prompt');
+});
