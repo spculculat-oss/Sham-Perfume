@@ -3,7 +3,7 @@
  * learning progress, orders, and security & privacy (password, sessions, data export, account deletion).
  */
 import { useRef, useState } from 'react';
-import { BookOpen, Camera, Download, Fingerprint, FlaskConical, Globe2, KeyRound, KeySquare, Lock, LogOut, Mail, Package, ShieldCheck, Smartphone, Trash2, Upload, User, Users } from 'lucide-react';
+import { BookOpen, Camera, Download, Fingerprint, FlaskConical, Globe2, KeyRound, KeySquare, Lock, LogOut, Mail, Package, ShieldAlert, ShieldCheck, Smartphone, Trash2, Upload, User, Users } from 'lucide-react';
 import { countryOptions } from '../utils/storeCheckout';
 import { cx, resizeImage, type Learning, type Me, type Order, type PasskeyInfo, type PasskeyRegisterOptions, type Recipe, type SessionInfo } from './api';
 import { createPasskey, webauthnAvailable } from './passkeys';
@@ -11,19 +11,20 @@ import { setMe, signOut, type SessionState } from './session';
 import { RecipeCard } from './SocialPortal';
 import { Avatar, Btn, Card, Empty, Field, Spinner, errorText, inputClass, money, timeAgo, tx, useLoad, type Lang } from './ui';
 
-type Section = 'overview' | 'profile' | 'recipes' | 'learning' | 'orders' | 'security';
+type Section = 'overview' | 'profile' | 'recipes' | 'learning' | 'orders' | 'moderation' | 'security';
 interface Props { lang: Lang; session: SessionState; section?: string; go: (r: string) => void; toast: (s: string) => void }
 
 export default function UserPortal({ lang, session, section, go, toast }: Props) {
   const t = tx(lang);
   const me = session.me!;
-  const current = (['overview', 'profile', 'recipes', 'learning', 'orders', 'security'].includes(section || '') ? section : 'overview') as Section;
+  const current = (['overview', 'profile', 'recipes', 'learning', 'orders', 'moderation', 'security'].includes(section || '') ? section : 'overview') as Section;
   const nav: [Section, string, React.ReactNode][] = [
     ['overview', t('نظرة عامة', 'Overview'), <User key="o" className="h-4 w-4" />],
     ['profile', t('ملفي الشخصي', 'My profile'), <Camera key="p" className="h-4 w-4" />],
     ['recipes', t('تركيباتي', 'My recipes'), <FlaskConical key="r" className="h-4 w-4" />],
     ['learning', t('تعلّمي', 'My learning'), <BookOpen key="l" className="h-4 w-4" />],
     ['orders', t('مشترياتي', 'My orders'), <Package key="d" className="h-4 w-4" />],
+    ['moderation', t('مراجعة قرارات الإشراف', 'Moderation reviews'), <ShieldAlert key="m" className="h-4 w-4" />],
     ['security', t('الأمان والخصوصية', 'Security & privacy'), <ShieldCheck key="s" className="h-4 w-4" />],
   ];
   return (
@@ -42,6 +43,7 @@ export default function UserPortal({ lang, session, section, go, toast }: Props)
         {current === 'recipes' && <Recipes lang={lang} toast={toast} />}
         {current === 'learning' && <LearningList lang={lang} />}
         {current === 'orders' && <Orders lang={lang} />}
+        {current === 'moderation' && <ModerationAppeals lang={lang} toast={toast} />}
         {current === 'security' && <Security lang={lang} me={me} toast={toast} go={go} />}
       </div>
     </div>
@@ -97,6 +99,66 @@ function Overview({ lang, me, go }: { lang: Lang; me: Me; go: (r: string) => voi
     </div>
   );
 }
+
+type MemberModerationCase = {
+  id: string; category: string; ruleCode: string; strike: number; action: string; status: string; createdAt: string; body: string;
+  appeal: { id: string; reason: string; status: 'open' | 'accepted' | 'rejected'; note: string; createdAt: string } | null;
+};
+
+function ModerationAppeals({ lang, toast }: { lang: Lang; toast: (s: string) => void }) {
+  const t = tx(lang);
+  const { data, loading, reload } = useLoad<MemberModerationCase[]>(() => cx('/community/me/moderation'));
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState('');
+  const submit = async (item: MemberModerationCase) => {
+    const reason = (reasons[item.id] || '').trim();
+    if (reason.length < 20) { toast(t('اكتب توضيحاً لا يقل عن 20 حرفاً.', 'Please provide at least 20 characters.')); return; }
+    setBusy(item.id);
+    try {
+      await cx(`/community/me/moderation/${encodeURIComponent(item.id)}/appeal`, { body: { reason } });
+      setReasons((v) => ({ ...v, [item.id]: '' }));
+      await reload(true);
+      toast(t('تم إرسال طلب المراجعة للإدارة.', 'Your review request was sent to the administration.'));
+    } catch (e) { toast(errorText(e, lang)); } finally { setBusy(''); }
+  };
+  const statusText = (s: string) => s === 'open' ? t('قيد المراجعة', 'Under review') : s === 'accepted' ? t('تم قبول الاعتراض', 'Appeal accepted') : t('تم رفض الاعتراض', 'Appeal declined');
+  return (
+    <div className="space-y-4">
+      <Card className="p-5">
+        <h3 className="font-bold">{t('مراجعة قرارات الإشراف', 'Moderation decision reviews')}</h3>
+        <p className="mt-1 text-xs leading-6 text-stone-500">{t('هنا تقدر تطلب مراجعة قرار إزالة منشورك. إرسال الاعتراض لا يوقف القرار تلقائياً؛ الإدارة تراجعه وتكتب نتيجة واضحة.', 'You can request a review of an automatically removed post here. Filing an appeal does not automatically reverse the decision; an administrator reviews it and records the outcome.')}</p>
+      </Card>
+      {loading ? <Spinner /> : !data?.length ? (
+        <Card><Empty icon={<ShieldCheck className="h-10 w-10" />} title={t('لا توجد قرارات إشراف مسجلة', 'No moderation decisions on record')} /></Card>
+      ) : data.map((item) => (
+        <Card key={item.id} className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900">{t('المخالفة', 'Strike')} {item.strike}</span>
+            <span className="text-xs text-stone-500">{new Date(item.createdAt).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB')}</span>
+            <span className="ms-auto text-xs font-semibold text-stone-600">{item.status === 'open' ? t('قرار قابل للمراجعة', 'Review available') : t('تمت المراجعة', 'Reviewed')}</span>
+          </div>
+          {item.body && <p className="whitespace-pre-wrap rounded-xl bg-stone-50 p-3 text-sm text-stone-700">{item.body}</p>}
+          {item.appeal ? (
+            <div className="rounded-xl border border-stone-200 p-3">
+              <p className="text-xs font-bold">{t('طلبك', 'Your appeal')} · {statusText(item.appeal.status)}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm">{item.appeal.reason}</p>
+              {item.appeal.note && <p className="mt-2 border-t border-stone-100 pt-2 text-xs text-stone-600">{t('رد الإدارة:', 'Administrator note:')} {item.appeal.note}</p>}
+            </div>
+          ) : item.status === 'open' ? (
+            <div className="space-y-2">
+              <textarea value={reasons[item.id] || ''} onChange={(e) => setReasons((v) => ({ ...v, [item.id]: e.target.value }))} rows={3} maxLength={2000} className={inputClass} placeholder={t('اشرح سبب طلب المراجعة (20 حرفاً على الأقل)…', 'Explain why this decision should be reviewed (at least 20 characters)…')} />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-stone-400">{(reasons[item.id] || '').length}/2000</span>
+                <Btn small disabled={busy === item.id} onClick={() => void submit(item)}>{busy === item.id ? t('جارٍ الإرسال…', 'Sending…') : t('إرسال طلب المراجعة', 'Submit appeal')}</Btn>
+              </div>
+            </div>
+          ) : <p className="text-xs text-stone-500">{t('هذا القرار لم يعد مفتوحاً للاعتراض.', 'This decision is no longer open for appeal.')}</p>}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
 const craftLabel = (level: string, lang: Lang) => {
   const t = tx(lang);
   return level === 'master_lab' ? t('خبير / معمل', 'Master / lab') : level === 'perfumer' ? t('عطّار', 'Perfumer') : t('هاوي', 'Hobbyist');
