@@ -648,9 +648,17 @@ export function runPrecheck(reports: Record<string, unknown>, runs: Record<strin
     let level: BotStatus = 'idle';
     const raise = (s: BotStatus) => { if (RANK[s] > RANK[level]) level = s; };
     const run = bot.workflow ? runs[bot.workflow] : undefined;
+    // The step that writes this robot's own report was left out on the free plan. A run that never reached it is not
+    // evidence against the robot: it is a plan limit, and reporting a failure or a late report sends the patrol after
+    // a breakdown that does not exist (#637). Used by both checks below, hence outside the `if (run)`.
+    const skippedOwnStep = run?.skipped?.find((s) => botStepRegex(bot.id).test(s));
     if (run) {
       c.lastRun = run;
-      if (run.conclusion === 'failure') {
+      if (skippedOwnStep) {
+        c.ideas.push(`${HEAVY_NOTE_AR}: ${skippedOwnStep.slice(0, 120)}`);
+        if (run.conclusion !== 'failure') raise('ok');
+      }
+      if (run.conclusion === 'failure' && !skippedOwnStep) {
         raise('fail'); c.problems.push('آخر تشغيل فشل');
         const why = failureCauseAr(run.failedStep, run.errors);
         if (why.length) c.cause = why;
@@ -672,11 +680,8 @@ export function runPrecheck(reports: Record<string, unknown>, runs: Record<strin
         c.reportAt = at; c.ageHours = Math.round(age * 10) / 10;
         // Only a step of this very robot can excuse its silence: a skip that belongs to another robot says nothing
         // about this report, and would hide a broken robot behind a healthy neighbour's skip.
-        const skippedOwn = run?.skipped?.find((s) => botStepRegex(bot.id).test(s));
-        if (skippedOwn) {
-          // The step that writes this robot's report was skipped on the free server: there is no new report because
-          // nothing ran it, not because it broke. Reported as a fact, with no «متأخر» on top of it.
-          c.ideas.push(`${HEAVY_NOTE_AR}: ${skippedOwn.slice(0, 120)}`);
+        // Already noted above when the run's own step was skipped: an old report is then expected, not late.
+        if (skippedOwnStep) {
           raise('ok');
         } else {
           raise('ok');
