@@ -7,6 +7,7 @@ import { connectPglite, databaseErrorKind, databaseHints, findDatabase, migrate,
 import * as svc from '../server/community/service';
 import * as social from '../server/community/social';
 import * as chat from '../server/community/messenger';
+import { registerUserSocket, unregisterUserSocket } from '../server/community/realtimeHub';
 import * as admin from '../server/community/admin';
 import { createCommunity, createCommunityRouter } from '../server/community/router';
 import type { FxTable } from '../src/utils/pricing';
@@ -230,6 +231,51 @@ test('social: public and friends-only posts, reactions, comments, friend request
 });
 
 /* ----------------------------------------------- messenger ----------------------------------------------- */
+
+test('messenger: live WebSocket events reach only connected conversation members', async () => {
+  const hana = await newMember('Live Hana'); const karim = await newMember('Live Karim'); const outsider = await newMember('Live Outsider');
+  const id = await chat.openDirect(ctx, hana.id, karim.id);
+  const received = new Map<string, Array<Record<string, unknown>>>();
+  const socket = (uid: string) => {
+    const events: Array<Record<string, unknown>> = [];
+    received.set(uid, events);
+    return {
+      OPEN: 1,
+      readyState: 1,
+      send: (raw: string) => { events.push(JSON.parse(raw) as Record<string, unknown>); },
+    } as unknown as import('ws').WebSocket;
+  };
+  const hanaSocket = socket(hana.id); const karimSocket = socket(karim.id); const outsiderSocket = socket(outsider.id);
+  registerUserSocket(hana.id, hanaSocket);
+  registerUserSocket(karim.id, karimSocket);
+  registerUserSocket(outsider.id, outsiderSocket);
+  try {
+    const message = await chat.send(ctx, hana.id, id, { text: 'live message' });
+    assert.ok(received.get(hana.id)!.some((event) => event.type === 'chat:message' && (event.message as { id: string }).id === message.id));
+    assert.ok(received.get(karim.id)!.some((event) => event.type === 'chat:message' && (event.message as { id: string }).id === message.id));
+    assert.equal(received.get(outsider.id)!.length, 0, 'non-members never receive conversation events');
+
+    await chat.typing(ctx, hana.id, id);
+    await chat.markRead(ctx, karim.id, id);
+    await chat.editMessage(ctx, hana.id, message.id, 'edited live message');
+    await chat.reactMessage(ctx, karim.id, message.id, '🔥');
+    await chat.deleteMessage(ctx, hana.id, message.id);
+
+    const types = received.get(karim.id)!.map((event) => event.type);
+    assert.ok(types.includes('chat:typing'));
+    assert.ok(types.includes('chat:read'));
+    assert.ok(types.includes('chat:message-edited'));
+    assert.ok(types.includes('chat:pulse'));
+    assert.ok(types.includes('chat:message-deleted'));
+    assert.equal(received.get(outsider.id)!.length, 0);
+  } finally {
+    unregisterUserSocket(hana.id, hanaSocket);
+    unregisterUserSocket(karim.id, karimSocket);
+    unregisterUserSocket(outsider.id, outsiderSocket);
+  }
+});
+
+
 
 test('messenger: encrypted messages, replies, edits, delete for everyone, reactions, receipts, typing, polling', async () => {
   const hana = await newMember('Hana'); const karim = await newMember('Karim'); const zaid = await newMember('Zaid');
