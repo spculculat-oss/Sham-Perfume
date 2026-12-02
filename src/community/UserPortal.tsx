@@ -107,7 +107,7 @@ type MemberModerationCase = {
 
 function ModerationAppeals({ lang, toast }: { lang: Lang; toast: (s: string) => void }) {
   const t = tx(lang);
-  const { data, loading, reload } = useLoad<MemberModerationCase[]>(() => cx('/community/me/moderation'));
+  const { data, loading, reload } = useLoad<MemberModerationCase[]>(() => cx<MemberModerationCase[]>('/community/me/moderation'));
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
   const submit = async (item: MemberModerationCase) => {
