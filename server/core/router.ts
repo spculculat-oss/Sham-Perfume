@@ -264,7 +264,7 @@ export function routeEnhanced(
   services: ServiceDef[],
   previousIntent?: string,
   previousServiceId?: string,
-): RoutingDecision {
+): RouteResult & Pick<RoutingDecision, 'ambiguous' | 'disambiguation'> {
   const base = route(message, services);
   const platformField = base.platformId ? { platformId: base.platformId } : {};
   const expanded = expandSemanticDialect(message);
