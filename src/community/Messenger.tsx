@@ -221,7 +221,13 @@ function ChatPane({ id, lang, session, go, toast, onChanged, onStartCall, onOpen
     if (!subscribeChatEvent) return;
     return subscribeChatEvent((ev) => {
       if (ev.conversationId !== id) return;
-      if (ev.type === 'chat:message' || ev.type === 'chat:message-deleted' || ev.type === 'chat:message-edited' || ev.type === 'chat:reaction' || ev.type === 'chat:read') void sync();
+      if (ev.type === 'chat:message') {
+        merge([ev.message]);
+        if (!ev.message.mine && document.visibilityState === 'visible') markRead();
+        onChanged();
+        return;
+      }
+      if (ev.type === 'chat:message-deleted' || ev.type === 'chat:message-edited' || ev.type === 'chat:reaction' || ev.type === 'chat:read' || ev.type === 'chat:pulse') void sync();
     });
   }, [subscribeChatEvent, id, sync]);
 
