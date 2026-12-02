@@ -347,10 +347,16 @@ function OrdersView({ onChange }: { onChange: () => void }) {
 function ModerationView({ open, onChange }: { open: (id: string) => void; onChange: () => void }) {
   const reports = useAdmin<Any[]>('/community/reports?status=open');
   const cases = useAdmin<Any[]>('/community/moderation/cases?status=open');
+  const appeals = useAdmin<Any[]>('/community/moderation/appeals?status=open');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const posts = useAdmin<Any[]>(`/community/posts?q=${encodeURIComponent(query)}`, [query]);
   const resolve = async (r: Any, status: string) => { if (await act(`/community/reports/${r.id}`, 'POST', { status })) { void reports.reload(); onChange(); } };
+  const reviewAppeal = async (item: Any, decision: 'accepted' | 'rejected') => {
+    const note = prompt(T(decision === 'accepted' ? 'سبب قبول الاعتراض (إجباري):' : 'سبب رفض الاعتراض (إجباري):'));
+    if (!note || note.trim().length < 3) return;
+    if (await act(`/community/moderation/appeals/${item.id}/review`, 'POST', { decision, note })) { void appeals.reload(); void cases.reload(); void posts.reload(); onChange(); }
+  };
   const reviewCase = async (item: Any, decision: 'confirmed' | 'reversed') => {
     const note = prompt(T(decision === 'reversed' ? 'سبب عكس قرار الرقابة (إجباري):' : 'ملاحظة تأكيد القرار (إجباري):'));
     if (!note || note.trim().length < 3) return;
@@ -388,6 +394,22 @@ function ModerationView({ open, onChange }: { open: (id: string) => void; onChan
               {item.body && <p className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-stone-50 p-2 text-xs">{item.body}</p>}
               {item.image && <img loading="lazy" decoding="async" src={item.image} alt="" className="max-h-36 rounded-lg" />}
               <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void reviewCase(item, 'confirmed')} className={`${btn} bg-stone-100 py-1.5 text-xs`}>{T('تأكيد القرار')}</button><button type="button" onClick={() => void reviewCase(item, 'reversed')} className={`${btn} bg-emerald-700 py-1.5 text-xs text-white`}>{T('عكس القرار وإعادة المنشور')}</button></div>
+            </article>
+          ))}
+        </section>
+        <section className="space-y-2 pt-3" aria-label={T('طلبات الاعتراض على قرارات الإشراف')}>
+          <h3 className="font-bold">{T('طلبات الاعتراض على قرارات الإشراف')}</h3>
+          {appeals.loading ? <Loading /> : !appeals.data?.length ? <p className={`${card} text-sm text-stone-500`}>{T('لا توجد طلبات اعتراض مفتوحة')}</p> : appeals.data.map((item) => (
+            <article key={item.id} className={`${card} space-y-2 text-sm`}>
+              <p className="font-bold">{item.member.name} (@{item.member.handle}) · {T('المخالفة')} {item.strike}</p>
+              <p className="text-xs text-stone-500">{date(item.createdAt)} · {item.ruleCode}</p>
+              {item.body && <p className="max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-50 p-2 text-xs">{item.body}</p>}
+              <p className="whitespace-pre-wrap rounded-lg border border-amber-100 bg-amber-50/50 p-3">{item.reason}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => void reviewAppeal(item, 'accepted')} className={`${btn} bg-emerald-700 py-1.5 text-xs text-white`}>{T('قبول الاعتراض وإعادة المنشور')}</button>
+                <button type="button" onClick={() => void reviewAppeal(item, 'rejected')} className={`${btn} bg-stone-100 py-1.5 text-xs`}>{T('رفض الاعتراض')}</button>
+                <button type="button" onClick={() => open(item.userId)} className={`${btn} bg-stone-100 py-1.5 text-xs`}>{T('ملف العضو')}</button>
+              </div>
             </article>
           ))}
         </section>
