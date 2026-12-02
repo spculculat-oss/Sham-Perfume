@@ -5,6 +5,7 @@ import { connectPglite, migrate, type Sql } from '../server/community/db';
 import * as service from '../server/community/service';
 import * as social from '../server/community/social';
 import * as admin from '../server/community/admin';
+import * as appeals from '../server/community/appeals';
 import { classifyCommunityPost } from '../server/community/contentModeration';
 
 const KEY = 'moderation-test-data-key-0123456789';
@@ -67,5 +68,40 @@ test('a second violation during the first 14-day restriction bans the account an
     assert.equal(secondPost.status, 'visible', 'a reversed case restores the post for admin-reviewed appeal');
     await admin.reviewModerationCase(ctx, case1.id, { decision: 'confirmed', note: 'Human review confirmed' });
     assert.equal((await admin.moderationCases(ctx)).length, 0);
+  } finally { await sql.close(); }
+});
+
+
+test('members can appeal their own automatic moderation case and an accepted appeal restores the post', async () => {
+  const sql: Sql = await connectPglite();
+  try {
+    await migrate(sql);
+    const ctx: service.Ctx = { sql, vault: new Vault(`${KEY}-appeal`), fx, env: {} };
+    const { me } = await service.register(ctx, { name: 'Appeal Member', email: 'appeal.member@example.com', password: 'Sham2026pass', country: 'EG' });
+    await assert.rejects(social.createPost(ctx, me.id, { body: 'An explicit porn post for review' }), { code: 'POST_REMOVED_POSTING_SUSPENDED' });
+    const ownCases = await appeals.mine(ctx, me.id);
+    assert.equal(ownCases.length, 1);
+    assert.equal(ownCases[0].appeal, null);
+    const caseId = ownCases[0].id;
+    await assert.rejects(appeals.submit(ctx, 'not-the-owner', caseId, 'This is my explanation for the decision.'), { code: 'NOT_FOUND' });
+    const submitted = await appeals.submit(ctx, me.id, caseId, 'This is my explanation for why the automated decision should be reviewed.');
+    assert.equal(submitted.status, 'open');
+    await assert.rejects(appeals.submit(ctx, me.id, caseId, 'A second explanation should not be accepted.'), { code: 'APPEAL_ALREADY_SUBMITTED' });
+    const queue = await appeals.list(ctx, 'open');
+    assert.equal(queue.length, 1);
+    assert.equal(queue[0].userId, me.id);
+    await appeals.review(ctx, submitted.id, { decision: 'accepted', note: 'Human review found this was a false positive.' });
+    assert.equal((await appeals.list(ctx, 'open')).length, 0);
+    const [member] = await sql.query(`SELECT moderation_strikes, post_suspended_until, status FROM users WHERE id = $1`, [me.id]);
+    assert.equal(Number(member.moderation_strikes), 0);
+    assert.equal(member.post_suspended_until, null);
+    assert.equal(member.status, 'active');
+    const [post] = await sql.query(`SELECT status FROM posts WHERE author_id = $1`, [me.id]);
+    assert.equal(post.status, 'visible');
+    const [caseRow] = await sql.query(`SELECT review_status, review_note FROM moderation_cases WHERE user_id = $1`, [me.id]);
+    assert.equal(caseRow.review_status, 'reversed');
+    assert.match(caseRow.review_note, /false positive/);
+    const [audit] = await sql.query(`SELECT count(*)::int AS n FROM audit WHERE action = 'community_appeal_accepted'`);
+    assert.equal(audit.n, 1);
   } finally { await sql.close(); }
 });
