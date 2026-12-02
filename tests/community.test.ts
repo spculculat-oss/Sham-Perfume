@@ -107,6 +107,12 @@ test('merchants: review before publishing, private source links, +50 % price, no
   const pageJson = JSON.stringify(page);
   assert.doesNotMatch(pageJson, /supplier|warehouse|01001234567|oudhouse|IBAN|EG3800|"price":20/, 'no source, contact, payout or merchant price in public');
   assert.ok((await svc.storeDirectory(ctx)).some((s) => s.slug === store.slug));
+  await social.report(ctx, seller.id, { kind: 'product', id: product.id, reason: 'مراجعة المنتج' });
+  await social.report(ctx, seller.id, { kind: 'store', id: seller.id, reason: 'مراجعة المتجر' });
+  const productReport = (await admin.reports(ctx)).find((r) => r.targetId === product.id);
+  const storeReport = (await admin.reports(ctx)).find((r) => r.targetId === seller.id && r.kind === 'store');
+  assert.match(productReport?.preview || '', /Royal Oud 50ml/);
+  assert.match(storeReport?.preview || '', /Oud House/);
   const arabic = await newMember('Musk');
   const musk = await svc.applyMerchant(ctx, arabic.id, { storeName: 'بيت المسك', legal: { phone: '01000000001' } });
   assert.match(musk.slug, /^[a-z0-9-]+-store$/, 'an Arabic store name gets an address from the owner’s username');
@@ -230,6 +236,10 @@ test('messenger: encrypted messages, replies, edits, delete for everyone, reacti
   const id = await chat.openDirect(ctx, hana.id, karim.id);
   assert.equal(await chat.openDirect(ctx, karim.id, hana.id), id, 'one conversation per pair');
   const first = await chat.send(ctx, hana.id, id, { text: 'أهلاً كريم، عندك عود كمبودي؟' });
+  await social.report(ctx, hana.id, { kind: 'message', id: first.id, reason: 'مراجعة بلاغ رسالة' });
+  const messageReport = (await admin.reports(ctx)).find((r) => r.targetId === first.id);
+  assert.match(messageReport?.preview || '', /رسالة خاصة/);
+  assert.doesNotMatch(messageReport?.preview || '', /كمبودي/, 'private message content is never included in report previews');
   assert.doesNotMatch(await raw(`SELECT * FROM messages`), /كمبودي/, 'the database holds ciphertext only');
   const reply = await chat.send(ctx, karim.id, id, { text: 'أيوه، عندي 12 جرام', replyTo: first.id });
   await assert.rejects(chat.messages(ctx, zaid.id, id), { code: 'NOT_FOUND' }, 'only members can read');

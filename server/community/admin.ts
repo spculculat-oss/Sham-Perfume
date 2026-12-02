@@ -251,9 +251,21 @@ export async function reports(ctx: Ctx, status: unknown = 'open') {
         WHEN 'thread' THEN (SELECT left(t.title || E'\\n' || t.body, 700) FROM threads t WHERE t.id = r.target_id)
         WHEN 'reply' THEN (SELECT left(tr.body, 700) FROM thread_replies tr WHERE tr.id = r.target_id)
         WHEN 'review' THEN (SELECT left(pr.title || E'\\n' || pr.body, 700) FROM product_reviews pr WHERE pr.id = r.target_id)
+        WHEN 'user' THEN left('العضو: ' || coalesce(target_user.name, '') || ' (@' || coalesce(target_user.handle, '') || ') — الحالة: ' || coalesce(target_user.status, ''), 700)
+        WHEN 'product' THEN left('المنتج: ' || coalesce(target_product.name, '') || ' — المتجر: ' || coalesce(product_merchant.store_name, '') || ' — الحالة: ' || coalesce(target_product.status, ''), 700)
+        WHEN 'store' THEN left('المتجر: ' || coalesce(target_store.store_name, '') || ' — الحالة: ' || coalesce(target_store.status, ''), 700)
+        WHEN 'message' THEN left('رسالة خاصة — النوع: ' || coalesce(msg.kind, '') || ' — المرسل: ' || coalesce(message_sender.name, 'عضو غير متاح') || ' — الوقت: ' || to_char(msg.created_at, 'YYYY-MM-DD HH24:MI'), 700)
         ELSE NULL
       END AS target_preview
-     FROM reports r LEFT JOIN users u ON u.id = r.reporter_id ${filter} ORDER BY r.created_at DESC LIMIT 200`, params);
+     FROM reports r
+     LEFT JOIN users u ON u.id = r.reporter_id
+     LEFT JOIN users target_user ON r.target_kind = 'user' AND target_user.id = r.target_id
+     LEFT JOIN merchant_products target_product ON r.target_kind = 'product' AND target_product.id = r.target_id
+     LEFT JOIN merchants product_merchant ON product_merchant.user_id = target_product.merchant_id
+     LEFT JOIN merchants target_store ON r.target_kind = 'store' AND (target_store.user_id = r.target_id OR target_store.slug = r.target_id)
+     LEFT JOIN messages msg ON r.target_kind = 'message' AND msg.id = r.target_id
+     LEFT JOIN users message_sender ON message_sender.id = msg.sender_id
+     ${filter} ORDER BY r.created_at DESC LIMIT 200`, params);
   return rows.map(reportView);
 }
 
