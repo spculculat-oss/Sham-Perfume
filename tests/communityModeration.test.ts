@@ -105,3 +105,24 @@ test('members can appeal their own automatic moderation case and an accepted app
     assert.equal(audit.n, 1);
   } finally { await sql.close(); }
 });
+
+
+test('a rejected appeal confirms the moderation case without restoring the removed post', async () => {
+  const sql: Sql = await connectPglite();
+  try {
+    await migrate(sql);
+    const ctx: service.Ctx = { sql, vault: new Vault(`${KEY}-appeal-reject`), fx, env: {} };
+    const { me } = await service.register(ctx, { name: 'Appeal Rejected', email: 'appeal.rejected@example.com', password: 'Sham2026pass', country: 'EG' });
+    await assert.rejects(social.createPost(ctx, me.id, { body: 'An explicit porn post awaiting review' }), { code: 'POST_REMOVED_POSTING_SUSPENDED' });
+    const [caseRow] = await sql.query(`SELECT id FROM moderation_cases WHERE user_id = $1`, [me.id]);
+    const appeal = await appeals.submit(ctx, me.id, caseRow.id, 'Please review this moderation decision and its context.');
+    await appeals.review(ctx, appeal.id, { decision: 'rejected', note: 'Human review confirmed the policy violation.' });
+    const [post] = await sql.query(`SELECT status FROM posts WHERE author_id = $1`, [me.id]);
+    const [member] = await sql.query(`SELECT moderation_strikes FROM users WHERE id = $1`, [me.id]);
+    const [moderation] = await sql.query(`SELECT review_status FROM moderation_cases WHERE id = $1`, [caseRow.id]);
+    assert.equal(post.status, 'deleted');
+    assert.equal(Number(member.moderation_strikes), 1);
+    assert.equal(moderation.review_status, 'confirmed');
+    await assert.rejects(appeals.review(ctx, appeal.id, { decision: 'accepted', note: 'Attempt to review twice.' }), { code: 'APPEAL_ALREADY_REVIEWED' });
+  } finally { await sql.close(); }
+});
