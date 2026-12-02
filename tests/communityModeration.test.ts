@@ -90,12 +90,14 @@ test('members can appeal their own automatic moderation case and an accepted app
     const queue = await appeals.list(ctx, 'open');
     assert.equal(queue.length, 1);
     assert.equal(queue[0].userId, me.id);
+    // An independent administrator ban must never be lifted by a post appeal.
+    await sql.query(`UPDATE users SET status = 'banned' WHERE id = $1`, [me.id]);
     await appeals.review(ctx, submitted.id, { decision: 'accepted', note: 'Human review found this was a false positive.' });
     assert.equal((await appeals.list(ctx, 'open')).length, 0);
     const [member] = await sql.query(`SELECT moderation_strikes, post_suspended_until, status FROM users WHERE id = $1`, [me.id]);
     assert.equal(Number(member.moderation_strikes), 0);
     assert.equal(member.post_suspended_until, null);
-    assert.equal(member.status, 'active');
+    assert.equal(member.status, 'banned');
     const [post] = await sql.query(`SELECT status FROM posts WHERE author_id = $1`, [me.id]);
     assert.equal(post.status, 'visible');
     const [caseRow] = await sql.query(`SELECT review_status, review_note FROM moderation_cases WHERE user_id = $1`, [me.id]);
