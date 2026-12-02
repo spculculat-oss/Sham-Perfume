@@ -79,4 +79,14 @@ test('a step the free server skips is not a breakdown — and it never hides beh
   const importer = check.bots.find((b) => b.id === 'importer')!;
   assert.equal(importer.status, 'fail', 'the importer’s step ran; an old report of its own is still a fault');
   assert.match(importer.problems.join(' | '), /متأخر/);
+
+  // The harder case: the same run *failed* somewhere else. A skipped own step must still not be read as «آخر تشغيل
+  // فشل» — that is the sentence the patrol turns into a task, and it is what made #675 chase the cleaner.
+  const broken = runPrecheck(reports, { 'shaheen-import.yml': { ...run['shaheen-import.yml'], conclusion: 'failure', failedStep: 'Every product gets its own page (build check)' } }, NOW);
+  const cleaner = broken.bots.find((b) => b.id === 'images')!;
+  assert.equal(cleaner.status, 'ok', 'its own step was skipped; somebody else’s failure is not its own');
+  assert.doesNotMatch(cleaner.problems.join(' | '), /آخر تشغيل فشل/);
+  // …while a failure with nothing skipped stays a failure.
+  const plain = runPrecheck(reports, { 'shaheen-import.yml': { ...run['shaheen-import.yml'], conclusion: 'failure', skipped: undefined } }, NOW);
+  assert.equal(plain.bots.find((b) => b.id === 'images')!.status, 'fail');
 });
