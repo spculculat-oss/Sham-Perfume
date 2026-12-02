@@ -116,13 +116,6 @@ export function chatHistory(messages: ChatMessage[]) {
   );
   const selected = new Set([...recalled, ...Array.from({ length: candidates.length - tailStart }, (_, i) => tailStart + i)]);
   const history = [...selected].sort((a, b) => a - b).map((index) => candidates[index]);
-  // Defensive final bounds: never send more than 24 turns or 16k characters.
-  while (history.length > 24 || history.reduce((sum, turn) => sum + turn.text.length, 0) > 16000) {
-    const oldest = history.findIndex((turn, index) => index < history.length - 1 && selected.has(index) && index < tailStart);
-    if (oldest < 0) break;
-    history.splice(oldest, 1);
-  }
-
   // Shadow-only: snapshot the browser's available transcript alongside the bounded request history.
   // It is neither persisted nor logged, and comparison summaries never contain message text.
   try {
