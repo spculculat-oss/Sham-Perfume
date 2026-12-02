@@ -19,6 +19,7 @@ import ShaheenGrowthPanel from './ShaheenGrowthPanel';
 import ShaheenOrgPanel from './ShaheenOrgPanel';
 import ShaheenMindPanel from './ShaheenMindPanel';
 import ShaheenPatrolPanel from './ShaheenPatrolPanel';
+import RobotsPanel from './RobotsPanel';
 import ShaheenOpsMapPanel from './ShaheenOpsMapPanel';
 import OwnerControlPanel from './OwnerControlPanel';
 import PlatformCensusPanel from './PlatformCensusPanel';
@@ -210,7 +211,7 @@ export default function AdminApp() {
           {tab === 'census' && <PlatformCensusPanel />}
           {tab === 'insights' && <VisitorInsightsPanel />}
           {tab === 'opsmap' && <ShaheenOpsMapPanel />}
-          {tab === 'supervisor' && <><ShaheenMindPanel /><ShaheenOrgPanel /><ShaheenPatrolPanel /><ShaheenCouncilPanel /><SupervisorPanel /></>}
+          {tab === 'supervisor' && <><ShaheenMindPanel /><ShaheenOrgPanel /><RobotsPanel /><ShaheenPatrolPanel /><ShaheenCouncilPanel /><SupervisorPanel /></>}
           {tab === 'seo' && <SeoPanel />}
           {tab === 'sandbox' && <SandboxPanel />}
           {tab === 'updates' && <UpdatesPanel />}
