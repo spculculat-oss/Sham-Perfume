@@ -39,12 +39,12 @@ test('quality baseline: Core history is bounded to recent turns, so an old turn 
   const messages = Array.from({ length: 30 }, (_, index) => ({
     id: `benchmark-${index + 1}`,
     role: index % 2 === 0 ? 'user' : 'assistant',
-    text: `turn-${index + 1}`,
+    text: index === 0 ? 'opening-secret-xyz' : `turn-${index + 1}`,
   })) as ChatMessage[];
   const history = chatHistory(messages);
   assert.ok(history.length <= 24, `expected the existing 24-turn cap, got ${history.length}`);
   assert.equal(history.some((turn) => turn.text === 'turn-30'), true, 'the newest turn is retained');
-  assert.equal(history.some((turn) => turn.text === 'turn-1'), false, 'the oldest turn is outside the current request context');
+  assert.equal(history.some((turn) => turn.text === 'opening-secret-xyz'), false, 'an unrelated opening fact is not recalled');
 });
 
  test('quality baseline: Core memory is persisted by visitor id independently of a conversation transcript', async () => {
