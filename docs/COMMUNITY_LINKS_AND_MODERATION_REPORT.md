@@ -1,6 +1,6 @@
 # Community post links and automated moderation report
 
-**Status:** Historical implementation report. The current code in this checkout uses community schema version 14 (`server/community/db.ts`). This document describes the narrower original feed-post moderation change and is not a complete inventory of all community moderation features. No production database status is asserted here.
+**Status:** Historical implementation report, updated 2026-12-02. The current code uses community schema version 16 (`server/community/db.ts`). This document describes the feed-post moderation and appeal workflow; it is not a complete inventory of all community moderation features. No production database status is asserted here.
 
 ## Link rendering
 
@@ -24,10 +24,11 @@
 - Current server-side checks also reject matching text when adding comments, creating discussion threads, or replying to threads (`server/community/social.ts`, `server/community/hub.ts`). Those checks do not create a moderation case or apply the feed-post strike workflow.
 - This report does not establish automated image analysis or equivalent text moderation for stories, private messages, product reviews, or off-site pages. Verify each surface independently before claiming it is covered.
 - A `banned` state blocks the member's Sham account/session and authenticated community API use; it does not attempt IP blocking, erase the account, or prevent anonymous visitors from viewing public parts of the site.
-- The admin panel can review cases proactively. This change does not add a separate member appeal submission form or promise a review SLA.
+- A signed-in member can submit one reasoned appeal for their own open automatic feed-post moderation case from «بوابتي → مراجعة قرارات الإشراف». The admin queue requires a decision note: accepting reverses the matching strike and restores the removed post; rejecting confirms the case. Submission and decisions are written to the audit log.
+- This first appeal flow requires an active member session. A second strike invalidates sessions and bans the account, so a banned member cannot submit through this form until a separately authenticated account-recovery appeal path is implemented. Do not imply that this limitation is solved.
 
 ## Verification
 
 - Pure tests check Arabic normalization/word boundaries, English terms, benign perfume text, URL punctuation/protocol safety and escaped markup.
-- PostgreSQL-engine (PGlite) tests exercise first strike, 14-day posting denial, immediate second strike during the 14-day window, session invalidation, account-wide authenticated ban, database migration and administrator reversal/audit.
+- PostgreSQL-engine (PGlite) tests exercise first strike, 14-day posting denial, immediate second strike during the 14-day window, session invalidation, account-wide authenticated ban, database migration, member appeal ownership/duplicate prevention, accepted restoration, rejected confirmation and audit history.
 - Browser-driven testing of clickable link navigation and the admin review UI was not run. Type checks, React server-render tests, API/service tests and a production build are the automated checks; they do not replace a live moderation policy review.
