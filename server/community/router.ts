@@ -336,7 +336,7 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   router.get('/community/chats/:id/messages', member((ctx, u, req) => chat.messages(ctx, u.id, p(req, 'id'), { before: req.query.before, since: req.query.since })));
   router.post('/community/chats/:id/messages', member((ctx, u, req) => chat.send(ctx, u.id, p(req, 'id'), req.body || {})));
   router.post('/community/chats/:id/read', member(async (ctx, u, req) => { await chat.markRead(ctx, u.id, p(req, 'id')); }));
-  router.post('/community/chats/:id/typing', member(async (ctx, u, req) => { await chat.typing(ctx, u.id, p(req, 'id')); }));
+  router.post('/community/chats/:id/typing', member(async (ctx, u, req) => { await chat.typing(ctx, u.id, p(req, 'id'), req.body?.active !== false); }));
   router.patch('/community/messages/:id', member(async (ctx, u, req) => { await chat.editMessage(ctx, u.id, p(req, 'id'), req.body?.text); }));
   router.delete('/community/messages/:id', member(async (ctx, u, req) => { await chat.deleteMessage(ctx, u.id, p(req, 'id')); }));
   router.post('/community/messages/:id/react', member(async (ctx, u, req) => { await chat.reactMessage(ctx, u.id, p(req, 'id'), req.body?.emoji ?? null); }));
