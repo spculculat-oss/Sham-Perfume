@@ -256,6 +256,13 @@ test('messenger: live WebSocket events reach only connected conversation members
     assert.equal(received.get(outsider.id)!.length, 0, 'non-members never receive conversation events');
 
     await chat.typing(ctx, hana.id, id);
+    const typingOn = received.get(karim.id)!.filter((event) => event.type === 'chat:typing').at(-1);
+    assert.equal(typingOn?.active, true, 'typing start is pushed to conversation members');
+    await chat.typing(ctx, hana.id, id, false);
+    const typingOff = received.get(karim.id)!.filter((event) => event.type === 'chat:typing').at(-1);
+    assert.equal(typingOff?.active, false, 'typing stop is pushed immediately');
+    const afterTypingStop = await chat.conversations(ctx, karim.id);
+    assert.equal(afterTypingStop.find((conversation) => conversation.id === id)?.typing.length, 0, 'typing state is cleared in storage');
     await chat.markRead(ctx, karim.id, id);
     await chat.editMessage(ctx, hana.id, message.id, 'edited live message');
     await chat.reactMessage(ctx, karim.id, message.id, '🔥');
