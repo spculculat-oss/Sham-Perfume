@@ -10,7 +10,7 @@ name: AI Studio bridge (filter and publish studio updates)
 #   • server / robots / build settings / deletions / first import / a failed check → parked on branch
 #     aistudio/<sha> with a «shaheen-task» issue for the coding agent.
 # Report: src/data/live/aistudio-bridge.json → admin «بيئة التحديثات». Code: scripts/aistudio/bridge*.
-# Optional: secret AISTUDIO_REPO_TOKEN (only if the studio repository is private), variable AISTUDIO_AUTHORS.
+# Optional: secret SHAM_NEW (preferred; only if the studio repository is private). AISTUDIO_REPO_TOKEN remains a legacy alias; variable AISTUDIO_AUTHORS.
 
 on:
   # Paused on GitHub (2026-11): robots no longer run on a schedule here. GitHub Actions is used only to build,
@@ -70,7 +70,7 @@ jobs:
       - name: Look at the studio repository
         id: studio
         env:
-          STUDIO_TOKEN: ${{ secrets.AISTUDIO_REPO_TOKEN }}
+          STUDIO_TOKEN: ${{ secrets.SHAM_NEW || secrets.AISTUDIO_REPO_TOKEN }}
         run: |
           # The checkout's own credentials belong to this repository: replaced (or cleared) for the studio.
           if [ -n "$STUDIO_TOKEN" ]; then
@@ -87,7 +87,7 @@ jobs:
             echo "Studio $STUDIO_REPO at $head (last imported: ${last:-none})"
           else
             echo "found=false" >> "$GITHUB_OUTPUT"
-            note="مستودع جوجل استوديو ($STUDIO_REPO) مش متاح — اتأكد من الرابط، أو إنه عام، أو حط رمز قراءة في السر AISTUDIO_REPO_TOKEN"
+            note="مستودع جوجل استوديو ($STUDIO_REPO) مش متاح — اتأكد من الرابط، أو إنه عام، أو حط رمز وصول في السر SHAM_NEW"
             echo "note=$note" >> "$GITHUB_OUTPUT"
             status=$(jq -r '.status // ""' "$BRIDGE_FILE" 2>/dev/null || true)
             if [ "$status" = "waiting_repo" ] && [ "$BRIDGE_PUBLISH" = "true" ]; then echo "work=false" >> "$GITHUB_OUTPUT"; else echo "work=true" >> "$GITHUB_OUTPUT"; fi

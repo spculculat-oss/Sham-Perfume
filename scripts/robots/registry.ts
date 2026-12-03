@@ -65,7 +65,7 @@ export interface Robot {
 export const AI_KEYS = ['GEMINI_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY', 'OPENROUTER_API_KEY', 'PERPLEXITY_API_KEY'];
 /** Every secret the robots use. A robot's environment never has one it did not ask for. */
 export const SECRET_NAMES = [...AI_KEYS, 'SHAM_ADMIN_TOKEN', 'MANUS_API_KEY', 'BRAVE_SEARCH_API_KEY', 'SAFE_BROWSING_API_KEY',
-  'GSC_SERVICE_ACCOUNT_JSON', 'BING_WEBMASTER_API_KEY', 'YANDEX_WEBMASTER_TOKEN', 'AISTUDIO_REPO_TOKEN', 'ROBOTS_GITHUB_TOKEN',
+  'GSC_SERVICE_ACCOUNT_JSON', 'BING_WEBMASTER_API_KEY', 'YANDEX_WEBMASTER_TOKEN', 'SHAM_NEW', 'AISTUDIO_REPO_TOKEN', 'ROBOTS_GITHUB_TOKEN',
   'GITHUB_TOKEN', 'GH_TOKEN'];
 
 export const API = 'https://sham-perfume-49bf.vercel.app';
@@ -94,7 +94,7 @@ export const ROBOTS: Robot[] = [
   {
     workflow: 'aistudio-bridge.yml', bots: ['studio_bridge'], nameAr: 'بوابة جوجل استوديو', timeoutMin: 25,
     heavy: 'بيبني الموقع كله ويختبره قبل ما ينشر كود — محتاج سيرفر أكبر (لحد كده بيشتغل يدوي من GitHub)',
-    secrets: ['AISTUDIO_REPO_TOKEN'], github: true, isolated: { keep: ['src/data/live/aistudio-bridge.json'] },
+    secrets: ['SHAM_NEW', 'AISTUDIO_REPO_TOKEN'], github: true, isolated: { keep: ['src/data/live/aistudio-bridge.json'] },
     env: { STUDIO_REPO: or('AISTUDIO_REPO', 'spculculat-oss/Sham-new'), BRIDGE_PUBLISH: 'true', BRIDGE_FILE: 'src/data/live/aistudio-bridge.json' },
     steps: [
       { id: 'plan', name: 'Filter the studio changes', run: 'git fetch -q --unshallow origin main 2>/dev/null || true; ' + tsx('scripts/aistudio/bridge.mts', 'plan') },
