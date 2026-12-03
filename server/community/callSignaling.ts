@@ -72,6 +72,7 @@ export function attachMessengerCallServer(server: HttpServer, community: Communi
   const socketToUser = new Map<WebSocket, ParticipantInfo>();
   const activeCalls = new Map<string, ActiveCall>();
   const liveStreams = getLiveStreamsMap();
+  const disconnectGraceTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   const broadcastToCall = (call: ActiveCall, payload: Record<string, unknown>, exceptUserId?: string) => {
     for (const uid of call.participants.keys()) {
@@ -203,6 +204,11 @@ export function attachMessengerCallServer(server: HttpServer, community: Communi
           avatar: null,
         };
 
+    const reconnectTimer = disconnectGraceTimers.get(selfInfo.id);
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      disconnectGraceTimers.delete(selfInfo.id);
+    }
     socketToUser.set(ws, selfInfo);
     registerUserSocket(selfInfo.id, ws);
 
@@ -790,39 +796,49 @@ export function attachMessengerCallServer(server: HttpServer, community: Communi
       }
     });
 
-    ws.on('close', async () => {
+    ws.on('close', () => {
       const info = socketToUser.get(ws);
       socketToUser.delete(ws);
       if (!info) return;
       const remaining = unregisterUserSocket(info.id, ws);
-      if (remaining === 0) {
-        // Clean up any active call where this user was caller or sole connected peer
-        for (const call of activeCalls.values()) {
-          if (!call.participants.has(info.id)) continue;
-          if (call.callerId === info.id || (!call.isGroup && call.acceptedIds.has(info.id))) {
-            await finalizeCall(call, 'disconnect', info.id);
+      if (remaining > 0) return;
+
+      // Brief network drops are common on mobile. Keep calls/live rooms intact while the
+      // same account reconnects; a new authenticated socket cancels this cleanup timer.
+      const existing = disconnectGraceTimers.get(info.id);
+      if (existing) clearTimeout(existing);
+      const timer = setTimeout(() => {
+        disconnectGraceTimers.delete(info.id);
+        if (countUserSockets(info.id) > 0) return;
+        void (async () => {
+          for (const call of activeCalls.values()) {
+            if (!call.participants.has(info.id)) continue;
+            if (call.callerId === info.id || (!call.isGroup && call.acceptedIds.has(info.id))) {
+              await finalizeCall(call, 'disconnect', info.id);
+            }
           }
-        }
-        // Clean up any live stream hosted or viewed by this user
-        for (const room of liveStreams.values()) {
-          if (room.host.id === info.id) {
-            await finalizeLiveStream(room);
-          } else if (room.viewers.has(info.id)) {
-            room.viewers.delete(info.id);
-            room.coHostIds.delete(info.id);
-            room.raisedHands.delete(info.id);
-            broadcastToLiveRoom(room, {
-              type: 'live:viewer-left',
-              streamId: room.streamId,
-              viewerId: info.id,
-              viewerCount: room.viewers.size,
-              viewers: [...room.viewers.values()],
-              coHostIds: [...room.coHostIds],
-            });
-            broadcastToAllOnline({ type: 'live:rooms', streams: listLiveStreamSummaries() });
+          for (const room of liveStreams.values()) {
+            if (room.host.id === info.id) {
+              await finalizeLiveStream(room);
+            } else if (room.viewers.has(info.id)) {
+              room.viewers.delete(info.id);
+              room.coHostIds.delete(info.id);
+              room.raisedHands.delete(info.id);
+              broadcastToLiveRoom(room, {
+                type: 'live:viewer-left',
+                streamId: room.streamId,
+                viewerId: info.id,
+                viewerCount: room.viewers.size,
+                viewers: [...room.viewers.values()],
+                coHostIds: [...room.coHostIds],
+              });
+              broadcastToAllOnline({ type: 'live:rooms', streams: listLiveStreamSummaries() });
+            }
           }
-        }
-      }
+        })().catch((err) => console.warn('[messenger-calls] disconnect cleanup failed:', err instanceof Error ? err.message : err));
+      }, 15_000);
+      timer.unref?.();
+      disconnectGraceTimers.set(info.id, timer);
     });
   });
 
