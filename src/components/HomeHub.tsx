@@ -1504,6 +1504,81 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         </div>
       </section>
 
+      {/* Guided fragrance journey: make the first useful action obvious without removing any existing portal. */}
+      <section aria-labelledby="sham-journey-title" className="rounded-3xl border border-amber-200/70 bg-gradient-to-br from-amber-50 via-white to-stone-50 p-4 sm:p-6 shadow-sm">
+        <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-800">
+              {pickArEn(currentLang, 'رحلتك في صناعة العطر', 'Your fragrance journey')}
+            </p>
+            <h2 id="sham-journey-title" className="mt-1 text-lg sm:text-xl font-extrabold text-stone-900">
+              {pickArEn(currentLang, 'ابدأ من هنا — خطوة بخطوة', 'Start here — one step at a time')}
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-stone-600">
+              {pickArEn(currentLang, 'كل أدواتك الأساسية في مسار واحد واضح، من أول فكرة لحد تجهيز الوصفة.', 'Your essential tools in one clear path, from the first idea to a production-ready formula.')}
+            </p>
+          </div>
+          <span className="hidden sm:inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-amber-900">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            {pickArEn(currentLang, 'مناسب للمبتدئ والمحترف', 'For beginners and professionals')}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              step: '01',
+              title: pickArEn(currentLang, 'كوّن تركيبتك', 'Build your formula'),
+              detail: pickArEn(currentLang, 'حدد الحجم والتركيز ونسب المكونات.', 'Set the batch size, concentration and ingredients.'),
+              action: 'concentration',
+              Icon: FlaskConical,
+            },
+            {
+              step: '02',
+              title: pickArEn(currentLang, 'وازن النوتات', 'Balance the notes'),
+              detail: pickArEn(currentLang, 'رتّب المقدمة والقلب والقاعدة.', 'Shape the top, heart and base notes.'),
+              action: 'pyramid',
+              Icon: Layers,
+            },
+            {
+              step: '03',
+              title: pickArEn(currentLang, 'احسب التكلفة', 'Calculate the cost'),
+              detail: pickArEn(currentLang, 'اعرف تكلفة الدفعة وسعرها المقترح.', 'Estimate batch cost and a suggested price.'),
+              action: 'costing',
+              Icon: Scale,
+            },
+            {
+              step: '04',
+              title: pickArEn(currentLang, 'احفظ وارجع لوصفتك', 'Save and revisit your formula'),
+              detail: pickArEn(currentLang, 'احتفظ بعملك وتابع تطويره لاحقاً.', 'Keep your work and continue refining it later.'),
+              action: 'library',
+              Icon: BookmarkPlus,
+            },
+          ].map(({ step, title, detail, action, Icon }) => (
+            <button
+              key={step}
+              type="button"
+              data-testid={`home-journey-${step}`}
+              onClick={() => onNavigate(action)}
+              className="group flex min-h-[104px] items-start gap-3 rounded-2xl border border-stone-200 bg-white/90 p-3 text-start shadow-xs transition-all hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-900 transition-colors group-hover:bg-amber-200">
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 text-[10px] font-bold tracking-wider text-amber-800">
+                  <span>{step}</span>
+                  <span className="h-px flex-1 bg-amber-100" />
+                </span>
+                <span className="mt-1 block text-sm font-bold text-stone-900">{title}</span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-stone-500">{detail}</span>
+              </span>
+              <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5" />
+            </button>
+          ))}
+        </div>
+      </section>
+
       {/* ===================== ZONE 2: LIVE BROADCAST TICKER & TICKER CONTROLS ===================== */}
       <section className="bg-stone-900 text-stone-200 rounded-2xl p-3.5 sm:px-6 border border-stone-800 shadow-md flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         
