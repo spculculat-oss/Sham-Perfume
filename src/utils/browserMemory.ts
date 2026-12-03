@@ -70,9 +70,13 @@ export const browserMemory: OfflineMemory = {
     if (remember(file, { ...input, source: 'chat' })) writeLocal(file);
   },
   async recall(question, lang) {
-    const local = readLocal();
+    const stored = readLocal();
+    // Prune expired or no-longer-eligible entries before touching a match. Otherwise touch() could
+    // renew an expired answer forever and make browser-local memory outlive its retention policy.
+    const local = curateMemory(stored, Date.now(), LOCAL_LIMITS).file;
     const mine = recallSimilar(local, question, lang);
     if (mine) { touch(mine.entry); writeLocal(local); return { answer: mine.entry.answer, exact: mine.score >= 1 }; }
+    if (local.entries.length !== stored.entries.length) writeLocal(local);
     // Only in the built site (Vite): tests never see the shipped data.
     if (typeof import.meta.env?.MODE !== 'string') return undefined;
     const site = recallSimilar(await sharedMemory(), question, lang);
