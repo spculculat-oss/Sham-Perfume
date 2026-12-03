@@ -7,7 +7,7 @@ import { connectPglite, databaseErrorKind, databaseHints, findDatabase, migrate,
 import * as svc from '../server/community/service';
 import * as social from '../server/community/social';
 import * as chat from '../server/community/messenger';
-import { registerUserSocket, unregisterUserSocket } from '../server/community/realtimeHub';
+import { countUserSockets, registerUserSocket, unregisterUserSocket } from '../server/community/realtimeHub';
 import * as admin from '../server/community/admin';
 import { createCommunity, createCommunityRouter } from '../server/community/router';
 import type { FxTable } from '../src/utils/pricing';
@@ -245,12 +245,21 @@ test('messenger: live WebSocket events reach only connected conversation members
       send: (raw: string) => { events.push(JSON.parse(raw) as Record<string, unknown>); },
     } as unknown as import('ws').WebSocket;
   };
-  const hanaSocket = socket(hana.id); const karimSocket = socket(karim.id); const outsiderSocket = socket(outsider.id);
+  const hanaSocket = socket(hana.id); const hanaSecondDeviceEvents: Record<string, unknown>[] = [];
+  const hanaSecondDevice = {
+    OPEN: 1,
+    readyState: 1,
+    send: (raw: string) => { hanaSecondDeviceEvents.push(JSON.parse(raw) as Record<string, unknown>); },
+  } as unknown as import('ws').WebSocket;
+  const karimSocket = socket(karim.id); const outsiderSocket = socket(outsider.id);
   registerUserSocket(hana.id, hanaSocket);
+  registerUserSocket(hana.id, hanaSecondDevice);
   registerUserSocket(karim.id, karimSocket);
   registerUserSocket(outsider.id, outsiderSocket);
+  assert.equal(countUserSockets(hana.id), 2, 'one account can keep multiple devices connected');
   try {
     const message = await chat.send(ctx, hana.id, id, { text: 'live message' });
+    assert.ok(hanaSecondDeviceEvents.some((event) => event.type === 'chat:message' && (event.message as { id: string }).id === message.id), 'message events reach every connected device');
     assert.ok(received.get(hana.id)!.some((event) => event.type === 'chat:message' && (event.message as { id: string }).id === message.id));
     assert.ok(received.get(karim.id)!.some((event) => event.type === 'chat:message' && (event.message as { id: string }).id === message.id));
     assert.equal(received.get(outsider.id)!.length, 0, 'non-members never receive conversation events');
@@ -276,7 +285,9 @@ test('messenger: live WebSocket events reach only connected conversation members
     assert.ok(types.includes('chat:message-deleted'));
     assert.equal(received.get(outsider.id)!.length, 0);
   } finally {
-    unregisterUserSocket(hana.id, hanaSocket);
+    assert.equal(unregisterUserSocket(hana.id, hanaSocket), 1, 'closing one device must not mark the account offline');
+    assert.equal(countUserSockets(hana.id), 1);
+    assert.equal(unregisterUserSocket(hana.id, hanaSecondDevice), 0, 'the account is disconnected only after its last device closes');
     unregisterUserSocket(karim.id, karimSocket);
     unregisterUserSocket(outsider.id, outsiderSocket);
   }
