@@ -67,3 +67,43 @@ test('browser memory is non-blocking when browser storage is unavailable', () =>
   }));
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
 });
+
+test('browser memory recalls an older answer after many unrelated turns', async () => {
+  storage.clear();
+  const target = 'ازاي أوازن بين العود والورد في تركيبة شتوية؟';
+  const answer = 'ابدأ بقاعدة عود ناعمة ثم أضف الورد تدريجياً واختبر التركيبة بعد التخفيف ووقت الاستقرار.';
+  browserMemory.learn({ question: target, lang: 'ar', mode: 'auto', answer });
+  for (let i = 0; i < 80; i++) {
+    browserMemory.learn({
+      question: `ما أفضل طريقة لاختبار ثبات العطر رقم ${i}؟`,
+      lang: 'ar',
+      mode: 'auto',
+      answer: `اختبر العينة ${i} على ورق وعلى الجلد وسجل النتيجة بعد فترات زمنية مختلفة مع مقارنة التركيز.`,
+    });
+  }
+  const recalled = await browserMemory.recall(target, 'ar');
+  assert.equal(recalled?.answer, answer);
+  assert.equal(recalled?.exact, true);
+});
+
+test('expired browser memory is removed before it can be recalled or refreshed', async () => {
+  storage.clear();
+  const oldDate = new Date(Date.now() - 61 * 24 * 60 * 60 * 1000).toISOString();
+  storage.setItem('shaheen_memory_v1', JSON.stringify({
+    version: 1,
+    updatedAt: oldDate,
+    entries: [{
+      id: 'ar|auto|ازاي احافظ على ثبات العطر',
+      question: 'ازاي احافظ على ثبات العطر؟',
+      lang: 'ar',
+      style: 'auto',
+      answer: 'احفظ العطر بعيداً عن الحرارة والضوء المباشر وأغلق العبوة جيداً بعد كل استخدام.',
+      at: oldDate,
+      hits: 0,
+      source: 'chat',
+    }],
+  }));
+  assert.equal(await browserMemory.recall('ازاي احافظ على ثبات العطر؟', 'ar'), undefined);
+  const saved = JSON.parse(storage.getItem('shaheen_memory_v1') || '{}');
+  assert.equal(saved.entries?.length, 0);
+});
