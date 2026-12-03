@@ -669,6 +669,7 @@ export function useMessengerCall(session: SessionState, lang: Lang, toast: (msg:
     let closedByEffect = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let pingTimer: ReturnType<typeof setInterval> | undefined;
+    let pongTimeout: ReturnType<typeof setTimeout> | undefined;
     let attempt = 0;
 
     const connect = () => {
@@ -680,11 +681,16 @@ export function useMessengerCall(session: SessionState, lang: Lang, toast: (msg:
         attempt = 0;
         setWsReady(true);
         ws.send(JSON.stringify({ type: 'live:list' }));
-        pingTimer = setInterval(() => {
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'presence:ping' }));
-          }
-        }, 25_000);
+        const ping = () => {
+          if (ws.readyState !== WebSocket.OPEN) return;
+          ws.send(JSON.stringify({ type: 'presence:ping' }));
+          if (pongTimeout) clearTimeout(pongTimeout);
+          pongTimeout = setTimeout(() => {
+            if (ws.readyState === WebSocket.OPEN) ws.close(4000, 'Presence heartbeat timeout');
+          }, 45_000);
+        };
+        ping();
+        pingTimer = setInterval(ping, 25_000);
       };
 
       ws.onmessage = async (event) => {
@@ -696,6 +702,12 @@ export function useMessengerCall(session: SessionState, lang: Lang, toast: (msg:
         }
 
         const type = String(msg.type || '');
+
+        if (type === 'presence:pong') {
+          if (pongTimeout) clearTimeout(pongTimeout);
+          pongTimeout = undefined;
+          return;
+        }
 
         if (type === 'ready') {
           if (Array.isArray(msg.liveStreams)) {
@@ -1236,9 +1248,10 @@ export function useMessengerCall(session: SessionState, lang: Lang, toast: (msg:
       ws.onclose = () => {
         setWsReady(false);
         if (pingTimer) clearInterval(pingTimer);
+        if (pongTimeout) clearTimeout(pongTimeout);
         if (!closedByEffect) {
           attempt += 1;
-          const delay = Math.min(10_000, 1200 * attempt);
+          const delay = Math.min(15_000, 800 * 2 ** Math.min(attempt, 4));
           reconnectTimer = setTimeout(connect, delay);
         }
       };
@@ -1254,6 +1267,7 @@ export function useMessengerCall(session: SessionState, lang: Lang, toast: (msg:
       closedByEffect = true;
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (pingTimer) clearInterval(pingTimer);
+      if (pongTimeout) clearTimeout(pongTimeout);
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
