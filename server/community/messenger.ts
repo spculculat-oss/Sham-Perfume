@@ -289,12 +289,15 @@ export async function markRead(ctx: Ctx, userId: string, conversationId: string)
   });
 }
 
-export async function typing(ctx: Ctx, userId: string, conversationId: string) {
+export async function typing(ctx: Ctx, userId: string, conversationId: string, active = true) {
   await membership(ctx, userId, conversationId);
-  await ctx.sql.query(`UPDATE members SET typing_until = $1 WHERE conversation_id = $2 AND user_id = $3`, [new Date(Date.now() + TYPING_MS).toISOString(), conversationId, userId]);
+  await ctx.sql.query(
+    `UPDATE members SET typing_until = $1 WHERE conversation_id = $2 AND user_id = $3`,
+    [active ? new Date(Date.now() + TYPING_MS).toISOString() : null, conversationId, userId],
+  );
   const [person] = await ctx.sql.query(`SELECT name FROM users WHERE id = $1`, [userId]);
   await broadcastConversation(ctx, conversationId, {
-    type: 'chat:typing', conversationId, userId, name: person?.name || '', active: true,
+    type: 'chat:typing', conversationId, userId, name: person?.name || '', active,
   });
 }
 

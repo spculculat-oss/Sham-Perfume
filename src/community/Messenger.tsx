@@ -227,6 +227,13 @@ function ChatPane({ id, lang, session, go, toast, onChanged, onStartCall, onOpen
         onChanged();
         return;
       }
+      if (ev.type === 'chat:typing') {
+        setView((prev) => prev ? {
+          ...prev,
+          members: prev.members.map((member) => member.id === ev.userId ? { ...member, typing: ev.active } : member),
+        } : prev);
+        return;
+      }
       if (ev.type === 'chat:message-deleted' || ev.type === 'chat:message-edited' || ev.type === 'chat:reaction' || ev.type === 'chat:read' || ev.type === 'chat:pulse') void sync();
     });
   }, [subscribeChatEvent, id, sync, merge, markRead, onChanged]);
@@ -467,6 +474,9 @@ function Composer({ lang, chatId, reply, replyName, editing, onCancel, onSend, o
   const lastTyping = useRef(0);
 
   useEffect(() => { box.current?.focus(); }, [reply, editing]);
+  useEffect(() => () => {
+    if (lastTyping.current) void cx(`/community/chats/${chatId}/typing`, { body: { active: false } }).catch(() => {});
+  }, [chatId]);
   useEffect(() => {
     if (!recording) return;
     const id = setInterval(() => {
@@ -477,14 +487,21 @@ function Composer({ lang, chatId, reply, replyName, editing, onCancel, onSend, o
     return () => clearInterval(id);
   }, [recording]);
 
-  const typing = () => {
+  const typing = (active = true) => {
+    if (!active) {
+      if (!lastTyping.current) return;
+      lastTyping.current = 0;
+      void cx(`/community/chats/${chatId}/typing`, { body: { active: false } }).catch(() => {});
+      return;
+    }
     if (Date.now() - lastTyping.current < 3000) return;
     lastTyping.current = Date.now();
-    void cx(`/community/chats/${chatId}/typing`, { body: {} }).catch(() => {});
+    void cx(`/community/chats/${chatId}/typing`, { body: { active: true } }).catch(() => {});
   };
   const submit = async () => {
     const value = text.trim();
     if (!value) return;
+    typing(false);
     setBusy(true);
     if (editing) await onEdit(editing, value); else await onSend({ kind: 'text', text: value });
     setText(''); setBusy(false);
@@ -543,7 +560,8 @@ function Composer({ lang, chatId, reply, replyName, editing, onCancel, onSend, o
           </>)}
           <IconBtn title={t('إيموجي', 'Emoji')} onClick={() => setEmoji((v) => !v)}><Smile className="h-5 w-5" /></IconBtn>
           <textarea ref={box} rows={1} value={text} maxLength={4000} placeholder={t('اكتب رسالة…', 'Type a message…')}
-            onChange={(e) => { setText(e.target.value); typing(); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`; }}
+            onChange={(e) => { setText(e.target.value); typing(Boolean(e.target.value.trim())); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`; }}
+            onBlur={() => typing(false)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } if (e.key === 'Escape') onCancel(); }}
             className="max-h-36 min-h-[42px] flex-1 resize-none rounded-2xl bg-stone-100 px-4 py-2.5 text-[15px] outline-none focus:bg-white focus:ring-2 focus:ring-amber-200" />
           {text.trim() || editing
