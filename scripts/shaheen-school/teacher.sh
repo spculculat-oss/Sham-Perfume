@@ -5,7 +5,7 @@
 #   - an open-weights model in GGUF (default Qwen2.5-7B-Instruct, Apache-2.0: commercial use allowed), checked by
 #     its SHA-256 when TEACHER_MODEL_SHA256 is set.
 # Outputs (step outputs, never global env, so the regression tests never see a model server): base_url, model.
-# Any failure leaves the outputs empty: the school then studies with the AI keys, or waits — it never fakes answers.
+# School mode falls back to its configured keys or waits; isolated augmentation mode hard-fails before prompts.
 set -uo pipefail
 
 LLAMA_BUILD="${LLAMA_BUILD:?}"
@@ -17,7 +17,14 @@ DIR="${RUNNER_TEMP:-/tmp}/teacher"
 OUT="${GITHUB_OUTPUT:-/dev/null}"
 mkdir -p "$DIR"
 
-fail() { echo "::warning title=المعلم المحلي::$1 — المدرسة هتذاكر بالمفاتيح لو شغالة، أو تستنى المرة الجاية."; exit 0; }
+fail() {
+  if [ -n "${TEACHER_DOCKER_NETWORK:-}" ]; then
+    echo "::error title=المعلم المحلي::$1 — التشغيل المعزول اتوقف قبل إرسال أي سؤال."
+    exit 1
+  fi
+  echo "::warning title=المعلم المحلي::$1 — المدرسة هتذاكر بالمفاتيح لو شغالة، أو تستنى المرة الجاية."
+  exit 0
+}
 
 echo "::group::llama.cpp ${LLAMA_BUILD}"
 curl -fsSL --retry 3 -o "$DIR/llama.tgz" \
@@ -59,6 +66,36 @@ fi
 echo "::endgroup::"
 
 THREADS="$(nproc)"
+if [ -n "${TEACHER_DOCKER_NETWORK:-}" ]; then
+  # Optional isolated mode for the manual OmniRoute augmentation job. The internal Docker network
+  # has no internet route; the model file and verified llama.cpp binary are mounted read-only.
+  case "$TEACHER_DOCKER_NETWORK" in *[!a-zA-Z0-9_.-]*|'') fail "اسم شبكة Docker مش صالح" ;; esac
+  SERVER_DIR="$(dirname "$SERVER")"
+  docker run -d --name shaheen-llama --network "$TEACHER_DOCKER_NETWORK" \
+    --publish 127.0.0.1:8080:8080 --memory=8g --cap-drop=ALL --security-opt=no-new-privileges \
+    --read-only --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m \
+    --mount "type=bind,source=$MODEL_FILE,target=/models/model.gguf,readonly" \
+    --mount "type=bind,source=$SERVER_DIR,target=/llama,readonly" \
+    --workdir /llama --env LD_LIBRARY_PATH=/llama --env HOME=/tmp \
+    --entrypoint /llama/llama-server "${TEACHER_CONTAINER_IMAGE:-ubuntu:24.04}" \
+    -m /models/model.gguf --host 0.0.0.0 --port 8080 -c "${TEACHER_CONTEXT:-2048}" -t "$THREADS" -np 1 \
+    > "$DIR/docker-id" || fail "تعذر تشغيل المعلم المحلي في شبكة Docker المعزولة"
+  for _ in $(seq 1 120); do
+    if curl -fs http://127.0.0.1:8080/health >/dev/null 2>&1; then
+      echo "::notice title=المعلم المحلي::جاهز داخل شبكة Docker المعزولة — ${MODEL_NAME}"
+      { echo "base_url=http://shaheen-llama:8080/v1"; echo "model=${MODEL_NAME}"; } >> "$OUT"
+      exit 0
+    fi
+    if [ "$(docker inspect -f '{{.State.Running}}' shaheen-llama 2>/dev/null || echo false)" != true ]; then
+      docker logs --tail 20 shaheen-llama 2>/dev/null || true
+      fail "المعلم المحلي وقف وهو بيبدأ"
+    fi
+    sleep 3
+  done
+  docker logs --tail 20 shaheen-llama 2>/dev/null || true
+  fail "المعلم المحلي ما بقاش جاهز خلال 6 دقايق"
+fi
+
 nohup "$SERVER" -m "$MODEL_FILE" --host 127.0.0.1 --port 8080 -c "${TEACHER_CONTEXT:-6144}" -t "$THREADS" -np 1 \
   > "$DIR/server.log" 2>&1 &
 echo $! > "$DIR/server.pid"
