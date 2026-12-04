@@ -61,6 +61,18 @@ report('Shaheen workspace status (from Pages)', wsStatus.status === 200 && wsSta
 // 3) Core endpoints.
 const health = await get(`${SITE}/api/health`);
 report('API health', health.status === 200 && json(health.text)?.status === 'ok', `HTTP ${health.status} ${health.text.slice(0, 80)}`);
+
+// The voice status is separate from general API health: catch a missing/disabled TTS service before visitors
+// discover that Shaheen can hear them but cannot speak back. A provider cooldown is temporary, so warn only.
+const voiceStatus = await get(`${SITE}/api/voice/status`, { headers: { origin: PAGES_ORIGIN } });
+const voiceData = json(voiceStatus.text);
+const voiceCors = voiceStatus.headers.get('access-control-allow-origin') === PAGES_ORIGIN;
+const voiceReady = voiceStatus.status === 200 && voiceCors && voiceData?.human === true;
+const voiceCooling = ['provider_cooldown', 'budget_or_auth_pause'].includes(voiceData?.reason);
+report('Shaheen human voice service', voiceReady,
+  `HTTP ${voiceStatus.status} · human=${String(voiceData?.human)} · reason=${String(voiceData?.reason || 'unknown')} · Pages CORS=${voiceCors ? 'ok' : 'missing'}`,
+  voiceReady ? undefined : voiceCooling ? 'warning' : undefined);
+
 const models = json((await get(`${SITE}/api/models`)).text);
 const ready = (models?.models || []).filter((m) => m.hasApiKey).map((m) => m.id);
 report('Shaheen modes', Boolean(models) && ready.includes('auto') && !VENDORS.test(JSON.stringify(models)),
