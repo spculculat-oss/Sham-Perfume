@@ -1,0 +1,19 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "sham-light-robots",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-01",
+  "triggers": {
+    "crons": ["*/10 * * * *"]
+  },
+  "vars": {
+    "LIGHT_SITE_URL": "https://sham-perfume-49bf.vercel.app",
+    "LIGHT_ENABLED": "1"
+  }
+  // Optional (recommended if you want history persisted across Worker restarts):
+  // Create a KV namespace in Cloudflare Dashboard -> Workers & Pages -> KV,
+  // or bind it from Worker Settings -> Bindings with Variable name: SHAM_LIGHT_KV.
+  // "kv_namespaces": [
+  //   { "binding": "SHAM_LIGHT_KV", "id": "<YOUR_KV_NAMESPACE_ID>" }
+  // ]
+}
