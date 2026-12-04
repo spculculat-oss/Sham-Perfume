@@ -1,15 +1,13 @@
 name: Shaheen's brain lab (weekly)
 
-# «مختبر عقل شاهين» — the source data, fine-tuning and exam remain Shaheen's own and owner-gated.
+# «مختبر عقل شاهين» — the source data, fine-tuning and exam remain owner-gated.
 #   1. Training files are built offline from reviewed material; personal data, prices and vendor names are dropped,
-#      and a stable held-out paper is never trained on. On main, the dataset task publishes the files outside history.
-#   2. Optional manual task `augment`: a self-hosted OmniRoute gateway may suggest question paraphrases from public
-#      lessons/lab only. It receives questions only (never answers, visitor chats, memory or exam rows); results are
-#      a short-lived review artifact and are never added to training automatically. Requires an explicit free-model
-#      confirmation and owner-configured endpoint/key/model.
-#   3. Actual LoRA training stays on the owner's free GPU (Kaggle / Colab); the exam still runs the current and new
-#      local models on the same held-out paper. Only a candidate that is honest and scores at least as well is approved.
-# GitHub robots are manual-only; no schedule or automatic OmniRoute calls.
+#      and a stable held-out paper is never trained on.
+#   2. Optional manual `augment`: a digest-pinned OmniRoute image and the already-approved local teacher run together on an
+#      isolated Docker network with no internet route. Only public lesson/lab questions are paraphrased; answers,
+#      visitor chats, memory and exam rows never leave the runner. It opens a review issue only; no data is committed.
+#   3. Actual LoRA training stays on the owner's free GPU (Kaggle / Colab); the exam continues to gate every model.
+# GitHub robots are manual-only; no schedule, external inference API, or automatic model-training calls.
 
 on:
   # Paused on GitHub (2026-11): robots no longer run on a schedule here. GitHub Actions is used only to build,
@@ -17,15 +15,10 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: 'dataset = training files only; exam = examine a trained brain; augment = review-only question candidates'
+        description: 'dataset = training files only; exam = examine a trained brain; augment = create a review issue using the local teacher'
         type: choice
         options: [exam, dataset, augment]
         default: exam
-      confirm_free_model:
-        description: 'For augment only: confirm your self-hosted endpoint and this explicit model have a current free quota'
-        type: boolean
-        required: false
-        default: false
       model_url:
         description: 'A trained brain to examine (https link to a .gguf on Hugging Face or GitHub) — optional'
         required: false
@@ -205,15 +198,16 @@ jobs:
             src/data/live/shaheen-brain.json \
             || { echo "::error::Could not push the brain report"; exit 1; }
 
-  # Manual-only, read-only data augmentation; the result is an artifact for the owner, never training input.
+  # Manual, owner-gated, isolated local inference. Suggestions are shown in an issue; owner approval is separate.
   augment:
-    name: «مرشحات تدريب شاهين» — review only
+    name: «مرشحات تدريب شاهين» — تشغيل محلي ومراجعة المالك
     needs: owner
     if: needs.owner.outputs.allowed == 'true' && github.ref == 'refs/heads/main' && inputs.task == 'augment'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     permissions:
       contents: read
+      issues: write
     steps:
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -230,21 +224,96 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: bun install --frozen-lockfile
-      - name: Generate paraphrase candidates through the self-hosted gateway
+      - name: Select the current approved local teacher
+        id: plan
+        run: node --import tsx scripts/shaheen-brain/plan-augment.mts
+      - name: Pull the pinned image and prepare the runtime before isolating it
+        run: |
+          docker pull ubuntu:24.04
+          docker pull ghcr.io/cheaper-inference/omniroute:3.8.54@sha256:2c4c755a54f8ce5341bc1856580b71f47a0f16a9afab4a55f84d540810631f68
+          docker build --tag shaheen-llama-runtime:b11790 \
+            --file scripts/shaheen-school/llama-runtime.Dockerfile scripts/shaheen-school
+          docker network create --driver bridge --internal shaheen-augmentation
+      - name: Start the verified local teacher inside the isolated network
+        id: teacher
+        timeout-minutes: 30
         env:
-          SHAHEEN_OMNIROUTE_BASE_URL: ${{ vars.SHAHEEN_OMNIROUTE_BASE_URL }}
-          SHAHEEN_OMNIROUTE_API_KEY: ${{ secrets.SHAHEEN_OMNIROUTE_API_KEY }}
-          SHAHEEN_OMNIROUTE_MODEL: ${{ vars.SHAHEEN_OMNIROUTE_MODEL }}
-          SHAHEEN_OMNIROUTE_FREE_MODEL_CONFIRMED: ${{ inputs.confirm_free_model }}
-          SHAHEEN_OMNIROUTE_MAX_EXAMPLES: '12'
+          TEACHER_MODEL_URL: ${{ steps.plan.outputs.model_url }}
+          TEACHER_MODEL_SHA256: ${{ steps.plan.outputs.model_sha }}
+          TEACHER_MODEL_NAME: ${{ steps.plan.outputs.model_name }}
+          TEACHER_DOCKER_NETWORK: shaheen-augmentation
+          TEACHER_CONTAINER_IMAGE: shaheen-llama-runtime:b11790
+          TEACHER_CONTEXT: '2048'
+          LLAMA_BUILD: b11790
+          LLAMA_SHA256: 0e2b856ca192699fdb5c8dfe591b7896d658760bcdd48f133322236cd311c455
+        run: bash scripts/shaheen-school/teacher.sh
+      - name: Start OmniRoute with one local-only provider
+        env:
+          LOCAL_TEACHER_MODEL: ${{ steps.teacher.outputs.model }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/omniroute-providers.yml" <<EOF
+          providers:
+            - id: shaheen-local
+              kind: openai
+              baseUrl: http://shaheen-llama:8080/v1
+              model: ${LOCAL_TEACHER_MODEL}
+          EOF
+          api_key="$(openssl rand -hex 32)"
+          printf '%s' "$api_key" > "$RUNNER_TEMP/shaheen-omni.key"
+          chmod 600 "$RUNNER_TEMP/shaheen-omni.key"
+          providers="$(cat "$RUNNER_TEMP/omniroute-providers.yml")"
+          docker run --detach --name shaheen-omniroute --network shaheen-augmentation \
+            --publish 127.0.0.1:20128:20128 --memory=3g --cap-drop=ALL --security-opt=no-new-privileges \
+            --env NODE_ENV=production --env PORT=20128 --env HOST=0.0.0.0 --env HOSTNAME=0.0.0.0 \
+            --env NEXT_TELEMETRY_DISABLED=1 --env OMNIROUTE_SELF_HOSTED_PROVIDERS="$providers" \
+            --env OMNIROUTE_SELF_HOSTED_API_KEY="$api_key" ghcr.io/cheaper-inference/omniroute:3.8.54@sha256:2c4c755a54f8ce5341bc1856580b71f47a0f16a9afab4a55f84d540810631f68 >/dev/null
+          unset api_key providers
+          ready=false
+          for _ in $(seq 1 80); do
+            if curl -fsS http://127.0.0.1:20128/healthz >/dev/null 2>&1; then ready=true; break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' shaheen-omniroute 2>/dev/null || echo false)" != true ]; then break; fi
+            sleep 3
+          done
+          if [ "$ready" != true ]; then
+            echo "::error title=OmniRoute::The local gateway did not become ready; no prompts were sent."
+            exit 1
+          fi
+      - name: Generate only question paraphrases (local loopback)
+        env:
+          SHAHEEN_OMNIROUTE_BASE_URL: http://127.0.0.1:20128/v1
+          SHAHEEN_OMNIROUTE_MODEL: shaheen-local/${{ steps.teacher.outputs.model }}
+          SHAHEEN_OMNIROUTE_MAX_EXAMPLES: '3'
           BRAIN_OUT: ${{ runner.temp }}/shaheen-omniroute-augmentation
-        run: node --import tsx scripts/shaheen-brain/augment.mts
-      - name: Upload the owner-review artifact (7 days)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: shaheen-omniroute-candidates-${{ github.run_id }}
-          path: ${{ runner.temp }}/shaheen-omniroute-augmentation/shaheen-omniroute-candidates.jsonl
-          if-no-files-found: error
-          retention-days: 7
+        run: |
+          set -euo pipefail
+          export SHAHEEN_OMNIROUTE_API_KEY="$(cat "$RUNNER_TEMP/shaheen-omni.key")"
+          node --import tsx scripts/shaheen-brain/augment.mts
+          unset SHAHEEN_OMNIROUTE_API_KEY
+      - name: Prepare a temporary owner-review packet (not training data)
+        id: review
+        env:
+          BRAIN_OUT: ${{ runner.temp }}/shaheen-omniroute-augmentation
+        run: node --import tsx scripts/shaheen-brain/prepareOmniReview.mts
+      - name: Validate the review packet
+        if: steps.review.outputs.added != '0'
+        run: |
+          bun run lint
+          node --import tsx --import ./tests/register-assets.mjs --test tests/shaheenBrainOmniRoute.test.ts tests/shaheenBrainLab.test.ts
+      - name: Open a review issue for the owner (no repository commit)
+        if: steps.review.outputs.added != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_BODY: ${{ runner.temp }}/shaheen-omniroute-augmentation/shaheen-omni-review.md
+        run: |
+          gh issue create \
+            --title "مراجعة مرشحات تدريب شاهين — تشغيل ${GITHUB_RUN_ID}" \
+            --body-file "$REVIEW_BODY"
+      - name: Stop and remove the ephemeral local services
+        if: always()
+        run: |
+          docker rm --force shaheen-omniroute shaheen-llama >/dev/null 2>&1 || true
+          docker network rm shaheen-augmentation >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/shaheen-omni.key" "$RUNNER_TEMP/omniroute-providers.yml"

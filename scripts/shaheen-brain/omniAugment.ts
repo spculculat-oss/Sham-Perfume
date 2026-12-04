@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
-import { dropReason, hasPrice, questionKey, type BrainExample, type BrainLang, type BrainSource } from './dataset';
+import { cleanApprovedOmniEntry, dropReason, hasPriceIntent, questionKey, type ApprovedOmniEntry, type BrainExample, type BrainLang, type BrainSource } from './dataset';
 
-const MAX_EXAMPLES = 40;
+const MAX_EXAMPLES = 3;
 const MAX_VARIANTS = 2;
 const MAX_QUESTION_LENGTH = 400;
-const REQUEST_TIMEOUT_MS = 30_000;
-const PRICE_QUESTION = /(?:\b(?:price|prices|cost|costs|how much)\b|بكام|سعر|أسعار|السعر|تكلفة|تكلفه)/iu;
-const hasPriceIntent = (text: string) => hasPrice(text) || PRICE_QUESTION.test(text);
+const REQUEST_TIMEOUT_MS = 150_000;
+const LOCAL_PROVIDER_ID = 'shaheen-local';
 
 type Env = Record<string, string | undefined>;
 
@@ -44,15 +43,14 @@ interface AugmentInput {
   answer: string;
 }
 
-const isConfirmed = (value: string | undefined) => /^(?:1|true|yes)$/i.test(value?.trim() || '');
 const isLoopback = (hostname: string) => hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
 
-/** Build a safe OpenAI-compatible endpoint from a self-hosted OmniRoute base URL. */
+/** Build the endpoint; augmentation is deliberately limited to this ephemeral runner's loopback. */
 export function omniChatCompletionsUrl(base: string): string {
   let url: URL;
   try { url = new URL(base.trim()); } catch { throw new Error('OmniRoute base URL is missing or invalid'); }
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopback(url.hostname))) {
-    throw new Error('OmniRoute must use HTTPS, except for loopback development');
+  if (url.protocol !== 'http:' || !isLoopback(url.hostname)) {
+    throw new Error('Training augmentation may only call the local loopback OmniRoute gateway');
   }
   if (url.username || url.password || url.search || url.hash) throw new Error('OmniRoute base URL must not contain credentials or query data');
   const path = url.pathname.replace(/\/+$/, '');
@@ -62,7 +60,7 @@ export function omniChatCompletionsUrl(base: string): string {
 }
 
 function boundedCount(raw: string | undefined): number {
-  if (!raw?.trim()) return 12;
+  if (!raw?.trim()) return 3;
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 1 || n > MAX_EXAMPLES) {
     throw new Error(`OmniRoute example count must be an integer from 1 to ${MAX_EXAMPLES}`);
@@ -70,21 +68,18 @@ function boundedCount(raw: string | undefined): number {
   return n;
 }
 
-/** No default endpoint, key, or model: the owner must explicitly configure a self-hosted, free route. */
+/** The endpoint and model must be the local, explicit teacher; no external API or paid provider is allowed. */
 export function omniAugmentConfig(env: Env): OmniAugmentConfig {
   const base = env.SHAHEEN_OMNIROUTE_BASE_URL?.trim() || '';
   const apiKey = env.SHAHEEN_OMNIROUTE_API_KEY?.trim() || '';
   const model = env.SHAHEEN_OMNIROUTE_MODEL?.trim() || '';
-  if (!base || !apiKey || !model) {
-    throw new Error('Set the self-hosted OmniRoute URL, its API key in a secret, and one explicit model before augmentation');
+  if (!base || !apiKey || !model) throw new Error('The local OmniRoute gateway is not ready');
+  const endpoint = omniChatCompletionsUrl(base);
+  if (!new RegExp(`^${LOCAL_PROVIDER_ID}/[A-Za-z0-9._:-]{1,80}$`).test(model)
+    || /^(?:auto|default|cheapest|free)$/i.test(model.slice(LOCAL_PROVIDER_ID.length + 1))) {
+    throw new Error('Select the explicit shaheen-local teacher model; remote and automatic routing are disabled');
   }
-  if (!isConfirmed(env.SHAHEEN_OMNIROUTE_FREE_MODEL_CONFIRMED)) {
-    throw new Error('Confirm that this self-hosted endpoint and explicit model have an active free quota');
-  }
-  if (model.length > 200 || /[\u0000-\u0020]/.test(model) || /^(?:auto|default|cheapest|free)(?:$|[-/:])/i.test(model)) {
-    throw new Error('Choose an explicit model ID; automatic or cost-based routing is disabled for training augmentation');
-  }
-  return { endpoint: omniChatCompletionsUrl(base), apiKey, model, maxExamples: boundedCount(env.SHAHEEN_OMNIROUTE_MAX_EXAMPLES) };
+  return { endpoint, apiKey, model, maxExamples: boundedCount(env.SHAHEEN_OMNIROUTE_MAX_EXAMPLES) };
 }
 
 function firstMessage(example: BrainExample, role: 'user' | 'assistant'): string {
@@ -136,9 +131,39 @@ function responseContent(payload: unknown): string | undefined {
 }
 
 /**
- * Ask the explicitly selected free model for question paraphrases only. The approved answer stays byte-for-byte
+ * Ask the explicitly selected local teacher for question paraphrases only. The approved answer stays byte-for-byte
  * unchanged and is never sent to OmniRoute. Returned rows are review candidates, not training data.
  */
+export function prepareOmniReviewFile(existing: unknown, candidates: readonly OmniCandidate[]): { file: { version: 1; entries: ApprovedOmniEntry[] }; addedEntries: ApprovedOmniEntry[]; added: number } {
+  const rawEntries = existing && typeof existing === 'object' && !Array.isArray(existing)
+    ? (existing as { version?: unknown; entries?: unknown }).entries : undefined;
+  const entries = (Array.isArray(rawEntries) ? rawEntries : []).flatMap((row) => {
+    const clean = cleanApprovedOmniEntry(row);
+    return clean ? [clean] : [];
+  });
+  const seen = new Set(entries.map((entry) => questionKey(entry.question)));
+  const addedEntries: ApprovedOmniEntry[] = [];
+  for (const candidate of candidates) {
+    if (candidate.status !== 'needs_owner_review') continue;
+    const entry = cleanApprovedOmniEntry({
+      id: candidate.id,
+      source: candidate.source,
+      lang: candidate.lang,
+      originalId: candidate.originalId,
+      originalQuestion: candidate.originalQuestion,
+      question: candidate.question,
+      answer: candidate.approvedAnswer,
+    });
+    if (!entry) continue;
+    const key = questionKey(entry.question);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    entries.push(entry);
+    addedEntries.push(entry);
+  }
+  return { file: { version: 1, entries }, addedEntries, added: addedEntries.length };
+}
+
 export async function generateOmniCandidates(
   examples: readonly BrainExample[],
   config: OmniAugmentConfig,
