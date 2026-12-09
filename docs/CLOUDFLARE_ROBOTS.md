@@ -48,12 +48,7 @@ npx --yes wrangler@4 deploy --config scripts/light/cloudflare/wrangler.jsonc
 
 ## ربطه بلوحة تشغيل شام
 
-بعد التأكد أن `/status` يرد JSON صحيحًا:
-
-1. في إعدادات Vercel أضف متغير بيئة:
-   - الاسم: `VITE_LIGHT_ROBOTS_URL`
-   - القيمة: أصل Worker، مثل `https://sham-light-robots.<اسم-حساب-workers>.workers.dev` (من دون `/status`).
-2. أعد نشر الموقع.
+بعد نجاح `/health` و`/status`، يحاول Job النشر استخدام `VERCEL_TOKEN` الموجود أصلًا في أسرار GitHub لإضافة `VITE_LIGHT_ROBOTS_URL` كمتغير عام من نوع `plain` إلى مشاريع Vercel وإعادة نشر الإنتاج. إذا لم يكن `VERCEL_TOKEN` متاحًا، يظهر تنبيه في ملخص التشغيل؛ أضف عندها `VITE_LIGHT_ROBOTS_URL` يدويًا في Vercel، بقيمة أصل Worker الظاهر في ملخص المهمة (من دون `/status`)، ثم أعد نشر الموقع.
 
 سيقرأ `useOpsLive` حالة الفحوص من `/status` من المتصفح، من غير أي مفتاح. اترك تشغيلات الروبوتات الفعلية وبوابات المالك كما هي؛ هذه الفحوص مستقلة عنها.
 

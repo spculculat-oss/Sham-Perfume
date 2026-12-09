@@ -111,6 +111,31 @@ test('sync copies GitHub keys to every Vercel project and redeploys only on chan
   }
 });
 
+test('the public light-robots endpoint is plain Vercel environment data and redeploys only when it changes', async () => {
+  const all = ['production', 'preview', 'development'];
+  const url = 'https://sham-light-robots.example-account.workers.dev';
+  const fake = fakeVercel({
+    site: [{ id: 'wrong-type', key: 'VITE_LIGHT_ROBOTS_URL', value: url, target: all, type: 'encrypted' }],
+  });
+  const base = await listen(fake);
+  try {
+    const out = await run(base, { VERCEL_PROJECTS: 'site', VITE_LIGHT_ROBOTS_URL: url });
+    assert.deepEqual(fake.envs.site.map(({ key, value, target, type }) => ({ key, value, target, type })), [
+      { key: 'VITE_LIGHT_ROBOTS_URL', value: url, target: all, type: 'plain' },
+    ]);
+    assert.match(out, /updated VITE_LIGHT_ROBOTS_URL/);
+    assert.equal(fake.calls.filter((call) => call === 'POST /v13/deployments').length, 1);
+    assert.doesNotMatch(out, /https:\/\/sham-light-robots\.example-account\.workers\.dev/);
+
+    fake.calls.length = 0;
+    const again = await run(base, { VERCEL_PROJECTS: 'site', VITE_LIGHT_ROBOTS_URL: url });
+    assert.match(again, /already up to date/);
+    assert.equal(fake.calls.filter((call) => call.startsWith('POST') || call.startsWith('DELETE')).length, 0);
+  } finally {
+    fake.server.close();
+  }
+});
+
 test('sync without VERCEL_TOKEN is a harmless no-op', async () => {
   const out = await run('http://127.0.0.1:9', { VERCEL_TOKEN: '', GEMINI_API_KEY: 'x' });
   assert.match(out, /VERCEL_TOKEN secret is missing/);

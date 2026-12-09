@@ -113,6 +113,9 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    environment:
+      name: cloudflare-robots
+      url: ${{ steps.deploy.outputs.worker_url }}
     permissions:
       contents: read
     steps:
@@ -168,6 +171,20 @@ jobs:
             echo '- `/health`: OK'
             echo '- `/status`: OK; six read-only checks are configured'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Set the Vercel operations-map URL and redeploy production
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_SCOPE: ${{ vars.VERCEL_SCOPE || 'sham-de37' }}
+          VERCEL_PROJECTS: ${{ vars.VERCEL_PROJECTS || 'sham-perfume-49bf' }}
+          VITE_LIGHT_ROBOTS_URL: ${{ steps.deploy.outputs.worker_url }}
+          SHAM_SYNC_STRICT: '1'
+        run: |
+          if [[ -z "$VERCEL_TOKEN" ]]; then
+            echo "::warning::VERCEL_TOKEN is not configured; the Worker is live, but VITE_LIGHT_ROBOTS_URL must be added to Vercel manually."
+            echo '- Vercel sync skipped: add `VITE_LIGHT_ROBOTS_URL` in Vercel using the Worker URL above, then redeploy.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node scripts/sync-vercel-env.mjs
 
   # «نسخة GitLab»: every update of main is copied to the owner's GitLab project (a second home for the code, see
   # docs/ROBOT_DISTRIBUTION.md). It follows pushes only, no timetable, and it does not wait for the build: a backup
