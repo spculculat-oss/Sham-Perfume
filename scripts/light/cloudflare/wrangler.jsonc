@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "account_id": "f746b76dfa9da2d33a354ce97ed63c1e",
+  "name": "sham-light-robots",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "triggers": {
+    "crons": ["*/10 * * * *"]
+  },
+  "vars": {
+    "LIGHT_SITE_URL": "https://sham-perfume-49bf.vercel.app",
+    "LIGHT_ENABLED": "1"
+  }
+  // Optional: create a KV namespace in the Cloudflare dashboard and bind it as SHAM_LIGHT_KV.
+  // The binding preserves run history and each job's timetable between Worker isolates.
+  // Do not put an API token or secret in this file.
+}

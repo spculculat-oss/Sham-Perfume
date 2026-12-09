@@ -121,7 +121,7 @@ test('each light robot has its own timetable, and a long nap never queues a back
 });
 
 test('the light robots are on the map’s list, and their image carries three files and no key', () => {
-  assert.deepEqual([...LIGHT_JOBS].sort(), JOBS.map((j) => j.id).sort(), 'the map colours exactly what the box runs');
+  assert.deepEqual([...LIGHT_JOBS].sort(), JOBS.map((j) => j.id).sort(), 'the live reader knows exactly the checks the box runs');
   const docker = read('scripts/light/Dockerfile');
   assert.match(docker, /^FROM node:22-bookworm-slim$/m);
   assert.match(docker, /^EXPOSE 8080$/m, 'Northflank finds the port by itself');

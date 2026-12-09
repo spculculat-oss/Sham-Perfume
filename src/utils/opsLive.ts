@@ -68,11 +68,11 @@ export const OFF_GITHUB: ReadonlySet<string> = new Set(Object.keys(SCHEDULES).fi
 export const ROBOTS_SERVER_URLS: readonly string[] = ['https://sham3331-sham-robots.hf.space', 'https://sham-robots.onrender.com'];
 export const ROBOTS_SERVER_URL = ROBOTS_SERVER_URLS[0];
 
-// ── «الروبوتات الخفيفة» (Northflank, scripts/light) ─────────────────────────────────────────────────────────
+// ── «فحوصات الموقع الخفيفة» (Cloudflare Workers or Northflank, scripts/light) ──────────────────────────────
 /**
- * The light box's address, when the owner has deployed one: `VITE_LIGHT_ROBOTS_URL` at build time (Vercel →
- * Environment Variables, then a redeploy), e.g. https://light--sham-robots--<team>.code.run. Empty = no box yet, and
- * the map says nothing about it. It answers the same `/status` shape, so the map reads it like the robots' server.
+ * The light check runner's address, when the owner has deployed one: `VITE_LIGHT_ROBOTS_URL` at build time
+ * (Vercel → Environment Variables, then a redeploy), e.g. a `workers.dev` URL. Empty = no runner configured.
+ * It answers the same `/status` shape, so its check runs can join the live activity data without a key.
  */
 const cleanUrl = (raw: unknown): string => {
   if (typeof raw !== 'string' || !raw.trim()) return '';
@@ -85,7 +85,7 @@ const cleanUrl = (raw: unknown): string => {
 // not exist — so it is read through a local shape instead of the bundle-only type.
 const buildEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
 export const LIGHT_ROBOTS_URL = cleanUrl(buildEnv?.VITE_LIGHT_ROBOTS_URL);
-/** The light jobs the map can colour: one id per light robot (scripts/light/jobs.ts). */
+/** The read-only site-check ids returned by scripts/light; these are separate from the owner-controlled BOTS workflows. */
 export const LIGHT_JOBS: readonly string[] = ['site', 'store', 'payments', 'community', 'fence', 'sitemap'];
 /** One robot run on the server, as its /status page lists it. */
 export interface RobotServerRun {
