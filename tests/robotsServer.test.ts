@@ -22,6 +22,13 @@ test('every robot timetable that left GitHub runs on the robots\' server — and
   assert.ok(expected.length >= 30);
 });
 
+test('the host daily-limit flag cannot disable every timetable; the owner and State gates still guard each run', () => {
+  const server = readFileSync(new URL('../scripts/robots/server.mts', import.meta.url), 'utf8');
+  assert.doesNotMatch(server, /env\.ROBOTS_ENABLED|if \(ENABLED\)/);
+  assert.match(server, /for \(const due of dueRobots\(lastTick, now\)\) enqueue/);
+  assert.match(server, /const owner = gate\(robot, controls, stateOrders\)/);
+});
+
 test('each server copy obeys the same owner\'s switch as its workflow (the same robots on the gate line)', () => {
   for (const r of ROBOTS) {
     const line = /gate\.mjs ([\w ]+)/.exec(wf(r.workflow))?.[1].trim().split(/\s+/);

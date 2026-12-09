@@ -10,7 +10,8 @@
  *   personal data, no secrets — names of robots and times only.
  * Settings (the Space's «Variables and secrets», or Render → Environment): ROBOTS_GITHUB_TOKEN (the owner's token: push the snapshot, issues, pull
  * requests), the robots' keys (same names as the GitHub secrets), ROBOTS_HEAVY=1 on a bigger server,
- * ROBOTS_ENABLED=0 to stop every timetable, ROBOTS_RUN_NOW=<workflow,…> to run some once at start.
+ * ROBOTS_RUN_NOW=<workflow,…> to run some once at start. Timetables always enqueue; every run still passes the owner's and State's gates.
+ * The legacy ROBOTS_ENABLED environment variable is deliberately not a scheduler switch.
  */
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -26,7 +27,6 @@ const ROOT = process.cwd();
 const REPO = env.ROBOTS_REPO || 'spculculat-oss/Sham-Perfume';
 const TOKEN = env.ROBOTS_GITHUB_TOKEN?.trim() || undefined;
 const HEAVY = env.ROBOTS_HEAVY === '1';
-const ENABLED = env.ROBOTS_ENABLED !== '0';
 const SNAPSHOT_HOUR = Math.min(23, Math.max(0, Number(env.ROBOTS_SNAPSHOT_HOUR ?? 2) || 0));
 const PORT = Number(env.PORT || 10000);
 const SELF = selfUrl(env);
@@ -226,7 +226,7 @@ let retryAt = 0;
 async function loop() {
   while (!stopping) {
     const now = Date.now();
-    if (ENABLED) for (const due of dueRobots(lastTick, now)) enqueue(due.workflow, 'schedule', due.cron);
+    for (const due of dueRobots(lastTick, now)) enqueue(due.workflow, 'schedule', due.cron);
     lastTick = now;
     if (!current && queue.length) { await runOne(queue.shift()!); continue; }
     if (!current && (now >= nextSnapshot || (retryAt && now >= retryAt))) {
@@ -254,7 +254,7 @@ function page(): string {
   return `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>سيرفر روبوتات شام</title><style>body{font-family:system-ui,sans-serif;background:#0c0a09;color:#e7e5e4;margin:0;padding:16px}table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #292524;padding:6px}h1{color:#fbbf24;font-size:20px}</style>
 <h1>سيرفر روبوتات شام 🤖</h1>
-<p>${ENABLED ? `شغال من ${esc(s.startedAt.slice(0, 16).replace('T', ' '))} (UTC) · ${SERVER_WORKFLOWS.length} روبوت على مواعيدهم` : '⏸️ الروبوتات موقفة من إعدادات السيرفر (ROBOTS_ENABLED=0)'}${HEAVY ? '' : ' · الخطوات التقيلة متسابة (سيرفر مجاني)'}</p>
+<p>شغال من ${esc(s.startedAt.slice(0, 16).replace('T', ' '))} (UTC) · ${SERVER_WORKFLOWS.length} روبوت على مواعيدهم · كل تشغيل يعدّي على مفاتيح المالك ودولة المنصة${HEAVY ? '' : ' · الخطوات التقيلة متسابة (سيرفر مجاني)'}</p>
 <p>في الطابور: ${s.queue.length ? esc(s.queue.map((w) => robotOf(w)?.nameAr || w).join('، ')) : 'مفيش'} · نتايج مستنية اللقطة اليومية: ${s.snapshot.pending} · آخر لقطة: ${esc(s.snapshot.lastAt?.slice(0, 16).replace('T', ' ') || 'لسه')}${s.snapshot.error ? ` · ⚠️ ${esc(s.snapshot.error)}` : ''}</p>
 <table>${rows || '<tr><td>لسه مفيش تشغيل</td></tr>'}</table></html>`;
 }
