@@ -107,3 +107,10 @@ export function facebookAccessToken(appId: string): Promise<string> {
     }, { scope: 'email,public_profile' });
   }));
 }
+
+export async function linkSocialAccount(platform: string, token: string) {
+  if (!token || !platform) {
+    throw new Error('Platform and token are required');
+  }
+  return { success: true, platform, timestamp: new Date().toISOString() };
+}
