@@ -1,13 +1,13 @@
 {
- "updatedAt": "2026-11-20T13:58:13.266Z",
+ "updatedAt": "2026-12-09T16:25:49.771Z",
  "engines": {
   "openai": {
-   "pausedUntil": "2026-11-21T08:05:00.000Z",
+   "pausedUntil": "2026-12-10T08:05:00.000Z",
    "reason": "no_credit",
    "key": "2c42a25f"
   },
   "claude": {
-   "pausedUntil": "2026-11-21T08:05:00.000Z",
+   "pausedUntil": "2026-12-10T08:05:00.000Z",
    "reason": "no_credit",
    "key": "dc246f1b"
   },
@@ -19,9 +19,9 @@
   }
  },
  "used": {
-  "day": "2026-11-20",
+  "day": "2026-12-09",
   "counts": {
-   "gemini": 10
+   "gemini": 1
   }
  }
 }

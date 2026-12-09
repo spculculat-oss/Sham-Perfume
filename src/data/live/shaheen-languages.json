@@ -1,7 +1,7 @@
 {
   "version": 1,
   "agent": "shaheen-languages",
-  "updatedAt": "2026-11-20T13:57:11.915Z",
+  "updatedAt": "2026-12-09T16:24:45.197Z",
   "languageCount": 100,
   "fullyCovered": 100,
   "incompletePacks": [],
@@ -14,89 +14,88 @@
       "line": 143
     },
     {
+      "file": "src/components/SectionsGateway.tsx",
+      "line": 79
+    },
+    {
       "file": "src/components/Storefront.tsx",
-      "line": 612
+      "line": 615
+    },
+    {
+      "file": "src/components/StudioVoiceHub.tsx",
+      "line": 39
     },
     {
       "file": "src/utils/liveWeb.ts",
       "line": 90
     }
   ],
-  "score": 48,
+  "score": 47,
   "notes": [
-    "الترجمة مش مكتملة: 6.7% بس من نصوص الموقع مترجمة لكل اللغات (98 لغة غير العربي والإنجليزي، المكتمل منها 0) — 467882 نص × لغة لسه بيظهر للزائر بالإنجليزي. حزم المتجر والشريط والأخبار الأساسية بس هي اللي مكتملة.",
-    "تقليل صارم للغة إلى عربي/إنجليزي في 3 موضع — راجع إن كان المقصود زوج بيانات {ar,en} أم لغة واجهة.",
-    "المترجم الذكي: 467882 نص × لغة لسه بالإنجليزي، والذكاء الاصطناعي غطّى 4116 — النهارده اتترجم 426 (الباقة خلصت — هيكمل بعد التجديد).",
-    "قسم التصميم لقى نصوص إنجليزي ثابتة، ومكانها في الكود: «All perfume news» src/components/HomeHub.tsx:338، «Cosmetics» src/legal/jurisdictions.ts:198، «Cosmetics» src/legal/jurisdictions.ts:428، «Cosmetics» src/legal/jurisdictions.ts:569، «Community» src/community/CommunityApp.tsx:111، «Community» src/community/CommunityApp.tsx:192.",
+    "الترجمة مش مكتملة: 6% بس من نصوص الموقع مترجمة لكل اللغات (98 لغة غير العربي والإنجليزي، المكتمل منها 0) — 544066 نص × لغة لسه بيظهر للزائر بالإنجليزي. حزم المتجر والشريط والأخبار الأساسية بس هي اللي مكتملة.",
+    "تقليل صارم للغة إلى عربي/إنجليزي في 5 موضع — راجع إن كان المقصود زوج بيانات {ar,en} أم لغة واجهة.",
+    "المترجم الذكي: 544066 نص × لغة لسه بالإنجليزي، والذكاء الاصطناعي غطّى 4116 — النهارده اتترجم 0 (المحركات مردتش — هيحاول الدورة الجاية).",
+    "قسم التصميم لقى نصوص إنجليزي ثابتة، ومكانها في الكود: «All perfume news» src/components/HomeHub.tsx:469، «Cosmetics» src/App.tsx:1300، «Cosmetics» src/components/CosmeticsStudio.tsx:226، «Cosmetics» src/components/CosmeticsStudio.tsx:307، «Community» src/community/CommunityApp.tsx:136، «Community» src/community/CommunityApp.tsx:241.",
     "لغات بلّغ عنها قسم التصميم بتتترجم الأول: be، ca، fa."
   ],
-  "translationCoverage": 6.7,
+  "translationCoverage": 6,
   "fullyTranslated": 0,
   "translation": {
-    "at": "2026-11-20T13:57:12.448Z",
-    "status": "quota",
-    "remaining": 467882,
+    "at": "2026-12-09T16:24:45.795Z",
+    "status": "engines_failed",
+    "remaining": 544066,
     "covered": 4116,
-    "total": 501858,
+    "total": 579376,
     "fullyTranslated": 0,
     "remainingByTier": {
       "1": 15293,
-      "2": 383754,
-      "3": 68835
+      "2": 457898,
+      "3": 70875
     },
     "worstLanguages": [
       {
         "lang": "my",
-        "remaining": 4954
+        "remaining": 5745
       },
       {
         "lang": "dz",
-        "remaining": 4954
+        "remaining": 5745
       },
       {
         "lang": "cs",
-        "remaining": 4952
+        "remaining": 5743
       },
       {
         "lang": "ur",
-        "remaining": 4952
+        "remaining": 5743
       },
       {
         "lang": "am",
-        "remaining": 4952
+        "remaining": 5743
       },
       {
         "lang": "ha",
-        "remaining": 4952
+        "remaining": 5743
       },
       {
         "lang": "yo",
-        "remaining": 4952
+        "remaining": 5743
       },
       {
         "lang": "zu",
-        "remaining": 4952
+        "remaining": 5743
       }
     ],
     "run": {
-      "calls": 11,
-      "translated": 426,
-      "rejected": 5,
-      "droppedByReview": 5,
-      "reviewed": true,
-      "engines": [
-        "gemini",
-        "gemini (review)"
-      ],
-      "languages": [
-        "be",
-        "ca"
-      ],
-      "resumeAt": "2026-11-21T08:05:00.000Z"
+      "calls": 1,
+      "translated": 0,
+      "rejected": 0,
+      "droppedByReview": 0,
+      "reviewed": false,
+      "engines": [],
+      "languages": []
     },
-    "rejectReasons": {
-      "review": 5
-    },
+    "rejectReasons": {},
     "rejectCounts": {
       "is|ui|e10dbc6c3b": 2,
       "fr|ui|e10dbc6c3b": 2,
@@ -186,7 +185,7 @@
     }
   },
   "design": {
-    "at": "2026-11-20T13:57:11.915Z",
+    "at": "2026-12-09T16:24:45.197Z",
     "auditAt": "2026-11-04T06:07:22.242Z",
     "auditScore": 58,
     "priorityLanguages": [
@@ -198,32 +197,32 @@
       {
         "phrase": "All perfume news",
         "file": "src/components/HomeHub.tsx",
-        "line": 338
+        "line": 469
       },
       {
         "phrase": "Cosmetics",
-        "file": "src/legal/jurisdictions.ts",
-        "line": 198
+        "file": "src/App.tsx",
+        "line": 1300
       },
       {
         "phrase": "Cosmetics",
-        "file": "src/legal/jurisdictions.ts",
-        "line": 428
+        "file": "src/components/CosmeticsStudio.tsx",
+        "line": 226
       },
       {
         "phrase": "Cosmetics",
-        "file": "src/legal/jurisdictions.ts",
-        "line": 569
+        "file": "src/components/CosmeticsStudio.tsx",
+        "line": 307
       },
       {
         "phrase": "Community",
         "file": "src/community/CommunityApp.tsx",
-        "line": 111
+        "line": 136
       },
       {
         "phrase": "Community",
         "file": "src/community/CommunityApp.tsx",
-        "line": 192
+        "line": 241
       },
       {
         "phrase": "Community",
@@ -243,7 +242,7 @@
       {
         "phrase": "Payment methods",
         "file": "src/components/Storefront.tsx",
-        "line": 1323
+        "line": 1336
       }
     ],
     "unlocated": [
@@ -253,15 +252,11 @@
       "Log in"
     ],
     "physicalDirection": {
-      "total": 310,
+      "total": 298,
       "top": [
         {
           "file": "src/components/AuthModal.tsx",
           "count": 51
-        },
-        {
-          "file": "src/components/WorldPerfumeNews.tsx",
-          "count": 26
         },
         {
           "file": "src/components/AdminMerchantManagement.tsx",
@@ -285,6 +280,10 @@
         },
         {
           "file": "src/components/LanguageSelector.tsx",
+          "count": 10
+        },
+        {
+          "file": "src/components/ManufacturingSpecSheet.tsx",
           "count": 10
         }
       ]
