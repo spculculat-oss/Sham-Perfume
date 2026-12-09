@@ -36,7 +36,7 @@ export function StudioVoiceHub({ currentLang = 'ar' }: { currentLang?: string })
     try {
       const res = await fetch(apiUrl('/api/ai/tts'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: clean, language: currentLang === 'ar' ? 'ar' : 'en' }),
+        body: JSON.stringify({ text: clean, language: currentLang }),
       });
       const data = await res.json().catch(() => ({})) as { audioBase64?: string; code?: string };
       if (!res.ok || !data.audioBase64) {
