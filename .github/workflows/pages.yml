@@ -105,6 +105,70 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
+  # Only main pushes reach Cloudflare, and only after the shared build job has passed every test and check.
+  # The token is never exposed to pull-request or feature-branch runs.
+  cloudflare:
+    name: Deploy and verify Cloudflare Worker
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check Cloudflare token is configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Add the account-scoped CLOUDFLARE_API_TOKEN repository secret before deploying."
+            exit 1
+          fi
+
+      - name: Check out the tested source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Validate Worker bundle
+        run: npx --yes wrangler@4.172.1 deploy --dry-run --config scripts/light/cloudflare/wrangler.jsonc
+      - name: Deploy Worker
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4.172.1 deploy --config scripts/light/cloudflare/wrangler.jsonc 2>&1 | tee "$RUNNER_TEMP/wrangler-deploy.log"
+          worker_url="$(grep -Eo 'https://[[:alnum:]-]+(\.[[:alnum:]-]+)*\.workers\.dev' "$RUNNER_TEMP/wrangler-deploy.log" | head -n 1 || true)"
+          if [[ -z "$worker_url" ]]; then
+            echo "::error::Deployment returned no workers.dev URL, so live verification could not run. Check the deploy output and enable the workers.dev subdomain for this account if needed."
+            exit 1
+          fi
+          echo "worker_url=$worker_url" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Cloudflare Worker deployed"
+            echo '- Worker: `sham-light-robots`'
+            echo "- URL: $worker_url"
+            echo '- Schedule: `*/10 * * * *`'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify live Worker endpoints
+        env:
+          WORKER_URL: ${{ steps.deploy.outputs.worker_url }}
+        run: |
+          set -euo pipefail
+          health="$(curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 --retry-max-time 90 --max-time 15 "$WORKER_URL/health")"
+          [[ "$health" == "ok" ]]
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 --retry-max-time 30 --max-time 15 "$WORKER_URL/status" > "$RUNNER_TEMP/worker-status.json"
+          jq -e '.ok == true and (.jobs | length == 6)' "$RUNNER_TEMP/worker-status.json" > /dev/null
+          {
+            echo '- `/health`: OK'
+            echo '- `/status`: OK; six read-only checks are configured'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # «نسخة GitLab»: every update of main is copied to the owner's GitLab project (a second home for the code, see
   # docs/ROBOT_DISTRIBUTION.md). It follows pushes only, no timetable, and it does not wait for the build: a backup
   # must not depend on the tests. Secret GITLAB_MIRROR_TOKEN (GitLab token with write_repository only); optional

@@ -26,7 +26,7 @@
 2. خزّن قيمة التوكن في GitHub → **Settings → Secrets and variables → Actions** باسم `CLOUDFLARE_API_TOKEN`.
 3. لا تضع التوكن في ملف أو في المحادثة. لا يلزم سر لمعرّف الحساب، فهو موجود في إعداد Wrangler.
 
-يعمل `.github/workflows/cloudflare-light-robots.yml` بعد نجاح Workflow **Build, test and deploy Pages** على `main`، ثم ينشر الـWorker ويفحص `/health` و`/status`. ويمكن تشغيله يدويًا من `main` مع تأكيد النشر. لا ينشر من Pull Request أو فرع غير `main`، ولا يوقف أي Workflow أو بوابة مالك موجودة.
+يعمل Job `Deploy and verify Cloudflare Worker` داخل `.github/workflows/pages.yml` عند دفع تحديث إلى `main` وبعد نجاح Job البناء والاختبارات؛ ثم ينشر الـWorker ويفحص `/health` و`/status`. لا يعمل على Pull Request أو فرع آخر، ولا يوقف أي Workflow أو بوابة مالك موجودة.
 
 للنشر اليدوي من بيئة Wrangler موثّقة بدل GitHub Actions:
 
