@@ -16,27 +16,25 @@
 
 لا نوقف `live-smoke.yml` ولا أي Workflow حالي قبل أن يُنشر الـWorker ويُفحص `/status` بنجاح. هذا النقل يضيف مراقبة خارج GitHub؛ لا يلغي بوابات المالك أو تشغيلات الطوارئ.
 
-## إعداد Worker في حساب Cloudflare
+## النشر من GitHub Actions
 
-إعداد Wrangler يستهدف الحساب الظاهر في رابط لوحة التحكم الذي أرسله صاحب الموقع (`account_id` في `scripts/light/cloudflare/wrangler.jsonc`). رقم الحساب مُعرّف عام وليس سرًا؛ لا تضع API token أو أي مفتاح في المستودع.
+إعداد Wrangler يستهدف الحساب الظاهر في رابط لوحة Cloudflare (`account_id` في `scripts/light/cloudflare/wrangler.jsonc`). رقم الحساب مُعرّف عام وليس سرًا. الـWorker لا يُنشأ يدويًا: `wrangler deploy` ينشئه باسم `sham-light-robots` على `workers.dev` ويضيف جدولة Cron من الإعداد.
 
-1. في لوحة Cloudflare افتح **Workers & Pages** ثم أنشئ Worker من مستودع GitHub.
-2. اختر `spculculat-oss/Sham-Perfume` والفرع الذي يحتوي هذه التغييرات. استخدم `main` بعد دمجها إليه.
-3. اختر **Workers** وليس Pages، واضبط:
-   - **Worker name:** `sham-light-robots`
-   - **Root directory:** `scripts/light/cloudflare`
-   - **Build command:** اتركه فارغًا
-   - **Deploy command:** `npx --yes wrangler@4 deploy --config wrangler.jsonc`
-   - **Build watch paths (اختياري):** `scripts/light/**`
-4. انشره على `workers.dev`؛ لا يحتاج دومين مخصصًا. تأكد أن الخطة/الحساب يسمح بجدولة Cron كل 10 دقائق. لا تغيّر أي تشغيل GitHub في هذه الخطوة.
+جهّز سرًا واحدًا في المستودع:
 
-إذا كنت تستخدم Wrangler من جذر المستودع بدل ربط GitHub، نفّذ:
+1. أنشئ **Account API Token** بصلاحية `Account → Workers Scripts → Edit` على الحساب المقصود فقط.
+2. خزّن قيمة التوكن في GitHub → **Settings → Secrets and variables → Actions** باسم `CLOUDFLARE_API_TOKEN`.
+3. لا تضع التوكن في ملف أو في المحادثة. لا يلزم سر لمعرّف الحساب، فهو موجود في إعداد Wrangler.
+
+يعمل `.github/workflows/cloudflare-light-robots.yml` بعد نجاح Workflow **Build, test and deploy Pages** على `main`، ثم ينشر الـWorker ويفحص `/health` و`/status`. ويمكن تشغيله يدويًا من `main` مع تأكيد النشر. لا ينشر من Pull Request أو فرع غير `main`، ولا يوقف أي Workflow أو بوابة مالك موجودة.
+
+للنشر اليدوي من بيئة Wrangler موثّقة بدل GitHub Actions:
 
 ```sh
 npx --yes wrangler@4 deploy --config scripts/light/cloudflare/wrangler.jsonc
 ```
 
-ولا ترسل API token في المحادثة أو تحفظه في ملف بالمستودع؛ لو استُخدم Wrangler محليًا، أدخله عبر آلية أسرار Cloudflare المعتمدة.
+لا تحفظ API token في المستودع؛ استخدم أسرار GitHub أو آلية أسرار Cloudflare المعتمدة.
 
 ## تحقق بعد النشر
 
