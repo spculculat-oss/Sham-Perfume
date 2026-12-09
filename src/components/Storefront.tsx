@@ -612,11 +612,11 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
   const payFaultMessage = (error: unknown, fallback: string): string => {
     const code = (error as { code?: string })?.code || '';
     if (!code) return fallback;
-    const fault = explainFault(code, currentLang === 'ar' ? 'ar' : 'en');
+    const fault = explainFault(code);
     const now = error instanceof CheckoutError ? error.now : undefined;
     const amount = now && Number.isFinite(now.total) ? ` — ${now.total} ${now.currency}` : '';
     return code === 'PRICE_CHANGED' || code === 'PAYMENT_HELD' || code === 'METHOD_UNAVAILABLE' || code === 'UNAVAILABLE'
-      ? `${currentLang === 'ar' ? fault.ar : fault.en}${amount}` : fallback;
+      ? `${pickArEn(currentLang, fault.ar, fault.en)}${amount}` : fallback;
   };
 
   const changeCheckoutQty = (sku: string, qty: number) => {

@@ -330,17 +330,18 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         w4: { ar: 'مراجع نوتات عطرية للاستلهام', en: 'Fragrance-note references for inspiration' },
       };
       const title = titles[item.id] || titles.w4;
-      const arabic = currentLang === 'ar';
       return {
         ...item,
-        badge: arabic ? 'مثال تعليمي' : 'Study example',
-        title: arabic ? title.ar : title.en,
-        description: arabic
-          ? 'نموذج تعليمي مستوحى من النوتات المعلنة؛ لا يمثل تركيبة الشركة الأصلية ولا تحليلاً مخبرياً.'
-          : 'An educational study inspired by public note descriptions—not the maker’s original formula or a laboratory analysis.',
-        metric: arabic ? 'للاستلهام فقط' : 'Illustrative only',
-        timestamp: arabic ? 'مرجع مستوحى' : 'Inspired reference',
-        actionHint: arabic ? 'افتح المكتبة المرجعية' : 'Open reference library',
+        badge: pickArEn(currentLang, 'مثال تعليمي', 'Study example'),
+        title: pickArEn(currentLang, title.ar, title.en),
+        description: pickArEn(
+          currentLang,
+          'نموذج تعليمي مستوحى من النوتات المعلنة؛ لا يمثل تركيبة الشركة الأصلية ولا تحليلاً مخبرياً.',
+          'An educational study inspired by public note descriptions—not the maker’s original formula or a laboratory analysis.',
+        ),
+        metric: pickArEn(currentLang, 'للاستلهام فقط', 'Illustrative only'),
+        timestamp: pickArEn(currentLang, 'مرجع مستوحى', 'Inspired reference'),
+        actionHint: pickArEn(currentLang, 'افتح المكتبة المرجعية', 'Open reference library'),
       };
     }
     const l10n = ALL_NEWS_L10N[`${portalId}:${item.id}`];
@@ -462,8 +463,8 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   const liveHeadlines: PortalNewsItem[] = (liveNews?.items || []).slice(0, 6).map((item) => ({
     id: `live-${item.id}`,
     badge: pickArEn(currentLang, '📡 خبر حقيقي', '📡 Live news'),
-    title: currentLang === 'ar' ? item.title.ar : item.title.en,
-    description: currentLang === 'ar' ? item.summary.ar : item.summary.en,
+    title: pickArEn(currentLang, item.title.ar, item.title.en),
+    description: pickArEn(currentLang, item.summary.ar, item.summary.en),
     metric: item.source,
     timestamp: relativeTime(item.publishedAt || liveNews!.updatedAt, LOCALE_MAP[currentLang] || 'en'),
     actionHint: pickArEn(currentLang, 'كل أخبار العطور', 'All perfume news'),
