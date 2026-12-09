@@ -1,10 +1,10 @@
 {
  "version": 1,
- "updatedAt": "2026-12-02T21:24:10.096Z",
- "publishedAt": "2026-12-02T21:24:10.096Z",
- "signature": "1pk8gh",
- "summaryAr": "وردية المتجر والأسعار 21:24 UTC: 7 اختبار عملي (5 سليم)، 24 مشكلة مفتوحة — 2 بتتصلح آلياً، 17 عند شاهين، 0 مهمة تطوير، 2 محتاجة قرارك؛ 4 مراجعة خبير (4 اتقبلت، 0 اترفضت)؛ 0 اتصلحت من آخر دورية.",
- "health": 85,
+ "updatedAt": "2026-12-09T16:23:47.611Z",
+ "publishedAt": "2026-12-09T16:23:47.611Z",
+ "signature": "14xy0vo",
+ "summaryAr": "وردية المحتوى وتجربة الزائر 16:23 UTC: 4 اختبار عملي (3 سليم)، 23 مشكلة مفتوحة — 4 بتتصلح آلياً، 15 عند شاهين، 0 مهمة تطوير، 2 محتاجة قرارك؛ 2 مراجعة خبير (1 اتقبلت، 1 اترفضت)؛ 2 اتصلحت من آخر دورية.",
+ "health": 88,
  "bots": [
   {
    "id": "librarian",
@@ -16,7 +16,7 @@
    "status": "ok",
    "problems": 0,
    "reviewed": "2026-11-29T22:16:51Z",
-   "lastRunAt": "2026-11-29T22:16:51Z",
+   "lastRunAt": "2026-12-09T16:22:03Z",
    "lastRunOk": false
   },
   {
@@ -32,7 +32,7 @@
    "status": "ok",
    "problems": 0,
    "reviewed": "2026-11-20T19:20:39Z",
-   "lastRunAt": "2026-11-20T19:20:39Z",
+   "lastRunAt": "2026-12-09T16:23:11Z",
    "lastRunOk": true
   },
   {
@@ -77,7 +77,7 @@
    "status": "warn",
    "problems": 1,
    "reviewed": "2026-11-18T14:41:31Z",
-   "lastRunAt": "2026-11-20T19:21:18Z",
+   "lastRunAt": "2026-12-02T21:24:40Z",
    "lastRunOk": true
   },
   {
@@ -119,12 +119,13 @@
    "status": "fail",
    "problems": 1,
    "reviewed": "2026-11-20T15:31:13Z",
-   "lastRunAt": "2026-11-20T15:31:13Z",
+   "lastRunAt": "2026-12-02T21:29:18Z",
    "lastRunOk": false,
    "cause": [
     "اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)",
     "test —     + actual - expected",
-    "test — not ok 729 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
+    "test — not ok 1156 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
+    "test — not ok 776 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
    ]
   },
   {
@@ -132,12 +133,13 @@
    "status": "fail",
    "problems": 1,
    "reviewed": "2026-11-20T15:31:13Z",
-   "lastRunAt": "2026-11-20T15:31:13Z",
+   "lastRunAt": "2026-12-02T21:29:18Z",
    "lastRunOk": false,
    "cause": [
     "اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)",
     "test —     + actual - expected",
-    "test — not ok 729 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
+    "test — not ok 1156 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
+    "test — not ok 776 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
    ]
   },
   {
@@ -153,7 +155,7 @@
    "status": "ok",
    "problems": 0,
    "reviewed": "2026-11-13T03:29:02Z",
-   "lastRunAt": "2026-11-13T03:29:02Z",
+   "lastRunAt": "2026-12-02T21:25:12Z",
    "lastRunOk": true
   },
   {
@@ -265,7 +267,7 @@
    "status": "ok",
    "problems": 0,
    "reviewed": "2026-12-02T19:58:11Z",
-   "lastRunAt": "2026-12-02T19:58:11Z",
+   "lastRunAt": "2026-12-04T11:02:38Z",
    "lastRunOk": true
   },
   {
@@ -277,7 +279,7 @@
    "id": "news",
    "status": "ok",
    "problems": 0,
-   "reviewed": "2026-11-19T19:07:38Z",
+   "reviewed": "2026-11-20T19:25:08Z",
    "lastRunAt": "2026-11-20T19:25:08Z",
    "lastRunOk": true
   },
@@ -421,8 +423,8 @@
    "id": "brain",
    "status": "ok",
    "problems": 0,
-   "reviewed": "2026-10-30T04:10:39Z",
-   "lastRunAt": "2026-10-30T04:10:39Z",
+   "reviewed": "2026-12-09T12:51:46Z",
+   "lastRunAt": "2026-12-09T12:51:46Z",
    "lastRunOk": true
   },
   {
@@ -446,7 +448,7 @@
    "status": "ok",
    "problems": 0,
    "reviewed": "2026-11-18T14:44:56Z",
-   "lastRunAt": "2026-12-02T01:06:51Z",
+   "lastRunAt": "2026-12-08T17:38:53Z",
    "lastRunOk": true
   },
   {
@@ -454,7 +456,7 @@
    "status": "ok",
    "problems": 0,
    "reviewed": "2026-11-17T19:13:52Z",
-   "lastRunAt": "2026-12-02T19:48:00Z",
+   "lastRunAt": "2026-12-04T10:54:06Z",
    "lastRunOk": true
   },
   {
@@ -462,7 +464,7 @@
    "status": "ok",
    "problems": 0,
    "reviewed": "2026-11-17T19:20:04Z",
-   "lastRunAt": "2026-12-02T19:56:07Z",
+   "lastRunAt": "2026-12-04T11:00:40Z",
    "lastRunOk": true
   },
   {
@@ -483,7 +485,7 @@
    "status": "ok",
    "problems": 0,
    "reviewed": "2026-11-18T14:24:04Z",
-   "lastRunAt": "2026-12-02T19:55:31Z",
+   "lastRunAt": "2026-12-04T10:59:55Z",
    "lastRunOk": true
   },
   {
@@ -594,17 +596,17 @@
    "failed": 0,
    "level": "ok",
    "noteAr": "100 لغة كاملة النصوص الأساسية",
-   "at": "2026-11-20T19:21:09.221Z",
+   "at": "2026-12-09T16:23:47.611Z",
    "nameAr": "نصوص المتجر في كل اللغات",
    "nameEn": "Store texts in every language"
   },
   {
    "id": "news_file",
-   "level": "ok",
+   "level": "warn",
    "checked": 30,
-   "failed": 0,
-   "noteAr": "30 خبر، آخر تحديث من 24 ساعة",
-   "at": "2026-11-20T19:21:09.221Z",
+   "failed": 1,
+   "noteAr": "30 خبر، آخر تحديث من 453 ساعة",
+   "at": "2026-12-09T16:23:47.611Z",
    "nameAr": "ملف النشرة",
    "nameEn": "News bulletin file"
   },
@@ -646,7 +648,7 @@
    "checked": 1161,
    "failed": 0,
    "noteAr": "1161 صفحة منتج في خريطة الموقع من 1161",
-   "at": "2026-11-20T19:21:09.221Z",
+   "at": "2026-12-09T16:23:47.611Z",
    "nameAr": "خريطة الموقع لمحركات البحث",
    "nameEn": "Sitemap for search engines"
   },
@@ -666,7 +668,7 @@
    "checked": 6,
    "failed": 0,
    "noteAr": "النشرة على الموقع فيها 6 خبر",
-   "at": "2026-11-20T19:21:09.221Z",
+   "at": "2026-12-09T16:23:47.611Z",
    "nameAr": "النشرة على الموقع الحي",
    "nameEn": "News on the live site"
   },
@@ -683,6 +685,83 @@
   }
  ],
  "open": [
+  {
+   "key": "design_audit:تقييم التصميم واللغات # (# ملاحظة)",
+   "bot": "design_audit",
+   "source": "self",
+   "shift": 1,
+   "level": "warn",
+   "textAr": "تدقيق التصميم واللغات (مرتين في الأسبوع): تقييم التصميم واللغات 58/100 (10 ملاحظة)",
+   "since": "2026-10-21T01:24:02.602Z",
+   "lastSeen": "2026-12-09T16:23:47.611Z",
+   "status": "fixing",
+   "nextAr": "شاهين شغّل shaheen-languages.yml — الدورية الجاية تتأكد بالتجربة",
+   "tries": [
+    {
+     "at": "2026-12-09T16:23:47.611Z",
+     "workflow": "shaheen-languages.yml"
+    }
+   ],
+   "team": [
+    {
+     "bot": "design_audit",
+     "roleAr": "صاحب المشكلة — يصلح الجزء بتاعه"
+    },
+    {
+     "bot": "languages",
+     "roleAr": "10 ملاحظة تصميم وترجمة — وكيل اللغات يقيسها في فحصه"
+    },
+    {
+     "bot": "design_expert",
+     "roleAr": "2 ملاحظة تصميم مرئية — خبير التصميم يراعيها في التصورات الجديدة"
+    }
+   ],
+   "shaheen": {
+    "at": "2026-12-09T16:23:47.611Z",
+    "by": "ai",
+    "diagnosisAr": "تقييم التصميم واللغات بلغ 58/100 مع وجود 10 ملاحظات تخص الترجمة وتناسق الواجهات بلغات العرض المختلفة، وتحتاج لتدخل وكيل اللغات وخبير التصميم لضبط النصوص والتخطيط.",
+    "stepsAr": [
+     "مراجعة تقرير الملاحظات العشر المتعلقة بالترجمة والتصميم على الواجهات المتعددة.",
+     "تكليف وكيل اللغات — المترجم الذكي بتصحيح نصوص الواجهات غير المتوافقة مع السياق.",
+     "تكليف خبير التصميم متعدد التخصصات بمراجعة ملاحظات التخطيط البصري وتحديث العناصر المرئية.",
+     "إعادة تشغيل فحص اللغات والتصميم للتأكد من تجاوز التقييم للحد الأدنى المقبول."
+    ],
+    "needsCode": false,
+    "rerun": "shaheen-languages.yml"
+   }
+  },
+  {
+   "key": "probe:news_file",
+   "bot": "news",
+   "source": "probe",
+   "shift": 1,
+   "probe": "news_file",
+   "level": "warn",
+   "textAr": "ملف النشرة: 30 خبر، آخر تحديث من 453 ساعة",
+   "team": [
+    {
+     "bot": "news",
+     "roleAr": "يجمع النشرة من جديد"
+    },
+    {
+     "bot": "secretary",
+     "roleAr": "يراجع مصادر الأخبار"
+    }
+   ],
+   "since": "2026-12-09T16:23:47.611Z",
+   "lastSeen": "2026-12-09T16:23:47.611Z",
+   "status": "fixing",
+   "nextAr": "اتصلح آلياً: shaheen-news.yml اتشغل تاني (محاولة 1/2) — الدورية الجاية تتأكد بالتجربة",
+   "tries": [
+    {
+     "at": "2026-12-09T16:23:47.611Z",
+     "workflow": "shaheen-news.yml"
+    }
+   ],
+   "rejectedBy": [
+    "news"
+   ]
+  },
   {
    "key": "finance:حالة الفحص المالي متأخرة",
    "bot": "finance",
@@ -963,91 +1042,6 @@
    "tries": []
   },
   {
-   "key": "news:التقرير متأخر (# ساعة، المفروض كل #)",
-   "bot": "news",
-   "source": "self",
-   "shift": 1,
-   "level": "warn",
-   "textAr": "نشرة الأخبار ودروس المساعد: التقرير متأخر (24 ساعة، المفروض كل 12)",
-   "since": "2026-11-20T19:16:57.441Z",
-   "lastSeen": "2026-11-20T19:21:09.221Z",
-   "status": "waiting_fix",
-   "nextAr": "shaheen-news.yml اتشغل الساعة 19:16 UTC — مستنيين نتيجته قبل أي تشغيل تاني",
-   "tries": [
-    {
-     "at": "2026-11-20T19:16:57.441Z",
-     "workflow": "shaheen-news.yml"
-    }
-   ]
-  },
-  {
-   "key": "design_audit:تقييم التصميم واللغات # (# ملاحظة)",
-   "bot": "design_audit",
-   "source": "self",
-   "shift": 1,
-   "level": "warn",
-   "textAr": "تدقيق التصميم واللغات (مرتين في الأسبوع): تقييم التصميم واللغات 58/100 (10 ملاحظة)",
-   "since": "2026-10-21T01:24:02.602Z",
-   "lastSeen": "2026-11-20T19:21:09.221Z",
-   "status": "shaheen",
-   "nextAr": "مفيش إصلاح آلي آمن — شاهين شخّصها: انخفاض درجة تقييم التصميم واللغات إلى 58/100 مع وجود 10 ملاحظات تتعلق بتناسق واجهات المستخدم والترجمة عبر اللغات المختلفة في فحص الأربعاء والسبت، مما يتطلب مراج",
-   "tries": [
-    {
-     "at": "2026-11-20T13:56:22.738Z",
-     "workflow": "shaheen-languages.yml"
-    }
-   ],
-   "team": [
-    {
-     "bot": "design_audit",
-     "roleAr": "صاحب المشكلة — يصلح الجزء بتاعه"
-    },
-    {
-     "bot": "languages",
-     "roleAr": "10 ملاحظة تصميم وترجمة — وكيل اللغات يقيسها في فحصه"
-    },
-    {
-     "bot": "design_expert",
-     "roleAr": "2 ملاحظة تصميم مرئية — خبير التصميم يراعيها في التصورات الجديدة"
-    }
-   ],
-   "shaheen": {
-    "at": "2026-11-20T13:56:22.738Z",
-    "by": "ai",
-    "diagnosisAr": "انخفاض درجة تقييم التصميم واللغات إلى 58/100 مع وجود 10 ملاحظات تتعلق بتناسق واجهات المستخدم والترجمة عبر اللغات المختلفة في فحص الأربعاء والسبت، مما يتطلب مراجعة ملفات التوطين والواجهات على GitHub Pages.",
-    "stepsAr": [
-     "مراجعة سجلات تشغيل وكيل اللغات وخبير التصميم متعدد التخصصات لتحديد الـ 10 ملاحظات بدقة.",
-     "تحديث نصوص الترجمة في ملفات اللغات وتصحيح التجاوزات البصرية في التصميم.",
-     "تشغيل اختبار التدقيق يدوياً للتحقق من تحسن النتيجة فوق الحد المقبول."
-    ],
-    "needsCode": true,
-    "rerun": "shaheen-languages.yml"
-   }
-  },
-  {
-   "key": "brain:التقرير متأخر (# ساعة، المفروض كل #)",
-   "bot": "brain",
-   "source": "self",
-   "shift": 1,
-   "level": "warn",
-   "textAr": "مختبر عقل شاهين: التقرير متأخر (519 ساعة، المفروض كل 168)",
-   "since": "2026-11-16T07:38:00.596Z",
-   "lastSeen": "2026-11-20T19:21:09.221Z",
-   "status": "waiting_shaheen",
-   "nextAr": "مفيش إصلاح آلي آمن — اتحوّل لشاهين؛ مفيش محرك ذكاء اصطناعي شغال دلوقتي، فرد من خبرته المسجلة والمشكلة مستنياه (مش هنعمل إصلاح وهمي)",
-   "tries": [],
-   "shaheen": {
-    "at": "2026-11-16T07:38:00.596Z",
-    "by": "playbook",
-    "diagnosisAr": "الروبوت متأخر أو آخر تشغيل فشل.",
-    "stepsAr": [
-     "إعادة التشغيل",
-     "لو فشل تاني: قراءة سجل التشغيل وإصلاح السبب في الكود"
-    ],
-    "needsCode": true
-   }
-  },
-  {
    "key": "council:# مهمة تطوير مفتوحة من أكتر من أسبوع",
    "bot": "council",
    "source": "self",
@@ -1295,6 +1289,22 @@
   }
  ],
  "resolved": [
+  {
+   "key": "news:التقرير متأخر (# ساعة، المفروض كل #)",
+   "bot": "news",
+   "textAr": "نشرة الأخبار ودروس المساعد: التقرير متأخر (24 ساعة، المفروض كل 12)",
+   "since": "2026-11-20T19:16:57.441Z",
+   "resolvedAt": "2026-12-09T16:23:47.611Z",
+   "howAr": "اتصلح بعد إعادة تشغيل shaheen-news.yml — اتأكدنا بالتجربة في الدورية دي"
+  },
+  {
+   "key": "brain:التقرير متأخر (# ساعة، المفروض كل #)",
+   "bot": "brain",
+   "textAr": "مختبر عقل شاهين: التقرير متأخر (519 ساعة، المفروض كل 168)",
+   "since": "2026-11-16T07:38:00.596Z",
+   "resolvedAt": "2026-12-09T16:23:47.611Z",
+   "howAr": "اختفى في فحص الدورية دي"
+  },
   {
    "key": "seo:التقرير متأخر (# ساعة، المفروض كل #)",
    "bot": "seo",
@@ -1598,25 +1608,61 @@
    "since": "2026-11-04T17:37:09.698Z",
    "resolvedAt": "2026-11-05T05:44:19.191Z",
    "howAr": "اختفى في فحص الدورية دي"
-  },
-  {
-   "key": "patrol:# عطل الدورية ماقدرتش تصلحه آلياً",
-   "bot": "patrol",
-   "textAr": "الدورية بالتناوب (فحص وإصلاح ومراجعة خبير): 1 عطل الدورية ماقدرتش تصلحه آلياً",
-   "since": "2026-11-04T08:01:58.285Z",
-   "resolvedAt": "2026-11-05T05:44:19.191Z",
-   "howAr": "اختفى في فحص الدورية دي"
-  },
-  {
-   "key": "design_expert:تقييم خبير التصميم متعدد التخصصات: #",
-   "bot": "design_expert",
-   "textAr": "خبير التصميم متعدد التخصصات: تقييم خبير التصميم متعدد التخصصات: 0/10",
-   "since": "2026-11-04T16:41:18.488Z",
-   "resolvedAt": "2026-11-05T04:42:23.244Z",
-   "howAr": "اختفى في فحص الدورية دي"
   }
  ],
  "reviews": [
+  {
+   "bot": "news",
+   "reviewerAr": "خبير فحص النشرة",
+   "reviewerEn": "News reviewer",
+   "runAt": "2026-11-20T19:25:08Z",
+   "verdict": "rejected",
+   "tested": [
+    {
+     "nameAr": "نتيجة التشغيل",
+     "level": "ok",
+     "noteAr": "success"
+    },
+    {
+     "nameAr": "التقرير",
+     "level": "ok",
+     "noteAr": "من 453.1 ساعة"
+    },
+    {
+     "nameAr": "ملف النشرة",
+     "level": "warn",
+     "noteAr": "30 خبر، آخر تحديث من 453 ساعة (30 اختبار)"
+    },
+    {
+     "nameAr": "النشرة على الموقع الحي",
+     "level": "ok",
+     "noteAr": "النشرة على الموقع فيها 6 خبر (6 اختبار)"
+    }
+   ],
+   "defects": [
+    "ملف النشرة: 30 خبر، آخر تحديث من 453 ساعة"
+   ]
+  },
+  {
+   "bot": "brain",
+   "reviewerAr": "خبير فحص مختبر عقل شاهين",
+   "reviewerEn": "Shaheen's brain lab reviewer",
+   "runAt": "2026-12-09T12:51:46Z",
+   "verdict": "approved",
+   "tested": [
+    {
+     "nameAr": "نتيجة التشغيل",
+     "level": "ok",
+     "noteAr": "success"
+    },
+    {
+     "nameAr": "التقرير",
+     "level": "ok",
+     "noteAr": "من 3.6 ساعة"
+    }
+   ],
+   "defects": []
+  },
   {
    "bot": "state",
    "reviewerAr": "خبير فحص دولة المنصة (أعلى سلطة بعد صاحب الموقع)",
@@ -2332,58 +2378,6 @@
     "التشغيل فشل: اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)",
     "آخر تشغيل فشل"
    ]
-  },
-  {
-   "bot": "catalog",
-   "reviewerAr": "خبير فحص بيانات الكتالوج",
-   "reviewerEn": "Catalogue data reviewer",
-   "runAt": "2026-11-19T19:07:38Z",
-   "verdict": "approved",
-   "tested": [
-    {
-     "nameAr": "نتيجة التشغيل",
-     "level": "ok",
-     "noteAr": "success"
-    },
-    {
-     "nameAr": "التقرير",
-     "level": "ok",
-     "noteAr": "من 5.5 ساعة"
-    },
-    {
-     "nameAr": "سلامة بيانات الكتالوج",
-     "level": "ok",
-     "noteAr": "1161 منتج معروض بياناته سليمة (1161 اختبار)"
-    }
-   ],
-   "defects": []
-  },
-  {
-   "bot": "product_pages",
-   "reviewerAr": "خبير فحص صفحات المنتجات",
-   "reviewerEn": "Product pages reviewer",
-   "runAt": "2026-11-19T23:54:45Z",
-   "verdict": "approved",
-   "tested": [
-    {
-     "nameAr": "نتيجة التشغيل",
-     "level": "ok",
-     "noteAr": "success"
-    },
-    {
-     "nameAr": "صفحات المنتجات على الموقع",
-     "level": "ok",
-     "noteAr": "10 صفحة منتج فتحت بنفس سعر الكتالوج + جدول العملات موجود (11 اختبار)",
-     "deep": true
-    },
-    {
-     "nameAr": "صور المنتجات تفتح",
-     "level": "ok",
-     "noteAr": "25 صورة فتحت (25 اختبار)",
-     "deep": true
-    }
-   ],
-   "defects": []
   }
  ],
  "reviewedRuns": {
@@ -2403,7 +2397,7 @@
   "catalog": "2026-11-20T19:25:08Z",
   "product_pages": "2026-12-02T19:58:11Z",
   "secretary": "2026-11-18T14:19:08Z",
-  "news": "2026-11-19T19:07:38Z",
+  "news": "2026-11-20T19:25:08Z",
   "seo": "2026-11-20T14:00:16Z",
   "languages": "2026-11-20T14:00:23Z",
   "design_audit": "2026-11-05T09:50:15Z",
@@ -2418,7 +2412,7 @@
   "lab": "2026-11-05T07:32:06Z",
   "inventory": "2026-11-13T03:29:02Z",
   "service": "2026-11-05T07:13:23Z",
-  "brain": "2026-10-30T04:10:39Z",
+  "brain": "2026-12-09T12:51:46Z",
   "census": "2026-11-12T08:25:57Z",
   "finance_shield": "2026-11-18T14:45:17Z",
   "localization_audit": "2026-11-04T10:44:26Z",
@@ -2440,17 +2434,49 @@
  },
  "reruns": [
   {
-   "at": "2026-12-02T21:24:10.096Z",
-   "workflow": "shaheen-import.yml",
-   "key": "importer:آخر تشغيل فشل"
+   "at": "2026-12-09T16:23:47.611Z",
+   "workflow": "shaheen-news.yml",
+   "key": "probe:news_file"
   },
   {
-   "at": "2026-12-02T21:24:10.096Z",
-   "workflow": "shaheen-inventory.yml",
-   "key": "trade_lanes:الشحن بسعره الحقيقي في # وجهة، وهامش التجهيز # ج#م للطرد — الـ# صافية فيها ومش م"
+   "at": "2026-12-09T16:23:47.611Z",
+   "workflow": "shaheen-languages.yml",
+   "key": "design_audit:تقييم التصميم واللغات # (# ملاحظة)"
   }
  ],
  "teams": [
+  {
+   "key": "design_audit:تقييم التصميم واللغات # (# ملاحظة)",
+   "textAr": "تدقيق التصميم واللغات (مرتين في الأسبوع): تقييم التصميم واللغات 58/100 (10 ملاحظة)",
+   "parts": [
+    {
+     "bot": "design_audit",
+     "roleAr": "صاحب المشكلة — يصلح الجزء بتاعه"
+    },
+    {
+     "bot": "languages",
+     "roleAr": "10 ملاحظة تصميم وترجمة — وكيل اللغات يقيسها في فحصه"
+    },
+    {
+     "bot": "design_expert",
+     "roleAr": "2 ملاحظة تصميم مرئية — خبير التصميم يراعيها في التصورات الجديدة"
+    }
+   ]
+  },
+  {
+   "key": "probe:news_file",
+   "textAr": "ملف النشرة: 30 خبر، آخر تحديث من 453 ساعة",
+   "parts": [
+    {
+     "bot": "news",
+     "roleAr": "يجمع النشرة من جديد"
+    },
+    {
+     "bot": "secretary",
+     "roleAr": "يراجع مصادر الأخبار"
+    }
+   ]
+  },
   {
    "key": "finance:حالة الفحص المالي متأخرة",
    "textAr": "أمين شاهين — الإدارة المالية: حالة الفحص المالي متأخرة",
@@ -2512,24 +2538,6 @@
    ]
   },
   {
-   "key": "design_audit:تقييم التصميم واللغات # (# ملاحظة)",
-   "textAr": "تدقيق التصميم واللغات (مرتين في الأسبوع): تقييم التصميم واللغات 58/100 (10 ملاحظة)",
-   "parts": [
-    {
-     "bot": "design_audit",
-     "roleAr": "صاحب المشكلة — يصلح الجزء بتاعه"
-    },
-    {
-     "bot": "languages",
-     "roleAr": "10 ملاحظة تصميم وترجمة — وكيل اللغات يقيسها في فحصه"
-    },
-    {
-     "bot": "design_expert",
-     "roleAr": "2 ملاحظة تصميم مرئية — خبير التصميم يراعيها في التصورات الجديدة"
-    }
-   ]
-  },
-  {
    "key": "council:# مهمة تطوير مفتوحة من أكتر من أسبوع",
    "textAr": "مجلس شاهين (الاجتماع اليومي): 1 مهمة تطوير مفتوحة من أكتر من أسبوع",
    "parts": [
@@ -2545,13 +2553,13 @@
   }
  ],
  "shift": {
-  "index": 0,
-  "nameAr": "وردية المتجر والأسعار",
-  "nameEn": "Store & pricing shift",
+  "index": 1,
+  "nameAr": "وردية المحتوى وتجربة الزائر",
+  "nameEn": "Content & visitor shift",
   "next": [
-   "2026-12-03T00:00:00.000Z",
-   "2026-12-02T22:00:00.000Z",
-   "2026-12-02T23:00:00.000Z"
+   "2026-12-09T18:00:00.000Z",
+   "2026-12-09T19:00:00.000Z",
+   "2026-12-09T17:00:00.000Z"
   ]
  },
  "engine": {
