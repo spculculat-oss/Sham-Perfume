@@ -75,8 +75,11 @@ could take. What a cheap box **can** take is the opposite kind of robot: the one
 question and writes one line.
 
 - **Code:** `scripts/light/` — `jobs.ts` (the checks, no imports, `fetch` injected), `server.mts` (`/`, `/health`,
-  `/status`), `Dockerfile` (Node 22, **nothing installed**: no bun, no site copy). Arabic steps:
-  `docs/NORTHFLANK_ROBOTS.md`.
+  `/status`), `Dockerfile` (Node 22, **nothing installed**: no bun, no site copy). Arabic setup paths are
+  `docs/NORTHFLANK_ROBOTS.md` and `docs/CLOUDFLARE_ROBOTS.md`.
+- **Cloudflare option:** `scripts/light/cloudflare/worker.ts` runs those same six read-only checks on a Cron Trigger.
+  It does not run the owner-controlled workflow bots or change their gates. Leave `live-smoke.yml` and all owner
+  switches untouched until the Worker is deployed and its `/status` has been verified.
 - **What moves:** the site check, the store, payment settings, Shahin's space, the admin door (401 to a stranger is
   the healthy answer) and the sitemap. What does not: anything that clones, installs, runs the site's code or asks an
   AI engine (patrol, council, pre-check, importer, scouts, news, SEO, doctor, brain) — and `aistudio-bridge` /

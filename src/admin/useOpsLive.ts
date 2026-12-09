@@ -33,7 +33,7 @@ export interface OpsLiveState {
   loading: boolean;
   /** The robots' server (Render) answered on the last refresh: its runs are in `runs` too. */
   robotServer?: RobotServerStatus;
-  /** «الروبوتات الخفيفة» (Northflank) answered: its jobs are in `runs` too, under the same job ids. */
+  /** The external light-check runner (Cloudflare or Northflank) answered; its checks are also merged into `runs`. */
   robotJobs?: RobotServerStatus;
 }
 
@@ -96,7 +96,7 @@ export function useOpsLive(enabled = true): OpsLiveState & { refresh: () => void
       const [ghRuns, server, light] = await Promise.all([
         gh<{ workflow_runs?: GhRun[] }>('/runs?per_page=100&branch=main&exclude_pull_requests=true'),
         robotServer(),
-        // The light box (Northflank) is asked by the same map: one poll, two addresses, no key at either.
+        // The light-check runner (Cloudflare or Northflank) is polled with the same map; public status, no key.
         LIGHT_ROBOTS_URL ? ask(LIGHT_ROBOTS_URL) : Promise.resolve(undefined),
       ]);
       const githubRuns = ghRuns.workflow_runs || [];

@@ -1,12 +1,12 @@
 /**
- * «الروبوتات الخفيفة على Cloudflare Workers» — 100% free, no credit card, never sleeps.
+ * «فحوصات الموقع الخفيفة على Cloudflare Workers» — scheduled, read-only probes of the live site.
  *
- * Runs the same read-only HTTP checks from `scripts/light/jobs.ts` on a Cloudflare Cron Trigger (`* /10 * * * *`),
+ * Runs the same read-only HTTP checks from `scripts/light/jobs.ts` on a ten-minute Cloudflare Cron Trigger,
  * serves `/health`, `/status` (same JSON shape read by `src/utils/opsLive.ts`), and `/` (Arabic summary page).
  *
  * Persistence:
- *   - Optional KV binding `SHAM_LIGHT_KV`: persists run history across Worker restarts/isolates.
- *   - Without KV: keeps runs in isolate memory and performs one initial check round on a cold `/status` or `/` visit.
+ *   - Optional KV binding `SHAM_LIGHT_KV`: persists run history and schedules across Worker restarts/isolates.
+ *   - Without KV: state is isolate-local and can reset on a cold start; HTTP status reads never trigger site probes.
  *
  * No secrets live here: every check is a public GET on the owner's own site.
  */
@@ -53,7 +53,6 @@ export interface WorkerDeps {
 const DEFAULT_SITE = 'https://sham-perfume-49bf.vercel.app';
 const STATE_KEY = 'state:v1';
 const MAX_STORED_RUNS = 60;
-const ON_DEMAND_COOLDOWN_MS = 60_000;
 const CRON_EVERY_MIN = 10;
 
 const HEADERS = {
@@ -134,7 +133,7 @@ function renderPage(state: StoredState, env: WorkerEnv, nowMs: number): string {
 <p>${s.enabled ? `شغال من ${esc(s.startedAt.slice(0, 16).replace('T', ' '))} (UTC)` : '⏸️ الفحص موقوف من الإعدادات (LIGHT_ENABLED=0)'} ·
 بيراقب <span dir="ltr">${esc(s.site)}</span> · ${s.jobs.length} مهمة · مجدول كل ${CRON_EVERY_MIN} دقايق</p>
 <p>${state.runs.length ? `آخر فحص: ${esc((state.lastRunAt || '').slice(0, 16).replace('T', ' '))}` : NOTHING_YET}</p>
-<table>${rows || '<tr><td>لسه مفيش فحص — افتح /status أو استنى الدورة الجاية</td></tr>'}</table>
+  <table>${rows || '<tr><td>لسه مفيش فحص — استنى أول دورة من الجدول</td></tr>'}</table>
 <p style="font-size:12px;color:#a8a29e">${esc(kvNote)} مفيش أي مفتاح هنا: كل فحص طلب عام على موقعك. الخريطة في لوحة التحكم بتقرأ نفس الصفحة (/status).</p>
 </html>`;
 }
@@ -210,6 +209,9 @@ export function createLightWorker(deps: WorkerDeps = {}) {
 
   return {
     async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+      if (request.method !== 'GET') {
+        return new Response('Method not allowed', { status: 405, headers: { ...HEADERS, Allow: 'GET' } });
+      }
       const url = new URL(request.url);
       const path = url.pathname;
       if (path === '/health') {
@@ -217,12 +219,7 @@ export function createLightWorker(deps: WorkerDeps = {}) {
       }
       if (path === '/status' || path === '/') {
         const nowMs = nowFn();
-        let state = await loadState(env);
-        const { enabled } = parseConfig(env);
-        const wantFresh = url.searchParams.get('fresh') === '1' && nowMs - state.lastTick >= ON_DEMAND_COOLDOWN_MS;
-        if (enabled && (state.runs.length === 0 || wantFresh)) {
-          state = await runRound(env, true, nowMs);
-        }
+        const state = await loadState(env);
         if (path === '/status') {
           return new Response(JSON.stringify(buildStatus(state, env, nowMs)), {
             status: 200,

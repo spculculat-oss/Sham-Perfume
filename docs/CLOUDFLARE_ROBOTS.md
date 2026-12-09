@@ -1,64 +1,67 @@
-# تشغيل الروبوتات الخفيفة على Cloudflare Workers (مجاني بدون فيزا ولا نوم)
+# تشغيل فحوصات الموقع الخفيفة على Cloudflare Workers
 
-الروبوتات الخفيفة (`scripts/light/jobs.ts`) هي فحوصات HTTP فقط للموقع الحيّ (الموقع نفسه، المتجر، طرق الدفع، مساحة شاهين، باب الإدارة، خريطة الموقع).
-مش بتشغّل `bun` ولا بتنسخ المستودع، عشان كده بتشتغل بالكامل على **خطة Cloudflare المجانية**:
-- **بدون فيزا نهائيًا.**
-- **شغالة دايمًا من غير نوم** (100,000 طلب مجاني في اليوم + 5 Cron Triggers مجانية للحساب).
-- **بتاخد 1 Cron Trigger فقط** (`*/10 * * * *` — كل 10 دقايق).
+## ما الذي ينتقل؟
 
-> **ملحوظة أمان وتوزيع:** باقي الروبوتات التقيلة (`scripts/robots/` — المستورد، الدورية، المجلس، المعلم…) لسه محتاجة سيرفر Linux / Docker لأنها بتثبّت مكتبات الموقع، وبوابة AI Studio وبناء الموقع بيفضلوا على GitHub.
+هذا الـWorker يشغّل **فحوصات قراءة فقط** للموقع، من `scripts/light/jobs.ts`:
 
----
+- صحة الواجهة والصفحة الرئيسية
+- وجود منتجات في المتجر
+- استجابة إعدادات الدفع ومساحة شاهين
+- التأكد أن باب الإدارة يرفض الزائر غير المصرح له
+- وجود خريطة الموقع
 
-## الخطوة ١ — ربط المستودع على Cloudflare (دقيقتين)
+كلها طلبات `GET` عامة إلى موقع شام نفسه؛ لا تقرأ بيانات عملاء، ولا تكتب أوامر، ولا تحمل مفاتيح AI أو مفاتيح صاحب الموقع. لذلك لا تغيّر صلاحيات الروبوتات الفعلية ولا تتجاوز مفتاح المالك.
 
-1. ادخل على لوحة Cloudflare بالحساب اللي عملته بـ GitHub: https://dash.cloudflare.com
-2. من القائمة الشمال اختار **Workers & Pages** ← اضغط **Create**.
-3. اختار **Continue with GitHub** (أو **Import a repository**) واختار مستودع **`Sham-Perfume`** (فرع **`main`**).
-4. في إعدادات البناء (**Build configuration**) حط القيم دي بالظبط:
-   - **Project / Worker name:** `sham-light-robots`
-   - **Root directory:** `scripts/light/cloudflare` *(مهم: عشان ما يحمّلش مكتبات الموقع كلها في كل نشر)*
-   - **Build command:** سيبه **فاضي**
-   - **Deploy command:** `npx wrangler deploy`
-   - **Build watch paths (اختياري):** `scripts/light/**` *(عشان ينشر بس لما ملفات الروبوتات الخفيفة تتغير)*
-5. اضغط **Save and Deploy**.
+**هذا ليس نقلًا لروبوتات التنفيذ السبعة في `src/utils/robotBudget.ts`** (مثل المالية والمخزون والمبيعات وخدمة العملاء وحارس المفاتيح وسلوك الزائر). الـWorker لا يشغّلها ولا يوقفها؛ لأنها تنفّذ مهامًا مسجلة في `BOTS` وتعمل تحت بوابة المالك على سيرفر الروبوتات. تظل في مكانها الحالي، ومفهرسة في الملجأ كالمعتاد.
 
-بعد دقيقة هيديك عنوان زي:
-`https://sham-light-robots.<اسمك>.workers.dev`
+لا نوقف `live-smoke.yml` ولا أي Workflow حالي قبل أن يُنشر الـWorker ويُفحص `/status` بنجاح. هذا النقل يضيف مراقبة خارج GitHub؛ لا يلغي بوابات المالك أو تشغيلات الطوارئ.
 
-افتح العنوان ده في المتصفح:
-- `/` ← صفحة الحالة بالعربي
-- `/health` ← يرد `ok`
-- `/status` ← بيانات JSON لخريطة التشغيل في لوحة التحكم
+## إعداد Worker في حساب Cloudflare
 
----
+إعداد Wrangler يستهدف الحساب الظاهر في رابط لوحة التحكم الذي أرسله صاحب الموقع (`account_id` في `scripts/light/cloudflare/wrangler.jsonc`). رقم الحساب مُعرّف عام وليس سرًا؛ لا تضع API token أو أي مفتاح في المستودع.
 
-## الخطوة ٢ (اختيارية بس مفضّلة) — حفظ السجل في KV
+1. في لوحة Cloudflare افتح **Workers & Pages** ثم أنشئ Worker من مستودع GitHub.
+2. اختر `spculculat-oss/Sham-Perfume` والفرع الذي يحتوي هذه التغييرات. استخدم `main` بعد دمجها إليه.
+3. اختر **Workers** وليس Pages، واضبط:
+   - **Worker name:** `sham-light-robots`
+   - **Root directory:** `scripts/light/cloudflare`
+   - **Build command:** اتركه فارغًا
+   - **Deploy command:** `npx --yes wrangler@4 deploy --config wrangler.jsonc`
+   - **Build watch paths (اختياري):** `scripts/light/**`
+4. انشره على `workers.dev`؛ لا يحتاج دومين مخصصًا. تأكد أن الخطة/الحساب يسمح بجدولة Cron كل 10 دقائق. لا تغيّر أي تشغيل GitHub في هذه الخطوة.
 
-من غير الخطوة دي الـWorker شغال تمام وبيحفظ آخر فحوصات في ذاكرته المؤقتة، ولو فضيت بيشتغل فحص تلقائي أول ما تفتح `/status`.
-لو حبيت السجل يفضل محفوظ بين الدورات دايمًا (مجاني ضمن 1,000 كتابة و100,000 قراءة في اليوم):
-1. من لوحة Cloudflare ← **Storage & databases** ← **Workers KV** ← **Create** ← سمّيه `sham-light-kv`.
-2. افتح الـWorker `sham-light-robots` ← **Settings** ← **Bindings** ← **Add** ← **KV namespace**:
-   - **Variable name:** `SHAM_LIGHT_KV` (بالظبط)
-   - **KV namespace:** `sham-light-kv`
-3. احفظ واضغط Deploy أو استنى الدورة الجاية.
+إذا كنت تستخدم Wrangler من جذر المستودع بدل ربط GitHub، نفّذ:
 
----
+```sh
+npx --yes wrangler@4 deploy --config scripts/light/cloudflare/wrangler.jsonc
+```
 
-## الخطوة ٣ — ربط العنوان بخريطة التشغيل في الموقع
+ولا ترسل API token في المحادثة أو تحفظه في ملف بالمستودع؛ لو استُخدم Wrangler محليًا، أدخله عبر آلية أسرار Cloudflare المعتمدة.
 
-1. افتح مشروع الموقع على **Vercel** ← **Settings** ← **Environment Variables**.
-2. أضف متغير جديد:
-   - **Name:** `VITE_LIGHT_ROBOTS_URL`
-   - **Value:** عنوان الـWorker بتاعك (مثال: `https://sham-light-robots.<اسمك>.workers.dev`)
-3. اعمل **Redeploy** في Vercel.
-بعد كده خريطة التشغيل في «الهيكل الإداري» هتقرا الروبوتات الستة من Cloudflare وتلوّن حالتها تلقائيًا.
+## تحقق بعد النشر
 
----
+استخدم عنوان `workers.dev` الذي يعرضه Cloudflare:
 
-## إعدادات مفيدة (Worker → Settings → Variables and Secrets)
+- `/health` — يتأكد أن الـWorker نفسه يرد.
+- `/status` — يعرض نتيجة كل فحص وجدوله. الفشل في فحص الموقع يظهر داخل `runs` ولا يُخفى بمجرد أن الـWorker متاح.
+- `/` — صفحة حالة عربية.
 
-- `LIGHT_SITE_URL`: عنوان الموقع المراقَب (الافتراضي `https://sham-perfume-49bf.vercel.app`).
-- `LIGHT_ENABLED`: `0` يوقف الفحص مؤقتًا والصفحة تفضل ترد.
-- `LIGHT_OFF`: أسماء مهام متوقفة مفصولة بفاصلة، مثل `fence,sitemap`.
-- `LIGHT_JOBS`: لتشغيل مهام محددة فقط.
+الـCron Trigger الوحيد هو `*/10 * * * *`، وكل فحص يحافظ على دورته الأطول من داخل الكود. يُفضّل إنشاء KV namespace وربطه من **Worker → Settings → Bindings** باسم `SHAM_LIGHT_KV` حتى يستمر سجل التشغيل والمواعيد بين عُزَل Cloudflare. من دون KV يعمل بديل الذاكرة، لكن استمرار حالته بين العُزَل غير مضمون.
+
+## ربطه بلوحة تشغيل شام
+
+بعد التأكد أن `/status` يرد JSON صحيحًا:
+
+1. في إعدادات Vercel أضف متغير بيئة:
+   - الاسم: `VITE_LIGHT_ROBOTS_URL`
+   - القيمة: أصل Worker، مثل `https://sham-light-robots.<اسم-حساب-workers>.workers.dev` (من دون `/status`).
+2. أعد نشر الموقع.
+
+سيقرأ `useOpsLive` حالة الفحوص من `/status` من المتصفح، من غير أي مفتاح. اترك تشغيلات الروبوتات الفعلية وبوابات المالك كما هي؛ هذه الفحوص مستقلة عنها.
+
+## إعدادات اختيارية
+
+- `LIGHT_SITE_URL`: عنوان الموقع المراد فحصه؛ الافتراضي `https://sham-perfume-49bf.vercel.app`.
+- `LIGHT_ENABLED=0`: يوقف الفحوص مع إبقاء صفحة الحالة متاحة.
+- `LIGHT_OFF`: معرّفات فحوص مفصولة بفواصل، مثل `fence,sitemap`.
+- `LIGHT_JOBS`: اختيار مجموعة محددة من معرّفات الفحوص.

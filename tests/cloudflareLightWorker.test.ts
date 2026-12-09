@@ -32,8 +32,8 @@ function memoryKv(): KVStore & { map: Map<string, string> } {
   };
 }
 
-test('Cloudflare light worker answers /health and populates /status on first cold call', async () => {
-  let clock = Date.parse('2026-11-13T10:00:00Z');
+test('Cloudflare light worker answers public GETs without probing; scheduled() runs the checks', async () => {
+  let clock = Date.parse('2026-10-14T10:00:00Z');
   const worker = createLightWorker({ fetch: fakeSiteFetch(), now: () => clock });
   const env: WorkerEnv = { LIGHT_SITE_URL: 'https://site.test' };
 
@@ -41,6 +41,13 @@ test('Cloudflare light worker answers /health and populates /status on first col
   assert.equal(health.status, 200);
   assert.equal(await health.text(), 'ok');
 
+  const writeAttempt = await worker.fetch(new Request('https://worker.test/status', { method: 'POST' }), env);
+  assert.equal(writeAttempt.status, 405, 'the public monitor accepts reads only');
+
+  const beforeSchedule = await worker.fetch(new Request('https://worker.test/status'), env);
+  assert.deepEqual((await beforeSchedule.json() as { runs: unknown[] }).runs, [], 'a public status read never triggers probes');
+
+  await worker.scheduled({ scheduledTime: clock, cron: '*/10 * * * *' }, env);
   const statusRes = await worker.fetch(new Request('https://worker.test/status'), env);
   assert.equal(statusRes.status, 200);
   const body = await statusRes.json() as {
@@ -60,13 +67,19 @@ test('Cloudflare light worker answers /health and populates /status on first col
 });
 
 test('Cloudflare light worker scheduled() persists runs to KV and respects LIGHT_ENABLED=0', async () => {
-  let clock = Date.parse('2026-11-13T10:00:00Z');
+  let clock = Date.parse('2026-10-14T10:00:00Z');
   const kv = memoryKv();
   const worker = createLightWorker({ fetch: fakeSiteFetch(), now: () => clock });
   const env: WorkerEnv = { LIGHT_SITE_URL: 'https://site.test', SHAM_LIGHT_KV: kv };
 
   await worker.scheduled({ scheduledTime: clock, cron: '*/10 * * * *' }, env);
   assert.ok(kv.map.has('state:v1'));
+
+  clock += 10 * 60_000;
+  await worker.scheduled({ scheduledTime: clock, cron: '*/10 * * * *' }, env);
+  const saved = JSON.parse(kv.map.get('state:v1')!) as { runs: { id: string }[] };
+  assert.equal(saved.runs.length, JOBS.length + 1, 'only the 10-minute site check is due in the next round');
+  assert.equal(saved.runs.filter((r) => r.id === 'site').length, 2);
 
   const freshWorker = createLightWorker({ fetch: fakeSiteFetch(), now: () => clock + 30_000 });
   const statusRes = await freshWorker.fetch(new Request('https://worker.test/status'), env);
@@ -88,14 +101,18 @@ test('wrangler.jsonc configures the Cloudflare Worker without secrets or fake KV
   const raw = readFileSync(new URL('../scripts/light/cloudflare/wrangler.jsonc', import.meta.url), 'utf8');
   const stripped = raw.replace(/^\s*\/\/.*$/gm, '');
   const parsed = JSON.parse(stripped) as {
+    account_id: string;
     name: string;
     main: string;
+    workers_dev: boolean;
     triggers: { crons: string[] };
     vars: { LIGHT_SITE_URL: string };
   };
+  assert.equal(parsed.account_id, 'f746b76dfa9da2d33a354ce97ed63c1e');
   assert.equal(parsed.name, 'sham-light-robots');
   assert.equal(parsed.main, 'worker.ts');
+  assert.equal(parsed.workers_dev, true);
   assert.deepEqual(parsed.triggers.crons, ['*/10 * * * *']);
   assert.match(parsed.vars.LIGHT_SITE_URL, /^https:\/\//);
-  assert.doesNotMatch(raw, /_KEY=|_TOKEN=/);
+  assert.doesNotMatch(raw, /_KEY=|_TOKEN=|<YOUR_KV/);
 });
