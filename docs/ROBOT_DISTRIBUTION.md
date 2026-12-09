@@ -29,7 +29,9 @@ one at a time:
   workflow), `runner.ts` (the rules, tested in `tests/robotsServer.test.ts`), `server.mts` (the loop, the daily
   snapshot and a read-only status page), `boot.sh` + the root `Dockerfile` (Node 22, the pinned Bun, git, gh, Python; `.dockerignore` sends only `boot.sh`).
 - **The owner's switches** (`controls.json`) and **the State's pauses** (`state-orders.json`) are read fresh from
-  `main` before every run, with the same rule as every workflow's gate (`scripts/owner/gateRule.mjs`).
+  `main` before every run, with the same rule as every workflow's gate (`scripts/owner/gateRule.mjs`). The old host-level
+  `ROBOTS_ENABLED=0` switch no longer disables the timetables; use the owner's `freeze` / `unfreeze` or per-robot
+  `pause` / `resume` controls instead.
 - **One commit a day** (commitment 2): results stay on the server and go to `main` in one snapshot commit at
   `ROBOTS_SNAPSHOT_HOUR`:30 UTC (default 02:30), with the robots' data files only — never code, never the owner's
   switches. `scripts/ci/publish.mjs` does nothing per robot there (`SHAM_PUBLISH_MODE=batch`). The push starts
