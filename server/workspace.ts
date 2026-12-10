@@ -7,7 +7,7 @@ import { CONTINUITY_INSTRUCTION, contextualMessage, conversationFocus, isContext
  *   /api/workspace/status   what is open right now (no vendor names: visitors never see them)
  *   /api/workspace/ask      a conversation (chat, a multi-step plan, a summary), with the visitor's files as context
  *                           and, on request, live web results with their links
- *   /api/workspace/search   web search: the AI platform's own search when it has one, else the free encyclopedia API
+ *   /api/workspace/search   web search: all configured search providers in parallel, else the free encyclopedia API
  *   /api/workspace/read     a public page or PDF read as text (SSRF-guarded: public addresses only, size and time caps)
  *   /api/workspace/image    an image made or edited by the AI platform (503 NO_IMAGE_ENGINE → an honest unavailable message; no external generator fallback)
  *   /api/workspace/video/*  real moving footage from the professional video engine (off until the owner turns it on;
@@ -240,87 +240,153 @@ export function googleHelps(text: string, profile = profileQuestion(text)): bool
 export interface SearchResult { title: string; url: string; snippet: string }
 /** Gemini models tried in turn for a Google search (a model whose own quota or access refuses the search tool → the next). */
 export const GOOGLE_SEARCH_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'] as const;
-/** A single budget shared by query variants and model failover; don't make a fallback double the wait. */
+/** One shared budget for Google's model failover; don't let a failed model double the wait. */
 const GOOGLE_SEARCH_BUDGET_MS = 16_000;
 
-/** Arabic war questions often ground poorly when sent verbatim; prioritize a focused English news query. */
-function googleSearchQueries(query: string, language: SupportedLanguage): string[] {
-  const normalized = normalizedQuery(query);
-  if (language === 'ar' && /روسيا/.test(normalized) && /اوكرانيا/.test(normalized) && /حرب/.test(normalized)) {
-    return ['latest Russia Ukraine war news updates today', query];
+/** Tell multilingual search providers to expand meaning and names, not just repeat the visitor's exact words. */
+export function multilingualSearchPrompt(query: string, language: SupportedLanguage): string {
+  const languageName = SUPPORTED_LANGUAGES.find((item) => item.code === language)?.nativeName || language;
+  const directive = language === 'ar'
+    ? `دوّر في جوجل وجاوب بالعربي باختصار ومن نتايج البحث بس. Search in the original language and English, and other relevant regional languages such as ${languageName}.`
+    : `Search Google and answer briefly in ${languageName}, using search results only. Search in the original language, English, and other relevant regional languages.`;
+  return `${query}\n\n${directive} Search broadly for the meaning of this query, not only its exact wording. Understand and normalize names, transliterations, alternate spellings and local names. For current events, compare recent reporting from multiple reputable outlets and regions. Ground every current claim in the search results.`;
+}
+
+function cleanSearchResult(value: unknown): SearchResult | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const item = value as { title?: unknown; url?: unknown; uri?: unknown; snippet?: unknown; description?: unknown };
+  try {
+    const url = new URL(typeof item.url === 'string' ? item.url : typeof item.uri === 'string' ? item.uri : '');
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return undefined;
+    return {
+      title: String(item.title || url.hostname).slice(0, 200),
+      url: url.href,
+      snippet: String(item.snippet || item.description || '').slice(0, 700),
+    };
+  } catch { return undefined; }
+}
+
+function combineSearchResults(groups: readonly SearchResult[][]): SearchResult[] {
+  const seen = new Set<string>();
+  const combined: SearchResult[] = [];
+  for (const result of groups.flat()) {
+    const key = result.url.replace(/#.*$/, '').replace(/\/$/, '').toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    combined.push(result);
+    if (combined.length >= 8) break;
   }
-  return [query];
+  return combined;
 }
 
 export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
   live?: boolean; googleOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
   const q = query.trim().slice(0, 300);
-  // 1) «بحث جوجل»: the AI platform's own Google search (its answer with the pages it used), model after model.
-  if (env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off') {
+  const searchDisabled = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off';
+  const googleLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
+    if (!env.GEMINI_API_KEY?.trim() || searchDisabled) return undefined;
     const started = Date.now();
-    // The fast model first (it searched and answered in ~1.5-5 s when measured); the rolling alias last (20 a day, may hang).
     const models = [...new Set([env.GEMINI_SEARCH_MODEL?.trim() || GOOGLE_SEARCH_MODELS[0], ...GOOGLE_SEARCH_MODELS, GEMINI_DEFAULT_MODEL])];
-    const queries = googleSearchQueries(q, language);
-    searchVariants: for (const searchQuery of queries) {
-      for (const model of models) {
-        const left = GOOGLE_SEARCH_BUDGET_MS - (Date.now() - started);
-        if (left < 3000) break searchVariants;
-        try {
-          const response = await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-            method: 'POST', signal: AbortSignal.timeout(Math.min(10_000, left)),
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim() },
-            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${searchQuery}\n\n(${language === 'ar' ? 'دوّر في جوجل وجاوب بالعربي باختصار ومن نتايج البحث بس' : `Search Google and answer briefly in ${language}, from the search results only`})` }] }], tools: [{ google_search: {} }] }),
-          });
-          if (!response.ok) {
-            googleHealth.fail(model, response.status, failureDetail(await response.text().catch(() => '')), 'search');
-            if (response.status === 401) break searchVariants; // a wrong key: no other model/query will do better
-            continue;
-          }
-          const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> }; groundingMetadata?: unknown }> };
-          const candidate = data.candidates?.[0];
-          const answer = (candidate?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
-          const results = groundingSources(candidate?.groundingMetadata).map((r) => ({ ...r, snippet: '' })).slice(0, 8);
-          if (answer && (results.length || googleOnly)) { googleHealth.ok(model, 'search'); return { answer, results, kind: 'web' }; }
-          googleHealth.fail(model, 200, 'NO_GROUNDING', 'search');
-        } catch (error) {
-          const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-          googleHealth.fail(model, timedOut ? 408 : 0, timedOut ? 'TIMEOUT' : 'UNREACHABLE', 'search');
-          // A stuck model is not a spent budget: the loop tries the next one while at least 3 s are left.
-          if (!timedOut) continue;
+    for (const model of models) {
+      const left = GOOGLE_SEARCH_BUDGET_MS - (Date.now() - started);
+      if (left < 3000) break;
+      try {
+        const response = await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST', signal: AbortSignal.timeout(Math.min(10_000, left)),
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim() },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: multilingualSearchPrompt(q, language) }] }], tools: [{ google_search: {} }] }),
+        });
+        if (!response.ok) {
+          googleHealth.fail(model, response.status, failureDetail(await response.text().catch(() => '')), 'search');
+          if (response.status === 401) break;
+          continue;
         }
+        const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> }; groundingMetadata?: unknown }> };
+        const candidate = data.candidates?.[0];
+        const answer = (candidate?.content?.parts || []).filter((part) => !part.thought).map((part) => part.text || '').join('').trim();
+        const results = groundingSources(candidate?.groundingMetadata).flatMap((result) => {
+          const cleaned = cleanSearchResult(result);
+          return cleaned ? [{ ...cleaned, snippet: '' }] : [];
+        }).slice(0, 8);
+        if (answer && (results.length || googleOnly)) {
+          googleHealth.ok(model, 'search');
+          return { answer, results };
+        }
+        googleHealth.fail(model, 200, 'NO_GROUNDING', 'search');
+      } catch (error) {
+        const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+        googleHealth.fail(model, timedOut ? 408 : 0, timedOut ? 'TIMEOUT' : 'UNREACHABLE', 'search');
       }
     }
-  }
-  if (googleOnly) return { results: [], kind: 'web' };
-  // 2) A live-search platform, when one is connected.
-  const statuses = engineStatuses(env);
-  if (!googleOnly && statuses.find((s) => s.id === 'perplexity')?.configured) {
+    return undefined;
+  };
+  const braveLookup = async (): Promise<SearchResult[]> => {
+    const key = env.BRAVE_SEARCH_API_KEY?.trim();
+    if (googleOnly || searchDisabled || !key) return [];
     try {
-      let sources: SearchResult[] = [];
-      const answer = await callEngine('perplexity', 'Answer from current web results, briefly, with the sources you used.', [{ role: 'user', text: q }], {
-        env, fetch: request, signal: AbortSignal.timeout(25_000), temperature: 0.2, maxTokens: 900,
-        onSources: (found) => { sources = found.map((s) => ({ title: s.title || s.url, url: s.url, snippet: '' })); },
+      const url = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(q)}&count=8`;
+      const response = await request(url, {
+        headers: { Accept: 'application/json', 'X-Subscription-Token': key },
+        signal: AbortSignal.timeout(7_000),
       });
-      if (answer && sources.length) return { answer, results: sources.slice(0, 8), kind: 'web' };
-    } catch { /* falls through */ }
-  }
-  // 3) The free encyclopedia API (no key, official) — never for today's news (Bahrain 2011 is not today's news).
+      if (!response.ok) return [];
+      const body = await response.text();
+      if (body.length > 200_000) return [];
+      const data = JSON.parse(body) as { web?: { results?: unknown[] } };
+      return (Array.isArray(data.web?.results) ? data.web.results : []).flatMap((item) => {
+        const cleaned = cleanSearchResult(item);
+        return cleaned ? [cleaned] : [];
+      }).slice(0, 8);
+    } catch { return []; }
+  };
+  const perplexityLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
+    if (googleOnly || searchDisabled || !engineStatuses(env).find((status) => status.id === 'perplexity')?.configured) return undefined;
+    try {
+      let results: SearchResult[] = [];
+      const answer = await callEngine('perplexity',
+        `Search the live web across languages. Translate or transliterate the query as useful, search the original-language terms, English, and relevant regional languages, and compare current sources. Answer in ${SUPPORTED_LANGUAGES.find((item) => item.code === language)?.nativeName || language}. Cite the sources you use.`,
+        [{ role: 'user', text: q }], {
+          env, fetch: request, signal: AbortSignal.timeout(25_000), temperature: 0.2, maxTokens: 900,
+          onSources: (found) => { results = found.flatMap((source) => {
+            const cleaned = cleanSearchResult({ title: source.title || source.url, url: source.url });
+            return cleaned ? [cleaned] : [];
+          }); },
+        });
+      return answer && results.length ? { answer, results: results.slice(0, 8) } : undefined;
+    } catch { return undefined; }
+  };
+
+  // Use every search service the owner has actually configured, in parallel; merge and deduplicate citations.
+  // Clock/date lookups deliberately stay Google-only so their verified answer has one auditable source path.
+  const [google, brave, perplexity] = await Promise.all([
+    googleLookup(),
+    braveLookup(),
+    perplexityLookup(),
+  ]);
+  const results = combineSearchResults([google?.results || [], brave, perplexity?.results || []]);
+  const answer = google?.answer || perplexity?.answer;
+  if (googleOnly) return answer ? { answer, results: google?.results || [], kind: 'web' } : { results: [], kind: 'web' };
+  if (answer && results.length) return { answer, results, kind: 'web' };
+  if (results.length) return { results, kind: 'web' };
+  // Current facts must not be replaced with an encyclopedia result that may be years out of date.
   if (live) return { results: [], kind: 'encyclopedia' };
-  const results: SearchResult[] = [];
-  for (const wiki of [...new Set([language === 'ar' ? 'ar' : language, 'en'])].filter((l) => /^[a-z]{2}$/.test(l))) {
+
+  // General, non-live queries can still use the free encyclopedia when no configured web provider responds.
+  const encyclopediaResults: SearchResult[] = [];
+  for (const wiki of [...new Set([language === 'ar' ? 'ar' : language, 'en'])].filter((item) => /^[a-z]{2}$/.test(item))) {
     try {
       const url = `https://${wiki}.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=5&origin=*&srsearch=${encodeURIComponent(q)}`;
       const response = await request(url, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'ShamShaheen/1.0 (+https://spculculat-oss.github.io/Sham-Perfume/)' } });
       if (!response.ok) continue;
       const data = await response.json() as { query?: { search?: Array<{ title: string; snippet: string }> } };
       for (const hit of data.query?.search || []) {
-        results.push({ title: hit.title, url: `https://${wiki}.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, snippet: decode(hit.snippet.replace(/<[^>]+>/g, '')).trim() });
+        encyclopediaResults.push({ title: hit.title, url: `https://${wiki}.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, snippet: decode(hit.snippet.replace(/<[^>]+>/g, '')).trim() });
       }
-      if (results.length >= 5) break;
+      if (encyclopediaResults.length >= 5) break;
     } catch { /* next */ }
   }
-  return { results: results.slice(0, 8), kind: 'encyclopedia' };
+  return { results: encyclopediaResults.slice(0, 8), kind: 'encyclopedia' };
 }
 
 // ── Images ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -724,7 +790,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     const statuses = engineStatuses(env);
     res.json({
       ai: configuredEngines(env).length > 0,
-      search: env.GEMINI_API_KEY?.trim() || statuses.find((s) => s.id === 'perplexity')?.configured ? 'web' : 'encyclopedia',
+      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
       image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),

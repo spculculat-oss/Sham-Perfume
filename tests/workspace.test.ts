@@ -3,7 +3,8 @@ import test from 'node:test';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { strFromU8, unzipSync } from 'fflate';
-import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, readPage, ReadError, workspaceInstruction } from '../server/workspace';
+import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, readPage, ReadError, webSearch, workspaceInstruction } from '../server/workspace';
+import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
 import { codeBlocks, fileNameFor, imageRequest, previewDocument, segments, stripImageRequest } from '../src/workspace/codeBlocks';
 import { cellNumber, parseMarkdown, slidesOf, tablesOf } from '../src/workspace/markdownDoc';
 import { printHtml, safeFileName, xlsxBytes } from '../src/workspace/officeWriters';
@@ -174,27 +175,65 @@ test('workspace route: current news never falls back to a model trained on stale
   });
 });
 
-test('workspace route: Arabic Russia–Ukraine news uses a focused English Google query and returns grounded sources', async () => {
-  const queries: string[] = [];
+test('workspace search expands multilingual intent and combines every configured search platform', async () => {
+  for (const language of SUPPORTED_LANGUAGES) {
+    const prompt = multilingualSearchPrompt('اخبار حرب اميريكا والعراق ايه', language.code);
+    assert.match(prompt, /اخبار حرب اميريكا والعراق ايه/);
+    assert.match(prompt, /English/);
+    assert.match(prompt, /alternate spellings/);
+    assert.ok(prompt.includes(language.nativeName), `search response language: ${language.code}`);
+  }
+
+  const calls: string[] = [];
+  let googlePrompt = '';
   const fetcher = (async (url: string, init?: RequestInit) => {
-    if (!String(url).includes('generativelanguage.googleapis.com')) throw new Error(`Unexpected model call: ${url}`);
-    const body = JSON.parse(String(init?.body || '{}')) as { contents?: Array<{ parts?: Array<{ text?: string }> }> };
-    const query = body.contents?.[0]?.parts?.[0]?.text || '';
-    queries.push(query);
-    assert.match(query, /latest Russia Ukraine war news updates today/i);
-    return new Response(JSON.stringify({ candidates: [{
-      content: { parts: [{ text: 'تتواصل التطورات الميدانية والدبلوماسية، وهذه خلاصة آخر ما نشرته المصادر.' }] },
-      groundingMetadata: { groundingChunks: [{ web: { title: 'Reuters — Ukraine', uri: 'https://www.reuters.com/world/europe/ukraine/' } }] },
-    }] }), { headers: { 'content-type': 'application/json' } });
+    calls.push(String(url));
+    if (String(url).includes('generativelanguage.googleapis.com')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { contents?: Array<{ parts?: Array<{ text?: string }> }> };
+      googlePrompt = body.contents?.[0]?.parts?.[0]?.text || '';
+      return new Response(JSON.stringify({ candidates: [{
+        content: { parts: [{ text: 'تغطية إخبارية موثقة من بحث Google.' }] },
+        groundingMetadata: { groundingChunks: [{ web: { title: 'Google result', uri: 'https://news.example/world' } }] },
+      }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    if (String(url).includes('api.search.brave.com')) {
+      return new Response(JSON.stringify({ web: { results: [{ title: 'Brave result', url: 'https://wire.example/iraq', description: 'Coverage from another provider.' }] } }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Unexpected search service: ${url}`);
   }) as unknown as typeof fetch;
-  await withServer({ GEMINI_API_KEY: 'google-test-key' }, fetcher, async (base) => {
-    const response = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'إيه أخبار الحرب بين روسيا وأوكرانيا' }], language: 'ar' });
+  const result = await webSearch('اخبار حرب اميريكا والعراق ايه', 'ar', {
+    env: { GEMINI_API_KEY: 'google-test-key', BRAVE_SEARCH_API_KEY: 'brave-test-key' }, fetch: fetcher, live: true,
+  });
+  assert.match(googlePrompt, /original language and English/);
+  assert.ok(calls.some((url) => url.includes('generativelanguage.googleapis.com')));
+  assert.ok(calls.some((url) => url.includes('api.search.brave.com')));
+  assert.deepEqual(result.results.map((source) => source.url), ['https://news.example/world', 'https://wire.example/iraq']);
+  assert.equal(result.answer, 'تغطية إخبارية موثقة من بحث Google.');
+});
+
+test('workspace route: the reported Arabic Iraq news query is live-searched with Brave and answered with citations', async () => {
+  const seenSearches: string[] = [];
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('api.search.brave.com')) {
+      seenSearches.push(decodeURIComponent(new URL(String(url)).searchParams.get('q') || ''));
+      return new Response(JSON.stringify({ web: { results: [{ title: 'Iraq coverage', url: 'https://news.example/iraq', description: 'Recent reporting about Iraq and the United States.' }] } }), { headers: { 'content-type': 'application/json' } });
+    }
+    if (String(url).includes('api.openai.com')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      assert.match(body.messages?.at(-1)?.content || '', /news\.example\/iraq/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'دي آخر خلاصة من المصدر المتاح [1].' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  }) as unknown as typeof fetch;
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789', BRAVE_SEARCH_API_KEY: 'brave-test-key' }, fetcher, async (base) => {
+    const status = await (await fetch(`${base}/status`)).json() as { search: string };
+    assert.equal(status.search, 'web', 'Brave configuration counts as web search availability');
+    const response = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'اخبار حرب اميريكا والعراق ايه' }], language: 'ar' });
     assert.equal(response.status, 200);
     const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
-    assert.match(result.reply, /التطورات الميدانية/);
-    assert.equal(result.sources[0]?.url, 'https://www.reuters.com/world/europe/ukraine/');
-    assert.ok(queries.length >= 1, 'the search provider received the focused query');
-    assert.match(queries[0] || '', /latest Russia Ukraine war news updates today/i, 'the first live lookup is a focused English query');
+    assert.match(result.reply, /آخر خلاصة/);
+    assert.equal(result.sources[0]?.url, 'https://news.example/iraq');
+    assert.ok(seenSearches.some((query) => query.includes('اميريكا') && query.includes('العراق')));
   });
 });
 
