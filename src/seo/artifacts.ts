@@ -295,7 +295,7 @@ ${(page.intro.slice(1).length ? page.intro.slice(1) : page.intro).map((p) => `<p
 <section><h2>أسئلة شائعة</h2>
 <div class="faq">${faq.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join('')}</div>
 </section>
-<div class="note"><b>من كتابة من؟</b> هذه الصفحة جزء من ${escapeHtml(SITE.nameAr)}، تُراجع بياناتها وأدواتها تحت إشراف «${escapeHtml(SEO_AGENT.reportsToAr)}». الحسابات والنصائح إرشادية، والاختبار على الجلد أو بطاقة سلامة المورد هو المرجع النهائي.</div>
+<div class="note"><b>تنبيه</b> المحتوى هنا تعريفي أو إرشادي بحسب موضوع الصفحة؛ راجع المصدر والبيانات الأصلية قبل اتخاذ قرار عملي.</div>
 ${related.length ? `<section><h2>أدوات مرتبطة</h2><div class="cards">${related.map((r) => `<a class="card" href="${escapeHtml(absoluteUrl(r.path, siteUrl))}"><b>${escapeHtml(r.h1)}</b><span>${escapeHtml(r.description.slice(0, 110))}…</span></a>`).join('')}</div></section>` : ''}
 <p class="small">آخر تحديث: ${escapeHtml(now.toISOString().slice(0, 10))} · <a href="${escapeHtml(appUrl(siteUrl, 'store'))}">متجر شام</a> · <a href="${escapeHtml(absoluteUrl('p/', siteUrl))}">كل المنتجات</a> · <a href="${escapeHtml(absoluteUrl('media/', siteUrl))}">الملف الإعلامي</a></p>
 </main>
@@ -549,6 +549,12 @@ const HOME_TOOL_LINKS: { id: string; note: string }[] = [
   { id: 'library', note: 'وصفات محفوظة جاهزة للتعديل والاستخدام.' },
   { id: 'master_ai', note: 'مساعد خبير يجيب عن أسئلة التركيب والتصميم.' },
   { id: 'store', note: 'عطور مختارة بعناية لمن يريد البدء بزجاجة جاهزة.' },
+  { id: 'molecule_studio', note: 'مختبر لاستكشاف بنية الجزيئات والمكونات العطرية.' },
+  { id: 'studio_voice', note: 'استوديو صوتي للتفاعل والتجربة داخل المنصة.' },
+  { id: 'perfumer_analytics', note: 'تحليل التركيبات ومراجعة توازن النسب والمواد.' },
+  { id: 'perfume_atlas', note: 'أطلس لاستكشاف العائلات والاتجاهات العطرية.' },
+  { id: 'perfumer_game', note: 'تحديات تفاعلية للتدرب على مزج النوتات.' },
+  { id: 'islamic_library', note: 'مكتبة التراث والمواد المعرفية المرتبطة بالعطور.' },
 ];
 
 const homeLink = (id: string, note: string) => {
@@ -584,6 +590,9 @@ export function renderHomeFallback(): string {
         + `وإلى جانب الموسوعة تجد مكتبة العطور العالمية لقراءة وصفات أيقونات الصناعة، ومرصد الأخبار لمتابعة الإصدارات، `
         + `ومكتبة الوصفات لتبدأ من صيغة جاهزة وتعدّلها.</p>`
         + homeList(['raw_materials', 'world_perfumes', 'perfume_news', 'library', 'master_ai'])),
+    homeSection('استوديوهات متقدمة ومكتبة التراث',
+      `<p style="line-height:1.95;margin:12px 0">للتجربة الأعمق، انتقل إلى مختبر تركيب وتحليل المكونات، أو استوديو الصوت، أو تحليلات التركيبات وأطلس العطور وتحدي المزج. وتجد في مكتبة التراث قسماً مستقلاً للقراءة والبحث.</p>`
+        + homeList(['molecule_studio', 'studio_voice', 'perfumer_analytics', 'perfume_atlas', 'perfumer_game', 'islamic_library'])),
     homeSection('كيف تبدأ في ثلاث خطوات؟',
       `<ol style="margin:12px 0 0;padding:0 18px 0 0;line-height:1.95">`
         + `<li>اختر التركيز والحجم: حدد سعة الزجاجة ونسبة الزيت، مثل EDP أو EDT، وراجع الكميات التي تظهر لك.</li>`
