@@ -549,6 +549,12 @@ const HOME_TOOL_LINKS: { id: string; note: string }[] = [
   { id: 'library', note: 'وصفات محفوظة جاهزة للتعديل والاستخدام.' },
   { id: 'master_ai', note: 'مساعد خبير يجيب عن أسئلة التركيب والتصميم.' },
   { id: 'store', note: 'عطور مختارة بعناية لمن يريد البدء بزجاجة جاهزة.' },
+  { id: 'molecule_studio', note: 'مختبر لاستكشاف بنية الجزيئات والمكونات العطرية.' },
+  { id: 'studio_voice', note: 'استوديو صوتي للتفاعل والتجربة داخل المنصة.' },
+  { id: 'perfumer_analytics', note: 'تحليل التركيبات ومراجعة توازن النسب والمواد.' },
+  { id: 'perfume_atlas', note: 'أطلس لاستكشاف العائلات والاتجاهات العطرية.' },
+  { id: 'perfumer_game', note: 'تحديات تفاعلية للتدرب على مزج النوتات.' },
+  { id: 'islamic_library', note: 'مكتبة التراث والمواد المعرفية المرتبطة بالعطور.' },
 ];
 
 const homeLink = (id: string, note: string) => {
