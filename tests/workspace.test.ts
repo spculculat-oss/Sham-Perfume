@@ -173,6 +173,30 @@ test('workspace route: current news never falls back to a model trained on stale
   });
 });
 
+test('workspace route: Arabic Russia–Ukraine news uses a focused English Google query and returns grounded sources', async () => {
+  const queries: string[] = [];
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (!String(url).includes('generativelanguage.googleapis.com')) throw new Error(`Unexpected model call: ${url}`);
+    const body = JSON.parse(String(init?.body || '{}')) as { contents?: Array<{ parts?: Array<{ text?: string }> }> };
+    const query = body.contents?.[0]?.parts?.[0]?.text || '';
+    queries.push(query);
+    assert.match(query, /latest Russia Ukraine war news updates today/i);
+    return new Response(JSON.stringify({ candidates: [{
+      content: { parts: [{ text: 'تتواصل التطورات الميدانية والدبلوماسية، وهذه خلاصة آخر ما نشرته المصادر.' }] },
+      groundingMetadata: { groundingChunks: [{ web: { title: 'Reuters — Ukraine', uri: 'https://www.reuters.com/world/europe/ukraine/' } }] },
+    }] }), { headers: { 'content-type': 'application/json' } });
+  }) as unknown as typeof fetch;
+  await withServer({ GEMINI_API_KEY: 'google-test-key' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'إيه أخبار الحرب بين روسيا وأوكرانيا' }], language: 'ar' });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.match(result.reply, /التطورات الميدانية/);
+    assert.equal(result.sources[0]?.url, 'https://www.reuters.com/world/europe/ukraine/');
+    assert.ok(queries.length >= 1, 'the search provider received the focused query');
+    assert.match(queries[0] || '', /latest Russia Ukraine war news updates today/i, 'the first live lookup is a focused English query');
+  });
+});
+
 test('workspace route: current date/time is answered from Google Search only, even when regular search is off', async () => {
   let googleQuery = '';
   const fetcher = (async (url: string, init?: RequestInit) => {

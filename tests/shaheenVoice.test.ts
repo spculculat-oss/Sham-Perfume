@@ -68,7 +68,7 @@ test('Shaheen reads replies with the most natural voice the device offers for th
   assert.equal(pickShaheenVoice([], 'ar-EG', 'ar'), undefined);
 });
 
-test('the in-chat voice bar speaks the site\'s ten main languages and keeps the privacy promise', async () => {
+test('the in-chat voice UI localizes core controls and offers every site language', async () => {
   const { readFileSync } = await import('node:fs');
   const stage = readFileSync(new URL('../src/components/ShaheenVoiceStage.tsx', import.meta.url), 'utf8');
   const button = readFileSync(new URL('../src/components/ShaheenVoiceModeButton.tsx', import.meta.url), 'utf8');
@@ -79,6 +79,8 @@ test('the in-chat voice bar speaks the site\'s ten main languages and keeps the 
   }
   assert.match(stage, /interrupt/);
   assert.match(stage, /toggleMute/);
+  assert.match(stage, /data-testid="voice-language-select"/);
+  assert.match(stage, /SUPPORTED_LANGUAGES\.map\(\(\{ code, nativeName \}\)/, 'visitors can select any supported voice-conversation language');
   assert.match(stage, /apiUrl\('\/api\/voice\/status'\)/, 'voice failure checks the server and shows an actionable reason');
   for (const key of ['voice_missing_key', 'voice_disabled', 'voice_budget', 'voice_busy', 'voice_server_unreachable', 'voice_playback_failed']) assert.match(stage, new RegExp(`${key}: \\{ ar:`), key);
   const hook = readFileSync(new URL('../src/hooks/useShaheenVoiceMode.ts', import.meta.url), 'utf8');
