@@ -7,6 +7,7 @@ import type { SupportedLanguage } from '../src/types/i18n';
 import type { FormulationState } from '../src/types/perfume';
 import type { UserDetailedAddress } from '../src/types/address';
 import { REGIONAL_ENVIRONMENTS } from '../src/utils/environmentAdapter';
+import { formatLocalizedNumber } from '../src/لغات/numerals';
 
 const formulation: FormulationState = {
   bottleVolumeMl: 50,
@@ -71,7 +72,7 @@ test('home hub hero, live status, filters and portal actions use Icelandic, Alba
         'Alþjóðlegir ilmstraumar',
         'Opna reiknivél rannsóknarstofu',
         'Opna gátt',
-        'Allar gáttir (12)',
+        'Allar gáttir (',
         'Rannsóknarstofa og blöndun (4)',
         'Byrja nýja formúlu',
       ],
@@ -84,7 +85,7 @@ test('home hub hero, live status, filters and portal actions use Icelandic, Alba
         'Prirjet globale të aromave',
         'Hap kalkulatorin e laboratorit',
         'Hyr në portal',
-        'Të gjitha portalet (12)',
+        'Të gjitha portalet (',
         'Laboratori dhe formulimi (4)',
         'Fillo një formulim të ri',
       ],
@@ -97,8 +98,8 @@ test('home hub hero, live status, filters and portal actions use Icelandic, Alba
         'د عطرو نړیوال بهیرونه',
         'د لابراتوار محاسبه پرانیزئ',
         'پورټل ته ننوځئ',
-        'ټول پورټلونه (12)',
-        'لابراتوار او فورمول جوړونه (4)',
+        'ټول پورټلونه (',
+        'لابراتوار او فورمول جوړونه (',
         'نوی فورمول پیل کړئ',
       ],
     },
@@ -111,13 +112,27 @@ test('home hub hero, live status, filters and portal actions use Icelandic, Alba
       'Integrated Master Command Suite for All Laboratory & Perfume Portals',
       'Live Sync',
       'Enter Portal',
-      'All Portals (12)',
+      'All Portals (',
       'Lab & Compounding (4)',
       'Global Fragrance Trends',
       'Open Lab Calculator',
     ]) {
       assert.ok(!markup.includes(fallback), `${language} home hub unexpectedly falls back to: ${fallback}`);
     }
+  }
+});
+
+test('the home hub portal total follows the portal list, never a hard-coded number', () => {
+  for (const language of ['ar', 'en', 'is', 'ps'] as SupportedLanguage[]) {
+    const markup = renderHomeHub(language);
+    const total = (markup.match(/data-portal-id="/g) ?? []).length;
+    assert.ok(total > 0, `${language} home hub rendered no portals`);
+
+    const expected = formatLocalizedNumber(language, total);
+    assert.ok(markup.includes(`(${expected})`), `${language} home hub does not show the live portal total ${expected}`);
+
+    const stale = formatLocalizedNumber(language, 12);
+    assert.ok(!markup.includes(`(${stale})`), `${language} home hub kept the old hard-coded total ${stale}`);
   }
 });
 
