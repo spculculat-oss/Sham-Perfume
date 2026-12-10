@@ -176,6 +176,7 @@ export const SITE_SECTIONS: SiteSection[] = [
   { id: 'pyramid', titleAr: 'حاسبة الهرم العطري', titleEn: 'Scent pyramid calculator', consultants: ['specialist_scents'] },
   { id: 'costing', titleAr: 'حاسبة التكلفة', titleEn: 'Costing calculator', consultants: ['specialist_business', 'specialist_scents'] },
   { id: 'guide', titleAr: 'دليل صناعة العطور', titleEn: 'Perfume guide', consultants: ['specialist_scents', 'specialist_society', 'specialist_health'] },
+  { id: 'academy', titleAr: 'مدرسة شام للعطور', titleEn: 'Sham Perfume School', consultants: ['specialist_learning', 'specialist_scents', 'specialist_science', 'specialist_health'] },
   { id: 'alcohol', titleAr: 'الكحول في العطور', titleEn: 'Alcohol in perfumes', consultants: ['specialist_science', 'specialist_scents', 'specialist_health'] },
   { id: 'maceration_simulator', titleAr: 'محاكي التخمير والنضج', titleEn: 'Maceration simulator', consultants: ['specialist_science', 'specialist_scents'] },
   { id: 'workspace', titleAr: 'مساحة شاهين — المساعد الشامل', titleEn: 'Shaheen Workspace', consultants: ['specialist_tech', 'specialist_learning', 'specialist_engineering', 'specialist_security'] },

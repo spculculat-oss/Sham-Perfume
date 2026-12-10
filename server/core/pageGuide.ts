@@ -18,7 +18,7 @@ export type PageId =
   | 'home' | 'store' | 'productDetail' | 'concentration' | 'pyramid' | 'alcohol' | 'costing'
   | 'molecule_studio' | 'maceration_simulator' | 'raw_materials' | 'world_perfumes' | 'perfume_news'
   | 'workspace' | 'master_ai' | 'library' | 'community' | 'community/merchant' | 'community/me' | 'guide' | 'perfumes' | 'cosmetics'
-  | 'perfume_designers' | 'cosmetic_designers' | 'islamic_library';
+  | 'perfume_designers' | 'cosmetic_designers' | 'islamic_library' | 'academy';
 
 /** What an answer must contain to count as a sensible answer *on that page*. */
 export type PageExpect =
@@ -101,6 +101,15 @@ export const PAGES: PageGuide[] = [
     questions: [
       { ar: 'عندي 50 مل وعايز 20%، كام زيت وكام كحول؟', en: '50 ml at 20% — how much oil and alcohol?', expect: 'tool' },
       { ar: 'إيه أسعار المنتجات؟', en: 'What are the prices?', expect: 'prices' },
+    ],
+  },
+  {
+    id: 'academy', label: { ar: 'مدرسة شام للعطور', en: 'Sham Perfume School' },
+    what: { ar: 'الزائر في مدرسة شام للعطور: منهج من ست وحدات و٣٤ درساً فيه شرح ومصطلحات وتدريب على أدوات الموقع وسؤال فحص ذاتي، وتقدّم محفوظ على جهازه، وكمان بطاقة المادة والعائلات العطرية ومشروع التخرج والمراجعة النهائية.', en: 'The visitor is in Sham Perfume School: a six-module, 34-lesson curriculum with explanations, key terms, drills on the site tools and self-check questions, device-saved progress, plus the material sheet, scent families, final project and final review.' },
+    offer: { ar: 'اقترح عليه بداية مناسبة: الوحدة الأولى لو مبتدئ، أو «قراءة بطاقة المادة» لو بيسأل عن خامة، أو مشروع التخرج لو عايز يطبّق. وذكّره إن المحتوى عربي وإن الحدود الرسمية من شهادة المورّد مش من المنهج.', en: 'Suggest a starting point: module one for a beginner, the material-sheet section for a material question, or the final project to apply. Note that the content is in Arabic and that official limits come from the supplier certificate, not the curriculum.' },
+    questions: [
+      { ar: 'إزاي أتعلم العطور من الأول؟', en: 'How do I learn perfumery from scratch?', expect: 'any' },
+      { ar: 'إيه أول حاجة أقراها في بطاقة المادة؟', en: 'What should I read first on a material sheet?', expect: 'any' },
     ],
   },
   {
@@ -300,6 +309,7 @@ const PAGE_FEATURE: Partial<Record<PageId, string>> = {
   raw_materials: 'raw_materials', world_perfumes: 'world_perfumes', islamic_library: 'islamic_library', perfume_news: 'news', master_ai: 'shaheen',
   library: 'library', community: 'community', 'community/merchant': 'merchant', 'community/me': 'account', guide: 'guide',
   perfumes: 'guide', cosmetics: 'guide', perfume_designers: 'designers', cosmetic_designers: 'designers',
+  academy: 'academy',
 };
 
 /** The feature id of the page the visitor is on (undefined for an unknown page). */

@@ -113,6 +113,8 @@ const ProjectStudio = lazyWithReload(() => import('./components/ProjectStudio').
 const MoleculeStudio = lazyWithReload(() => import('./components/MoleculeStudio').then((m) => ({ default: m.MoleculeStudio })));
 const RawMaterialsEncyclopedia = lazyWithReload(() => import('./components/RawMaterialsEncyclopedia').then((m) => ({ default: m.RawMaterialsEncyclopedia })));
 const AgingAndFixativesGuide = lazyWithReload(() => import('./components/AgingAndFixativesGuide').then((m) => ({ default: m.AgingAndFixativesGuide })));
+// «مدرسة شام للعطور»: منهج تعليمي وتدريبي كامل، بيتحمّل لوحده عشان ميأثرش على أول تحميل للموقع.
+const PerfumeAcademy = lazyWithReload(() => import('./academy/PerfumeAcademy').then((m) => ({ default: m.PerfumeAcademy })));
 const MacerationTimeSimulator = lazyWithReload(() => import('./components/MacerationTimeSimulator').then((m) => ({ default: m.MacerationTimeSimulator })));
 const ManufacturingSpecSheet = lazyWithReload(() => import('./components/ManufacturingSpecSheet').then((m) => ({ default: m.ManufacturingSpecSheet })));
 const PerfumerMasterLabView = lazyWithReload(() => import('./components/PerfumerMasterLabView').then((m) => ({ default: m.PerfumerMasterLabView })));
@@ -1589,6 +1591,12 @@ export default function App() {
             onPrintSpecSheet={handlePrintSpecSheetForFormula}
             onOpenTool={handleOpenShaheenTool}
           />
+          </Suspense>
+        )}
+
+        {activeTab === 'academy' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
+            <PerfumeAcademy currentLang={currentLang} onNavigate={(tab) => navigateToTab(tab)} />
           </Suspense>
         )}
 

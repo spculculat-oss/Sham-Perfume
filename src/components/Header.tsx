@@ -27,6 +27,7 @@ import {
   Palette,
   BarChart3,
   AudioLines,
+  GraduationCap,
 } from 'lucide-react';
 import { SupportedLanguage } from '../types/i18n';
 import { wsText } from '../workspace/strings';
@@ -201,6 +202,7 @@ export const Header: React.FC<HeaderProps> = ({
         { id: 'pyramid', label: t('nav_pyramid_short', currentLang, t('nav_pyramid', currentLang)), fullLabel: t('nav_pyramid', currentLang), icon: Compass },
         { id: 'raw_materials', label: t('nav_raw_materials_short', currentLang, t('nav_raw_materials', currentLang)), fullLabel: t('nav_raw_materials', currentLang), icon: Database },
         { id: 'guide', label: t('nav_guide_short', currentLang, t('nav_guide', currentLang)), fullLabel: t('nav_guide', currentLang), icon: Newspaper },
+        { id: 'academy', label: pickArEn(currentLang, 'مدرسة العطور', 'Perfume school'), fullLabel: pickArEn(currentLang, 'مدرسة شام للعطور — منهج تعليمي وتدريبي', 'Sham Perfume School — a hands-on curriculum'), icon: GraduationCap, isNew: true },
       ],
     },
     {

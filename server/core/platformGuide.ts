@@ -334,6 +334,20 @@ export const PLATFORM_FEATURES: PlatformFeature[] = [
     tags: ['مواد خام', 'موسوعة', 'raw materials', 'cas'],
   },
   {
+    id: 'academy', group: 'reference', tab: 'academy', docId: 'kb-platform-academy',
+    name: { ar: 'مدرسة شام للعطور', en: 'Sham Perfume School' },
+    summary: {
+      ar: 'منهج تعليمي وتدريبي من ست وحدات: الشم واللغة العطرية، قراءة بطاقة المادة، الخامات الطبيعية، الجزيئات، بناء التركيبة، والأمان والشراء والتكلفة.',
+      en: 'A six-module curriculum: smelling and scent language, reading a material sheet, naturals, molecules, composition, and safety, sourcing and cost.',
+    },
+    details: {
+      ar: 'افتح تبويب «مدرسة العطور». المنهج ٦ وحدات و٣٤ درساً: كل درس شرح مختصر ومصطلحات وتدريب عملي على أداة من أدوات الموقع وسؤال فحص ذاتي. التقدّم بيتحفظ على جهاز الزائر بس من غير حساب، وفيه زرار «إعادة من الأول». الجدول فيه كمان: بطاقة المادة بـ١٤ حقل مع ثلاث بطاقات تدريب، ١٧ عائلة عطرية وواصفاتها، مشروع تخرج من ٨ خطوات، ورقة تقييم عيّنة من ١٢ نقطة، مشروع أسئلة للمورّد، ومراجعة نهائية من ١٠ أسئلة. المحتوى عربي في نسخته الأولى. المنهج مادة تعليمية من إعداد المنصة وليس بديلاً عن شهادة المورّد أو وثائق السلامة أو الحدود الرسمية للاستخدام، والأرقام المذكورة أمثلة شائعة.',
+      en: 'Open the Perfume School tab: 6 modules and 34 lessons, each with a short explanation, key terms, a hands-on drill on one of the site tools and a self-check question. Progress is saved on the visitor’s device only, with no account, plus a Start over button. It also includes a 14-field material sheet with three practise cards, 17 scent families with descriptors, an 8-step final project, a 12-point sample evaluation sheet, supplier questions and a 10-question final review. This first edition is written in Arabic. It is educational material written by the platform, not a substitute for a supplier certificate, safety documents or official usage limits; the figures quoted are typical examples.',
+    },
+    keywords: ['مدرسة العطور', 'منهج تعليمي', 'تعلم العطور', 'دورة عطور', 'بطاقة المادة', 'العائلات العطرية', 'perfume school', 'perfumery course', 'learn perfumery', 'material sheet', 'scent families'],
+    tags: ['تعليم', 'منهج', 'تدريب', 'عائلات عطرية', 'academy', 'course', 'curriculum'],
+  },
+  {
     id: 'world_perfumes', group: 'reference', tab: 'world_perfumes', docId: 'kb-platform-world-perfumes',
     name: { ar: 'مكتبة العطور العالمية', en: 'World perfumes library' },
     summary: {
