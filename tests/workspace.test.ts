@@ -90,6 +90,7 @@ test('workspace: Shaheen is a general assistant and never names an AI vendor', (
   }
   assert.match(workspaceInstruction('ar', 'plan'), /"steps"/);
   assert.match(workspaceInstruction('en'), /English/);
+  assert.match(workspaceInstruction('en'), /Always reply in English, even if the visitor writes in another language/);
 });
 
 async function withServer(env: Record<string, string>, fetcher: typeof fetch, run: (base: string) => Promise<void>) {
