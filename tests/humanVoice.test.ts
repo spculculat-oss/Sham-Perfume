@@ -10,6 +10,7 @@ import { MemoryStore } from '../server/core/store';
 import { emptyMemory } from '../src/utils/shaheenMemory';
 import { anchorPair, applySayWords, cleanSayPair, learnedLine, mergeSayWords, teachingPair } from '../src/utils/sayWords';
 import { speechGroups } from '../src/utils/humanVoice';
+import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
 
 const VENDOR = /gemini|google|openai|chatgpt|claude|anthropic|deepseek/i;
 // A minimal 16 kHz WAV (44-byte header + a few samples), as the engine returns it.
@@ -189,6 +190,16 @@ test('human voice: a short first group (he starts sooner), then longer ones', ()
   assert.equal(groups[1], `${'x'.repeat(170)} ${'y'.repeat(200)}`);
   assert.equal(groups[2], 'z'.repeat(200));
   assert.equal(groups.length, 3);
+});
+
+test('human voice: server speech accepts every site language and names its target language in the TTS prompt', () => {
+  for (const { code, name } of SUPPORTED_LANGUAGES) {
+    const request = cleanSpeechRequest({ text: 'A short test sentence.', language: code });
+    assert.equal(request?.language, code, `${name} request accepted`);
+    const prompt = speechPrompt(request!);
+    if (code === 'ar') assert.match(prompt, /Egyptian Arabic accent/);
+    else assert.ok(prompt.startsWith(`Say this in ${name} in a `), `${name} is explicit in the prompt`);
+  }
 });
 
 test('human voice: an Arabic line reaches the engine with no Latin words left, and the note stays English (never read aloud)', () => {

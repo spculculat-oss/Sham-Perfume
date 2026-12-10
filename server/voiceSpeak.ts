@@ -116,7 +116,10 @@ export function speechPrompt(req: SpeechRequest): string {
   // The delivery note stays in English: written in Arabic, the engine read it aloud (live probe, 2026-11-14).
   // An Arabic line gets no Latin words left in it (they were said in English mid-sentence: «بيتكلم إنجليزي مع العربي»).
   const text = req.language === 'ar' ? arabicSpeechText(req.text, (req.dialect || 'egyptian') as Dialect) : req.text;
-  return `Say this in a ${speechStyle(req.language, req.dialect, req.mood)}: ${text}`;
+  const style = speechStyle(req.language, req.dialect, req.mood);
+  if (req.language === 'ar') return `Say this in a ${style}: ${text}`;
+  const languageName = SUPPORTED_LANGUAGES.find(({ code }) => code === req.language)?.name || req.language;
+  return `Say this in ${languageName} in a ${style}: ${text}`;
 }
 
 export function speechBody(env: Env, req: SpeechRequest) {

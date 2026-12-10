@@ -240,8 +240,17 @@ export function googleHelps(text: string, profile = profileQuestion(text)): bool
 export interface SearchResult { title: string; url: string; snippet: string }
 /** Gemini models tried in turn for a Google search (a model whose own quota or access refuses the search tool → the next). */
 export const GOOGLE_SEARCH_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'] as const;
-/** Inside the chat's own wait for a search (LIVE_SEARCH_MS, 18 s). */
+/** A single budget shared by query variants and model failover; don't make a fallback double the wait. */
 const GOOGLE_SEARCH_BUDGET_MS = 16_000;
+
+/** Arabic war questions often ground poorly when sent verbatim; prioritize a focused English news query. */
+function googleSearchQueries(query: string, language: SupportedLanguage): string[] {
+  const normalized = normalizedQuery(query);
+  if (language === 'ar' && /روسيا/.test(normalized) && /اوكرانيا/.test(normalized) && /حرب/.test(normalized)) {
+    return ['latest Russia Ukraine war news updates today', query];
+  }
+  return [query];
+}
 
 export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
@@ -252,31 +261,34 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     const started = Date.now();
     // The fast model first (it searched and answered in ~1.5-5 s when measured); the rolling alias last (20 a day, may hang).
     const models = [...new Set([env.GEMINI_SEARCH_MODEL?.trim() || GOOGLE_SEARCH_MODELS[0], ...GOOGLE_SEARCH_MODELS, GEMINI_DEFAULT_MODEL])];
-    for (const model of models) {
-      const left = GOOGLE_SEARCH_BUDGET_MS - (Date.now() - started);
-      if (left < 3000) break;
-      try {
-        const response = await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-          method: 'POST', signal: AbortSignal.timeout(Math.min(10_000, left)),
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim() },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${q}\n\n(${language === 'ar' ? 'دوّر في جوجل وجاوب بالعربي باختصار ومن نتايج البحث بس' : `Search Google and answer briefly in ${language}, from the search results only`})` }] }], tools: [{ google_search: {} }] }),
-        });
-        if (!response.ok) {
-          googleHealth.fail(model, response.status, failureDetail(await response.text().catch(() => '')), 'search');
-          if (response.status === 401) break; // a wrong key: no other model will do better
-          continue;
+    const queries = googleSearchQueries(q, language);
+    searchVariants: for (const searchQuery of queries) {
+      for (const model of models) {
+        const left = GOOGLE_SEARCH_BUDGET_MS - (Date.now() - started);
+        if (left < 3000) break searchVariants;
+        try {
+          const response = await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: 'POST', signal: AbortSignal.timeout(Math.min(10_000, left)),
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim() },
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${searchQuery}\n\n(${language === 'ar' ? 'دوّر في جوجل وجاوب بالعربي باختصار ومن نتايج البحث بس' : `Search Google and answer briefly in ${language}, from the search results only`})` }] }], tools: [{ google_search: {} }] }),
+          });
+          if (!response.ok) {
+            googleHealth.fail(model, response.status, failureDetail(await response.text().catch(() => '')), 'search');
+            if (response.status === 401) break searchVariants; // a wrong key: no other model/query will do better
+            continue;
+          }
+          const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> }; groundingMetadata?: unknown }> };
+          const candidate = data.candidates?.[0];
+          const answer = (candidate?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+          const results = groundingSources(candidate?.groundingMetadata).map((r) => ({ ...r, snippet: '' })).slice(0, 8);
+          if (answer && (results.length || googleOnly)) { googleHealth.ok(model, 'search'); return { answer, results, kind: 'web' }; }
+          googleHealth.fail(model, 200, 'NO_GROUNDING', 'search');
+        } catch (error) {
+          const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+          googleHealth.fail(model, timedOut ? 408 : 0, timedOut ? 'TIMEOUT' : 'UNREACHABLE', 'search');
+          // A stuck model is not a spent budget: the loop tries the next one while at least 3 s are left.
+          if (!timedOut) continue;
         }
-        const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> }; groundingMetadata?: unknown }> };
-        const candidate = data.candidates?.[0];
-        const answer = (candidate?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
-        const results = groundingSources(candidate?.groundingMetadata).map((r) => ({ ...r, snippet: '' })).slice(0, 8);
-        if (answer && (results.length || googleOnly)) { googleHealth.ok(model, 'search'); return { answer, results, kind: 'web' }; }
-        googleHealth.fail(model, 200, 'NO_GROUNDING', 'search');
-      } catch (error) {
-        const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-        googleHealth.fail(model, timedOut ? 408 : 0, timedOut ? 'TIMEOUT' : 'UNREACHABLE', 'search');
-        // A stuck model is not a spent budget: the loop tries the next one while at least 3 s are left.
-        if (!timedOut) continue;
       }
     }
   }
