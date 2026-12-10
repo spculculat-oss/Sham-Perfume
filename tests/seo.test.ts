@@ -142,6 +142,9 @@ test('the served home page carries real content before React mounts', () => {
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   assert.ok((html.match(/<h2\b/g) || []).length >= 2);
   assert.ok((html.match(/<a\s+href="tools\//g) || []).length >= 10, 'the home must link into the tool pages');
+  for (const page of SEO_PAGES) {
+    assert.ok(html.includes(absoluteUrl(page.path, site)), `the home fallback must expose ${page.id}`);
+  }
   assert.ok(html.indexOf('<!--seo-agent:body:start-->') > html.indexOf('<div id="root">'));
   assert.equal(injectHomeFallback(html), html, 'fallback injection must be idempotent');
   assert.equal((html.match(/<!--seo-agent:body:start-->/g) || []).length, 1);
