@@ -9,5 +9,6 @@ test('blending-game points are clearly training-only, not an IFRA safety assessm
   assert.match(game, /challengeCeiling/);
   assert.match(game, /نقاط التحدي التدريبية/);
   assert.match(game, /ليست تقييماً لسلامة الخامات أو حدود استخدام IFRA المعتمدة/);
+  assert.equal((game.match(/IFRA/gi) || []).length, 1, 'IFRA may appear only in the explicit disclaimer');
   assert.doesNotMatch(game, /مطابق لمعايير IFRA|IFRA Compliant|IFRA Safety Load|مؤشر أمان IFRA/i);
 });
