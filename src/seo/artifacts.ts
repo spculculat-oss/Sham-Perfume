@@ -584,6 +584,9 @@ export function renderHomeFallback(): string {
         + `وإلى جانب الموسوعة تجد مكتبة العطور العالمية لقراءة وصفات أيقونات الصناعة، ومرصد الأخبار لمتابعة الإصدارات، `
         + `ومكتبة الوصفات لتبدأ من صيغة جاهزة وتعدّلها.</p>`
         + homeList(['raw_materials', 'world_perfumes', 'perfume_news', 'library', 'master_ai'])),
+    homeSection('استوديوهات متقدمة ومكتبة التراث',
+      `<p style="line-height:1.95;margin:12px 0">للتجربة الأعمق، انتقل إلى مختبر تركيب وتحليل المكونات، أو استوديو الصوت، أو تحليلات التركيبات وأطلس العطور وتحدي المزج. وتجد في مكتبة التراث قسماً مستقلاً للقراءة والبحث.</p>`
+        + homeList(['molecule_studio', 'studio_voice', 'perfumer_analytics', 'perfume_atlas', 'perfumer_game', 'islamic_library'])),
     homeSection('كيف تبدأ في ثلاث خطوات؟',
       `<ol style="margin:12px 0 0;padding:0 18px 0 0;line-height:1.95">`
         + `<li>اختر التركيز والحجم: حدد سعة الزجاجة ونسبة الزيت، مثل EDP أو EDT، وراجع الكميات التي تظهر لك.</li>`
