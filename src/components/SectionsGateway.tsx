@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Calculator, Database, FlaskConical, Leaf, LibraryBig, PenLine, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Calculator, Database, FlaskConical, GraduationCap, Leaf, LibraryBig, PenLine, Store } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { cosmeticsText, type CosmeticsUiKey } from '../لغات/cosmeticsL10n';
 import { t as ui } from '../لغات/i18n';
@@ -24,6 +24,7 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
     { tab: 'concentration', label: ui('nav_calc', currentLang), icon: Calculator },
     { tab: 'studio', label: pickArEn(currentLang, 'استوديو المشاريع', 'Project Studio'), icon: FlaskConical },
     { tab: 'raw_materials', label: ui('nav_raw_materials', currentLang), icon: Database },
+    { tab: 'academy', label: pickArEn(currentLang, 'مدرسة العطور', 'Perfume school'), icon: GraduationCap },
     { tab: 'perfume_designers', label: designersText(currentLang, 'hubButton'), icon: PenLine },
     { tab: 'store?section=perfumes', label: ct('sectionPerfumes'), icon: Store },
   ];
