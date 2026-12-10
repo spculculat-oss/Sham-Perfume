@@ -11,6 +11,7 @@ import { localizedPlatformPromos, PLATFORM_PROMOS } from '../src/utils/platformP
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 const homeHub = src('../src/components/HomeHub.tsx');
+const gateway = src('../src/components/SectionsGateway.tsx');
 const app = src('../src/App.tsx');
 const communityApp = src('../src/community/CommunityApp.tsx');
 const moleculeStudio = src('../src/components/MoleculeStudio.tsx');
@@ -80,6 +81,14 @@ test('the cinematic reel exposes every page ad in its language-specific accessib
       assert.ok(html.includes(esc(promo.title)), `<${code}> reel navigation omitted ${promo.id}`);
     }
   }
+});
+
+test('the home gateway chooses a section; detailed tool links stay in their hub', () => {
+  assert.ok(gateway.includes("card('perfumes'"));
+  assert.ok(gateway.includes("card('cosmetics'"));
+  assert.ok(gateway.includes("onNavigate('workspace')"));
+  assert.doesNotMatch(gateway, /perfumeTools|cosmeticTools|tools\.map/);
+  assert.ok(homeHub.includes('targetTab:'), 'the perfume hub retains its detailed portal navigation');
 });
 
 test('the home hub keeps the brand reel but avoids repeating every platform destination', () => {
