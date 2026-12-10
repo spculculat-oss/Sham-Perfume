@@ -82,6 +82,14 @@ test('the cinematic reel exposes every page ad in its language-specific accessib
   }
 });
 
+test('the home hub keeps the brand reel but avoids repeating every platform destination', () => {
+  const html = renderToString(React.createElement(TopPromoHub, { currentLang: 'ar', showPlatformPromos: false }));
+  for (const promo of localizedPlatformPromos('ar')) {
+    assert.ok(!html.includes(promo.title), `home reel repeated the ${promo.id} page promotion`);
+  }
+  assert.match(app, /showPlatformPromos=\{activeTab !== 'home' && activeTab !== 'perfumes'\}/);
+});
+
 test('product-detail destinations remain linked to their own catalogue entry', () => {
   assert.match(banner, /handleProductClick\(activeProduct\.id\)/);
   assert.match(banner, /window\.location\.hash = `#product=\$\{productId\}`/);
