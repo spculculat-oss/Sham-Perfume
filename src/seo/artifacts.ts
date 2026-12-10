@@ -295,7 +295,7 @@ ${(page.intro.slice(1).length ? page.intro.slice(1) : page.intro).map((p) => `<p
 <section><h2>أسئلة شائعة</h2>
 <div class="faq">${faq.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join('')}</div>
 </section>
-<div class="note"><b>من كتابة من؟</b> هذه الصفحة جزء من ${escapeHtml(SITE.nameAr)}، تُراجع بياناتها وأدواتها تحت إشراف «${escapeHtml(SEO_AGENT.reportsToAr)}». الحسابات والنصائح إرشادية، والاختبار على الجلد أو بطاقة سلامة المورد هو المرجع النهائي.</div>
+<div class="note"><b>تنبيه</b> المحتوى هنا تعريفي أو إرشادي بحسب موضوع الصفحة؛ راجع المصدر والبيانات الأصلية قبل اتخاذ قرار عملي.</div>
 ${related.length ? `<section><h2>أدوات مرتبطة</h2><div class="cards">${related.map((r) => `<a class="card" href="${escapeHtml(absoluteUrl(r.path, siteUrl))}"><b>${escapeHtml(r.h1)}</b><span>${escapeHtml(r.description.slice(0, 110))}…</span></a>`).join('')}</div></section>` : ''}
 <p class="small">آخر تحديث: ${escapeHtml(now.toISOString().slice(0, 10))} · <a href="${escapeHtml(appUrl(siteUrl, 'store'))}">متجر شام</a> · <a href="${escapeHtml(absoluteUrl('p/', siteUrl))}">كل المنتجات</a> · <a href="${escapeHtml(absoluteUrl('media/', siteUrl))}">الملف الإعلامي</a></p>
 </main>
