@@ -68,7 +68,12 @@ export interface Post {
   id: string; body: string; image: string | null; visibility: 'public' | 'friends'; createdAt: string; editedAt: string | null;
   saved?: boolean;
   author: PublicUser; mine: boolean; comments: number; reactions: Record<string, number>; myReaction: string | null;
-  recipe: { id: string; title: string; data: Record<string, unknown> } | null;
+  recipe?: { id: string; title: string; data: Record<string, unknown> } | null;
+  /** «استفتاء» من استوديو جوجل (server/community/social.ts): سؤال + 2–6 خيارات وأصواتها. */
+  poll?: PostPoll | null;
+}
+export interface PostPoll {
+  question: string; options: string[]; counts: Record<string, number>; myVote: number | null;
 }
 export interface Comment { id: string; body: string; createdAt: string; author: PublicUser; mine: boolean }
 export interface Notification { id: string; kind: string; ref: string; createdAt: string; read: boolean; actor: PublicUser | null }
@@ -78,6 +83,7 @@ export interface StoryGroup { user: PublicUser; mine: boolean; seen: boolean; la
 export interface Thread {
   id: string; category: string; title: string; body: string; tags: string[]; author: PublicUser; mine: boolean; votes: number; voted: boolean;
   replies: number; solvedReply: string | null; pinned: boolean; createdAt: string; lastAt: string;
+  recipe: { id: string; title: string; data: Record<string, unknown> } | null;
 }
 export interface ThreadReply { id: string; body: string; createdAt: string; author: PublicUser; mine: boolean; accepted: boolean }
 export interface ThreadView extends Thread { replyList: ThreadReply[] }
@@ -87,7 +93,7 @@ export interface ProductReview {
 }
 export interface ReviewSummary { sku: string; count: number; average: number; spread: number[]; reviews: ProductReview[]; canVerify: boolean }
 export interface ProfileView {
-  user: PublicUser; since: string | null; relation: 'self' | 'friends' | 'requested' | 'incoming' | 'blocked' | 'none';
+  user: PublicUser; banner?: string | null; since: string | null; relation: 'self' | 'friends' | 'requested' | 'incoming' | 'blocked' | 'none';
   counts: { friends: number; posts: number; recipes: number }; friends: PublicUser[]; posts: Post[];
   recipes: { id: string; title: string; data: Record<string, unknown>; updatedAt: string }[];
 }
@@ -142,6 +148,8 @@ export interface MailMessage extends MailSummary {
   draftTo: string[];
 }
 export interface MailCounts { inbox: number; unread: number; drafts: number; trash: number; starred: number }
+/** The member's own «بريد شام» identity; `address`/`ready` only true once the store has a real mail domain. */
+export interface MailAddress { handle: string; internal: string; address: string; ready: boolean }
 export interface MailSendResult { id: string; delivered: number; missed: string[]; external?: { to: string[]; status: 'none' | 'sent' | 'failed' | 'unconfigured' } }
 export interface AuthResult { token: string; expiresAt: string; me: Me }
 /** Two-factor accounts: the password alone opens a short pending login (Google/Meta style). */
@@ -201,4 +209,43 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
     reader.onload = () => resolve(String(reader.result));
     reader.readAsDataURL(blob);
   });
+}
+
+// ─── «جديد من جوجل استوديو»: مجموعات وفعاليات المجتمع ─────────────────────────
+export interface CommunityGroup {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  privacy: 'public' | 'closed';
+  cover: string;
+  createdAt: string;
+  memberCount: number;
+  postCount: number;
+  joined: boolean;
+  myRole: 'admin' | 'member' | null;
+  mine: boolean;
+  creator: PublicUser | null;
+}
+export interface GroupDetail {
+  group: CommunityGroup;
+  locked: boolean;
+  members: (PublicUser & { groupRole?: string })[];
+  posts: Post[];
+}
+export interface CommunityEvent {
+  id: string;
+  title: string;
+  description: string;
+  location: string;
+  isOnline: boolean;
+  startsAt: string;
+  cover: string;
+  category: string;
+  createdAt: string;
+  goingCount: number;
+  interestedCount: number;
+  myRsvp: 'going' | 'interested' | null;
+  mine: boolean;
+  creator: PublicUser;
 }

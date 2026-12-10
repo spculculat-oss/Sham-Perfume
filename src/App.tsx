@@ -2,45 +2,37 @@ import { popBelongsToCheckout } from './utils/checkoutHistory';
 import { setInsightsContext, trackInsight } from './utils/insightsTracker';
 import { isVerifiedCustomer } from './utils/paymentAccess';
 import { BookLibrary } from './library/BookLibrary';
-import React, { useState, useEffect, Suspense, useCallback } from 'react';
+import React, { useState, useEffect, Suspense, useCallback, useRef, lazy } from 'react';
 import { Header } from './components/Header';
 import { ToastNotification } from './components/ToastNotification';
-import { UserProfilePage } from './components/UserProfilePage';
 import { Hero } from './components/Hero';
 import { HomeHub } from './components/HomeHub';
+import { VisitorLocalDashboard } from './components/VisitorLocalDashboard';
 import { SectionsGateway } from './components/SectionsGateway';
-import { Storefront } from './components/Storefront';
-import { ProductDetail } from './components/ProductDetail';
-import { ConcentrationCalculator } from './components/ConcentrationCalculator';
-import { PyramidCalculator } from './components/PyramidCalculator';
-import { AlcoholDilutionCalculator } from './components/AlcoholDilutionCalculator';
-import { CostCalculator } from './components/CostCalculator';
-import { FormulaLibrary } from './components/FormulaLibrary';
 import { WorldPerfumesLibrary, worldPerfumeStudyDisclaimer, worldPerfumeStudyTitle } from './components/WorldPerfumesLibrary';
-import { MoleculeStudio } from './components/MoleculeStudio';
-import { RawMaterialsEncyclopedia } from './components/RawMaterialsEncyclopedia';
-import { AgingAndFixativesGuide } from './components/AgingAndFixativesGuide';
-import { MacerationTimeSimulator } from './components/MacerationTimeSimulator';
-import { ManufacturingSpecSheet } from './components/ManufacturingSpecSheet';
 import { PerfumerAIChatbot } from './components/PerfumerAIChatbot';
-import { PerfumerMasterLabView } from './components/PerfumerMasterLabView';
+import { FloatingDockManager } from './components/FloatingDock';
+import { Footer } from './components/Footer';
+import { TopPromoHub } from './components/TopPromoHub';
+import { CookieConsent } from './components/CookieConsent';
+import { ClockToolsProvider } from './components/clock/ClockTools';
+import { NavigationBreadcrumbs } from './components/NavigationBreadcrumbs';
+// «جديد من جوجل استوديو»: the designer lab, its AR/3D simulators and the crystal flacon studio.
+// Loaded on their own (three.js is heavy) so the rest of the site is not slowed down.
+const PerfumerDesignerLab = lazy(() => import('./components/PerfumerDesignerLab').then((m) => ({ default: m.PerfumerDesignerLab })));
+const PerfumerAnalytics = lazy(() => import('./components/PerfumerAnalytics').then((m) => ({ default: m.PerfumerAnalytics })));
+const PerfumeAtlasMap = lazy(() => import('./components/PerfumeAtlasMap').then((m) => ({ default: m.PerfumeAtlasMap })));
+const PerfumerAtelierGame = lazy(() => import('./components/PerfumerAtelierGame').then((m) => ({ default: m.PerfumerAtelierGame })));
+const StudioVoiceHub = lazy(() => import('./components/StudioVoiceHub').then((m) => ({ default: m.StudioVoiceHub })));
+const ThreePerfumeStudio = lazy(() => import('./components/ThreePerfumeStudio').then((m) => ({ default: m.ThreePerfumeStudio })));
+const WorldPerfumeNews = lazy(() => import('./components/WorldPerfumeNews').then((m) => ({ default: m.WorldPerfumeNews })));
 import { ShamAssistant } from './assistant/ShamAssistant';
 import SpecialistsHub from './components/SpecialistsHub';
-import { FloatingDockManager } from './components/FloatingDock';
-import { WorldPerfumeNews } from './components/WorldPerfumeNews';
-import { Footer } from './components/Footer';
-import { LocalizedNumberInput } from './components/LocalizedNumberInput';
-import { TopPromoHub } from './components/TopPromoHub';
-import { NavigationBreadcrumbs } from './components/NavigationBreadcrumbs';
-import { CountryAndAddressModal } from './components/CountryAndAddressModal';
-import { AuthModal } from './components/AuthModal';
-import { DataPrivacyModal } from './components/DataPrivacyModal';
-import { LegalCenter } from './components/LegalCenter';
-import { CookieConsent } from './components/CookieConsent';
 import { trackPlatformVisit } from './utils/visitTracker';
 import { useSeo } from './hooks/useSeo';
 import {
   FormulationState,
+  CostingState,
   PyramidNote,
   SavedFormula,
 } from './types/perfume';
@@ -50,6 +42,27 @@ import {
 } from './data/presets';
 import { WorldPerfumeRecipe } from './data/worldPerfumes';
 import { calculatePerfumeFormulation } from './utils/calculations';
+import { loadSavedFormulas, persistSavedFormulas, restoreSavedFormula, SAVED_FORMULAS_STORAGE_KEY, snapshotSavedFormula } from './utils/formulaPersistence';
+import type { FragranceProject, ProjectIngredient } from './types/fragranceProject';
+import {
+  ACTIVE_PROJECT_STORAGE_KEY,
+  PROJECTS_STORAGE_KEY,
+  addProjectIngredient,
+  archiveProject,
+  createFragranceProject,
+  deleteArchivedProject,
+  duplicateProject,
+  importLegacyFormulas,
+  loadProjects,
+  mergeImportedProjects,
+  persistProjects,
+  restoreArchivedProject,
+  restoreProjectVersion,
+  snapshotProject,
+  toggleProjectFavoriteMaterial,
+  updateProjectCosting,
+  updateProjectWorkbench,
+} from './utils/fragranceProjects';
 import { ExtractedAIPerfume } from './utils/aiFormulaExtractor';
 import type { ShaheenTool, ToolLink } from './utils/shaheenTools';
 import { SupportedLanguage, SUPPORTED_LANGUAGES } from './types/i18n';
@@ -81,13 +94,47 @@ import { getSessionToken } from './community/api';
 import { profileFromMember, saveCurrentUserProfile } from './utils/authStorage';
 import { useSessionPick } from './community/session';
 import { ErrorBoundary, lazyWithReload } from './utils/lazyRetry';
+import { formulaDraft, SHARE_SECTIONS } from './community/share';
+import { ClockCalculatorLoading, ENGINEERING_WINDOW_ID, type ClockCalculatorState } from './components/clock/ClockCalculatorLauncher';
 
 // «مجتمع شام» (social, messenger, member and merchant portals): its own bundle, loaded on the first #community visit.
+// Screens that open on their own tab: split out of the first download, so the home page a visitor lands on does
+// not carry the calculators, the libraries, the store and the studio. `lazyWithReload` retries a failed chunk the
+// same way the admin screens do (src/utils/lazyRetry.ts).
+const UserProfilePage = lazyWithReload(() => import('./components/UserProfilePage').then((m) => ({ default: m.UserProfilePage })));
+const Storefront = lazyWithReload(() => import('./components/Storefront').then((m) => ({ default: m.Storefront })));
+const ProductDetail = lazyWithReload(() => import('./components/ProductDetail').then((m) => ({ default: m.ProductDetail })));
+const ConcentrationCalculator = lazyWithReload(() => import('./components/ConcentrationCalculator').then((m) => ({ default: m.ConcentrationCalculator })));
+const PyramidCalculator = lazyWithReload(() => import('./components/PyramidCalculator').then((m) => ({ default: m.PyramidCalculator })));
+const AlcoholDilutionCalculator = lazyWithReload(() => import('./components/AlcoholDilutionCalculator').then((m) => ({ default: m.AlcoholDilutionCalculator })));
+const CostCalculator = lazyWithReload(() => import('./components/CostCalculator').then((m) => ({ default: m.CostCalculator })));
+const FormulaLibrary = lazyWithReload(() => import('./components/FormulaLibrary').then((m) => ({ default: m.FormulaLibrary })));
+const ProjectStudio = lazyWithReload(() => import('./components/ProjectStudio').then((m) => ({ default: m.ProjectStudio })));
+const MoleculeStudio = lazyWithReload(() => import('./components/MoleculeStudio').then((m) => ({ default: m.MoleculeStudio })));
+const RawMaterialsEncyclopedia = lazyWithReload(() => import('./components/RawMaterialsEncyclopedia').then((m) => ({ default: m.RawMaterialsEncyclopedia })));
+const AgingAndFixativesGuide = lazyWithReload(() => import('./components/AgingAndFixativesGuide').then((m) => ({ default: m.AgingAndFixativesGuide })));
+const MacerationTimeSimulator = lazyWithReload(() => import('./components/MacerationTimeSimulator').then((m) => ({ default: m.MacerationTimeSimulator })));
+const ManufacturingSpecSheet = lazyWithReload(() => import('./components/ManufacturingSpecSheet').then((m) => ({ default: m.ManufacturingSpecSheet })));
+const PerfumerMasterLabView = lazyWithReload(() => import('./components/PerfumerMasterLabView').then((m) => ({ default: m.PerfumerMasterLabView })));
+const LocalizedNumberInput = lazyWithReload(() => import('./components/LocalizedNumberInput').then((m) => ({ default: m.LocalizedNumberInput })));
+const CountryAndAddressModal = lazyWithReload(() => import('./components/CountryAndAddressModal').then((m) => ({ default: m.CountryAndAddressModal })));
+const AuthModal = lazyWithReload(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
+const DataPrivacyModal = lazyWithReload(() => import('./components/DataPrivacyModal').then((m) => ({ default: m.DataPrivacyModal })));
+const LegalCenter = lazyWithReload(() => import('./components/LegalCenter').then((m) => ({ default: m.LegalCenter })));
+const CommunityShareBar = lazyWithReload(() => import('./components/CommunityShareBar').then((m) => ({ default: m.CommunityShareBar })));
 const CommunityApp = lazyWithReload(() => import('./community/CommunityApp'));
+/** Sections whose result is the site's current perfume formula (the share bar offers it as a recipe card). */
+const FORMULA_SHARE_TABS = new Set(['concentration', 'pyramid', 'molecule_studio', 'maceration_simulator']);
 const CosmeticsHub = lazyWithReload(() => import('./components/CosmeticsHub'));
+// «جديد من جوجل استوديو»: استوديو التجميل المتقدم — وضع إضافي جنب المصنع الموجود، بيفضل الاثنان متاحين.
+const CosmeticsStudio = lazyWithReload(() => import('./components/CosmeticsStudio').then((m) => ({ default: m.CosmeticsStudio })));
 const DesignersStudio = lazyWithReload(() => import('./components/DesignersStudio'));
+const IslamicLibrary = lazyWithReload(() => import('./library/islamic/IslamicLibrary'));
+// «مساحة شاهين»: the general assistant (loaded only when opened — its document and code tools are heavy).
+const ShaheenWorkspace = lazyWithReload(() => import('./workspace/ShaheenWorkspace'));
+const EngineeringCalculator = lazyWithReload(() => import('./components/EngineeringCalculator'));
 
-const LOCAL_STORAGE_KEY = 'miyaar_perfume_saved_formulas';
+const LOCAL_STORAGE_KEY = SAVED_FORMULAS_STORAGE_KEY;
 
 
 const S = {
@@ -164,6 +211,8 @@ export default function App() {
       return 'home';
     }
   });
+  // «قسم التجميل» له وضعان: المصنع الموجود (الافتراضي) والاستوديو المتقدم من جوجل استوديو.
+  const [cosmeticsView, setCosmeticsView] = useState<'hub' | 'studio'>('hub');
   // A product link opened directly (a product page's «اطلب من المتجر» button, a shared link) must show that
   // product at once — not an empty detail page until the hash changes.
   const [productId, setProductId] = useState<number | null>(() => {
@@ -175,6 +224,19 @@ export default function App() {
     }
   });
   useSeo(activeTab);
+  // The clock launches a non-modal tool; owning it here keeps calculations open across visitor tabs.
+  const [calculator, setCalculator] = useState<ClockCalculatorState>('closed');
+  const calculatorLauncher = useRef<HTMLButtonElement | null>(null);
+  const openCalculator = useCallback((launcher: HTMLButtonElement) => {
+    calculatorLauncher.current = launcher;
+    setCalculator('open');
+    document.getElementById(ENGINEERING_WINDOW_ID)?.focus({ preventScroll: true });
+  }, []);
+  const closeCalculator = useCallback(() => {
+    setCalculator('closed');
+    const launcher = calculatorLauncher.current?.isConnected ? calculatorLauncher.current : document.querySelector<HTMLButtonElement>('.clock-calculator-launcher');
+    launcher?.focus({ preventScroll: true });
+  }, []);
   const [historyStack, setHistoryStack] = useState<string[]>(() => {
     try {
       const hash = window.location.hash.replace('#', '');
@@ -428,6 +490,9 @@ export default function App() {
         }
       }
 
+      // Readers own their in-tab history. Closing a book or report must not jump back to the masthead.
+      if ((targetTab === 'islamic_library' || targetTab === 'perfume_news') && activeTab === targetTab) return;
+
       // 4. Update tab & synchronize historyStack
       setActiveTab(targetTab);
       setHistoryStack((prev) => {
@@ -465,6 +530,14 @@ export default function App() {
     };
   }, [activeTab]);
 
+  // Both new Studio sections work on the same formulation state the rest of the site uses.
+  const [isStaticHosting, setIsStaticHosting] = useState(false);
+  useEffect(() => {
+    let live = true;
+    import('./utils/api').then((m) => { if (live) setIsStaticHosting(Boolean(m.isStaticHosting)); }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
+
   // Core formulation state
   const [formulation, setFormulation] = useState<FormulationState>({
     bottleVolumeMl: 50,
@@ -498,20 +571,22 @@ export default function App() {
   );
 
   // Saved formulas in LocalStorage
-  const [savedFormulas, setSavedFormulas] = useState<SavedFormula[]>(() => {
+  const [savedFormulas, setSavedFormulas] = useState<SavedFormula[]>(() =>
+    loadSavedFormulas({ getItem: (key) => localStorage.getItem(key) }, CURATED_FORMULA_PRESETS, LOCAL_STORAGE_KEY)
+  );
+
+  // Guest-first project store: no cloud sync or client-asserted account ownership in this phase.
+  const [projects, setProjects] = useState<FragranceProject[]>(() =>
+    loadProjects({ getItem: (key) => localStorage.getItem(key) }, PROJECTS_STORAGE_KEY)
+  );
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(() => {
     try {
-      const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      console.error('Failed to load local storage formulas', e);
-    }
-    return CURATED_FORMULA_PRESETS;
+      const storedId = localStorage.getItem(ACTIVE_PROJECT_STORAGE_KEY);
+      const storedProjects = loadProjects({ getItem: (key) => localStorage.getItem(key) }, PROJECTS_STORAGE_KEY);
+      return storedId && storedProjects.some((project) => project.id === storedId && project.status === 'active') ? storedId : null;
+    } catch { return null; }
   });
+  const hydratedProjectId = useRef<string | null>(null);
 
   // Global Language & Internationalization State
   const [currentLang, setCurrentLang] = useState<SupportedLanguage>(() => getInitialLanguage());
@@ -712,17 +787,54 @@ export default function App() {
     showToast(L('toast_wiped'));
   };
 
-  // Save to LocalStorage whenever savedFormulas changes
+  // Keep the existing localStorage schema; failures never clear or rewrite the visitor's previous data.
   useEffect(() => {
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(savedFormulas));
-    } catch (e) {
-      console.error('Failed to save to local storage', e);
+    if (!persistSavedFormulas({
+      getItem: (key) => localStorage.getItem(key),
+      setItem: (key, value) => localStorage.setItem(key, value),
+    }, savedFormulas, LOCAL_STORAGE_KEY)) {
+      console.error('Failed to save to local storage formulas');
     }
   }, [savedFormulas]);
 
+  useEffect(() => {
+    if (!persistProjects({ getItem: (key) => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) }, projects, PROJECTS_STORAGE_KEY)) {
+      console.error('Failed to safely save local fragrance projects');
+    }
+  }, [projects]);
+  useEffect(() => {
+    try {
+      if (activeProjectId) localStorage.setItem(ACTIVE_PROJECT_STORAGE_KEY, activeProjectId);
+      else localStorage.removeItem(ACTIVE_PROJECT_STORAGE_KEY);
+    } catch { /* Project selection remains in memory for this session. */ }
+  }, [activeProjectId]);
+  useEffect(() => {
+    if (!activeProjectId) {
+      hydratedProjectId.current = null;
+      return;
+    }
+    const project = projects.find((item) => item.id === activeProjectId);
+    if (!project || project.status !== 'active') {
+      setActiveProjectId(null);
+      return;
+    }
+    if (hydratedProjectId.current !== activeProjectId) {
+      hydratedProjectId.current = activeProjectId;
+      setFormulation({ ...project.formula.formulation });
+      setPyramidNotes(structuredClone(project.pyramid));
+      setFormulaTitle(project.name);
+      setFormulaNotes(project.description);
+      return;
+    }
+    setProjects((previous) => previous.map((item) => item.id === activeProjectId
+      ? updateProjectWorkbench(item, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes })
+      : item));
+  }, [activeProjectId, formulation, pyramidNotes, formulaTitle, formulaNotes]);
+
   // Perform core formulation calculation
   const calculationResult = calculatePerfumeFormulation(formulation);
+  /** The project open in «استوديو المشاريع» (its formula is what the studio shares to the community). */
+  const activeProject = projects.find((project) => project.id === activeProjectId);
 
   // ===================== INTERACTIVE CHATBOT BRIDGE HANDLERS =====================
 
@@ -848,15 +960,25 @@ export default function App() {
   // ===================== LIBRARY & WORLD RECIPES HANDLERS =====================
 
   const handleLoadFormula = (formula: SavedFormula) => {
-    setFormulation(formula.formulation);
-    setFormulaTitle(formula.title);
-    setFormulaAuthor(formula.author || '');
-    setBatchCode(formula.batchCode || '');
-    setFormulaNotes(formula.notes || '');
-    setMacerationDays(formula.macerationDays || 30);
-    setPyramidNotes(formula.pyramidNotes || []);
+    if (activeProjectId) {
+      const currentProject = projects.find((project) => project.id === activeProjectId);
+      if (currentProject) {
+        const currentWorkbench = updateProjectWorkbench(currentProject, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes });
+        setProjects((previous) => previous.map((project) => project.id === activeProjectId
+          ? snapshotProject(currentWorkbench, `Before loading legacy formula: ${formula.title}`)
+          : project));
+      }
+    }
+    const restored = restoreSavedFormula(formula);
+    setFormulation(restored.formulation);
+    setFormulaTitle(restored.title);
+    setFormulaAuthor(restored.author);
+    setBatchCode(restored.batchCode);
+    setFormulaNotes(restored.notes);
+    setMacerationDays(restored.macerationDays);
+    setPyramidNotes(restored.pyramidNotes);
     navigateToTab('concentration');
-    showToast(fmt(L('toast_loaded_lab_tpl'), { title: formula.title }));
+    showToast(fmt(L('toast_loaded_lab_tpl'), { title: restored.title }));
   };
 
   // «استخدم التركيبة دي» from «مجتمع شام» (a recipe card in a post or a profile): sanitised in community/sync.ts.
@@ -914,7 +1036,7 @@ export default function App() {
 
   const handleSaveActiveFormula = (e: React.FormEvent) => {
     e.preventDefault();
-    const newFormula: SavedFormula = {
+    const newFormula = snapshotSavedFormula({
       id: 'formula-' + Date.now(),
       title: formulaTitle.trim() || L('default_title'),
       author: formulaAuthor.trim() || L('default_author'),
@@ -924,9 +1046,18 @@ export default function App() {
       macerationDays: macerationDays || 30,
       formulation: { ...formulation },
       pyramidNotes: [...pyramidNotes],
-    };
+    });
 
     setSavedFormulas((prev) => [newFormula, ...prev]);
+    if (activeProjectId) {
+      const currentProject = projects.find((project) => project.id === activeProjectId);
+      if (currentProject) {
+        const currentWorkbench = updateProjectWorkbench(currentProject, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes });
+        setProjects((previous) => previous.map((project) => project.id === activeProjectId
+          ? snapshotProject(currentWorkbench, `Saved formula: ${newFormula.title}`)
+          : project));
+      }
+    }
     syncRecipeToAccount(newFormula);
     handleCloseSaveModal();
     showToast(fmt(L('toast_formula_saved_tpl'), { title: newFormula.title }));
@@ -938,6 +1069,16 @@ export default function App() {
   };
 
   const handlePrintFormula = (formula: SavedFormula) => {
+    if (activeProjectId) {
+      const currentProject = projects.find((project) => project.id === activeProjectId);
+      if (currentProject) {
+        const currentWorkbench = updateProjectWorkbench(currentProject, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes });
+        setProjects((previous) => previous.map((project) => project.id === activeProjectId
+          ? snapshotProject(currentWorkbench, 'Before printing a legacy formula')
+          : project));
+      }
+      setActiveProjectId(null);
+    }
     setFormulation(formula.formulation);
     setFormulaTitle(formula.title);
     setFormulaAuthor(formula.author || '');
@@ -948,9 +1089,99 @@ export default function App() {
     handleOpenSpecModal();
   };
 
+  const handleCreateProject = (name: string) => {
+    const project = createFragranceProject({ name, formulation, pyramid: pyramidNotes, description: formulaNotes });
+    setProjects((previous) => [...previous, project]);
+    setActiveProjectId(project.id);
+    navigateToTab('studio');
+  };
+  const handleSelectProject = (project: FragranceProject) => {
+    if (project.status !== 'active') return;
+    setActiveProjectId(project.id);
+  };
+  const handleUpdateProject = (project: FragranceProject) => {
+    setProjects((previous) => previous.map((item) => item.id === project.id ? project : item));
+    if (project.id === activeProjectId) {
+      setFormulaTitle(project.name);
+      setFormulaNotes(project.description);
+    }
+  };
+  const handleDuplicateProject = (project: FragranceProject) => {
+    const duplicate = duplicateProject(project);
+    setProjects((previous) => [...previous, duplicate]);
+  };
+  const handleProjectCostingChange = useCallback((costing: CostingState) => {
+    if (!activeProjectId) return;
+    setProjects((previous) => previous.map((project) => {
+      if (project.id !== activeProjectId) return project;
+      try { return updateProjectCosting(project, costing); }
+      catch { return project; } // Do not persist an incomplete/invalid in-progress form value.
+    }));
+  }, [activeProjectId]);
+  const handleToggleProjectFavorite = (materialId: string) => {
+    if (!activeProjectId) return;
+    setProjects((previous) => previous.map((project) => project.id === activeProjectId
+      ? toggleProjectFavoriteMaterial(project, materialId)
+      : project));
+  };
+  const handleAddProjectIngredient = (ingredient: ProjectIngredient) => {
+    if (!activeProjectId) return;
+    setProjects((previous) => previous.map((project) => {
+      if (project.id !== activeProjectId) return project;
+      try { return addProjectIngredient(project, ingredient); }
+      catch { return project; }
+    }));
+    showToast(currentLang === 'ar' ? 'أُضيف اسم المادة للمكوّنات؛ أدخل نسبتها وكثافتها يدويًا عند توفر بيانات موثوقة.' : 'Material name added; enter its share and density yourself when documented data is available.');
+  };
+  const handleArchiveProject = (project: FragranceProject) => {
+    setProjects((previous) => previous.map((item) => item.id === project.id ? archiveProject(item) : item));
+    if (activeProjectId === project.id) setActiveProjectId(null);
+  };
+  const handleRestoreProject = (project: FragranceProject) => {
+    setProjects((previous) => previous.map((item) => item.id === project.id ? restoreArchivedProject(item) : item));
+  };
+  const handleDeleteProject = (project: FragranceProject) => {
+    try {
+      deleteArchivedProject(project);
+      setProjects((previous) => previous.filter((item) => item.id !== project.id));
+    } catch { /* The project service rejects deletion outside the archived state. */ }
+  };
+  const handleSaveProjectVersion = (project: FragranceProject, note: string) => {
+    const current = projects.find((item) => item.id === project.id) ?? project;
+    const workbench = activeProjectId === project.id
+      ? updateProjectWorkbench(current, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes })
+      : current;
+    setProjects((previous) => previous.map((item) => item.id === project.id ? snapshotProject(workbench, note) : item));
+  };
+  const handleRestoreProjectVersion = (project: FragranceProject, versionId: string) => {
+    try {
+      const restored = restoreProjectVersion(project, versionId);
+      setProjects((previous) => previous.map((item) => item.id === project.id ? restored : item));
+      setActiveProjectId(project.id);
+      setFormulation({ ...restored.formula.formulation });
+      setPyramidNotes(structuredClone(restored.pyramid));
+      setFormulaTitle(restored.name);
+      setFormulaNotes(restored.description);
+    } catch { showToast('Could not restore that project version.'); }
+  };
+  const handleImportLegacyProjects = () => {
+    const result = importLegacyFormulas(projects, savedFormulas);
+    setProjects(result.projects);
+    return { importedCount: result.importedCount, skippedCount: result.skippedCount };
+  };
+  const handleImportProjects = (incoming: FragranceProject[]) => {
+    setProjects((previous) => mergeImportedProjects(previous, incoming));
+  };
+
+  const inNews = activeTab === 'perfume_news';
+  const clockDashboard = <VisitorLocalDashboard currentLang={currentLang} showHomeDetails={activeTab === 'home'} calculatorState={calculator} onOpenCalculator={openCalculator} onNavigate={navigateToTab} />;
+
   return (
     <LanguageProvider initialLang={currentLang} onLanguageChange={handleSelectLanguage}>
+      <ClockToolsProvider lang={currentLang}>
       <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 selection:bg-amber-200">
+        {/* Bound the workspace and the shared clock together, not the global footer. */}
+        <div className={activeTab === 'workspace' ? 'flex h-dvh shrink-0 flex-col overflow-y-auto' : 'contents'}>
         
         {/* Non-blocking, screen-reader-announced status below the sticky header. */}
         <ToastNotification message={toastMessage} />
@@ -972,13 +1203,42 @@ export default function App() {
           onOpenProfilePage={() => currentUser && (getSessionToken() ? navigateToTab('community/me') : handleOpenProfilePage(currentUser))}
         />
 
-        {/* Store Promo Hub: promotional banner with store deals.
-            Not on «مجتمع شام»: a social feed opens straight on the feed (the banner took a whole screen there,
-            two on phones, and fetched the catalogue + dozens of product photos nobody was looking at). */}
-        {!(activeTab === 'community' || activeTab.startsWith('community/')) && (
+        {/* On the news route, put the shared clock below the desk so the first story is easy to reach. */}
+        {!inNews && clockDashboard}
+{activeTab === 'studio' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>dio' && (
+          <ProjectStudio
+            lang={currentLang}
+            projects={projects}
+            activeProjectId={activeProjectId}
+            legacyFormulas={savedFormulas}
+            onCreate={handleCreateProject}
+            onSelect={handleSelectProject}
+            onUpdate={handleUpdateProject}
+            onDuplicate={handleDuplicateProject}
+            onArchive={handleArchiveProject}
+            onRestore={handleRestoreProject}
+            onDelete={handleDeleteProject}
+            onSaveVersion={handleSaveProjectVersion}
+            onRestoreVersion={handleRestoreProjectVersion}
+            onImportLegacy={handleImportLegacyProjects}
+            onImportProjects={handleImportProjects}
+            onNavigate={(tab) => navigateToTab(tab)}
+            onPrint={handleOpenSpecModal}
+            defaultCurrency={currentEnvironment.currencyCode}
+          />
+          </Suspense>
+        )}
+
+        {/* Give the community, workspace, reading hall and news desk their own first screen. */}
+        {!(activeTab === 'community' || activeTab.startsWith('community/') || activeTab === 'workspace' || activeTab === 'islamic_library' || inNews) && (
           <TopPromoHub
             currentLang={currentLang}
             onViewStore={() => navigateToTab('store')}
+            onNavigateToTab={(tab) => navigateToTab(tab)}
+            onOpenEnvironmentModal={handleOpenEnvironmentModal}
+            onOpenPrivacyModal={handleOpenPrivacyModal}
+            showPlatformPromos={activeTab !== 'home' && activeTab !== 'perfumes'}
           />
         )}
 
@@ -993,28 +1253,87 @@ export default function App() {
         )}
 
         {/* Main Container */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10">
+        <main className={activeTab === 'workspace' ? 'flex-1 min-h-72 flex flex-col max-w-[96rem] w-full mx-auto px-2 sm:px-4 py-2 sm:py-3' : inNews ? 'flex-1 max-w-7xl min-w-0 w-full mx-auto px-3 sm:px-7 pb-3 sm:pb-5' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10'}>
           {/* Universal Navigation Breadcrumbs Bar with Back to Home & Back to Previous */}
-          <NavigationBreadcrumbs
-            activeTab={activeTab}
-            onNavigate={(tab) => navigateToTab(tab)}
-            onGoBack={handleGoBack}
-            canGoBack={historyStack.length > 1}
-            previousTabLabel={
-              historyStack.length > 1
-                ? historyStack[historyStack.length - 2]
-                : undefined
-            }
-            currentLang={currentLang}
-            onOpenPrintModal={handleOpenSpecModal}
-          />
+          {activeTab !== 'workspace' && (
+            <NavigationBreadcrumbs
+              activeTab={activeTab}
+              onNavigate={(tab) => navigateToTab(tab)}
+              onGoBack={handleGoBack}
+              canGoBack={historyStack.length > 1}
+              previousTabLabel={
+                historyStack.length > 1
+                  ? historyStack[historyStack.length - 2]
+                  : undefined
+              }
+              currentLang={currentLang}
+              compact={activeTab === 'islamic_library' || inNews}
+              onOpenPrintModal={handleOpenSpecModal}
+            />
+          )}
+
+          {/* «شارك في المجتمع»: what the visitor made or asks in this section → a post, a discussion or a story. */}
+{SHARE_SECTIONS[activeTab] && !inNews && (
+            <Suspense fallback={null}>inNews && (
+            <CommunityShareBar
+              tab={activeTab}
+              lang={currentLang}
+              navigate={(tab) => navigateToTab(tab)}
+              fallback={FORMULA_SHARE_TABS.has(activeTab) ? () => formulaDraft(activeTab, {
+                title: formulaTitle === 'خلطة شام الفاخرة' && currentLang !== 'ar' ? '' : formulaTitle,
+                formulation, pyramidNotes, result: calculationResult,
+                macerationDays: activeTab === 'maceration_simulator' || activeTab === 'concentration' ? macerationDays : undefined,
+              }, currentLang) : activeTab === 'studio' && activeProject ? () => formulaDraft('studio', {
+                title: activeProject.name, formulation: activeProject.formula.formulation, pyramidNotes: activeProject.pyramid, notes: activeProject.description,
+              }, currentLang) : undefined}
+            />
+            </Suspense>
+          )}
 
           {/* The home page mixes the two sections; «العطور» opens the perfume hub on its own. */}
           {activeTab === 'home' && <SectionsGateway currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)} />}
 
           {activeTab === 'cosmetics' && (
             <Suspense fallback={<div className="py-16 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-rose-700" /></div>}>
-              <CosmeticsHub currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)} />
+              {/* المصنع البسيط (الموجود) والاستوديو المتقدم (إضافة جوجل استوديو) — وضعان في نفس القسم، لا يحذف أحدهما الآخر. */}
+              <div className="max-w-3xl mx-auto mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/60 p-2">
+                {([
+                  ['hub', pickArEn(currentLang, 'مصنع مستحضرات التجميل', 'Cosmetics workbench')],
+                  ['studio', pickArEn(currentLang, 'استوديو التركيب المتقدم (جديد من جوجل استوديو)', 'Advanced formulation studio (new from Google AI Studio)')],
+                ] as Array<['hub' | 'studio', string]>).map(([view, label]) => (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => setCosmeticsView(view)}
+                    className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition ${cosmeticsView === view ? 'bg-rose-800 text-white shadow' : 'text-rose-900 hover:bg-rose-100'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {cosmeticsView === 'studio' ? (
+                <CosmeticsStudio
+                  currentLang={currentLang}
+                  currencyCode={currentEnvironment.currencyCode}
+                  onShowToast={(msg) => showToast(msg)}
+                  onNavigate={(tabId) => navigateToTab(tabId)}
+                  isStaticHosting={isStaticHosting}
+                  onTransferFragranceToCalculator={(payload) => {
+                    setFormulaTitle(payload.title);
+                    setFormulaNotes(payload.notes);
+                    setFormulation((prev) => ({
+                      ...prev,
+                      bottleVolumeMl: payload.bottleVolumeMl,
+                      concentrationPercent: payload.concentrationPercent,
+                      concentrationType: payload.concentrationType,
+                    }));
+                    navigateToTab('concentration');
+                    showToast(fmt(L('toast_loaded_world_tpl'), { title: payload.title }));
+                  }}
+                />
+              ) : (
+                <CosmeticsHub currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)} />
+              )}
             </Suspense>
           )}
 
@@ -1042,7 +1361,8 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'concentration' && (
+{activeTab === 'concentration' && (
+            <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
             <ConcentrationCalculator
               formulation={formulation}
               setFormulation={setFormulation}
@@ -1057,14 +1377,29 @@ export default function App() {
               macerationDays={macerationDays}
               setMacerationDays={setMacerationDays}
             />
+            </Suspense>
           )}
 
-        {activeTab === 'perfume_news' && (
-          <WorldPerfumeNews
-            currentLang={currentLang}
-            onApplyNewsNotesToCalculator={handleApplyToConcentrationCalculator}
-            onAddNoteToPyramid={handleAddMaterialToPyramid}
-          />
+        {inNews && (
+          <>
+            <ErrorBoundary compact area="Perfume news" ar={currentLang === 'ar'}>
+              <Suspense fallback={<p className="py-12 text-center text-stone-600" role="status">{pickArEn(currentLang, 'بنفتح مجلة شام…', 'Opening the Sham Journal…')}</p>}>
+                <WorldPerfumeNews currentLang={currentLang} onApplyNewsNotesToCalculator={handleApplyToConcentrationCalculator} onAddNoteToPyramid={handleAddMaterialToPyramid} />
+              </Suspense>
+            </ErrorBoundary>
+            <div className="mt-6"><Suspense fallback={null}><CommunityShareBar tab={activeTab} lang={currentLang} navigate={(tab) => navigateToTab(tab)} /></Suspense></div>
+          </>
+        )}
+
+        {activeTab === 'islamic_library' && (
+          <ErrorBoundary compact area="Islamic library" ar={currentLang === 'ar'}>
+            <Suspense fallback={<div className="py-16 text-center text-emerald-900" role="status">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto mb-3" aria-hidden="true" />
+              {currentLang === 'ar' ? 'جاري فتح أرفف المكتبة…' : 'Opening the library shelves…'}
+            </div>}>
+              <IslamicLibrary currentLang={currentLang} />
+            </Suspense>
+          </ErrorBoundary>
         )}
 
         {activeTab === 'world_perfumes' && (
@@ -1079,6 +1414,7 @@ export default function App() {
         )}
 
         {activeTab === 'molecule_studio' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <MoleculeStudio
             currentLang={currentLang}
             formulation={formulation}
@@ -1096,18 +1432,25 @@ export default function App() {
             onLoadWorldFormula={handleLoadWorldFormula}
             onPrintWorldFormula={handlePrintWorldFormula}
           />
+          </Suspense>
         )}
 
         {activeTab === 'raw_materials' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <RawMaterialsEncyclopedia
             key={materialSearch?.at ?? 'default'}
             currentLang={currentLang}
             initialSearch={materialSearch?.text}
             onAddMaterialToPyramid={handleAddMaterialToPyramid}
+            favoriteMaterialIds={projects.find((project) => project.id === activeProjectId)?.favoriteMaterialIds ?? []}
+            onToggleFavorite={activeProjectId ? handleToggleProjectFavorite : undefined}
+            onAddIngredientToProject={activeProjectId ? handleAddProjectIngredient : undefined}
           />
+          </Suspense>
         )}
 
         {activeTab === 'pyramid' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <PyramidCalculator
             currentLang={currentLang}
             formulation={formulation}
@@ -1115,9 +1458,11 @@ export default function App() {
             setPyramidNotes={setPyramidNotes}
             result={calculationResult}
           />
+          </Suspense>
         )}
 
         {activeTab === 'alcohol' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <AlcoholDilutionCalculator
             key={alcoholPreset?.at ?? 'default'}
             currentLang={currentLang}
@@ -1125,28 +1470,116 @@ export default function App() {
             initialTarget={alcoholPreset?.to}
             initialVolumeMl={alcoholPreset?.volume}
           />
+          </Suspense>
         )}
 
         {activeTab === 'costing' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <CostCalculator
+            key={activeProjectId ?? 'unassigned-costing'}
             currentLang={currentLang}
             formulation={formulation}
             calculationResult={calculationResult}
             currentCurrencyCode={currentEnvironment.currencyCode}
+            initialCosting={projects.find((project) => project.id === activeProjectId)?.costing}
+            onCostingChange={activeProjectId ? handleProjectCostingChange : undefined}
+            projectMode={Boolean(activeProjectId)}
           />
+          </Suspense>
         )}
 
         {activeTab === 'library' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <FormulaLibrary
             currentLang={currentLang}
             savedFormulas={savedFormulas}
             onLoadFormula={handleLoadFormula}
             onDeleteFormula={handleDeleteFormula}
             onPrintFormula={handlePrintFormula}
+            projects={projects}
+            onOpenProject={(project) => { handleSelectProject(project); navigateToTab('studio'); }}
+            onOpenStudio={() => navigateToTab('studio')}
           />
+          </Suspense>
         )}
 
-        {activeTab === 'master_ai' && (
+        {activeTab === 'workspace' && (
+          <ErrorBoundary area="workspace" compact ar={currentLang === 'ar'}>
+            <Suspense fallback={<div className="py-16 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-amber-700" /></div>}>
+              <ShaheenWorkspace currentLang={currentLang} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+
+        {activeTab === 'designer' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
+          <PerfumerDesignerLab
+            currentLang={currentLang}
+            formulaTitle={formulaTitle}
+            setFormulaTitle={setFormulaTitle}
+            formulation={formulation}
+            setFormulation={setFormulation}
+            pyramidNotes={pyramidNotes}
+            setPyramidNotes={setPyramidNotes}
+            macerationDays={macerationDays}
+            setMacerationDays={setMacerationDays}
+            isStaticHosting={isStaticHosting}
+            onSyncNotice={(msg) => showToast(msg)}
+            onOpenSaveModal={handleOpenSaveModal}
+            onOpenSpecModal={handleOpenSpecModal}
+            onNavigateToTab={(tab) => navigateToTab(tab)}
+          />
+          </Suspense>
+        )}
+
+        {activeTab === 'studio_3d' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
+          <ThreePerfumeStudio
+            currentLang={currentLang}
+            formulaTitle={formulaTitle}
+            batchCode={batchCode}
+            formulation={formulation}
+            onNavigate={(tab) => navigateToTab(tab)}
+          />
+          </Suspense>
+        )}
+
+        {activeTab === 'perfumer_analytics' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
+            <PerfumerAnalytics
+              savedFormulas={savedFormulas}
+              currentLang={currentLang}
+              onNavigateToTab={(tab) => navigateToTab(tab)}
+              onOpenFormula={(f) => handleLoadFormula(f)}
+            />
+          </Suspense>
+        )}
+
+        {activeTab === 'perfume_atlas' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
+            <PerfumeAtlasMap
+              currentLang={currentLang}
+              onAskShaheenPrompt={(prompt) => {
+                window.dispatchEvent(new CustomEvent('open-ai-chat-with-prompt', { detail: prompt }));
+              }}
+            />
+          </Suspense>
+        )}
+
+        {activeTab === 'perfumer_game' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
+            <PerfumerAtelierGame currentLang={currentLang} />
+          </Suspense>
+        )}
+
+        {activeTab === 'studio_voice' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
+            <StudioVoiceHub currentLang={currentLang} />
+          </Suspense>
+        )}
+
+{activeTab === 'master_ai' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>_ai' && (
           <PerfumerMasterLabView
             currentLang={currentLang}
             onApplyToConcentrationCalculator={handleApplyToConcentrationCalculator}
@@ -1156,9 +1589,11 @@ export default function App() {
             onPrintSpecSheet={handlePrintSpecSheetForFormula}
             onOpenTool={handleOpenShaheenTool}
           />
+          </Suspense>
         )}
 
         {activeTab === 'guide' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <AgingAndFixativesGuide
             currentLang={currentLang}
             formulation={formulation}
@@ -1167,9 +1602,11 @@ export default function App() {
             }}
             onNavigateToTab={(tab) => navigateToTab(tab)}
           />
+          </Suspense>
         )}
 
         {activeTab === 'maceration_simulator' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <div className="space-y-6 animate-in fade-in">
             <MacerationTimeSimulator
               currentLang={currentLang}
@@ -1185,6 +1622,7 @@ export default function App() {
               onNavigateToTab={(tab) => navigateToTab(tab)}
             />
           </div>
+          </Suspense>
         )}
 
         {(activeTab === 'community' || activeTab.startsWith('community/')) && (
@@ -1196,6 +1634,7 @@ export default function App() {
         )}
 
         {activeTab === 'store' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <Storefront
             onClose={() => navigateToTab('home')}
             currentLang={currentLang}
@@ -1204,9 +1643,11 @@ export default function App() {
             onRequireAuth={handleOpenAuthModal}
             shaheenQuery={storeQuery}
           />
+          </Suspense>
         )}
 
         {activeTab === 'productDetail' && productId && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <ProductDetail
             productId={productId}
             currentLang={currentLang}
@@ -1214,8 +1655,11 @@ export default function App() {
             onRequireAuth={handleOpenAuthModal}
             onClose={() => navigateToTab('store')}
           />
+          </Suspense>
         )}
       </main>
+        {inNews && clockDashboard}
+        </div>
 
       {/* Floating Interactive Master Perfumer AI Chatbot with Transfer Bridge */}
       <PerfumerAIChatbot
@@ -1226,17 +1670,27 @@ export default function App() {
         onCalculateCosting={handleCalculateCosting}
         onPrintSpecSheet={handlePrintSpecSheetForFormula}
         onOpenTool={handleOpenShaheenTool}
-        hidden={activeTab === 'master_ai'}
+        compactLauncher={inNews}
+        hidden={activeTab === 'master_ai' || activeTab === 'workspace' || activeTab === 'islamic_library'}
       />
 
       {/* Sham Core services assistant: orders, store, bespoke, B2B, support (opposite corner to Shaheen) */}
-      <ShamAssistant currentLang={currentLang} />
+      <ShamAssistant currentLang={currentLang} compactLauncher={inNews} />
 
       {/* «مجلس المتخصصين»: استشارة علوم شاهين في أي قسم وفي أي وقت (وسط الشاشة السفلي) */}
-      <SpecialistsHub section={activeTab} lang={currentLang} />
+      {activeTab !== 'islamic_library' && <SpecialistsHub section={activeTab} lang={currentLang} />}
 
       {/* «الأيقونات العائمة»: شريط جانبي يظهر بس لما أيقونة تتخفي أو تتحرك — يرجّعها أو يرجّع أماكنها */}
       <FloatingDockManager lang={currentLang} />
+      {calculator !== 'closed' && (
+        <ErrorBoundary compact area="Calculator" ar={currentLang === 'ar'} onReset={closeCalculator}>
+          <Suspense fallback={<ClockCalculatorLoading lang={currentLang} />}>
+            <EngineeringCalculator currentLang={currentLang} minimized={calculator === 'minimized'}
+              behindModal={isAuthModalOpen || isSpecModalOpen || isSaveModalOpen || isEnvironmentModalOpen || isPrivacyModalOpen || isLegalCenterOpen}
+              onMinimize={() => setCalculator('minimized')} onRestore={() => setCalculator('open')} onClose={closeCalculator} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
       {/* Footer */}
       <Footer
@@ -1246,6 +1700,7 @@ export default function App() {
 
       {/* Save Formula Modal */}
       {isSaveModalOpen && (
+        <Suspense fallback={null}>(
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={handleCloseSaveModal}
@@ -1351,10 +1806,12 @@ export default function App() {
             </form>
           </div>
         </div>
+        </Suspense>
       )}
 
       {/* Printable Manufacturing Specification Sheet Modal */}
-      {isSpecModalOpen && (
+{isSpecModalOpen && (
+        <Suspense fallback={null}>en && (
         <ManufacturingSpecSheet
           formulaTitle={formulaTitle}
           author={formulaAuthor}
@@ -1368,10 +1825,12 @@ export default function App() {
           currentLang={currentLang}
           onClose={handleCloseSpecModal}
         />
+        </Suspense>
       )}
 
       {/* User Profile Page */}
       {showProfilePage && profileUser && (
+          <Suspense fallback={null}>(
         <UserProfilePage
           user={profileUser}
           currentLang={currentLang}
@@ -1379,11 +1838,13 @@ export default function App() {
           onLogout={handleLogout}
           onClose={handleCloseProfilePage}
         />
+          </Suspense>
       )}
 
       {/* User Authentication & Account Modal */}
       {isAuthModalOpen && (
-        <AuthModal
+        <Suspense fallback={null}>
+          <AuthModal
           currentLang={currentLang}
           onSuccess={handleAuthSuccess}
           onOpenPrivacyPolicy={() => {
@@ -1392,11 +1853,13 @@ export default function App() {
           }}
           onClose={handleCloseAuthModal}
         />
+        </Suspense>
       )}
 
       {/* World Countries & Detailed Facility Address Modal */}
       {isEnvironmentModalOpen && (
-        <CountryAndAddressModal
+        <Suspense fallback={null}>
+          <CountryAndAddressModal
           currentProfile={currentEnvironment}
           currentAddress={detailedAddress}
           currentUser={currentUser}
@@ -1410,20 +1873,24 @@ export default function App() {
           currentLang={currentLang}
           onSelectLanguage={handleSelectLanguage}
         />
+        </Suspense>
       )}
 
       {/* User Data Protection & GDPR Privacy Modal */}
       {isPrivacyModalOpen && (
-        <DataPrivacyModal
+        <Suspense fallback={null}>
+          <DataPrivacyModal
           currentLang={currentLang}
           currentUser={currentUser}
           onUserDataWiped={handleUserDataWiped}
           onClose={handleClosePrivacyModal}
         />
+        </Suspense>
       )}
 
       {/* Legal Center — L-08..L-20, L-37 Fix: شامل الشروط والخصوصية وUN1266 وAI */}
       {isLegalCenterOpen && (
+          <Suspense fallback={null}>
         <LegalCenter
           currentLang={currentLang}
           initialTab={legalInitialTab as any}
@@ -1432,12 +1899,14 @@ export default function App() {
             setIsLegalCenterOpen(false);
           }}
         />
+          </Suspense>
       )}
 
       {/* Cookie Consent Banner — L-12 Fix: GDPR/ePrivacy consent */}
       <CookieConsent currentLang={currentLang} onOpenPolicy={() => { setLegalInitialTab('cookies'); setIsLegalCenterOpen(true); activeModalsRef.current.legal = true; }} />
 
       </div>
+      </ClockToolsProvider>
     </LanguageProvider>
   );
 }

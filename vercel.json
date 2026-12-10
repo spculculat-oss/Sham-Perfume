@@ -3,14 +3,14 @@
   "framework": null,
   "installCommand": "npx --yes bun@1.4.3 install --frozen-lockfile",
   "buildCommand": "npm run build:vercel",
-  "ignoreCommand": "sh scripts/vercel-ignore.sh",
+  "ignoreCommand": "sh scripts/vercel-ignore.sh || false",
   "outputDirectory": null,
   "fluid": true,
   "git": {
     "deploymentEnabled": {
-      "arena/**": false,
-      "arena/*": false,
-      "doctor/**": false
+      "main": true,
+      "**": false
     }
   }
 }
+

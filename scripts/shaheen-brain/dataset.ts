@@ -1,9 +1,10 @@
 /**
  * «مختبر عقل شاهين» — the training data for Shaheen's own small model (the owner's request, 2026-10-24).
  *
- * Shaheen already knows a lot: his memory (src/data/live/shaheen-memory.json — every lesson the school reviewed),
- * the assistant's lessons (sham-training.json), the lab's experiments and research (shaheen-lab.json), and his own
- * way of handling people (src/utils/shaheenRelations.ts, run through the field drills). This module turns that
+ * Shaheen already knows a lot: his reviewed memory (src/data/live/shaheen-memory.json), the assistant's lessons
+ * (sham-training.json), the lab's experiments and research (shaheen-lab.json), owner-approved question variants
+ * (shaheen-brain-omni-approved.json), and his own way of handling people (shaheenRelations.ts, via field drills).
+ * This module turns that
  * into chat examples a small open model can be fine-tuned on (LoRA, scripts/shaheen-brain/train_lora.py).
  *
  * The rules (pure, browser-safe, tested in tests/shaheenBrain.test.ts):
@@ -37,6 +38,21 @@ export const SHAHEEN_SYSTEM: Record<BrainLang, string> = {
 };
 
 export const LIMITS = { minAnswer: 24, maxAnswer: 2400, maxQuestion: 400, evalShare: 5, maxEval: 300 } as const;
+
+const PRICE_QUESTION = /(?:\b(?:price|prices|cost|costs|how much)\b|بكام|سعر|أسعار|السعر|تكلفة|تكلفه)/iu;
+export function hasPriceIntent(text: string): boolean { return hasPrice(text) || PRICE_QUESTION.test(text); }
+
+export type ApprovedOmniSource = Extract<BrainSource, 'lessons' | 'lab'>;
+export interface ApprovedOmniEntry {
+  id: string;
+  source: ApprovedOmniSource;
+  lang: BrainLang;
+  originalId: string;
+  originalQuestion: string;
+  question: string;
+  answer: string;
+}
+export interface ApprovedOmniFile { version: 1; entries: ApprovedOmniEntry[] }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const PHONE = /(?:\+|00)?\d[\d\s\-().]{8,}\d/;
@@ -127,6 +143,40 @@ export function fromLab(file: LabFile | undefined): BrainPair[] {
     if (!r.titleAr || !r.findingAr) continue;
     const who = [r.scientistAr, r.yearAr].filter(Boolean).join('، ');
     out.push({ q: `إيه أهم نتيجة في «${r.titleAr.trim()}»؟`, a: `${who ? `${who}: ` : ''}${r.findingAr.trim()}`, lang: 'ar', source: 'lab' });
+  }
+  return out;
+}
+
+/** A generated question enters training only after the owner approves it and adds it to the approved file. */
+export function cleanApprovedOmniEntry(value: unknown): ApprovedOmniEntry | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const row = value as Partial<ApprovedOmniEntry>;
+  if (typeof row.id !== 'string' || !/^[a-f0-9]{16}$/.test(row.id)) return undefined;
+  if (row.source !== 'lessons' && row.source !== 'lab') return undefined;
+  if (row.lang !== 'ar' && row.lang !== 'en') return undefined;
+  if (typeof row.originalId !== 'string' || !/^[A-Za-z0-9._:-]{1,80}$/.test(row.originalId)) return undefined;
+  if (typeof row.originalQuestion !== 'string' || typeof row.question !== 'string' || typeof row.answer !== 'string') return undefined;
+  const originalQuestion = row.originalQuestion.trim();
+  const question = row.question.trim();
+  const answer = row.answer.trim();
+  if (!question || !originalQuestion || !answer || hasPriceIntent(question) || hasPriceIntent(originalQuestion)) return undefined;
+  if (dropReason(question, answer) || dropReason(originalQuestion, answer)) return undefined;
+  return { id: row.id, source: row.source, lang: row.lang, originalId: row.originalId, originalQuestion, question, answer };
+}
+
+export function fromApprovedOmni(value: unknown): BrainPair[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return [];
+  const file = value as { version?: unknown; entries?: unknown };
+  if (file.version !== 1 || !Array.isArray(file.entries)) return [];
+  const seen = new Set<string>();
+  const out: BrainPair[] = [];
+  for (const raw of file.entries) {
+    const entry = cleanApprovedOmniEntry(raw);
+    if (!entry) continue;
+    const key = questionKey(entry.question);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ q: entry.question, a: entry.answer, lang: entry.lang, source: entry.source });
   }
   return out;
 }

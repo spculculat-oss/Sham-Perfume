@@ -1,3 +1,4 @@
+import { createToolAgentRouter } from './agentRouter';
 import express from 'express';
 import dotenv from 'dotenv';
 import { createShaheenRouter } from './shaheen';
@@ -11,10 +12,22 @@ import { callEngine, engineStatuses } from './core/engines';
 import { liveNews, supervisorGuidance } from './core/liveData';
 import { articlesFromCollected } from './newsFallback';
 import { RateLimiter, clientKey } from './core/rateLimit';
+import { createWorkspaceRouter } from './workspace';
+import { createCalculatorTutorRouter } from './calculatorTutor';
+import { createNewsRouter } from './newsExplain';
+import { createVoiceRouter } from './voiceSpeak';
+import { createStudioVoiceRouter } from './studioVoice';
+// «جديد من جوجل استوديو»: أدوات الذكاء الاصطناعي (التوافق، تصميم الملصقات، الصوت)، وكيل شاهين الذكي
+// متعدد الخطوات، وخرائط جوجل الملموسة — كلها إضافات بجانب أدوات الخادم الموجودة.
+import { createAiToolsRouter } from './aiTools';
+import { createShaheenAgentRouter } from './shaheenAgent';
+import { createMapsRouter } from './maps';
 import { corsMiddleware } from './cors';
 import { createCommunity, createCommunityRouter } from './community/router';
 import { createContractsRouter } from './contracts/router';
 import { productsForCheckout, recordCheckout, markPaid } from './community/service';
+import { liveFxRates } from './core/liveFx';
+import { createHomeHeadlines, headlineEntry } from './homeHeadlines';
 
 dotenv.config();
 
@@ -28,6 +41,14 @@ if (trustProxy) app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustPr
 app.use('/api', corsMiddleware(process.env.SHAM_CORS_ORIGINS));
 // «مجتمع شام» carries pictures and voice notes: a larger body limit only on its routes (parsed once).
 app.use(['/api/community', '/api/admin/community'], express.json({ limit: '3mb' }));
+// «جديد من جوجل استوديو»: وكيل شاهين الذكي يستقبل صورًا ومرفقات مع السؤال (server/shaheenAgent.ts).
+app.use('/api/shaheen/agent', express.json({ limit: '5mb' }));
+// «مساحة شاهين»: the visitor's files and pages travel with his question (an image to edit too).
+app.use('/api/workspace', express.json({ limit: '4mb' }));
+app.use('/api/admin/owner-room', express.json({ limit: '512kb' })); // the files Shaheen reads in the owner's room
+app.use('/api/calculator', express.json({ limit: '6kb' }));
+// «أدوات الاستوديو الصوتية»: a visitor's recording travels as base64 with the request (server/studioVoice.ts).
+app.use('/api/ai', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '128kb' }));
 app.use((error: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (error?.type === 'entity.parse.failed' || error?.type === 'entity.too.large') {
@@ -46,13 +67,44 @@ app.get('/api/health', (_req, res) => {
   res.json({ service: 'sham-perfume', status: 'ok', version: shamCore.runtime.version, uptimeS: Math.round((Date.now() - shamCore.runtime.startedAt) / 1000) });
 });
 
+// «أسعار الصرف الحية»: the server's newest rates (server/core/liveFx.ts) for the storefront, which keeps them for
+// the next visit so the prices a visitor sees match the checkout without a GitHub robot committing them.
+app.get('/api/fx', async (_req, res) => {
+  const table = await liveFxRates();
+  res.setHeader('Cache-Control', 'public, max-age=1800, s-maxage=3600');
+  res.json({ base: table.base, source: table.source, updatedAt: table.updatedAt, rates: table.rates });
+});
+
+// The home clock's general-news briefing. It is separate from Shaheen's perfume newsletter.
+const homeHeadlines = createHomeHeadlines();
+app.get('/api/home-headlines', async (req, res) => {
+  // This URL depends on the requesting visitor's entry network. Only publisher fetches are cached.
+  res.setHeader('Cache-Control', 'private, no-store');
+  const enabled = process.env.SHAM_HOME_NEWS?.trim().toLowerCase() !== 'off' && process.env.SHAM_LIVE_DATA?.trim().toLowerCase() !== 'off';
+  res.json(await homeHeadlines(headlineEntry(req.headers), enabled));
+});
+
 // «الخبير شاهين»: GET /api/models + POST /api/chat. Settings come from server/config/shaheen.ts and the
 // admin dashboard, so both sites (Vercel and GitHub Pages, which calls this API) behave the same.
+app.use('/api/agent', createToolAgentRouter({ repo: shamCore.repo, runtime: shamCore.runtime }));
 app.use('/api', createShaheenRouter({ repo: shamCore.repo, runtime: shamCore.runtime, memory: shamCore.memory }));
 // «مجلس المتخصصين»: وكيل الاستشارة الذكي بأدواته (مدرسة شاهين وعلومها، الذاكرة، المكتبة، المواد،
 // حاسبات المعمل، المتجر، النشرة، الملجأ، المصادر المفتوحة) — POST /api/specialists/consult.
 app.use('/api/specialists', createSpecialistsRouter({ repo: shamCore.repo, runtime: shamCore.runtime, memory: shamCore.memory }));
 app.use('/api', createMediaRouter());
+// «مساحة شاهين»: Shaheen as a general assistant (any subject) — search, reading pages and PDFs, images, the owner's Notion/Slack.
+app.use('/api/workspace', createWorkspaceRouter({ health: shamCore.runtime.health }));
+app.use('/api/calculator', createCalculatorTutorRouter({ health: shamCore.runtime.health }));
+// «نشرة شاهين — شاهين يشرحلك الخبر»: POST /api/news/explain (server/newsExplain.ts).
+app.use('/api/news', createNewsRouter());
+// «صوت شاهين البشري»: replies in a human man's or woman's voice — POST /api/voice/speak (server/voiceSpeak.ts).
+app.use('/api/voice', createVoiceRouter({ memory: shamCore.memory }));
+app.use('/api/ai', createStudioVoiceRouter());
+// «جديد من جوجل استوديو» — الوكيل الذكي شاهين (SSE متعدد الخطوات) + أدوات الذكاء (التوافق، الملصقات،
+// التفريغ الصوتي، الموسيقى، مشورة التجميل) + خرائط جوجل الملموسة. إضافات مستقلة بجانب الموجود.
+app.use('/api', createShaheenAgentRouter({ repo: shamCore.repo }));
+app.use('/api', createAiToolsRouter());
+app.use('/api', createMapsRouter());
 // «منارة شاهين»: the live SEO files and the public status snapshot. The static build also ships copies of
 // robots/sitemap/llms/feed, so crawlers are served even on GitHub Pages.
 app.use('/api', createSeoRouter(shamCore.seo));
@@ -61,7 +113,8 @@ app.use(createSeoRootRouter(shamCore.seo));
 app.use('/api', createStoreRouter({ repo: shamCore.repo, health: shamCore.runtime.health }));
 // «الدفع في متجر شام»: country, Kashier payment sessions and their verified results (server/checkout.ts).
 // «مجتمع شام»: accounts, merchants' and users' portals, «بوابة السوشيال» and the messenger (server/community).
-const community = createCommunity();
+// Exported for server.ts, which attaches the live-voice and messenger-call WebSocket servers to it.
+export const community = createCommunity();
 app.use('/api', createCommunityRouter(community));
 // «مسؤول التعاقدات»: supplier agreements with electronic consent (decision L-40, server/contracts) — same database.
 app.use('/api', createContractsRouter(community, { env: process.env, finance: shamCore.finance }));

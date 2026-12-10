@@ -1,3 +1,4 @@
+import { TOOL_BUILDING_LESSONS } from '../../src/utils/shaheenProgramming';
 /**
  * «أكاديمية مدرسة شاهين» — the new missions of the school (scripts/shaheen-school):
  *   1. ALL known programming languages (100+) — what each one is and what it is used for.
@@ -24,6 +25,7 @@ import { RELIGION_LESSONS, TOURISM_LESSONS } from './curriculumCulture';
 import { HACKING_LESSONS, THREAT_LESSONS } from './curriculumHacking';
 import { UNIVERSITY_PAIRS } from './curriculumUniversity';
 import { RESEARCH_PAIRS } from './curriculumResearch';
+import { IMAGINATION_LESSONS } from './curriculumImagination';
 
 export type TrackId =
   | 'perfume' | 'prog_langs' | 'blocks' | 'software' | 'graphics' | 'web_care' | 'ai_science' | 'security' | 'quantum' | 'ai_tools'
@@ -535,6 +537,12 @@ const QUANTUM_LESSONS: AcademyPair[] = [
 interface ToolField { field: string; goalAr: string; aboutAr: string; developAr: string }
 
 export const TOOL_FIELDS: Record<AiToolId, ToolField> = {
+  calculator_tutor: {
+    field: 'تعليم الرياضيات',
+    goalAr: 'الطالب يفهم طريقة الحل ويفحص خطوته بنفسه.',
+    aboutAr: 'تلميح اختياري للمسألة المكتوبة، وصيغة مقترحة قابلة للتعديل. لا تساوي صحة الحساب صحة تفسير نص السؤال.',
+    developAr: 'اختبر عينة متنوعة من مسائل مدرسية وصيغ أعلى مستوى، والتمييز بين نتائج المحرك المحلي والتلميحات غير المتحققة، وراجع مسار عدم توافر الخدمة واحترام خصوصية الطالب.',
+  },
   finance_agent: {
     field: 'المحاسبة',
     goalAr: 'سجل تحصيل موثق وتقارير صادقة.',
@@ -556,8 +564,8 @@ export const TOOL_FIELDS: Record<AiToolId, ToolField> = {
   shaheen_chat: {
     field: 'المحادثة',
     goalAr: 'رد الخبير في ثوانٍ بدقة.',
-    aboutAr: 'مجال المحادثة: فهم السؤال حتى لو به غلطات كتابة، وتصميم التركيبات والحسابات، وربط الرد بأدوات الموقع المناسبة، وصياغة إجابة قصيرة مفيدة بلغة الزائر.',
-    developAr: 'طرق تطوير المحادثة: قياس زمن الرد ودقته، وتدريب الذاكرة على الأسئلة المتكررة، وحالات جديدة في بنك الأسئلة، وتغذية راجعة من تقييمات الزوار، ومراجعة ردود الفجوات المعرفية.',
+    aboutAr: 'مجال المحادثة: فهم السؤال حتى لو به غلطات كتابة، وتصميم التركيبات والحسابات، وربط الرد بأدوات الموقع المناسبة، وصياغة إجابة مفيدة بلغة الزائر كتابةً أو في وضع تحدث اختياري يستخدم صوت المتصفح ويمرر النص المفرغ للمحادثة الحالية.',
+    developAr: 'طرق تطوير المحادثة: قياس زمن الرد ودقته، وتدريب الذاكرة على الأسئلة المتكررة، وحالات جديدة في بنك الأسئلة، وتغذية راجعة من تقييمات الزوار، ومراجعة ردود الفجوات المعرفية، مع توضيح معالجة الصوت واستخدام LOCALE_MAP وتنظيف Markdown قبل النطق.',
   },
   sham_assistant: {
     field: 'خدمة العملاء',
@@ -594,6 +602,12 @@ export const TOOL_FIELDS: Record<AiToolId, ToolField> = {
     goalAr: 'صور وفيديو وخرائط تخدم المعنى.',
     aboutAr: 'مجال الوسائط: البحث عن صور حرة وفيديوهات وأماكن على الخريطة تخدم موضوع الرد، مع حقوق استخدام واضحة ووصف بديل للصور ومصادر مباشرة سليمة.',
     developAr: 'طرق تطوير الوسائط: مصادر ترخيص حر موثوقة، ودقة المطابقة للموضوع، ووصف بديل مفيد لكل صورة، وروابط لا تنكسر، وتجربة العرض على الجوال قبل الإدراج.',
+  },
+  shaheen_workspace: {
+    field: 'المساعد الشامل',
+    goalAr: 'مساعدة صادقة في أي موضوع، بمصادر واضحة وكود شغّال.',
+    aboutAr: 'مجال المساعد الشامل: فهم طلب الزائر في أي موضوع (دراسة، شغل، برمجة، كتابة، ترجمة، بيانات)، والاعتماد على ملفاته ونتايج البحث المرقّمة، وكتابة كود كامل يشتغل في المتصفح، ومستندات Markdown منظمة تتحول Word وExcel وPowerPoint وPDF، وتقسيم المهام الكبيرة لخطوات.',
+    developAr: 'طرق تطوير المساعد الشامل: اختبار الكود قبل تقديمه، والاستشهاد بالمصدر برقمه، وقول «مش متأكد» بدل التخمين، وإجابات مباشرة من غير مقدمات، وتجربة المستندات الناتجة على Word وPowerPoint فعلاً، وحماية قراءة الروابط من العناوين الخاصة.',
   },
   store_advisor: {
     field: 'الاستشارة',
@@ -686,7 +700,8 @@ const PERFUME_SKILLS: AcademyPair[] = [
 ];
 const PAIRS: AcademyPair[] = [
   ...PROGRAMMING_LANGUAGES.map((l) => ask(lang(...l), `ايه هي لغة ${l[0]}؟`, 'lang', 'prog_langs')),
-  ...LANG_CONCEPTS, ...BLOCK_LESSONS, ...SOFTWARE_LESSONS, ...GRAPHICS_LESSONS, ...WEBCARE_LESSONS, ...AI_LESSONS,
+  ...TOOL_BUILDING_LESSONS.map((entry) => ask(lesson(entry.id, 'blocks', 'blocks', entry.title, entry.text), `ايه هي ${entry.title}؟`)),
+  ...LANG_CONCEPTS, ...BLOCK_LESSONS, ...SOFTWARE_LESSONS, ...GRAPHICS_LESSONS, ...IMAGINATION_LESSONS, ...WEBCARE_LESSONS, ...AI_LESSONS,
   ...SECURITY_LESSONS, ...HACKING_LESSONS, ...THREAT_LESSONS, ...QUANTUM_LESSONS, ...toolPairs(),
   ...AI_PROJECT_LESSONS, ...IT_LESSONS, ...FRONTIER_LESSONS, ...CHEM_LESSONS, ...PHYS_LESSONS, ...MATH_LESSONS,
   ...COMMERCE_LESSONS, ...TRADE_PRACTICAL_LESSONS, ...LAW_LESSONS, ...PR_LESSONS, ...MGMT_LESSONS, ...HIST_LESSONS, ...GEO_LESSONS, ...LIT_LESSONS, ...SOC_LESSONS,

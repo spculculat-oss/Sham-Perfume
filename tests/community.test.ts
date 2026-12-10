@@ -7,6 +7,7 @@ import { connectPglite, databaseErrorKind, databaseHints, findDatabase, migrate,
 import * as svc from '../server/community/service';
 import * as social from '../server/community/social';
 import * as chat from '../server/community/messenger';
+import { countUserSockets, registerUserSocket, unregisterUserSocket } from '../server/community/realtimeHub';
 import * as admin from '../server/community/admin';
 import { createCommunity, createCommunityRouter } from '../server/community/router';
 import type { FxTable } from '../src/utils/pricing';
@@ -107,6 +108,12 @@ test('merchants: review before publishing, private source links, +50 % price, no
   const pageJson = JSON.stringify(page);
   assert.doesNotMatch(pageJson, /supplier|warehouse|01001234567|oudhouse|IBAN|EG3800|"price":20/, 'no source, contact, payout or merchant price in public');
   assert.ok((await svc.storeDirectory(ctx)).some((s) => s.slug === store.slug));
+  await social.report(ctx, seller.id, { kind: 'product', id: product.id, reason: 'مراجعة المنتج' });
+  await social.report(ctx, seller.id, { kind: 'store', id: seller.id, reason: 'مراجعة المتجر' });
+  const productReport = (await admin.reports(ctx)).find((r) => r.targetId === product.id);
+  const storeReport = (await admin.reports(ctx)).find((r) => r.targetId === seller.id && r.kind === 'store');
+  assert.match(productReport?.preview || '', /Royal Oud 50ml/);
+  assert.match(storeReport?.preview || '', /Oud House/);
   const arabic = await newMember('Musk');
   const musk = await svc.applyMerchant(ctx, arabic.id, { storeName: 'بيت المسك', legal: { phone: '01000000001' } });
   assert.match(musk.slug, /^[a-z0-9-]+-store$/, 'an Arabic store name gets an address from the owner’s username');
@@ -216,18 +223,87 @@ test('social: public and friends-only posts, reactions, comments, friend request
   await assert.rejects(social.profile(ctx, lina.id, sara.handle), { code: 'NOT_FOUND' });
   await assert.rejects(social.requestFriend(ctx, lina.id, sara.id), { code: 'NOT_FOUND' });
   await social.report(ctx, lina.id, { kind: 'post', id: pub.id, reason: 'spam' });
-  assert.equal((await admin.reports(ctx)).filter((r) => r.targetId === pub.id).length, 1);
+  const matchingReport = (await admin.reports(ctx)).find((r) => r.targetId === pub.id);
+  assert.equal(matchingReport?.kind, 'post');
+  assert.match(matchingReport?.preview || '', /أول تجربة عود/);
   await admin.moderate(ctx, 'post', pub.id, 'hidden', 'reported');
   assert.ok(!(await social.feed(ctx, omar.id)).some((p) => p.id === pub.id), 'hidden by the administration');
 });
 
 /* ----------------------------------------------- messenger ----------------------------------------------- */
 
+test('messenger: live WebSocket events reach only connected conversation members', async () => {
+  const hana = await newMember('Live-Hana'); const karim = await newMember('Live-Karim'); const outsider = await newMember('Live-Outsider');
+  const id = await chat.openDirect(ctx, hana.id, karim.id);
+  const received = new Map<string, Array<Record<string, unknown>>>();
+  const socket = (uid: string) => {
+    const events: Array<Record<string, unknown>> = [];
+    received.set(uid, events);
+    return {
+      OPEN: 1,
+      readyState: 1,
+      send: (raw: string) => { events.push(JSON.parse(raw) as Record<string, unknown>); },
+    } as unknown as import('ws').WebSocket;
+  };
+  const hanaSocket = socket(hana.id); const hanaSecondDeviceEvents: Record<string, unknown>[] = [];
+  const hanaSecondDevice = {
+    OPEN: 1,
+    readyState: 1,
+    send: (raw: string) => { hanaSecondDeviceEvents.push(JSON.parse(raw) as Record<string, unknown>); },
+  } as unknown as import('ws').WebSocket;
+  const karimSocket = socket(karim.id); const outsiderSocket = socket(outsider.id);
+  registerUserSocket(hana.id, hanaSocket);
+  registerUserSocket(hana.id, hanaSecondDevice);
+  registerUserSocket(karim.id, karimSocket);
+  registerUserSocket(outsider.id, outsiderSocket);
+  assert.equal(countUserSockets(hana.id), 2, 'one account can keep multiple devices connected');
+  try {
+    const message = await chat.send(ctx, hana.id, id, { text: 'live message' });
+    assert.ok(hanaSecondDeviceEvents.some((event) => event.type === 'chat:message' && (event.message as { id: string }).id === message.id), 'message events reach every connected device');
+    assert.ok(received.get(hana.id)!.some((event) => event.type === 'chat:message' && (event.message as { id: string }).id === message.id));
+    assert.ok(received.get(karim.id)!.some((event) => event.type === 'chat:message' && (event.message as { id: string }).id === message.id));
+    assert.equal(received.get(outsider.id)!.length, 0, 'non-members never receive conversation events');
+
+    await chat.typing(ctx, hana.id, id);
+    const typingOn = received.get(karim.id)!.filter((event) => event.type === 'chat:typing').at(-1);
+    assert.equal(typingOn?.active, true, 'typing start is pushed to conversation members');
+    await chat.typing(ctx, hana.id, id, false);
+    const typingOff = received.get(karim.id)!.filter((event) => event.type === 'chat:typing').at(-1);
+    assert.equal(typingOff?.active, false, 'typing stop is pushed immediately');
+    const afterTypingStop = await chat.conversations(ctx, karim.id);
+    assert.equal(afterTypingStop.find((conversation) => conversation.id === id)?.typing.length, 0, 'typing state is cleared in storage');
+    await chat.markRead(ctx, karim.id, id);
+    await chat.editMessage(ctx, hana.id, message.id, 'edited live message');
+    await chat.reactMessage(ctx, karim.id, message.id, '🔥');
+    await chat.deleteMessage(ctx, hana.id, message.id);
+
+    const types = received.get(karim.id)!.map((event) => event.type);
+    assert.ok(types.includes('chat:typing'));
+    assert.ok(types.includes('chat:read'));
+    assert.ok(types.includes('chat:message-edited'));
+    assert.ok(types.includes('chat:pulse'));
+    assert.ok(types.includes('chat:message-deleted'));
+    assert.equal(received.get(outsider.id)!.length, 0);
+  } finally {
+    assert.equal(unregisterUserSocket(hana.id, hanaSocket), 1, 'closing one device must not mark the account offline');
+    assert.equal(countUserSockets(hana.id), 1);
+    assert.equal(unregisterUserSocket(hana.id, hanaSecondDevice), 0, 'the account is disconnected only after its last device closes');
+    unregisterUserSocket(karim.id, karimSocket);
+    unregisterUserSocket(outsider.id, outsiderSocket);
+  }
+});
+
+
+
 test('messenger: encrypted messages, replies, edits, delete for everyone, reactions, receipts, typing, polling', async () => {
   const hana = await newMember('Hana'); const karim = await newMember('Karim'); const zaid = await newMember('Zaid');
   const id = await chat.openDirect(ctx, hana.id, karim.id);
   assert.equal(await chat.openDirect(ctx, karim.id, hana.id), id, 'one conversation per pair');
   const first = await chat.send(ctx, hana.id, id, { text: 'أهلاً كريم، عندك عود كمبودي؟' });
+  await social.report(ctx, hana.id, { kind: 'message', id: first.id, reason: 'مراجعة بلاغ رسالة' });
+  const messageReport = (await admin.reports(ctx)).find((r) => r.targetId === first.id);
+  assert.match(messageReport?.preview || '', /رسالة خاصة/);
+  assert.doesNotMatch(messageReport?.preview || '', /كمبودي/, 'private message content is never included in report previews');
   assert.doesNotMatch(await raw(`SELECT * FROM messages`), /كمبودي/, 'the database holds ciphertext only');
   const reply = await chat.send(ctx, karim.id, id, { text: 'أيوه، عندي 12 جرام', replyTo: first.id });
   await assert.rejects(chat.messages(ctx, zaid.id, id), { code: 'NOT_FOUND' }, 'only members can read');
@@ -820,6 +896,64 @@ test('saved posts are idempotent, private to each account, and can be removed re
   await social.unsavePost(ctx, reader.id, post.id);
   assert.deepEqual(await social.feed(ctx, reader.id, { scope: 'saved' }), []);
   await assert.rejects(social.savePost(ctx, reader.id, 'missing-post'), { code: 'NOT_FOUND' });
+});
+
+test('polls: validated on create, one changeable vote per member, counts are honest', async () => {
+  const author = await newMember('PollAuthor');
+  const voter = await newMember('PollVoter');
+  const abstainer = await newMember('PollAbstainer');
+  const post = await social.createPost(ctx, author.id, {
+    body: 'Which note wins the summer?',
+    poll: { question: 'أنسب نوتة للصيف؟', options: ['حمضيات', 'مسك', 'بخور'] },
+  });
+  assert.equal(post.poll?.question, 'أنسب نوتة للصيف؟');
+  assert.deepEqual(post.poll?.options, ['حمضيات', 'مسك', 'بخور']);
+  assert.equal(post.poll?.myVote, null);
+  assert.deepEqual(post.poll?.counts, {});
+
+  const afterVote = await social.votePoll(ctx, voter.id, post.id, 1);
+  assert.equal(afterVote.poll?.myVote, 1);
+  assert.deepEqual(afterVote.poll?.counts, { '1': 1 });
+  assert.equal((await social.getPost(ctx, abstainer.id, post.id)).poll?.myVote, null, 'votes are private per member');
+
+  const changed = await social.votePoll(ctx, voter.id, post.id, 2);
+  assert.equal(changed.poll?.myVote, 2);
+  assert.deepEqual(changed.poll?.counts, { '2': 1 }, 'changing a vote never leaves a duplicate');
+  assert.equal((await sql.query(`SELECT * FROM poll_votes WHERE post_id = $1`, [post.id])).length, 1);
+
+  await assert.rejects(social.votePoll(ctx, voter.id, post.id, 3), { code: 'INVALID_FIELD' });
+  await assert.rejects(social.votePoll(ctx, voter.id, post.id, -1), { code: 'INVALID_FIELD' });
+  await assert.rejects(social.votePoll(ctx, voter.id, post.id, 'x'), { code: 'INVALID_FIELD' });
+
+  // A poll-only post is a real post; garbage polls are simply dropped instead of failing the post.
+  const pollOnly = await social.createPost(ctx, author.id, { poll: { question: '', options: ['أ', 'ب'] } });
+  assert.equal(pollOnly.poll?.options.length, 2);
+  const noPoll = await social.createPost(ctx, author.id, { body: 'بلا استفتاء', poll: { question: 'سؤال', options: ['واحد'] } });
+  assert.equal(noPoll.poll, null);
+  assert.equal((await sql.query(`SELECT * FROM post_polls WHERE post_id = $1`, [noPoll.id])).length, 0, 'an invalid poll never writes a row');
+  await assert.rejects(social.createPost(ctx, author.id, { poll: { options: [] } }), { code: 'EMPTY_POST' });
+
+  const many = await social.createPost(ctx, author.id, { poll: { question: 'كثير', options: ['1', '2', '3', '4', '5', '6', '7', '8'] } });
+  assert.equal(many.poll?.options.length, 6, 'options are capped at six');
+  const long = await social.createPost(ctx, author.id, { poll: { question: 'q'.repeat(400), options: ['x'.repeat(400), 'y'] } });
+  assert.equal(long.poll?.question.length, 200);
+  assert.equal(long.poll?.options[0].length, 120);
+});
+
+test('a poll vote never bypasses visibility, moderation, deletion or blocking', async () => {
+  const author = await newMember('PollPrivacyAuthor');
+  const reader = await newMember('PollPrivacyReader');
+  const post = await social.createPost(ctx, author.id, { body: 'Polls and privacy', poll: { question: 'س', options: ['أ', 'ب'] } });
+  await social.editPost(ctx, author.id, post.id, { visibility: 'friends' });
+  await assert.rejects(social.votePoll(ctx, reader.id, post.id, 0), { code: 'NOT_FOUND' }, 'a friends-only poll disappears with its post');
+  await social.editPost(ctx, author.id, post.id, { visibility: 'public' });
+  await social.votePoll(ctx, reader.id, post.id, 0);
+  await social.block(ctx, author.id, reader.id);
+  await assert.rejects(social.votePoll(ctx, reader.id, post.id, 1), { code: 'NOT_FOUND' });
+  await social.unblock(ctx, author.id, reader.id);
+  await social.deletePost(ctx, author.id, post.id);
+  await assert.rejects(social.votePoll(ctx, reader.id, post.id, 1), { code: 'NOT_FOUND' });
+  await assert.rejects(social.votePoll(ctx, author.id, 'missing-post', 0), { code: 'NOT_FOUND' });
 });
 
 test('bookmarks never bypass visibility changes, moderation, deletion or blocking', async () => {

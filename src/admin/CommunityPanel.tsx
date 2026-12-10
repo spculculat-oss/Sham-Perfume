@@ -6,7 +6,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiUrl } from '../utils/api';
-import { CheckCircle2, ClipboardList, Eye, Flag, Loader2, Lock, Mail, RefreshCw, ScrollText, Search, ShieldAlert, Store, Users, X } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Copy, Eye, EyeOff, Flag, Globe, Loader2, Lock, Mail, RefreshCw, ScrollText, Search, Send, ShieldAlert, Store, Users, X } from 'lucide-react';
 import { T } from './adminL10n';
 import { AdminApiError, adminRequest, send } from './adminApi';
 import { BUNDLED_FX, convert, tidy } from '../utils/pricing';
@@ -20,7 +20,7 @@ const sale = (price: number, currency: string) => tidy(convert(price, currency, 
 const date = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const fmt = (n: number, c: string) => { try { return new Intl.NumberFormat('ar-EG', { style: 'currency', currency: c, maximumFractionDigits: 2 }).format(n); } catch { return `${n} ${c}`; } };
 
-type Sub = 'overview' | 'users' | 'merchants' | 'products' | 'orders' | 'moderation' | 'audit';
+type Sub = 'overview' | 'users' | 'merchants' | 'products' | 'orders' | 'moderation' | 'mail' | 'audit';
 type Any = Record<string, any>;
 
 function useAdmin<T>(path: string | null, deps: unknown[] = []) {
@@ -52,6 +52,7 @@ export default function CommunityPanel() {
     ['products', T('منتجات للمراجعة'), <ClipboardList key="p" className="h-4 w-4" />, overview.data?.products_pending],
     ['orders', T('الطلبات'), <ClipboardList key="d" className="h-4 w-4" />, overview.data?.orders_to_ship],
     ['moderation', T('البلاغات والإشراف'), <Flag key="r" className="h-4 w-4" />, overview.data?.reports_open],
+    ['mail', T('بريد شام'), <Mail key="e" className="h-4 w-4" />],
     ['audit', T('سجل المراجعة'), <ScrollText key="a" className="h-4 w-4" />],
   ];
 
@@ -78,6 +79,7 @@ export default function CommunityPanel() {
       {sub === 'products' && <ProductsView onChange={overview.reload} />}
       {sub === 'orders' && <OrdersView onChange={overview.reload} />}
       {sub === 'moderation' && <ModerationView open={setUserId} onChange={overview.reload} />}
+      {sub === 'mail' && <MailSetupView />}
       {sub === 'audit' && <AuditView />}
       {userId && <UserFile id={userId} onClose={() => setUserId(null)} onChange={overview.reload} />}
     </div>
@@ -111,6 +113,61 @@ function Setup({ reason, code }: { reason: string; code: string }) {
   );
 }
 
+/**
+ * «بريد شام» in the admin panel — the store's own e-mail domain mechanism. One glance answers:
+ * does outgoing mail leave? can outside letters arrive? which domain answers for the members?
+ * Every piece that is not wired yet says so plainly, with the one-time activation steps below it.
+ */
+function MailSetupView() {
+  const setup = useAdmin<Any>('/community/mail/setup');
+  const [show, setShow] = useState(false);
+  const d = setup.data;
+  const dot = (ok: boolean) => <span className={`me-1.5 inline-block h-2.5 w-2.5 rounded-full ${ok ? 'bg-emerald-500' : 'bg-stone-300'}`} />;
+  const copy = async (v: string) => { try { await navigator.clipboard.writeText(v); alert(T('اتنسخ ✓')); } catch { alert(T('مقادرش أنسخ تلقائي — حدّده وانسخه بإيدك')); } };
+  if (setup.error) return <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{setup.error.code}: {setup.error.message}</p>;
+  if (!d) return <Loading />;
+  const hook = d.inbound?.configured ? `${apiUrl(d.inbound.path as `/api/${string}`)}?token=${d.inbound.token}` : `${apiUrl((d.inbound?.path || '/api/community/mail/inbound') as `/api/${string}`)}?token=${T('<كلمة-سر-الاستقبال>')}`;
+  const hookShown = d.inbound?.configured && !show ? hook.replace(`token=${d.inbound.token}`, 'token=••••••••••••') : hook;
+  const providerName: Record<string, string> = { resend: 'Resend', sendgrid: 'SendGrid', webhook: T('Webhook مخصوص') };
+  return (
+    <div className="space-y-4">
+      <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm leading-relaxed text-amber-900">
+        {T('ده «مكانك على الإنترنت» لاستقبال الإيميلات الحقيقية: العنوان ده شغّال على المحرك طول الوقت، وأول ما دومينك يتوجّه ليه بيوصل البريد في صندوق العضو على طول.')}
+      </p>
+      <div className="grid gap-3 md:grid-cols-3">
+        <div className={card}>
+          <p className="flex items-center gap-1 text-sm font-bold"><Globe className="h-4 w-4 text-amber-700" />{T('دومين البريد')}</p>
+          <p dir="ltr" className="mt-1 font-mono text-lg font-black text-stone-900">{d.domain || '—'}</p>
+          <p className="mt-1 text-xs text-stone-600">{dot(Boolean(d.ready))}{d.ready ? `${T('عناوين الأعضاء بتبقى زي')}: ${d.example}` : T('مش متظبط — بريد شام شغال جوه المنصة بس')}</p>
+        </div>
+        <div className={card}>
+          <p className="flex items-center gap-1 text-sm font-bold"><Send className="h-4 w-4 text-amber-700" />{T('الإرسال الخارجي')}</p>
+          <p className="mt-1 text-lg font-black text-stone-900">{d.outbound?.provider ? providerName[d.outbound.provider] || d.outbound.provider : '—'}</p>
+          <p className="mt-1 text-xs text-stone-600">{dot(Boolean(d.outbound?.ready))}{d.outbound?.ready ? T('الرسايل لجيميل/ياهو بتخرج عادي ✓') : T('مش متظبط — الرسايل الخارجية مش هتخرج (ضيف RESEND_API_KEY)')}</p>
+        </div>
+        <div className={card}>
+          <p className="flex items-center gap-1 text-sm font-bold"><Mail className="h-4 w-4 text-amber-700" />{T('الاستقبال الخارجي')}</p>
+          <p className="mt-1 text-lg font-black text-stone-900">{d.inbound?.configured ? T('متظبط ✓') : '—'}</p>
+          <p className="mt-1 text-xs text-stone-600">{dot(Boolean(d.inbound?.configured))}{d.inbound?.configured ? T('كلمة سر الاستقبال موجودة — الرابط تحت 👇') : T('مش متظبط — ضيف SHAM_MAIL_INBOUND_TOKEN (12 حرف على الأقل)')}</p>
+        </div>
+      </div>
+      <div className={card}>
+        <p className="text-sm font-bold">{T('عنوان الاستقبال (Webhook) — المكان اللي مزود الدومين يودّي الإيميلات ليه:')}</p>
+        <div className="mt-2 flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2">
+          <code dir="ltr" className="min-w-0 flex-1 truncate text-xs text-stone-800">{hookShown}</code>
+          <button type="button" onClick={() => setShow(!show)} title={show ? T('إخفاء') : T('إظهار')} className="shrink-0 rounded-lg p-1.5 text-stone-500 hover:bg-stone-200 cursor-pointer">{show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>
+          <button type="button" onClick={() => void copy(hook)} title={T('نسخ')} disabled={!d.inbound?.configured} className="shrink-0 rounded-lg p-1.5 text-amber-700 hover:bg-amber-100 cursor-pointer disabled:opacity-40"><Copy className="h-4 w-4" /></button>
+        </div>
+        <ol className="mt-3 list-decimal space-y-1.5 ps-5 text-sm leading-relaxed text-stone-700">
+          <li>{T('لو مفيش دومين: اشتري واحد رخيص (حوالي 10$ في السنة) من Cloudflare أو Namecheap — مثال: shamperfumes.com — وخلي بالك: «sham.com» نفسه غالباً مأخوذ وغالي.')}</li>
+          <li>{T('في Vercel ← مشروع المحرك ← Settings ← Environment Variables: ضيف SHAM_MAIL_DOMAIN باسم دومينك، وSHAM_MAIL_INBOUND_TOKEN بكلمة سر طويلة، واعمل Redeploy.')}</li>
+          <li>{T('وجّه إيميلات دومينك للعنوان اللي فوق: Cloudflare Email Routing (مجاني، Catch-all ← Worker) أو Resend Inbound (email.received) — الكود الجاهز في README قسم «إرسال واستقبال من برّا».')}</li>
+        </ol>
+      </div>
+    </div>
+  );
+}
+
 function Stat({ label, value, note, onClick, tone = 'text-stone-900' }: { label: string; value: React.ReactNode; note?: string; onClick?: () => void; tone?: string }) {
   return <button type="button" onClick={onClick} className={`${card} text-start ${onClick ? 'hover:border-amber-300 cursor-pointer' : 'cursor-default'}`}><p className={`text-2xl font-black ${tone}`}>{value}</p><p className="text-xs text-stone-500">{label}</p>{note && <p className="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">{note}</p>}</button>;
 }
@@ -123,6 +180,7 @@ function OverviewView({ data, go }: { data?: Any; go: (s: Sub) => void }) {
       <Stat label={T('متصلين الآن')} value={data.online} tone="text-emerald-700" />
       <Stat label={T('جدد هذا الأسبوع')} value={data.new_week} />
       <Stat label={T('موقوفين')} value={data.suspended} tone="text-rose-700" />
+      <Stat label={T('محظورون نهائيًا')} value={data.banned} tone="text-rose-900" onClick={() => go('moderation')} />
       <Stat label={T('التجار')} value={data.merchants} note={`${data.merchants_pending} ${T('للمراجعة')}`} onClick={() => go('merchants')} />
       <Stat label={T('منتجات التجار')} value={data.products} note={`${data.products_pending} ${T('للمراجعة')}`} onClick={() => go('products')} />
       <Stat label={T('طلبات مدفوعة')} value={data.orders} note={`${data.orders_to_ship} ${T('للشحن')}`} onClick={() => go('orders')} />
@@ -138,8 +196,8 @@ function OverviewView({ data, go }: { data?: Any; go: (s: Sub) => void }) {
 
 const Loading = () => <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-amber-600" /></div>;
 const Pill = ({ children, tone = 'bg-stone-100 text-stone-700' }: { children: React.ReactNode; tone?: string }) => <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{children}</span>;
-const TONE: Record<string, string> = { active: 'bg-emerald-100 text-emerald-800', approved: 'bg-emerald-100 text-emerald-800', pending: 'bg-amber-100 text-amber-900', suspended: 'bg-rose-100 text-rose-700', rejected: 'bg-rose-100 text-rose-700', paused: 'bg-stone-100 text-stone-700', paid: 'bg-sky-100 text-sky-800', processing: 'bg-violet-100 text-violet-800', shipped: 'bg-amber-100 text-amber-900', delivered: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-rose-100 text-rose-700', refunded: 'bg-rose-100 text-rose-700', open: 'bg-rose-100 text-rose-700', resolved: 'bg-emerald-100 text-emerald-800', dismissed: 'bg-stone-100 text-stone-600' };
-const STATUS_AR: Record<string, string> = { active: 'نشط', approved: 'معتمد', pending: 'للمراجعة', suspended: 'موقوف', rejected: 'مرفوض', paused: 'موقوف مؤقتاً', paid: 'مدفوع', processing: 'جاهز للشحن', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغي', refunded: 'مسترد', open: 'مفتوح', resolved: 'تم الحل', dismissed: 'مرفوض', awaiting_payment: 'بانتظار الدفع', user: 'عضو', merchant: 'تاجر' };
+const TONE: Record<string, string> = { active: 'bg-emerald-100 text-emerald-800', approved: 'bg-emerald-100 text-emerald-800', pending: 'bg-amber-100 text-amber-900', suspended: 'bg-rose-100 text-rose-700', banned: 'bg-rose-900 text-white', rejected: 'bg-rose-100 text-rose-700', paused: 'bg-stone-100 text-stone-700', paid: 'bg-sky-100 text-sky-800', processing: 'bg-violet-100 text-violet-800', shipped: 'bg-amber-100 text-amber-900', delivered: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-rose-100 text-rose-700', refunded: 'bg-rose-100 text-rose-700', open: 'bg-rose-100 text-rose-700', resolved: 'bg-emerald-100 text-emerald-800', dismissed: 'bg-stone-100 text-stone-600' };
+const STATUS_AR: Record<string, string> = { active: 'نشط', approved: 'معتمد', pending: 'للمراجعة', suspended: 'موقوف', banned: 'محظور نهائيًا (قابل لمراجعة الإدارة)', rejected: 'مرفوض', paused: 'موقوف مؤقتاً', paid: 'مدفوع', processing: 'جاهز للشحن', shipped: 'تم الشحن', delivered: 'تم التسليم', cancelled: 'ملغي', refunded: 'مسترد', open: 'مفتوح', resolved: 'تم الحل', dismissed: 'مرفوض', awaiting_payment: 'بانتظار الدفع', user: 'عضو', merchant: 'تاجر' };
 const St = ({ s }: { s: string }) => <Pill tone={TONE[s]}>{T(STATUS_AR[s] || s)}</Pill>;
 
 function UsersView({ open }: { open: (id: string) => void }) {
@@ -288,10 +346,22 @@ function OrdersView({ onChange }: { onChange: () => void }) {
 
 function ModerationView({ open, onChange }: { open: (id: string) => void; onChange: () => void }) {
   const reports = useAdmin<Any[]>('/community/reports?status=open');
+  const cases = useAdmin<Any[]>('/community/moderation/cases?status=open');
+  const appeals = useAdmin<Any[]>('/community/moderation/appeals?status=open');
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const posts = useAdmin<Any[]>(`/community/posts?q=${encodeURIComponent(query)}`, [query]);
   const resolve = async (r: Any, status: string) => { if (await act(`/community/reports/${r.id}`, 'POST', { status })) { void reports.reload(); onChange(); } };
+  const reviewAppeal = async (item: Any, decision: 'accepted' | 'rejected') => {
+    const note = prompt(T(decision === 'accepted' ? 'سبب قبول الاعتراض (إجباري):' : 'سبب رفض الاعتراض (إجباري):'));
+    if (!note || note.trim().length < 3) return;
+    if (await act(`/community/moderation/appeals/${item.id}/review`, 'POST', { decision, note })) { void appeals.reload(); void cases.reload(); void posts.reload(); onChange(); }
+  };
+  const reviewCase = async (item: Any, decision: 'confirmed' | 'reversed') => {
+    const note = prompt(T(decision === 'reversed' ? 'سبب عكس قرار الرقابة (إجباري):' : 'ملاحظة تأكيد القرار (إجباري):'));
+    if (!note || note.trim().length < 3) return;
+    if (await act(`/community/moderation/cases/${item.id}/review`, 'POST', { decision, note })) { void cases.reload(); void posts.reload(); onChange(); }
+  };
   const moderate = async (kind: 'posts' | 'comments', id: string, status: string) => { if (await act(`/community/${kind}/${id}/moderate`, 'POST', { status })) { void posts.reload(); } };
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -300,6 +370,8 @@ function ModerationView({ open, onChange }: { open: (id: string) => void; onChan
         {reports.loading ? <Loading /> : !reports.data?.length ? <p className={`${card} text-sm text-stone-500`}>{T('لا توجد بلاغات مفتوحة')} ✅</p> : reports.data.map((r) => (
           <div key={r.id} className={`${card} space-y-2 text-sm`}>
             <p><Pill tone="bg-rose-100 text-rose-700">{r.targetKind || r.kind}</Pill> <span className="font-mono text-xs">{r.targetId}</span></p>
+            {r.preview && <p className="max-h-28 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-stone-50 p-2 text-xs text-stone-700">{r.preview}</p>}
+            {(r.targetKind || r.kind) === 'message' && <p className="text-xs text-stone-500">{T('تُخفى نصوص الرسائل الخاصة في معاينة البلاغ. أي اطلاع على المحادثة يتم من ملف العضو بسبب موثق ويُسجل في سجل التدقيق.')}</p>}
             <p className="text-stone-700">{r.reason || '—'}</p>
             <p className="text-xs text-stone-500">{T('من')}: {r.reporter || '—'} · {date(r.createdAt)}</p>
             <div className="flex flex-wrap gap-1.5">
@@ -312,6 +384,36 @@ function ModerationView({ open, onChange }: { open: (id: string) => void; onChan
             </div>
           </div>
         ))}
+        <section className="space-y-2 pt-3" aria-label={T('مراجعة قرارات الرقابة الآلية')}>
+          <h3 className="font-bold">{T('مراجعة قرارات الرقابة الآلية')}</h3>
+          <p className="text-xs text-stone-500">{T('المطابقة الآلية للكلمات قد تخطئ. راجع المحتوى وملف العضو قبل التأكيد أو عكس القرار.')}</p>
+          {cases.loading ? <Loading /> : !cases.data?.length ? <p className={`${card} text-sm text-stone-500`}>{T('لا توجد قرارات آلية بانتظار المراجعة')}</p> : cases.data.map((item) => (
+            <article key={item.id} className={`${card} space-y-2 text-sm`}>
+              <div className="flex flex-wrap items-center gap-2"><Pill tone="bg-amber-100 text-amber-900">{T(item.category === 'explicit_sexual' ? 'محتوى جنسي صريح' : 'ألفاظ نابية')}</Pill><St s={item.member.status} /><span className="text-xs text-stone-500">{date(item.createdAt)}</span></div>
+              <p className="text-xs">{T('العضو')}: <button type="button" onClick={() => open(item.userId)} className="font-bold underline">{item.member.name} (@{item.member.handle})</button> · {T('المخالفة رقم')} {item.strike} · {item.action === 'site_ban' ? T('حظر من الموقع') : T('إيقاف النشر 14 يومًا')}</p>
+              <p className="font-mono text-[10px] text-stone-400">{T('معرّف المنشور')}: {item.postId || '—'} · {item.ruleCode}</p>
+              {item.body && <p className="max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-stone-50 p-2 text-xs">{item.body}</p>}
+              {item.image && <img loading="lazy" decoding="async" src={item.image} alt="" className="max-h-36 rounded-lg" />}
+              <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void reviewCase(item, 'confirmed')} className={`${btn} bg-stone-100 py-1.5 text-xs`}>{T('تأكيد القرار')}</button><button type="button" onClick={() => void reviewCase(item, 'reversed')} className={`${btn} bg-emerald-700 py-1.5 text-xs text-white`}>{T('عكس القرار وإعادة المنشور')}</button></div>
+            </article>
+          ))}
+        </section>
+        <section className="space-y-2 pt-3" aria-label={T('طلبات الاعتراض على قرارات الإشراف')}>
+          <h3 className="font-bold">{T('طلبات الاعتراض على قرارات الإشراف')}</h3>
+          {appeals.loading ? <Loading /> : !appeals.data?.length ? <p className={`${card} text-sm text-stone-500`}>{T('لا توجد طلبات اعتراض مفتوحة')}</p> : appeals.data.map((item) => (
+            <article key={item.id} className={`${card} space-y-2 text-sm`}>
+              <p className="font-bold">{item.member.name} (@{item.member.handle}) · {T('المخالفة')} {item.strike}</p>
+              <p className="text-xs text-stone-500">{date(item.createdAt)} · {item.ruleCode}</p>
+              {item.body && <p className="max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-stone-50 p-2 text-xs">{item.body}</p>}
+              <p className="whitespace-pre-wrap rounded-lg border border-amber-100 bg-amber-50/50 p-3">{item.reason}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => void reviewAppeal(item, 'accepted')} className={`${btn} bg-emerald-700 py-1.5 text-xs text-white`}>{T('قبول الاعتراض وإعادة المنشور')}</button>
+                <button type="button" onClick={() => void reviewAppeal(item, 'rejected')} className={`${btn} bg-stone-100 py-1.5 text-xs`}>{T('رفض الاعتراض')}</button>
+                <button type="button" onClick={() => open(item.userId)} className={`${btn} bg-stone-100 py-1.5 text-xs`}>{T('ملف العضو')}</button>
+              </div>
+            </article>
+          ))}
+        </section>
       </div>
       <div className="space-y-2">
         <h3 className="font-bold">{T('المنشورات')}</h3>

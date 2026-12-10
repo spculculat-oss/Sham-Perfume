@@ -1,4 +1,7 @@
 import { UserProfile, CraftLevel } from '../types/auth';
+import { CLOCK_TOOLS_CLEARED, CLOCK_TOOLS_KEY, decodeClockTools } from './clockTools';
+import { clearDeviceAdhan } from './deviceAdhan';
+import { PRAYER_CLAIM_KEY, PRAYER_CLEARED, PRAYER_PREFS_KEY, decodePrayerPreferences } from './prayerConfig';
 import { CommunityApiError, cx, getSessionToken, setSessionToken, type AuthResult, type Me, type PendingLogin } from '../community/api';
 
 /**
@@ -271,7 +274,10 @@ export function logoutUser(): void {
   } catch (e) {}
 }
 
-export function wipeAllUserData(): void {
+export async function wipeAllUserData(): Promise<void> {
+  // Cancel any pending import before erasing the sound store, even when the prayer tool is hidden.
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(PRAYER_CLEARED));
+  await clearDeviceAdhan();
   try {
     localStorage.removeItem(USER_AUTH_STORAGE_KEY);
     localStorage.removeItem(REGISTERED_USERS_KEY);
@@ -282,6 +288,9 @@ export function wipeAllUserData(): void {
     localStorage.removeItem('sham_community_session_v1');
     localStorage.removeItem('miyaar_daily_perfume_news_v2');
     localStorage.removeItem('miyaar_perfume_news_last_refresh_date');
+    localStorage.removeItem(CLOCK_TOOLS_KEY);
+    localStorage.removeItem(PRAYER_PREFS_KEY);
+    localStorage.removeItem(PRAYER_CLAIM_KEY);
     // تنظيف أي بقايا plain قديمة
     try {
       const raw = localStorage.getItem(REGISTERED_USERS_KEY);
@@ -290,6 +299,10 @@ export function wipeAllUserData(): void {
       }
     } catch {}
   } catch (e) {}
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(CLOCK_TOOLS_CLEARED));
+    window.dispatchEvent(new Event(PRAYER_CLEARED));
+  }
 }
 
 export function exportAllUserData(user: UserProfile): void {
@@ -297,6 +310,8 @@ export function exportAllUserData(user: UserProfile): void {
     const rawFormulas = localStorage.getItem('miyaar_perfume_saved_formulas');
     const rawAddress = localStorage.getItem('sham_perfume_user_detailed_address');
     const rawEnv = localStorage.getItem('sham_perfume_user_environment_profile');
+    const rawClock = localStorage.getItem(CLOCK_TOOLS_KEY);
+    const rawPrayer = localStorage.getItem(PRAYER_PREFS_KEY);
     const rawCommunity = (() => {
       try { return localStorage.getItem('sham_community_session_v1') ? '[session active — export via /api/community/export]' : null; } catch { return null; }
     })();
@@ -309,6 +324,8 @@ export function exportAllUserData(user: UserProfile): void {
       formulas: rawFormulas ? JSON.parse(rawFormulas) : [],
       detailedAddress: rawAddress ? JSON.parse(rawAddress) : null,
       environmentProfile: rawEnv ? JSON.parse(rawEnv) : null,
+      clockTools: rawClock ? decodeClockTools(rawClock) : null,
+      prayerPreferences: rawPrayer ? decodePrayerPreferences(rawPrayer) : null,
       hasCommunitySession: !!rawCommunity,
       legalBasis: 'GDPR Art.20 / مصر 151/2020 / SA PDPL — حق نقل البيانات',
     };

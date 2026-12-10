@@ -1,7 +1,7 @@
 import { checkoutClosed, checkoutOpened } from '../utils/checkoutHistory';
 import { trackInsight, viewedForTaste } from '../utils/insightsTracker';
 import { budgetsToHome, localizeChatPrices } from '../utils/chatPrices';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Clock,
@@ -38,8 +38,11 @@ import { CheckoutPayPanel } from './CheckoutPayPanel';
 import { localOnlyProfile, requireCustomerLogin } from '../utils/paymentAccess';
 import { PaymentEnvironmentModal } from './PaymentEnvironmentModal';
 import { ShamAccountDesk } from './ShamAccountDesk';
-import { StoreSalesCategoryChart } from './StoreSalesCategoryChart';
+// The sales chart is the only thing on the site that uses recharts (~800 KB of source): load it with the analytics
+// window that shows it, never with the storefront itself.
+const StoreSalesCategoryChart = lazy(() => import('./StoreSalesCategoryChart').then((m) => ({ default: m.StoreSalesCategoryChart })));
 import { saveMerchant } from '../utils/merchantDataStore';
+import type { SavedPaymentMethod } from '../utils/customerPaymentVault';
 import { FAMILIES, searchText, type Family, type Gender, type StoreProduct } from '../utils/storeCatalog';
 import { productSection, sectionFromHash, STORE_SECTIONS, type StoreSection } from '../utils/storeSections';
 import { cosmeticsText } from '../لغات/cosmeticsL10n';
@@ -54,7 +57,7 @@ import { LegalDisclaimer } from './LegalDisclaimer';
 import { StoreInvoiceBreakdown } from './StoreInvoiceBreakdown';
 import CompleteYourOrder from './CompleteYourOrder';
 import TasteQuiz from './TasteQuiz';
-import { fmt, loc } from '../لغات/localize';
+import { fmt, loc, pickArEn } from '../لغات/localize';
 import { QUIZ_UI, hasTaste, rankForTaste, savedAnswers, tasteFromAnswers, withViewed, type QuizAnswers } from '../utils/tasteQuiz';
 import { variantOf } from '../utils/experiments';
 import { priceYardstick } from '../utils/visitorInsights';
@@ -609,11 +612,11 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
   const payFaultMessage = (error: unknown, fallback: string): string => {
     const code = (error as { code?: string })?.code || '';
     if (!code) return fallback;
-    const fault = explainFault(code, currentLang === 'ar' ? 'ar' : 'en');
+    const fault = explainFault(code);
     const now = error instanceof CheckoutError ? error.now : undefined;
     const amount = now && Number.isFinite(now.total) ? ` — ${now.total} ${now.currency}` : '';
     return code === 'PRICE_CHANGED' || code === 'PAYMENT_HELD' || code === 'METHOD_UNAVAILABLE' || code === 'UNAVAILABLE'
-      ? `${currentLang === 'ar' ? fault.ar : fault.en}${amount}` : fallback;
+      ? `${pickArEn(currentLang, fault.ar, fault.en)}${amount}` : fallback;
   };
 
   const changeCheckoutQty = (sku: string, qty: number) => {
@@ -697,6 +700,8 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
   const [showReg, setShowReg] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  // The saved card/wallet a visitor picked in the vault window (shown as chosen; the payment itself runs in the checkout).
+  const [chosenSavedMethod, setChosenSavedMethod] = useState<SavedPaymentMethod | undefined>(undefined);
   const [showBank, setShowBank] = useState(false);
   const [form, setForm] = useState({ nameAr: '', email: '', phone: '', pass: '' });
   const register = (e: React.FormEvent) => {
@@ -1156,10 +1161,10 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
             onClick={() => setShowAnalytics(true)}
             className="hidden shrink-0 items-center gap-2 rounded-2xl border border-stone-200/90 bg-white/90 px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:bg-stone-50 hover:text-amber-800 sm:flex cursor-pointer shadow-2xs"
             data-testid="store-dashboard-button"
-            title={currentLang === 'ar' ? 'لوحة تحكم مبيعات المتجر (مخطط Recharts)' : 'Store Sales Dashboard (Recharts Pie Chart)'}
+            title={pickArEn(currentLang, 'لوحة تحكم مبيعات المتجر (مخطط Recharts)', 'Store Sales Dashboard (Recharts Pie Chart)')}
           >
             <TrendingUp className="h-4 w-4 text-amber-600" />
-            <span>{currentLang === 'ar' ? 'تحليل المبيعات' : 'Sales Analytics'}</span>
+            <span>{pickArEn(currentLang, 'تحليل المبيعات', 'Sales Analytics')}</span>
           </button>
 
           <button
@@ -1167,10 +1172,10 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
             onClick={() => { if (!signedIn && !requireCustomerLogin()) { onRequireAuth?.(); return; } setShowBank(true); }}
             className="flex shrink-0 items-center gap-2 rounded-2xl border border-stone-200/90 bg-white/90 px-2.5 sm:px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:bg-stone-50 hover:text-amber-800 cursor-pointer shadow-2xs"
             data-testid="store-bank-button"
-            title={currentLang === 'ar' ? 'حساب بنك شام' : 'Sham Bank account'}
+            title={pickArEn(currentLang, 'حساب بنك شام', 'Sham Bank account')}
           >
             <Landmark className="h-4 w-4 text-stone-800" />
-            <span className="hidden sm:inline">{currentLang === 'ar' ? 'بنك شام' : 'Sham Bank'}</span>
+            <span className="hidden sm:inline">{pickArEn(currentLang, 'بنك شام', 'Sham Bank')}</span>
           </button>
 
           {/* Customer Saved Payment Methods / Vault Button */}
@@ -1179,10 +1184,18 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
             onClick={() => { if (!signedIn && !requireCustomerLogin()) { onRequireAuth?.(); return; } setShowPaymentModal(true); }}
             className="flex shrink-0 items-center gap-2 rounded-2xl border border-stone-200/90 bg-white/90 px-2.5 sm:px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:bg-stone-50 hover:text-amber-800 cursor-pointer shadow-2xs"
             data-testid="store-vault-button"
-            title={currentLang === 'ar' ? 'تسجيل البطاقات والمحافظ' : 'Register cards and wallets'}
+            title={pickArEn(currentLang, 'تسجيل البطاقات والمحافظ', 'Register cards and wallets')}
           >
             <CreditCard className="h-4 w-4 text-emerald-600" />
-            <span className="hidden sm:inline">{currentLang === 'ar' ? 'بطاقاتي' : 'My cards'}</span>
+            {chosenSavedMethod ? (
+              <span className="hidden items-center gap-1.5 sm:inline-flex" data-testid="store-chosen-method">
+                <span className="rounded-lg bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-800 ring-1 ring-emerald-200">
+                  {pickArEn(currentLang, chosenSavedMethod.title || 'بطاقة محفوظة', chosenSavedMethod.titleEn || 'Saved card')}
+                </span>
+              </span>
+            ) : (
+              <span className="hidden sm:inline">{pickArEn(currentLang, 'بطاقاتي', 'My cards')}</span>
+            )}
           </button>
 
           {/* Become Merchant Button */}
@@ -1320,7 +1333,7 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
         <ProductPayMethods
           lang={currentLang}
           country={money.country}
-          heading={currentLang === 'ar' ? 'وسائل الدفع المتاحة لمنتجات المتجر في بلدك' : 'Payment methods available for store products in your country'}
+          heading={pickArEn(currentLang, 'وسائل الدفع المتاحة لمنتجات المتجر في بلدك', 'Payment methods available for store products in your country')}
         />
 
         {/* The store's two sections: perfumes and cosmetics (same pricing). */}
@@ -1724,10 +1737,10 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
             {/* #411: the order has its own clear path — 1) the basket, 2) delivery and payment — shown as steps, and the
                 delivery/payment step gets a wider page of its own (the store's suggestions never appear there). */}
             {summary.lines.length > 0 && (
-              <ol className="flex items-center gap-2 pt-3 text-[11px] font-bold" data-testid="checkout-steps" aria-label={currentLang === 'ar' ? 'خطوات الطلب' : 'Order steps'}>
+              <ol className="flex items-center gap-2 pt-3 text-[11px] font-bold" data-testid="checkout-steps" aria-label={pickArEn(currentLang, 'خطوات الطلب', 'Order steps')}>
                 {[
-                  { id: 'cart', label: currentLang === 'ar' ? 'السلة' : 'Basket' },
-                  { id: 'form', label: currentLang === 'ar' ? 'التوصيل والدفع' : 'Delivery & payment' },
+                  { id: 'cart', label: pickArEn(currentLang, 'السلة', 'Basket') },
+                  { id: 'form', label: pickArEn(currentLang, 'التوصيل والدفع', 'Delivery & payment') },
                 ].map((s, i) => (
                   <li key={s.id} className="flex items-center gap-2 min-w-0" aria-current={step === s.id ? 'step' : undefined}>
                     {i > 0 && <span className="w-6 h-px bg-stone-300 shrink-0" aria-hidden="true" />}
@@ -1747,7 +1760,7 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
                 {visibleDirect.map((o) => <DirectPaymentCard key={o.ref} order={o} lang={currentLang} onChange={() => setDirectOrders(savedDirectOrders())} />)}
               </div>
             )}
-            {directPurchase && <p className="text-xs text-amber-900 bg-amber-50 p-2 rounded-lg my-2">{currentLang === 'ar' ? 'شراء هذا المنتج فقط. محتويات سلتك الأخرى محفوظة كما هي.' : 'Buy only this product. Your existing basket stays unchanged.'}</p>}
+            {directPurchase && <p className="text-xs text-amber-900 bg-amber-50 p-2 rounded-lg my-2">{pickArEn(currentLang, 'شراء هذا المنتج فقط. محتويات سلتك الأخرى محفوظة كما هي.', 'Buy only this product. Your existing basket stays unchanged.')}</p>}
             {summary.lines.length ? (
               <>
                 <div className="shrink-0 divide-y divide-stone-100 py-2">
@@ -1768,7 +1781,7 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
                           type="button"
                           onClick={() => changeCheckoutQty(product.sku, qty - 1)}
                           disabled={Boolean(directPurchase && qty <= 1) || paying}
-                          aria-label={currentLang === 'ar' ? 'تقليل الكمية' : 'Decrease quantity'}
+                          aria-label={pickArEn(currentLang, 'تقليل الكمية', 'Decrease quantity')}
                           className="p-1 rounded hover:bg-white text-stone-700 cursor-pointer"
                         >
                           <Minus className="w-3 h-3" />
@@ -1778,7 +1791,7 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
                           type="button"
                           onClick={() => changeCheckoutQty(product.sku, qty + 1)}
                           disabled={qty >= 99 || paying}
-                          aria-label={currentLang === 'ar' ? 'زيادة الكمية' : 'Increase quantity'}
+                          aria-label={pickArEn(currentLang, 'زيادة الكمية', 'Increase quantity')}
                           className="p-1 rounded hover:bg-white text-stone-700 cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
@@ -1815,7 +1828,7 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
                   <StoreInvoiceBreakdown subtotal={bill.items} shipping={bill.shipping} country={money.country} currency={money.currency} money={money.money} lang={currentLang} />
                   <LegalDisclaimer type="shipping" lang={currentLang} compact />
                   <p className="text-[10px] text-stone-500 leading-relaxed">
-                    {currentLang === 'ar' ? 'الأسعار لا تشمل ضريبة بلدك/الجمارك. الإرجاع: تواصل خلال 14 يومًا عبر التاجر المسؤول (المنصة وسيط).' : 'Prices exclude your country VAT/customs. Returns: contact merchant within 14 days (platform is intermediary).'}
+                    {pickArEn(currentLang, 'الأسعار لا تشمل ضريبة بلدك/الجمارك. الإرجاع: تواصل خلال 14 يومًا عبر التاجر المسؤول (المنصة وسيط).', 'Prices exclude your country VAT/customs. Returns: contact merchant within 14 days (platform is intermediary).')}
                   </p>
 
                   {step === 'form' ? (
@@ -1857,14 +1870,24 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
                           amountLabel={money.money(bill.total)}
                           onStoreEmail={sendToStore}
                         />
+                      ) : directMethods.length > 0 ? (
+                        /* A guest can order through «بنك شام» (InstaPay, transfer, wallet, cash on delivery) without
+                           an account — the merchant confirms after seeing the money (this file's `pay()` says so).
+                           The sign-in button used to sit right above those very methods, so a guest read "sign in
+                           to pay" and left a basket he could already submit. Task #403. */
+                        <p className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] leading-5 text-emerald-900" role="status" data-testid="checkout-guest-direct">
+                          {pickArEn(currentLang,
+                            'تقدر تطلب دلوقتي من غير حساب: اختار وسيلة الدفع تحت والتاجر هيأكد الطلب بعد ما يشوف التحويل. سجّل دخولك بس لو عايز تدفع بالبطاقة أو تحفظ بياناتك.',
+                            'You can order right now without an account: pick a method below and the merchant confirms after seeing the transfer. Sign in only if you want to pay by card or save your details.')}
+                        </p>
                       ) : (
-                        <><button type="button" onClick={() => { requireCustomerLogin(); onRequireAuth?.(); }} className="w-full rounded-xl bg-stone-900 py-2.5 text-sm font-bold text-white" data-testid="checkout-sign-in">{currentLang === 'ar' ? 'سجّل الدخول لحفظ البطاقة أو المحفظة' : 'Sign in to save a card or wallet'}</button>{localOnlyProfile() && <p className="text-[11px] leading-5 text-amber-900 bg-amber-50 rounded-xl p-2 mt-2" role="status" data-testid="checkout-local-only">{currentLang === 'ar' ? 'دخولك الحالي محفوظ على هذا الجهاز فقط. الدفع يحتاج حساباً مسجّلاً ومؤكَّداً على خادم شام.' : 'Your current sign-in exists on this device only. Paying needs a registered account verified by the Sham server.'}</p>}</>
+                        <><button type="button" onClick={() => { requireCustomerLogin(); onRequireAuth?.(); }} className="w-full rounded-xl bg-stone-900 py-2.5 text-sm font-bold text-white" data-testid="checkout-sign-in">{pickArEn(currentLang, 'سجّل الدخول لحفظ البطاقة أو المحفظة', 'Sign in to save a card or wallet')}</button>{localOnlyProfile() && <p className="text-[11px] leading-5 text-amber-900 bg-amber-50 rounded-xl p-2 mt-2" role="status" data-testid="checkout-local-only">{pickArEn(currentLang, 'دخولك الحالي محفوظ على هذا الجهاز فقط. الدفع يحتاج حساباً مسجّلاً ومؤكَّداً على خادم شام.', 'Your current sign-in exists on this device only. Paying needs a registered account verified by the Sham server.')}</p>}</>
                       )}
                       {canPay && <fieldset className="rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-3" data-testid="real-payment-methods">
-                        <legend className="text-xs font-bold px-1">{currentLang === 'ar' ? 'وسائل الدفع المفعّلة لبلدك' : 'Enabled methods for your country'}</legend>
+                        <legend className="text-xs font-bold px-1">{pickArEn(currentLang, 'وسائل الدفع المفعّلة لبلدك', 'Enabled methods for your country')}</legend>
                         {payments?.methods.map((m) => <label key={m.id} className="flex items-center gap-2 text-xs">
                           <input type="radio" name="paymentMethod" value={m.id} checked={!chosenDirect && chosenMethod === m.id} onChange={() => { setPaymentMethod(m.id); setDirectChoice(''); }} />
-                          {m.id === 'card' ? (currentLang === 'ar' ? 'بطاقة بنكية' : 'Bank card') : (currentLang === 'ar' ? 'محفظة مصرية' : 'Egyptian mobile wallet')}
+                          {m.id === 'card' ? (pickArEn(currentLang, 'بطاقة بنكية', 'Bank card')) : (pickArEn(currentLang, 'محفظة مصرية', 'Egyptian mobile wallet'))}
                         </label>)}
                         {directMethods.length > 0 && <div className="space-y-2 pt-1" data-testid="direct-methods">
                           <p className="text-[11px] font-bold text-emerald-800">{L.directTitle}</p>
@@ -1874,8 +1897,8 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
                           </label>)}
                           <p className="text-[11px] text-stone-600">{L.directNote}</p>
                         </div>}
-                        {!canPay && (payments === null ? <p role="status" className="text-xs text-stone-600">{L.loading}</p> : <ProductPayMethods lang={currentLang} country={money.country} heading={currentLang === 'ar' ? 'وسائل الدفع المتاحة لطلبك' : 'Payment methods available for this order'} />)}
-                        {payments?.enabled && !chosenDirect && <p className="text-[11px] text-stone-600 flex items-start gap-2"><ShieldCheck className="w-4 h-4 shrink-0" />{currentLang === 'ar' ? 'تُدخل بيانات البطاقة أو المحفظة داخل صفحة البوابة فقط. لا تحفظ شام رقم البطاقة أو رمز CVV، والتأكيد من البوابة هو إثبات الدفع.' : 'Enter card or wallet details only on the gateway page. Sham does not save card numbers or CVVs; only a verified gateway response confirms payment.'}</p>}
+                        {!canPay && (payments === null ? <p role="status" className="text-xs text-stone-600">{L.loading}</p> : <ProductPayMethods lang={currentLang} country={money.country} heading={pickArEn(currentLang, 'وسائل الدفع المتاحة لطلبك', 'Payment methods available for this order')} />)}
+                        {payments?.enabled && !chosenDirect && <p className="text-[11px] text-stone-600 flex items-start gap-2"><ShieldCheck className="w-4 h-4 shrink-0" />{pickArEn(currentLang, 'تُدخل بيانات البطاقة أو المحفظة داخل صفحة البوابة فقط. لا تحفظ شام رقم البطاقة أو رمز CVV، والتأكيد من البوابة هو إثبات الدفع.', 'Enter card or wallet details only on the gateway page. Sham does not save card numbers or CVVs; only a verified gateway response confirms payment.')}</p>}
                         {chargedBill && !chosenDirect && <p className="text-xs font-semibold" data-testid="charge-currency">{L.payCharge.replace('{amount}', `${chargedBill.total} ${chargedBill.currency}`)}</p>}
                       </fieldset>}
 
@@ -1917,7 +1940,7 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
                         data-testid="store-pay-start"
                         className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer transition-all shadow-xs"
                       >
-                        {currentLang === 'ar' ? 'أكمل الطلب' : 'Continue order'}
+                        {pickArEn(currentLang, 'أكمل الطلب', 'Continue order')}
                       </button>
                       <button
                         type="button"
@@ -1929,10 +1952,10 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
                     </>
                   ) : (
                     <div className="space-y-2">
-                      {payments === null ? <p className="text-xs text-stone-600" role="status">{L.loading}</p> : <ProductPayMethods lang={currentLang} country={money.country} heading={currentLang === 'ar' ? 'وسائل الدفع المتاحة لطلبك' : 'Payment methods available for this order'} />}
+                      {payments === null ? <p className="text-xs text-stone-600" role="status">{L.loading}</p> : <ProductPayMethods lang={currentLang} country={money.country} heading={pickArEn(currentLang, 'وسائل الدفع المتاحة لطلبك', 'Payment methods available for this order')} />}
                       {/* #169: the main button continues to the delivery form (the order then goes to the store's inbox), not to the chat. */}
                       <button type="button" onClick={() => { setStep('form'); setOrderSent(''); }} disabled={payments === null} data-testid="store-order-start"
-                        className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-stone-400 text-white text-sm font-bold cursor-pointer transition-all shadow-xs">{currentLang === 'ar' ? 'أكمل الطلب' : 'Continue order'}</button>
+                        className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-stone-400 text-white text-sm font-bold cursor-pointer transition-all shadow-xs">{pickArEn(currentLang, 'أكمل الطلب', 'Continue order')}</button>
                       <button type="button" onClick={checkout} className="w-full py-1.5 text-xs text-amber-800 hover:underline cursor-pointer text-center">{L.orAssistant}</button>
                     </div>
                   )}
@@ -1976,14 +1999,16 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
               type="button"
               onClick={() => setShowAnalytics(false)}
               className="absolute top-4 end-4 p-2 rounded-full hover:bg-stone-100 text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
-              aria-label={currentLang === 'ar' ? 'إغلاق' : 'Close'}
+              aria-label={pickArEn(currentLang, 'إغلاق', 'Close')}
             >
               <X className="w-5 h-5" />
             </button>
-            <StoreSalesCategoryChart
-              currentLang={currentLang}
-              currencyCode={L.currency}
-            />
+            <Suspense fallback={<div className="py-16 text-center text-stone-500" role="status">{pickArEn(currentLang, 'بنحسب أرقام المبيعات…', 'Reading the sales figures…')}</div>}>
+              <StoreSalesCategoryChart
+                currentLang={currentLang}
+                currencyCode={L.currency}
+              />
+            </Suspense>
           </div>
         </div>
       )}
@@ -1997,7 +2022,22 @@ export const Storefront: React.FC<Props> = ({ currentLang, shaheenQuery, retaile
       )}
 
       {/* Customer Payment Vault & Professional Environment Modal */}
-      {showPaymentModal && <PaymentEnvironmentModal currentLang={currentLang} customerId={signedIn ? retailerId : undefined} onRequireAuth={onRequireAuth} onClose={() => setShowPaymentModal(false)} />}
+      {showPaymentModal && (
+        <PaymentEnvironmentModal
+          currentLang={currentLang}
+          customerId={signedIn ? retailerId : undefined}
+          customerName={signedIn ? retailerId : undefined}
+          onRequireAuth={onRequireAuth}
+          onClose={() => setShowPaymentModal(false)}
+          selectableMode
+          onSelectMethod={(method) => {
+            // Picking a saved method here only closes the vault window; the checkout itself still
+            // asks «بنك شام» before any money moves (nothing is marked paid from this window).
+            setShowPaymentModal(false);
+            setChosenSavedMethod(method);
+          }}
+        />
+      )}
 
       {/* Merchant Registration Modal */}
       {showReg && (

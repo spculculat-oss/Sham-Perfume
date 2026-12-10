@@ -9,6 +9,7 @@
  * كل متخصص مسجّل رسمياً في سجل الروبوتات (src/utils/shaheenOrg.ts) بنفس الـ id، وعنده وردية
  * مراقبة وخبير فحص، وعلومه محددة بنطاقه فقط (L-32).
  */
+import { ISLAMIC_LIBRARY_TITLE } from '../library/islamic/entry';
 import type { BotId } from './shaheenOrg';
 
 /** مسارات مدرسة شاهين الـ37 (نفس معرفات scripts/shaheen-school/curriculum.ts — اختبار يتأكد من التطابق). */
@@ -170,19 +171,28 @@ export const SITE_SECTIONS: SiteSection[] = [
   { id: 'perfumes', titleAr: 'قسم العطور', titleEn: 'Perfume section', consultants: ['specialist_scents', 'specialist_science', 'specialist_business'] },
   { id: 'cosmetics', titleAr: 'قسم مستحضرات التجميل', titleEn: 'Cosmetics section', consultants: ['specialist_health', 'specialist_science', 'specialist_business'] },
   { id: 'productDetail', titleAr: 'صفحة المنتج', titleEn: 'Product page', consultants: ['specialist_scents', 'specialist_business'] },
+  { id: 'studio', titleAr: 'استوديو مشاريع العطور', titleEn: 'Fragrance project studio', consultants: ['specialist_scents', 'specialist_science', 'specialist_business'] },
   { id: 'concentration', titleAr: 'حاسبة التركيز', titleEn: 'Concentration calculator', consultants: ['specialist_scents', 'specialist_science'] },
   { id: 'pyramid', titleAr: 'حاسبة الهرم العطري', titleEn: 'Scent pyramid calculator', consultants: ['specialist_scents'] },
   { id: 'costing', titleAr: 'حاسبة التكلفة', titleEn: 'Costing calculator', consultants: ['specialist_business', 'specialist_scents'] },
   { id: 'guide', titleAr: 'دليل صناعة العطور', titleEn: 'Perfume guide', consultants: ['specialist_scents', 'specialist_society', 'specialist_health'] },
   { id: 'alcohol', titleAr: 'الكحول في العطور', titleEn: 'Alcohol in perfumes', consultants: ['specialist_science', 'specialist_scents', 'specialist_health'] },
   { id: 'maceration_simulator', titleAr: 'محاكي التخمير والنضج', titleEn: 'Maceration simulator', consultants: ['specialist_science', 'specialist_scents'] },
+  { id: 'workspace', titleAr: 'مساحة شاهين — المساعد الشامل', titleEn: 'Shaheen Workspace', consultants: ['specialist_tech', 'specialist_learning', 'specialist_engineering', 'specialist_security'] },
   { id: 'master_ai', titleAr: 'الخبير شاهين', titleEn: 'Shaheen the expert', consultants: ['specialist_tech', 'specialist_security', 'specialist_engineering'] },
   { id: 'perfume_news', titleAr: 'أخبار العطور', titleEn: 'Perfume news', consultants: ['specialist_society', 'specialist_business', 'specialist_culture'] },
   { id: 'raw_materials', titleAr: 'المواد الخام', titleEn: 'Raw materials', consultants: ['specialist_scents', 'specialist_health'] },
+  { id: 'islamic_library', titleAr: ISLAMIC_LIBRARY_TITLE.ar, titleEn: ISLAMIC_LIBRARY_TITLE.en, consultants: ['specialist_culture', 'specialist_society'] },
   { id: 'world_perfumes', titleAr: 'عطور العالم', titleEn: 'World perfumes', consultants: ['specialist_society', 'specialist_scents', 'specialist_culture'] },
   { id: 'perfume_designers', titleAr: 'قسم المصممين — عطور', titleEn: 'Designers — perfume', consultants: ['specialist_scents', 'specialist_science', 'specialist_health'] },
   { id: 'cosmetic_designers', titleAr: 'قسم المصممين — تجميل', titleEn: 'Designers — cosmetics', consultants: ['specialist_health', 'specialist_science', 'specialist_business'] },
   { id: 'molecule_studio', titleAr: 'استوديو الجزيئات', titleEn: 'Molecule studio', consultants: ['specialist_science', 'specialist_tech', 'specialist_engineering'] },
+  { id: 'designer', titleAr: 'معمل المصمم الذكي', titleEn: 'AI designer lab', consultants: ['specialist_scents', 'specialist_science', 'specialist_tech'] },
+  { id: 'studio_voice', titleAr: 'استوديو الصوت', titleEn: 'Voice studio', consultants: ['specialist_tech', 'specialist_learning', 'specialist_scents'] },
+  { id: 'studio_3d', titleAr: 'استوديو الزجاجة 3D', titleEn: '3D flacon studio', consultants: ['specialist_scents', 'specialist_tech', 'specialist_engineering'] },
+  { id: 'perfumer_analytics', titleAr: 'تحليلات التركيبات', titleEn: 'Formula analytics', consultants: ['specialist_science', 'specialist_business'] },
+  { id: 'perfume_atlas', titleAr: 'أطلس العطور', titleEn: 'Fragrance atlas', consultants: ['specialist_scents', 'specialist_society'] },
+  { id: 'perfumer_game', titleAr: 'تحدي المزج', titleEn: 'Blending game', consultants: ['specialist_scents', 'specialist_learning'] },
   { id: 'library', titleAr: 'مكتبة شاهين', titleEn: "Shaheen's library", consultants: ['specialist_society', 'specialist_scents', 'specialist_learning', 'specialist_culture'] },
   { id: 'community', titleAr: 'المجتمع', titleEn: 'Community', consultants: ['specialist_society', 'specialist_business', 'specialist_health', 'specialist_learning', 'specialist_culture'] },
   { id: 'admin_panel', titleAr: 'لوحة الإدارة', titleEn: 'Admin panel', consultants: ['specialist_business', 'specialist_tech', 'specialist_security', 'specialist_engineering'] },

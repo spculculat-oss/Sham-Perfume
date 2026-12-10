@@ -85,7 +85,7 @@ export async function connectPglite(dataDir?: string): Promise<Sql> {
   return wrap(db);
 }
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 16;
 
 export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS community_meta (key text PRIMARY KEY, value text NOT NULL)`,
@@ -257,6 +257,24 @@ export const SCHEMA: string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS posts_created ON posts (created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS posts_author ON posts (author_id, created_at DESC)`,
+  /* v12 — private, audited automatic post moderation. Removed posts remain hidden as evidence; account data is not deleted. */
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS moderation_strikes integer NOT NULL DEFAULT 0`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS post_suspended_until timestamptz`,
+  `CREATE TABLE IF NOT EXISTS moderation_cases (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    post_id text REFERENCES posts(id) ON DELETE SET NULL,
+    category text NOT NULL,
+    rule_code text NOT NULL,
+    strike integer NOT NULL,
+    action text NOT NULL,
+    review_status text NOT NULL DEFAULT 'open',
+    review_note text NOT NULL DEFAULT '',
+    reviewed_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+  )`,
+  `CREATE INDEX IF NOT EXISTS moderation_cases_user ON moderation_cases (user_id, created_at DESC)`,
+
   /* v8 — private, account-backed post bookmarks. */
   `CREATE TABLE IF NOT EXISTS saved_posts (
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -264,6 +282,22 @@ export const SCHEMA: string[] = [
     created_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (user_id, post_id)
   )`,
+  /* «استفتاءات» من استوديو جوجل (إضافة): خيارات الاستفتاء في صف مستقل، والأصوات في جدول تالٍ.
+     الجداول إضافية بالكامل — أي نشر قديم يعمل كما هو. */
+  `CREATE TABLE IF NOT EXISTS post_polls (
+    post_id text PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+    question text NOT NULL DEFAULT '',
+    options jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS poll_votes (
+    post_id text NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    option_index integer NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (post_id, user_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS poll_votes_post ON poll_votes (post_id)`,
   `CREATE TABLE IF NOT EXISTS reactions (
     post_id text NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -448,13 +482,16 @@ export const SCHEMA: string[] = [
     title text NOT NULL,
     body text NOT NULL DEFAULT '',
     tags jsonb NOT NULL DEFAULT '[]',
+    recipe_id text REFERENCES recipes(id) ON DELETE SET NULL,
     solved_reply text,
     pinned boolean NOT NULL DEFAULT false,
     status text NOT NULL DEFAULT 'visible',
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     last_at timestamptz NOT NULL DEFAULT clock_timestamp()
   )`,
+  `ALTER TABLE threads ADD COLUMN IF NOT EXISTS recipe_id text REFERENCES recipes(id) ON DELETE SET NULL`,
   `CREATE INDEX IF NOT EXISTS threads_last ON threads (last_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS threads_recipe ON threads (recipe_id)`,
   `CREATE TABLE IF NOT EXISTS thread_replies (
     id text PRIMARY KEY,
     thread_id text NOT NULL REFERENCES threads(id) ON DELETE CASCADE,
@@ -502,6 +539,62 @@ export const SCHEMA: string[] = [
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_2fa_pending_method text NOT NULL DEFAULT ''`,
   /* v10 — a pending phone destination expires with its one-time code. */
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_2fa_pending_expires_at timestamptz`,
+  /* The member page's cover picture, chosen from the member's own device (a resized data image, like the avatar). */
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS banner text`,
+  /* v15 — «جديد من جوجل استوديو»: مجموعات وفعاليات المجتمع (GroupsPage / EventsPage). المجموعات الخاصة تُقفل
+     محتواها عن غير الأعضاء، والفعاليات تحتفظ بحالة الحضور (going/interested). إضافة فقط — لا يمسّ أي جدول قائم. */
+  `ALTER TABLE posts ADD COLUMN IF NOT EXISTS group_id text`,
+  `CREATE INDEX IF NOT EXISTS posts_group ON posts (group_id, created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS community_groups (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    category text NOT NULL DEFAULT 'general',
+    privacy text NOT NULL DEFAULT 'public',
+    cover text,
+    creator_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS group_members (
+    group_id text NOT NULL REFERENCES community_groups(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role text NOT NULL DEFAULT 'member',
+    joined_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (group_id, user_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS group_members_user ON group_members (user_id)`,
+  `CREATE TABLE IF NOT EXISTS events (
+    id text PRIMARY KEY,
+    creator_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    location text NOT NULL DEFAULT '',
+    is_online boolean NOT NULL DEFAULT false,
+    starts_at timestamptz NOT NULL,
+    cover text,
+    category text NOT NULL DEFAULT 'workshop',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS events_starts ON events (starts_at ASC)`,
+  `CREATE TABLE IF NOT EXISTS event_rsvps (
+    event_id text NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status text NOT NULL DEFAULT 'interested',
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (event_id, user_id)
+  )`,
+  /* v16 — member-submitted appeals for automatic feed-post moderation; one appeal per case. */
+  `CREATE TABLE IF NOT EXISTS moderation_appeals (
+    id text PRIMARY KEY,
+    case_id text NOT NULL UNIQUE REFERENCES moderation_cases(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reason text NOT NULL,
+    status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','accepted','rejected')),
+    admin_note text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    reviewed_at timestamptz
+  )`,
+  `CREATE INDEX IF NOT EXISTS moderation_appeals_status ON moderation_appeals (status, created_at DESC)`,
 ];
 
 /** Creates the tables (idempotent) and records the schema version. */

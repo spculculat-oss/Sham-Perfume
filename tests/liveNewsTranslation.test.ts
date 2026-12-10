@@ -30,6 +30,9 @@ test('all supported languages resolve only their own exact translation or the En
       assert.equal(localizedLiveNews(pair, code), code === 'ar' ? 'خبر' : code === 'en' ? pair.en : 'translated version');
       assert.equal(localizedLiveNews({ ar: 'خبر جديد', en: 'Updated fragrance launched' }, code), code === 'ar' ? 'خبر جديد' : 'Updated fragrance launched');
       assert.equal(localizedLiveNews({ ar: 'خبر', en: 'خبر' }, code), code === 'ar' ? 'خبر' : '');
+      clearAiPacks();
+      registerAiPack(code, { text: { 'New fragrance launched': 'existing translation' } });
+      assert.equal(localizedLiveNews(pair, code), code === 'ar' ? 'خبر' : code === 'en' ? pair.en : 'existing translation');
     }
   } finally { clearAiPacks(); }
 });

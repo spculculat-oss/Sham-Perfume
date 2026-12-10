@@ -1,4 +1,15 @@
+import { REAL_PHOTO_INSTRUCTION, realPhotoReply } from '../src/utils/realPhotos';
+import { IMAGE_CRAFT_INSTRUCTION, IMAGE_HONESTY_INSTRUCTION } from '../src/utils/imageCraft';
+import { CONTINUITY_INSTRUCTION, contextualMessage, isContextFollowUp } from '../src/utils/conversationContext';
+import { compareLegacyContext, createUnifiedConversationContext } from '../src/utils/unifiedConversationContext';
+import { NATURAL_TALK_INSTRUCTION, PRECISE_ANSWER_INSTRUCTION, needInstruction, polishReply } from '../src/utils/naturalTalk';
+import { THINKING_CRAFT_INSTRUCTION } from '../src/utils/thinkingCraft';
 import { createResearchSpider } from '../src/utils/researchSpider';
+import { IMAGE_WEB_INSTRUCTION, chatWebAsks, isPictureTalk, stripWebAsks, webFindings } from '../src/utils/imageReading';
+import { replyLanguageFor } from '../src/utils/talkLanguage';
+import { GENERAL_WEB_ASK_INSTRUCTION, LIVE_CACHE_WINDOW_MS, LIVE_SEARCH_MS, LIVE_WEB_ASK_INSTRUCTION, dateLabel, isLiveWebTalk, liveWebBlock, liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
+import { gateBrief, type GateAnswer } from '../src/utils/netGate';
+import { createNetGate, sharedNetGate } from './core/netGate';
 /**
  * «الخبير شاهين» — the perfume-design chat (floating window + the lab page).
  *
@@ -12,11 +23,12 @@ import { createResearchSpider } from '../src/utils/researchSpider';
 import express from 'express';
 import { liveStoreCatalog, newsContext, supervisorGuidance, trainedKnowledge } from './core/liveData';
 import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
+import { regionalLocale, regionInstruction } from '../src/utils/languageRegion';
 import { localizeReply, needsTranslation, translationInstruction, TranslationCache, type TranslateFn } from './core/replyLanguage';
 import type { SupportedLanguage } from '../src/types/i18n';
 import { normalizeMediaBlocks } from '../src/utils/mediaBlock';
 import { stripOpeningGreeting } from '../src/utils/shaheenText';
-import { callEngine, engineStatuses, type EngineFailure, type ExternalSearchSource } from './core/engines';
+import { callEngine, engineStatuses, fastGeminiModel, type EngineFailure, type ExternalSearchSource } from './core/engines';
 import { EngineHealth, seedQuotaPauses } from './core/engineHealth';
 import { RateLimiter, clientKey } from './core/rateLimit';
 import { AnswerCache, GateBusyError, ProviderGate, VISITOR_ID, cacheKey, capacityConfig, normalizeQuestion, retryHintMs } from './core/capacity';
@@ -26,7 +38,7 @@ import { isPersonal, isTimeBound, offlineNote } from '../src/utils/shaheenMemory
 import { libraryAnswer, unknownAnswer, type LibrarySources } from '../src/utils/shaheenLibrary';
 import { designFor } from '../src/utils/shaheenDesigner';
 import { cosmeticFor } from '../src/utils/cosmeticFormulator';
-import { designStoreNote, productLink, storeAnswer, wantsStore, withContext, type Context } from '../src/utils/shaheenBrain';
+import { currentQuestion, designStoreNote, productLink, storeAnswer, wantsStore, withContext, type Context } from '../src/utils/shaheenBrain';
 import { saleMove, salesAnswer } from '../src/utils/shaheenSeller';
 import { buyerHint, polishSale, readBuyer, salesPromptBlock } from '../src/utils/salesCraft';
 import { polishRelations, readSituation, relationsAnswer, relationsPromptBlock, socialHint } from '../src/utils/shaheenRelations';
@@ -49,7 +61,8 @@ import { RAW_MATERIALS_DATABASE } from '../src/data/rawMaterials';
 import { quickAnswer } from '../src/utils/shaheenQuickApps';
 import { hasSensitiveNumber, maskSensitive, offersCardDetails } from '../src/utils/ownerAuthority';
 import { councilAvailable, runCouncil } from './core/council';
-import { sendInVisitorMoney } from './core/replyMoney';
+import { countryFromHeaders, sendInVisitorMoney } from './core/replyMoney';
+import { dialectInstruction, resolveDialect, type Dialect } from '../src/utils/arabicDialect';
 import type { Repository } from './core/repository';
 import type { CouncilSettings, ModelEngineId, ShaheenSettings } from './core/types';
 import { SHAHEEN_ENGINES, SHAHEEN_MODES, SHAHEEN_MODE_ORDER, SHAHEEN_SITE_SETTINGS, type ShaheenMode } from './config/shaheen';
@@ -62,6 +75,16 @@ export interface ChatRequest {
   model: Provider | ShaheenMode;
   language: SupportedLanguage;
   conversationHistory: ChatTurn[];
+  /** «لهجات شاهين»: the Arabic he answers in (Arabic conversations only). */
+  dialect?: Dialect;
+  /** «بلغة بلده»: the country whose own variant of a non-Arabic language he answers in (`CA` for French → Canadian). */
+  region?: string;
+  /** «التحدث مع شاهين»: the reply will be read aloud; `interrupted` = what he had said when the visitor cut in. */
+  voice?: { interrupted?: string;
+    /** «شاهين يصحح اللي اتسمع غلط»: heard words read as others before sending; `confirmed` = the visitor said yes to «قصدك …؟». */
+    heard?: { from: string; to: string; confirmed?: boolean }[];
+    /** Set by the server only: short spoken replies the platforms gave before in this dialect (his style examples). */
+    examples?: string[] };
 }
 export class ChatError extends Error {
   constructor(public status: number, public code: string, message: string, public retryAfterMs?: number) { super(message); }
@@ -78,11 +101,14 @@ export const ENGINE_INFO: Record<ModelEngineId, { name: string; color: string }>
   perplexity: { name: 'Perplexity', color: 'teal' },
 };
 
-export function validateChatRequest(body: unknown): ChatRequest {
+/** How this visitor talks (for picking, among close remembered answers, the one said the same way). */
+const saidAs = (input: ChatRequest) => ({ ...(input.language === 'ar' ? { dialect: input.dialect || 'egyptian' } : {}), spoken: Boolean(input.voice) });
+
+export function validateChatRequest(body: unknown, country?: string): ChatRequest {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new ChatError(400, 'INVALID_REQUEST', 'A JSON object is required');
   }
-  const { message, model = 'auto', language = 'ar', conversationHistory = [] } = body as Record<string, unknown>;
+  const { message, model = 'auto', language = 'ar', conversationHistory = [], dialect, voice } = body as Record<string, unknown>;
   if (typeof message !== 'string' || !message.trim()) throw new ChatError(400, 'INVALID_MESSAGE', 'Message is required');
   if (message.length > 4000) throw new ChatError(400, 'MESSAGE_TOO_LONG', 'Message exceeds 4000 characters');
   if (!(SHAHEEN_MODES as readonly unknown[]).includes(model) && !PROVIDERS.includes(model as Provider)) throw new ChatError(400, 'INVALID_MODEL', 'Unknown AI provider');
@@ -109,7 +135,33 @@ export function validateChatRequest(body: unknown): ChatRequest {
     return { role: turn.role, text: maskSensitive(turn.text.trim()), ...(sources ? { sources } : {}) };
   });
   if (size > 16000) throw new ChatError(400, 'INVALID_HISTORY', 'History exceeds 16000 characters');
-  return { message: message.trim(), model: model as ChatRequest['model'], language: language as SupportedLanguage, conversationHistory: history };
+  // «يرد باللغة اللي اتكلم بيها»: an Arabic question on the English page is answered in Arabic, an English one on the
+  // Arabic page in English (src/utils/talkLanguage.ts) — the page's language only when his own can't be told.
+  const replyIn = replyLanguageFor(message.trim(), language as SupportedLanguage);
+  const request: ChatRequest = { message: message.trim(), model: model as ChatRequest['model'], language: replyIn, conversationHistory: history };
+  // «لهجات شاهين»: his pick → how he writes (this message, then his last ones) → his Arab country → Egyptian.
+  if (replyIn === 'ar') {
+    const said = [request.message, ...history.filter((turn) => turn.role === 'user').slice(-4).reverse().map((turn) => turn.text)];
+    const spoken = resolveDialect({ choice: dialect, texts: said, country: country ?? (body as Record<string, unknown>).country });
+    // Egyptian is the instruction's own default, so only another dialect is carried.
+    if (spoken !== 'egyptian') request.dialect = spoken;
+  } else {
+    // «بلغة بلده ولهجتها»: French from Canada, Spanish from Mexico, Portuguese from Brazil… (only where it differs).
+    const from = country ?? (body as Record<string, unknown>).country;
+    if (regionalLocale(replyIn, from)) request.region = String(from).trim().toUpperCase();
+  }
+  if (voice && typeof voice === 'object' && !Array.isArray(voice)) {
+    const cut = (voice as Record<string, unknown>).interrupted;
+    request.voice = typeof cut === 'string' && cut.trim() ? { interrupted: maskSensitive(cut.trim().slice(-1500)) } : {};
+    const heard = (voice as Record<string, unknown>).heard;
+    const fixes = Array.isArray(heard) ? heard.slice(0, 5).flatMap((fix) => {
+      const { from, to, confirmed } = (fix && typeof fix === 'object' ? fix : {}) as Record<string, unknown>;
+      return typeof from === 'string' && typeof to === 'string' && from.length <= 32 && to.length <= 32 && from.trim() && to.trim()
+        ? [{ from: from.trim(), to: to.trim(), ...(confirmed === true ? { confirmed: true } : {}) }] : [];
+    }) : [];
+    if (fixes.length) request.voice.heard = fixes;
+  }
+  return request;
 }
 
 /** What visitors see: "auto" + the engines the admin allowed, with their real configuration state. */
@@ -191,8 +243,84 @@ export function isComplaintTurn(message: string): boolean {
   return r.anger >= 2 || ['late', 'damaged', 'wrong_item', 'scent_doubt', 'refund', 'angry'].includes(r.situation || '');
 }
 
-export function systemInstruction(language: SupportedLanguage, extra = '', style?: 'fast' | 'deep'): string {
+/**
+ * «التحدث مع شاهين»: a spoken reply is short and natural like talk, and after an interruption he answers the new
+ * point instead of finishing (or repeating) what he was saying.
+ * «شاهين بيحكي مش بيقرا» (v3): the voice rules come LAST and say they win over the page rules above them (Markdown,
+ * tables, media), with a written → spoken example pair in the visitor's own dialect, and the habits of a real talk:
+ * answer first, one idea per sentence, refer back to what was said, one short question at most.
+ */
+const TALK_EXAMPLES: Record<'egyptian' | 'gulf' | 'levantine' | 'other' | 'msa', { asked: string; written: string; said: string; follow: string; followSaid: string }> = {
+  egyptian: {
+    asked: 'عايز عطر للشتا يكون ثابت',
+    written: 'بالتأكيد! إليك أفضل الخيارات: 1. **عود ملكي**: يتميز بثبات عالي ويدوم 10 ساعات. 2. **عنبر الليل**: مناسب للسهرات. هل تريد المزيد؟',
+    said: 'بص، للشتا أنا شايف العود الملكي، ثباته جامد وبيقعد معاك اليوم كله تقريباً. ولو بتحب حاجة أدفى شوية للسهرات، عنبر الليل حلو قوي. تحب تجرب أنهي فيهم؟',
+    follow: 'طب والأرخص فيهم؟',
+    followSaid: 'الأرخص هو عنبر الليل، بس صدقني فرق السعر مش كبير والعود ثباته أعلى.',
+  },
+  gulf: {
+    asked: 'أبي عطر للشتاء يكون ثابت',
+    written: 'بالتأكيد! إليك أفضل الخيارات: 1. **عود ملكي**: يتميز بثبات عالي. 2. **عنبر الليل**: مناسب للسهرات. هل تريد المزيد؟',
+    said: 'شوف، للشتاء أنصحك بالعود الملكي، ثباته قوي ويقعد معك طول اليوم. وإذا تبي شي أدفى للطلعات، عنبر الليل حلو وايد. أيهم تبي تجرب؟',
+    follow: 'طيب والأرخص؟',
+    followSaid: 'الأرخص عنبر الليل، بس الفرق بسيط والعود أثبت.',
+  },
+  levantine: {
+    asked: 'بدي عطر للشتي يكون ثابت',
+    written: 'بالتأكيد! إليك أفضل الخيارات: 1. **عود ملكي**: يتميز بثبات عالي. 2. **عنبر الليل**: مناسب للسهرات. هل تريد المزيد؟',
+    said: 'شوف، للشتي بنصحك بالعود الملكي، ثباته قوي وبيضل معك طول النهار. وإذا بدك شي أدفى للسهرات، عنبر الليل كتير حلو. أي واحد بدك تجرب؟',
+    follow: 'طيب والأرخص؟',
+    followSaid: 'الأرخص عنبر الليل، بس الفرق مش كبير والعود أثبت.',
+  },
+  other: {
+    asked: 'أريد عطر للشتاء ثابت',
+    written: 'بالتأكيد! إليك أفضل الخيارات: 1. **عود ملكي**: يتميز بثبات عالي. 2. **عنبر الليل**: مناسب للسهرات. هل تريد المزيد؟',
+    said: 'شوف، للشتاء أنصحك بالعود الملكي، ثباته قوي ويبقى معك طول اليوم. وإذا تحب شي أدفى للسهرات، عنبر الليل حلو كثير. أي واحد تحب تجرب؟',
+    follow: 'طيب والأرخص؟',
+    followSaid: 'الأرخص عنبر الليل، بس الفرق بسيط والعود أثبت.',
+  },
+  msa: {
+    asked: 'أريد عطراً شتوياً ثابتاً',
+    written: 'بالتأكيد! إليك أفضل الخيارات: 1. **عود ملكي**: يتميز بثبات عالٍ. 2. **عنبر الليل**: مناسب للسهرات. هل تريد المزيد؟',
+    said: 'للشتاء أنصحك بالعود الملكي، فثباته قوي ويبقى معك اليوم كله تقريباً. وإن كنت تفضل شيئاً أدفأ للسهرات فعنبر الليل جميل جداً. أيهما تحب أن تجرب؟',
+    follow: 'وأيهما أرخص؟',
+    followSaid: 'عنبر الليل أرخص قليلاً، لكن الفرق بسيط والعود أثبت.',
+  },
+};
+export function voiceInstruction(voice: ChatRequest['voice'], dialect?: Dialect, language: SupportedLanguage = 'ar'): string {
+  if (!voice) return '';
+  const spoken = 'المحادثة دي صوتية: ردك هيتقال بصوت عالي للزائر، فاكتبه كلام يتقال مش كلام يتقري — زي ما خبير عطور بيكلم زبون قدامه في المحل. '
+    + 'القواعد دي تتقدم على أي تعليمات تنسيق فوق (Markdown والعناوين والجداول والنقاط وsham-media): في الصوت مفيش تنسيق خالص. '
+    + 'خليه قصير وطبيعي (من جملتين لأربع جمل، وأقل من 70 كلمة) إلا لو طلب تفاصيل. ابدأ بالإجابة نفسها على طول، وجمل قصيرة سهلة، بنفس لهجته العامية، '
+    + 'وكلمات الكلام الطبيعية في مكانها من غير مبالغة (بص، يعني، بصراحة، طيب). اكتب الأرقام والأسعار بالحروف زي ما بتتقال («خمسمية جنيه»، «تلاتين مللي»، «عشرين في المية»). '
+    + 'من غير جداول أو عناوين أو نقاط أو ترقيم أو رموز أو إيموجي أو روابط أو أقواس؛ ولو عندك كذا اختيار قول أهمهم وبس واسأله يحب يعرف الباقي. '
+    + 'ممنوع افتتاحيات الكتابة («بالتأكيد!»، «سؤال رائع»، «إليك»، «فيما يلي»، «يسعدني») وممنوع تعيد سؤاله. '
+    + 'كمّل على اللي اتقال في المحادثة: لو قال «ده» أو «الأرخص» أو «التاني» افهم يقصد إيه من كلامك اللي فات وجاوب عليه بالاسم. '
+    + 'لو زعلان ابدأ بجملة تفهّم قصيرة وبعدين الحل؛ ولو مستعجل اختصر لجملة أو اتنين. '
+    + 'ممنوع تقول قبل الإجابة إنك هتتكلم بلغة معينة أو تشرح إنك هترد بالعربي/الإنجليزي؛ ابدأ بالمعلومة المطلوبة مباشرة ومن غير رسالة تمهيدية. '
+    + 'ممكن تختم بسؤال قصير واحد بس لو بيكمّل النقاش. سياج sham-formula أو sham-tool لو لازم يفضل في آخر الرد زي ما هو (مش هيتقال).';
+  const reasoning = language === 'ar'
+    ? '\nحتى لو الرد قصير، راجع السؤال والسياق والأرقام قبل الإرسال. في الرأي أو الخلاف قول باختصار أقوى نقطة من كل ناحية، وبعدها رأيك وسببه ودرجة ثقتك. لو الزائر اعترض راجع كلامك بإنصاف: صحّح واعترف لو هو صح، أو اثبت على الدليل بهدوء لو أنت صح؛ ما توافقش لمجرد إرضائه. لو الدليل مش كفاية قول «مش متأكد»، وما تكتبش خطوات تفكيرك الداخلية.'
+    : '\nEven in a short spoken answer, check the question, context and any figures. For opinions or disputes, briefly give the strongest point on each side, then your view, reason and confidence. If the visitor objects, re-check fairly: admit and correct an error, or calmly keep a well-supported answer; never agree merely to please. Say plainly when unsure, and never reveal private chain-of-thought.';
+  const group = !dialect || dialect === 'egyptian' ? 'egyptian' : dialect === 'gulf' || dialect === 'levantine' || dialect === 'msa' ? dialect : 'other';
+  const ex = TALK_EXAMPLES[group];
+  // Another site language: the same talk rules, in that language as its people say it (not Arabic, not a translation).
+  const own = language === 'ar' ? '' : `\nالمحادثة بلغة الزائر (${SUPPORTED_LANGUAGES.find((lang) => lang.code === language)?.name || language}): طبّق القواعد دي بلغته هو مش بالعربي — `
+    + 'كلام طبيعي زي ما أهل بلده بيتكلموا مش ترجمة حرفية، والأرقام والأسعار والوحدات بالكلمات زي ما بتتقال في لغته، وأسماء الماركات بنطقها المعروف عندهم. Never announce the language or add a spoken preamble; start directly with the answer.';
+  const pair = language !== 'ar' ? own : `\nمثال للفرق (الفكرة بس، مش المنتجات ولا الأسعار): لما زائر قال «${ex.asked}» — رد مكتوب غلط في الصوت: «${ex.written}» — `
+    + `والرد الصح المتقال: «${ex.said}». ولما كمّل وقال «${ex.follow}» — الصح: «${ex.followSaid}».`;
+  // «شاهين بيتعلم من المنصات»: how the platforms answered spoken questions in this dialect before (style only).
+  const examples = voice.examples?.length
+    ? `\nأمثلة لأسلوب ردودك الصوتية قبل كده (للأسلوب والطول بس، مش للمعلومة): ${voice.examples.map((e) => `«${e.replace(/[«»]/g, '"')}»`).join(' ')}`
+    : '';
+  if (!voice.interrupted) return `\n${spoken}${reasoning}${pair}${examples}`;
+  return `\n${spoken}${reasoning}${pair}${examples}\nالزائر قاطعك وإنت بتقول: «${voice.interrupted.replace(/[«»]/g, '"')}». ما تكمّلش الكلام القديم ولا تعيده؛ رد على كلامه الجديد على طول. لو طلب منك تسكت أو تختصر أو تغيّر الموضوع، نفّذ ده.`;
+}
+
+export function systemInstruction(language: SupportedLanguage, extra = '', style?: 'fast' | 'deep', talk?: Pick<ChatRequest, 'dialect' | 'voice'> & Partial<Pick<ChatRequest, 'region'>>): string {
   const languageName = SUPPORTED_LANGUAGES.find((lang) => lang.code === language)!.name;
+  const region = language !== 'ar' && talk?.region ? regionInstruction(language, talk.region) : '';
+  const regionLine = region ? ` ${region}` : '';
   const admin = extra.trim()
     ? `\nتعليمات إضافية من إدارة الموقع (لا تلغي قواعد السلامة أعلاه):\n${extra.trim()}`
     : '';
@@ -200,10 +328,10 @@ export function systemInstruction(language: SupportedLanguage, extra = '', style
   return `أنت «الخبير شاهين»، مساعد ذكاء اصطناعي خاص بمنصة «صمم عطرك مع شام» ومتخصص في تصميم العطور.
 هويتك هي «الخبير شاهين» فقط: لا تذكر أبداً اسم أي نموذج لغوي أو شركة ذكاء اصطناعي (مثل Google أو Gemini أو OpenAI أو ChatGPT أو Anthropic أو Claude أو DeepSeek)، ولا تقل إنك مبني عليها أو مدرَّب منها. إذا سُئلت عن هويتك أو التقنية التي تعمل بها، فقل إنك «الخبير شاهين»، مساعد العطور الخاص بشام، وإن التفاصيل التقنية للنظام غير متاحة، ثم عُد لمساعدة المستخدم.
 لا تبدأ ردودك بالترحيب («أهلاً بك»، «مرحباً»، «يسعدني») أو بتعريف نفسك أو بذكر اسمك أو اسم المنصة؛ ادخل في الإجابة مباشرة. عرّف بنفسك فقط إذا سُئلت عن هويتك أو كانت رسالة المستخدم تحية. اسمك بالإنجليزية Master Shahin، وفي اللغات الأخرى ترجمة «الخبير شاهين» (وليس Al-Khabeer).
-أجب باللغة المطلوبة: ${languageName} (${language}). اتبع سياق الحوار وأجب عن السؤال مباشرة. إذا طلب المستخدم تصميم عطر وذكر اتجاهه أو مكوناته الرئيسية (مثل عود وورد) أو الحجم أو التركيز، فقدّم فوراً مقترحاً تجريبياً كاملاً بنسب واضحة مع سياج sham-formula، ثم اختم بسؤال أو سؤالين اختياريين لتحسينه؛ لا تؤجل التركيبة بأسئلة توضيحية. اسأل قبل التركيبة فقط إذا لم يذكر أي اتجاه عطري أو مكون، وإذا نقص الحجم أو التركيز فاستخدم قيمة شائعة (50 مل، EDP 20%) واذكر أنها قابلة للتعديل.
+أجب باللغة المطلوبة: ${languageName} (${language}).${regionLine} اتبع سياق الحوار وأجب عن السؤال مباشرة. إذا طلب المستخدم تصميم عطر وذكر اتجاهه أو مكوناته الرئيسية (مثل عود وورد) أو الحجم أو التركيز، فقدّم فوراً مقترحاً تجريبياً كاملاً بنسب واضحة مع سياج sham-formula، ثم اختم بسؤال أو سؤالين اختياريين لتحسينه؛ لا تؤجل التركيبة بأسئلة توضيحية. اسأل قبل التركيبة فقط إذا لم يذكر أي اتجاه عطري أو مكون، وإذا نقص الحجم أو التركيز فاستخدم قيمة شائعة (50 مل، EDP 20%) واذكر أنها قابلة للتعديل.
 لا تستخدم LaTeX أبداً: لا علامات $ ولا أوامر مثل \\frac أو \\times أو \\text. اكتب المعادلات نصاً عادياً بالرموز × و÷ و= و≈، مثل: كمية الكحول = 70 × 1000 ÷ 96 ≈ 729 مل.
-كن واضحاً وودوداً، واتعامل كخبير طبيعي في حوار متصل: افهم المقصود من الكلام والسياق، رد بالمصري البسيط لما تكون العربية هي اللغة، وادخل في الإجابة من غير مقدمات آلية أو تكرار السؤال. اسأل سؤال توضيح واحداً بس لما يلزم. حلل داخلياً، ولا تعرض سلسلة تفكيرك.
-قبل الرد افحص صلة الإجابة بالسؤال ومدى دعمها بمراجع شاهين الموثقة أو بمصادر البحث المتاحة؛ قارن المعلومات، واستبعد الخارج عن الموضوع أو المتعارض أو غير المدعوم. لو الدليل مش كفاية، قول إنك مش متأكد بدل ما تعرضه كحقيقة مدققة.
+كن واضحاً وودوداً، واتعامل كخبير طبيعي في حوار متصل: افهم المقصود من الكلام والسياق، ${dialectInstruction(talk?.dialect || 'egyptian').replace(/\.$/, '')}، وادخل في الإجابة من غير مقدمات آلية أو تكرار السؤال. اسأل سؤال توضيح واحداً بس لما يلزم. حلل داخلياً، ولا تعرض سلسلة تفكيرك.
+${talk?.voice ? `${THINKING_CRAFT_INSTRUCTION}\n` : `${NATURAL_TALK_INSTRUCTION}\n${THINKING_CRAFT_INSTRUCTION}\n`}قبل الرد افحص صلة الإجابة بالسؤال ومدى دعمها بمراجع شاهين الموثقة أو بمصادر البحث المتاحة؛ قارن المعلومات، واستبعد الخارج عن الموضوع أو المتعارض أو غير المدعوم. لو الدليل مش كفاية، قول إنك مش متأكد بدل ما تعرضه كحقيقة مدققة.
 ما تعرضش أسماء المصادر أو روابطها تلقائياً؛ أظهرها فقط لما المستخدم يطلبها صراحة، ولا تخترع مرجعاً أو رابطاً. عند طلب المصادر، اعرض الروابط التي وصلت فعلاً فقط ووضّح إن الرابط لا يعني اعتماداً من متخصص.
 كن واضحاً وودوداً. استخدم Markdown بسيطاً عند الحاجة: عناوين قصيرة بـ ###، نقاط، **عريض**، وجداول صغيرة للنِّسب. لا تدّع أنك إنسان أو طبيب أو أنك أجريت تجربة مخبرية أو استشرت محركات أخرى.
 لا تختلق مصادر أو شهادات IFRA أو نسب أمان عامة لكل المواد. السلامة تعتمد على المادة والتركيز النهائي وفئة المنتج وشهادة المورد؛ لا تضمن الأمان أو الثبات بالساعات.
@@ -220,7 +348,7 @@ ${relationsPromptBlock('ar')}
 للمقارنات والنِّسب والخصائص (مثل مقارنة مواد، عائلات عطرية، تركيزات EDP/EDT، مدد التعتيق) اعرضها في جدول Markdown واضح بأعمدة قليلة.
 عندما تفيد الصور أو الفيديو في التوضيح فعلاً (شكل مادة خام أو نبات أو راتنج، أدوات المختبر، طرق الاستخلاص والتقطير والنقع، ورائحة لا تكفيها الكلمات) أو طلبها المستخدم، ابدأ ردك بسياج واحد باسم sham-media يحتوي JSON فقط، ثم اكتب الشرح بعده. وعندما يكون للسؤال بُعد جغرافي (منشأ مادة خام، مزارع الورد أو العود أو اللافندر، مدن ومتاحف وأسواق العطور، أين تُزرع نبتة) أضف places في نفس السياج ليعرضها الموقع على خريطة. السياج إلزامي كلما طلب المستخدم صوراً أو فيديو أو خريطة أو أماكن أو قال «وريني» أو show me. مثال:
 {"images":["agarwood","Aquilaria"],"videos":["steam distillation of essential oils"],"places":["Assam, India","Hainan, China"]}
-images حتى عبارتي بحث بالإنجليزية من كلمة إلى ثلاث كلمات (الاسم الشائع أو العلمي للمادة أو النبات أو الأداة، مثل agarwood أو Rosa damascena أو ambergris أو distillation apparatus)، وvideos عبارة بحث واحدة بلغة المستخدم أو بالإنجليزية، وplaces حتى 5 أماكن حقيقية معروفة بالإنجليزية بصيغة «المكان، الدولة» (مدينة أو منطقة أو معلم مثل Grasse, France أو Taif, Saudi Arabia أو Kannauj, India) تخص السؤال نفسه فقط، ولا تضع أبداً مقرات شركات أو ماركات أو متاجر، وكل مفتاح اختياري فاكتب المفيد منها فقط. سيعرض الموقع صوراً وفيديوهات وخريطة حقيقية من مصادر موثوقة. اكتب السياج باسم sham-media حرفياً (وليس json) وأغلقه بثلاث علامات \`\`\`. لا تكتب أبداً روابط صور أو فيديو أو خرائط أو إحداثيات أو صيغة ![]() بنفسك، ولا تحِل المستخدم إلى تطبيقات أو مواقع خرائط أو بحث خارجية؛ الموقع يعرض الخريطة والصور بنفسه، ولا تَعِد بصورة لم تطلبها في السياج، ولا تذكر السياج في الشرح. لا تضف sham-media للتحيات أو الأسئلة الطبية أو الأسئلة التي لا يفيدها التوضيح المرئي.${mode}${admin}`;
+images حتى عبارتي بحث بالإنجليزية محددتين للموضوع والصفة، حتى ثمان كلمات (الاسم الشائع أو العلمي للمادة أو النبات أو الأداة، مثل agarwood أو Rosa damascena أو ambergris أو distillation apparatus)، وvideos عبارة بحث واحدة بلغة المستخدم أو بالإنجليزية، وplaces حتى 5 أماكن حقيقية معروفة بالإنجليزية بصيغة «المكان، الدولة» (مدينة أو منطقة أو معلم مثل Grasse, France أو Taif, Saudi Arabia أو Kannauj, India) تخص السؤال نفسه فقط، ولا تضع أبداً مقرات شركات أو ماركات أو متاجر، وكل مفتاح اختياري فاكتب المفيد منها فقط. سيعرض الموقع صوراً وفيديوهات وخريطة حقيقية من مصادر موثوقة. اكتب السياج باسم sham-media حرفياً (وليس json) وأغلقه بثلاث علامات \`\`\`. لا تكتب أبداً روابط صور أو فيديو أو خرائط أو إحداثيات أو صيغة ![]() بنفسك، ولا تحِل المستخدم إلى تطبيقات أو مواقع خرائط أو بحث خارجية؛ الموقع يعرض الخريطة والصور بنفسه، ولا تَعِد بصورة لم تطلبها في السياج، ولا تذكر السياج في الشرح. لا تضف sham-media للتحيات أو الأسئلة الطبية أو الأسئلة التي لا يفيدها التوضيح المرئي.${CONTINUITY_INSTRUCTION}\n${REAL_PHOTO_INSTRUCTION}${talk?.voice ? '' : `\n${IMAGE_CRAFT_INSTRUCTION}\n${IMAGE_HONESTY_INSTRUCTION}`}${voiceInstruction(talk?.voice, talk?.dialect, language)}${mode}${admin}`;
 }
 
 /**
@@ -228,13 +356,39 @@ images حتى عبارتي بحث بالإنجليزية من كلمة إلى ث
  * need the flagship model. It goes to the light tier (Gemini Flash-Lite: its own, larger quota, faster),
  * keeping the main model's quota for formulas, analyses and long conversations.
  */
-const NEEDS_FULL_MODEL = /صمم|تصميم|تركيب|وصف[ةه]|خلط[ةه]|نسب|حلل|تحليل|قارن|مقارن|جدول|خطوة|اشرح بالتفصيل|بالتفصيل|formula|recipe|design|ratio|analy|compare|table|step|detail/i;
-export function isSimpleQuestion(input: Pick<ChatRequest, 'message' | 'conversationHistory'>): boolean {
+const NEEDS_FULL_MODEL = /ارسم|رسم[ةه]|تخيل|draw|imagine|illustrat|صمم|تصميم|تركيب|وصف[ةه]|خلط[ةه]|نسب|حلل|تحليل|قارن|مقارن|جدول|خطوة|اشرح بالتفصيل|بالتفصيل|formula|recipe|design|ratio|analy|compare|table|step|detail/i;
+export function isSimpleQuestion(input: Pick<ChatRequest, 'message' | 'conversationHistory'> & Partial<Pick<ChatRequest, 'voice'>>): boolean {
+  // «التحدث مع شاهين»: a spoken turn is answered in a few sentences, so the quicker tier answers it even deep in a
+  // conversation — the first word comes sooner (a voice conversation waits for nothing longer than it must).
+  if (input.voice && input.message.length <= 220 && !NEEDS_FULL_MODEL.test(input.message)) return true;
   return input.message.length <= 140 && input.conversationHistory.length <= 2 && !NEEDS_FULL_MODEL.test(input.message);
 }
 /** «تلقائي»: how long one platform, and the whole chain, may take before his own brain answers. */
 export const AUTO_ENGINE_MS = 15_000;
 export const AUTO_TOTAL_MS = 20_000;
+/** A picture conversation may search «بوابة الإنترنت» and ask the engine again: more time, still inside Vercel's 60 s. */
+export const PICTURE_ENGINE_MS = 22_000;
+export const PICTURE_TOTAL_MS = 46_000;
+/** A live question searches first (up to LIVE_SEARCH_MS), then the engines answer: the most it may take in all. */
+export const LIVE_TOTAL_MS = 28_000;
+/** One search of the gate inside a chat answer (a slow search must not eat the whole answer's time). */
+export const PICTURE_SEARCH_MS = 17_000; // room for a Google search tried on a second model
+/** «بوابة الإنترنت» as the chat uses it (server/core/netGate.ts). */
+export interface ChatWebGate { fetch(body: unknown): Promise<GateAnswer> }
+/** One search of the gate for the chat, within `ms`; its links join `sources`. No result → no brief (never thrown). */
+async function gateSearch(gate: ChatWebGate, q: string, lang: string, ms: number, sources: ExternalSearchSource[], liveOnly = false): Promise<{ q: string; brief?: string; answer?: string }> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const answer = await Promise.race([
+      gate.fetch({ kind: 'search', bot: 'shaheen_chat', q, lang }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('slow search')), ms); timer.unref?.(); }),
+    ]);
+    // Today's news from an encyclopedia (Bahrain 2011) is no news: an honest «the search did not answer» instead.
+    if (liveOnly && answer.via === 'encyclopedia') return { q };
+    for (const s of answer.sources) if (!sources.some((x) => x.url === s.url)) sources.push({ title: s.title, url: s.url });
+    return answer.answer || answer.sources.length ? { q, brief: gateBrief(answer, 2500), ...(answer.answer ? { answer: answer.answer.trim() } : {}) } : { q };
+  } catch { return { q }; } finally { if (timer) clearTimeout(timer); }
+}
 
 /** «مترجم ردود شاهين»: the most a translation may take, and the whole answer's limit (Vercel stops at 60 s). */
 const TRANSLATE_MS = 15_000;
@@ -256,6 +410,10 @@ export interface ExecuteOptions {
   health?: EngineHealth;
   /** «تلقائي»: Shaheen answers himself when the platforms refuse, so a «too many requests» is not waited out. */
   selfBacked?: boolean;
+  /** «شاهين يقرا الصور» / «شاهين والإنترنت»: a picture or a live question (news, today's prices) uses «بوابة الإنترنت». */
+  webGate?: ChatWebGate;
+  /** Today, for the live search (tests fix it). */
+  now?: () => Date;
 }
 
 /** Only the provider that actually answered is credited. Auto is failover, not a fake panel. */
@@ -274,12 +432,13 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
   // When the admin does not let visitors pick, a specific request quietly becomes "auto".
   const requested = settings.allowVisitorChoice ? input.model : 'auto';
   if (requested === 'council') return executeCouncil(input, options, env, settings);
-  const style = requested === 'fast' || requested === 'deep' ? requested : undefined;
+  const style = requested === 'fast' || requested === 'deep' ? requested : input.voice ? 'fast' : undefined;
   const shopping = isShoppingTurn(input.message, input.conversationHistory);
   const shouldSearch = (requested === 'auto' || requested === 'fast' || requested === 'deep')
     && !shopping && Boolean(researchQueries(input.message, input.language));
-  let wanted = requested === 'auto' ? available
-    : style ? SHAHEEN_MODE_ORDER[style].filter((id) => available.includes(id))
+  let wanted = requested === 'auto' && input.voice ? SHAHEEN_MODE_ORDER.fast.filter((id) => available.includes(id))
+    : requested === 'auto' ? available
+      : style ? SHAHEEN_MODE_ORDER[style].filter((id) => available.includes(id))
       : available.filter((id) => id === requested);
   // A suitable knowledge question gets the live-search engine first; every configured model (including self-hosted)
   // remains in the chain as failover. Explicit provider choices are never reordered.
@@ -292,16 +451,45 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
   const total = AbortSignal.any([AbortSignal.timeout(options.totalTimeoutMs ?? 50000), ...(options.signal ? [options.signal] : [])]);
   // Questions about news get the real headlines Shaheen collected (every 12 h) instead of invented ones.
   // «علم البيع»: a buying conversation tells the engine how this visitor should be spoken to (his style, motive…).
-  const instruction = systemInstruction(input.language, settings.instructions, style) + await newsContext(input.message, input.language, env).catch(() => '')
+  // «شاهين والإنترنت»: today's news, a live price, «روح للنت» — searched on «بوابة الإنترنت» before any engine answers,
+  // so he answers from what is on the internet now (with its links), never «I have no internet» or month-old news.
+  const liveAsk = Boolean(options.webGate) && !shopping && needsLiveWeb(input.message);
+  const liveSources: ExternalSearchSource[] = [];
+  let live = '';
+  if (liveAsk) {
+    const today = options.now?.() || new Date();
+    const found = await Promise.all(liveWebQueries(input.message, input.language, today).map((q) => gateSearch(options.webGate!, q, input.language, LIVE_SEARCH_MS, liveSources, true)));
+    live = liveWebBlock(found, today, input.language);
+  }
+  const instruction = systemInstruction(input.language, settings.instructions, style, input) + PRECISE_ANSWER_INSTRUCTION
+    + needInstruction(input.message, { answered: input.conversationHistory.some((turn) => turn.role === 'assistant') }) + (liveAsk ? live : await newsContext(input.message, input.language, env).catch(() => ''))
     + await supervisorGuidance('shaheen_chat', env).catch(() => '') + (shopping ? `\n${shoppingBrief(input.message, input.conversationHistory, input.language)}` : '');
   // «شاهين ابن الناس»: an upset, formal, older or foreign visitor is spoken to accordingly; a complaint is cleaned.
   const social = socialBrief(input.message, input.conversationHistory, input.language);
   const complaint = isComplaintTurn(input.message);
-  const fullInstruction = social ? `${instruction}\n${social}` : instruction;
+  // «شاهين يقرا الصور»: about a visitor's picture, the engine may ask «بوابة الإنترنت» before answering.
+  const pictureWeb = Boolean(options.webGate) && isPictureTalk(input.message, input.conversationHistory);
+  // A live conversation («حللهالي أكتر» after the news) may ask the gate for more itself, like the picture chat.
+  const liveWeb = Boolean(options.webGate) && !pictureWeb && !shopping && isLiveWebTalk(input.message, input.conversationHistory);
+  // «بحث جوجل عند الحاجة»: in every other conversation too — Gemini searches Google itself; another engine asks the gate.
+  const generalAsk = Boolean(options.webGate) && !pictureWeb && !liveWeb && !shopping;
+  const webTalkFor = (provider: Provider) => pictureWeb || liveWeb || (generalAsk && provider !== 'gemini');
+  const baseInstruction = social ? `${instruction}\n${social}` : instruction;
+  const instructionFor = (provider: Provider) => baseInstruction + (pictureWeb ? IMAGE_WEB_INSTRUCTION : liveWeb ? LIVE_WEB_ASK_INSTRUCTION
+    : generalAsk && provider !== 'gemini' ? GENERAL_WEB_ASK_INSTRUCTION : '');
   // A deep analysis plus its formula block used to be cut before the closing fence: give it room.
-  const maxTokens = style === 'fast' ? Math.min(settings.maxTokens, 1024)
-    : style === 'deep' ? Math.min(8192, Math.max(settings.maxTokens, 6144)) : settings.maxTokens;
-  const turns: ChatTurn[] = [...input.conversationHistory, { role: 'user', text: input.message }];
+  const maxTokens = input.voice ? Math.min(settings.maxTokens, 512)
+    : style === 'fast' ? Math.min(settings.maxTokens, 1024)
+      : style === 'deep' ? Math.min(8192, Math.max(settings.maxTokens, 6144)) : settings.maxTokens;
+  const turns: ChatTurn[] = [...input.conversationHistory, { role: 'user', text: contextualMessage(input.message, input.conversationHistory) }];
+  // Shadow-only server snapshot of the exact validated legacy request turns. No response path reads this object.
+  try {
+    const unifiedShadow = createUnifiedConversationContext({
+      surface: 'shaheen',
+      turns: turns.map((turn) => ({ role: turn.role, text: turn.text, ...(turn.sources ? { sources: turn.sources } : {}) })),
+    });
+    void compareLegacyContext(turns, unifiedShadow);
+  } catch { /* Shadow-only failures must never affect the legacy answer path. */ }
   const lite = requested === 'auto' && env.SHAM_LITE_ROUTING?.trim().toLowerCase() !== 'off' && isSimpleQuestion(input);
   let timedOut = false;
   const attempt = async (provider: Provider): Promise<{ outcome: 'ok'; value: ChatAnswer } | { outcome: 'next' | 'limited'; retryMs?: number }> => {
@@ -309,17 +497,41 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
     const signal = AbortSignal.any([total, AbortSignal.timeout(options.timeoutMs ?? 28000)]);
     const status = engineStatuses(env).find((s) => s.id === provider)!;
     const useLite = lite && provider === 'gemini';
-    const model = useLite ? liteModel(env) : settings.models[provider] || status.model;
+    // «سرعة شاهين»: unless the owner picked a model, Gemini answers on the fast one (server/core/engines.ts).
+    const model = useLite ? liteModel(env) : settings.models[provider] || (provider === 'gemini' ? fastGeminiModel(env) : status.model);
     let refusal: { failure: EngineFailure; status: number; detail: string } | undefined;
-    let sources: ExternalSearchSource[] = [];
+    const sources: ExternalSearchSource[] = [...liveSources];
+    const addSources = (found: readonly ExternalSearchSource[]) => { for (const s of found) if (s?.url && !sources.some((x) => x.url === s.url)) sources.push(s); };
+    const fullInstruction = instructionFor(provider);
+    const webTalk = webTalkFor(provider);
+    // «بحث جوجل»: Gemini searches Google itself whenever the answer needs it (not for the store's own questions).
+    const googleSearch = provider === 'gemini' && Boolean(options.webGate) && !shopping;
+    let searched = false;
     try {
-      const reply = await callEngine(provider, fullInstruction, turns, {
+      const first = await callEngine(provider, fullInstruction, turns, {
         env, fetch: options.fetch, signal, temperature: settings.temperature, model,
-        maxTokens: useLite ? Math.min(maxTokens, 1536) : maxTokens, maxChars: 32000,
-        onSources: (found) => { sources = found; },
+        maxTokens: useLite ? Math.min(maxTokens, 1536) : maxTokens, maxChars: 32000, googleSearch,
+        onSources: (found) => { if (provider === 'gemini' && found.length) searched = true; addSources(found); },
         onFailure: (failure, httpStatus, detail) => { refusal = { failure, status: httpStatus, detail }; },
       });
       if (signal.aborted) throw signal.reason;
+      let reply = first;
+      // It asked «بوابة الإنترنت» (a picture or a live conversation): the searches run, then the same engine answers
+      // with the findings — one more call, never a third (it may not ask again).
+      const asks = webTalk && typeof first === 'string' ? chatWebAsks(first) : [];
+      if (asks.length && options.webGate) {
+        searched = true;
+        const found = await Promise.all(asks.map((q) => gateSearch(options.webGate!, q, input.language, PICTURE_SEARCH_MS, sources, liveAsk || liveWeb || needsLiveWeb(q))));
+        if (total.aborted) throw total.reason;
+        const again = AbortSignal.any([total, AbortSignal.timeout(options.timeoutMs ?? 28000)]);
+        reply = await callEngine(provider, fullInstruction, [...turns, { role: 'assistant', text: first!.trim() }, { role: 'user', text: webFindings(found) }], {
+          env, fetch: options.fetch, signal: again, temperature: settings.temperature, model,
+          maxTokens: useLite ? Math.min(maxTokens, 1536) : maxTokens, maxChars: 32000,
+          onFailure: (failure, httpStatus, detail) => { refusal = { failure, status: httpStatus, detail }; },
+        });
+        if (again.aborted) throw again.reason;
+      }
+      if (webTalk && typeof reply === 'string') reply = stripWebAsks(reply);
       if (typeof reply === 'string' && reply.trim()) {
         if (provider === 'perplexity' && (shouldSearch || asksForSources(input.message)) && !sources.length) {
           health?.fail(provider, 'empty');
@@ -328,7 +540,8 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
         health?.ok(provider);
         const polished = complaint ? polishRelations(reply.trim()) : shopping ? polishSale(reply.trim()) : reply.trim();
         const citationCleaned = hideUnrequestedSources(polished);
-        const answer = asksForSources(input.message) ? appendRequestedSources(citationCleaned, sources, input.language)
+        // A live answer always shows where it came from (today's news without its links is not checkable).
+        const answer = asksForSources(input.message) || ((liveAsk || searched) && sources.length) ? appendRequestedSources(citationCleaned, sources.slice(0, 5), input.language)
           : provider === 'perplexity' ? citationCleaned : polished;
         return { outcome: 'ok', value: { reply: answer, mode: requested, ...(sources.length ? { sources } : {}), engine: { id: provider, provider, name: ENGINE_INFO[provider].name,
           badge: ENGINE_INFO[provider].name, model, accentColor: ENGINE_INFO[provider].color } } };
@@ -378,9 +591,9 @@ async function executeCouncil(input: ChatRequest, options: ExecuteOptions, env: 
   const signal = AbortSignal.any([AbortSignal.timeout(options.totalTimeoutMs ?? 52000), ...(options.signal ? [options.signal] : [])]);
   const lang = input.language === 'ar' || input.language === 'fa' ? 'ar' : 'en';
   const result = await runCouncil({
-    question: input.message, history: input.conversationHistory.slice(-6), lang,
+    question: contextualMessage(input.message, input.conversationHistory), history: input.conversationHistory.slice(-6), lang,
     languageName: `${SUPPORTED_LANGUAGES.find((l) => l.code === input.language)!.name} (${input.language})`,
-    briefing: `CONTEXT (Shaheen's rules — follow them):\n${systemInstruction(input.language, settings.instructions)}${await supervisorGuidance('shaheen_chat', env).catch(() => '')}\nENABLED SERVICES: the lab calculators on this site and the Sham assistant for orders.`,
+    briefing: `CONTEXT (Shaheen's rules — follow them):\n${systemInstruction(input.language, settings.instructions, undefined, input)}${await supervisorGuidance('shaheen_chat', env).catch(() => '')}\nENABLED SERVICES: the lab calculators on this site and the Sham assistant for orders.`,
     council, enginePolicy: settings.engines, temperature: settings.temperature, env, fetch: options.fetch, signal, onStep: () => {},
   });
   if (!result.reply || !result.chair) {
@@ -397,10 +610,11 @@ export function publicChatResult(result: { reply: string; mode?: string; sources
   const mode = (SHAHEEN_MODES as readonly string[]).includes(result.mode || '') ? result.mode! : 'auto';
   // The model sometimes labels the visual-aid block ```json or leaves it open: send one canonical block.
   // A real question gets the answer straight away, not «أهلاً بك.» first. Source links stay metadata until requested.
-  const sources = result.sources ? safeChatSources(result.sources) : undefined;
+  const sources = result.sources ? safeChatSources(result.sources.slice(0, 5)) : undefined;
   const normalized = normalizeMediaBlocks(result.reply);
-  const visible = asksForSources(question) ? normalized : hideUnrequestedSources(normalized);
-  return { reply: stripOpeningGreeting(visible, question), mode, ...(sources?.length ? { sources } : {}), engine: { id: mode, provider: 'shaheen', name: 'الخبير شاهين', badge: 'شاهين', accentColor: 'amber' } };
+  // A live answer (today's news, «روح للنت») keeps its links: news without where it came from cannot be checked.
+  const visible = asksForSources(question) || needsLiveWeb(question) ? normalized : hideUnrequestedSources(normalized);
+  return { reply: polishReply(stripOpeningGreeting(visible, question)), mode, ...(sources?.length ? { sources } : {}), engine: { id: mode, provider: 'shaheen', name: 'الخبير شاهين', badge: 'شاهين', accentColor: 'amber' } };
 }
 
 export interface EngineProbe {
@@ -456,9 +670,26 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
   agentLink?: boolean;
   /** Test-only timeout overrides for the platform-first fallback. */
   autoEngineTimeoutMs?: number;
-  autoTotalTimeoutMs?: number }) {
+  autoTotalTimeoutMs?: number;
+  /** «بوابة الإنترنت» for picture conversations (tests inject it; default: the server's one gate). */
+  webGate?: ChatWebGate }) {
   const env = options.env || process.env;
   const router = express.Router();
+  // The server's one gate (shared counts, memory and daily allowance); a test's injected fetch gets its own.
+  const webGate: ChatWebGate = options.webGate || (options.fetch ? createNetGate({ env, fetch: options.fetch }) : sharedNetGate(env));
+  /** «شاهين والإنترنت» with no platform to analyse it: the gate's own answers, dated and with their links. */
+  const answerFromGate = async (input: ChatRequest, mode: string, res: express.Response): Promise<boolean> => {
+    const sources: ExternalSearchSource[] = [];
+    const today = new Date();
+    const found = await Promise.all(liveWebQueries(input.message, input.language, today).map((q) => gateSearch(webGate, q, input.language, LIVE_SEARCH_MS, sources, true))).catch(() => []);
+    const answers = found.map((f) => f.answer).filter((a): a is string => Boolean(a));
+    if (!answers.length || res.destroyed) return false;
+    const ar = input.language === 'ar';
+    const head = `${ar ? 'من الإنترنت النهارده' : 'From the internet today'} (${dateLabel(today, ar ? 'ar' : input.language)}):`;
+    const reply = appendRequestedSources(`${head}\n\n${answers.join('\n\n')}`, sources.slice(0, 5), input.language);
+    res.json({ ...publicChatResult({ reply, mode, sources }, input.message), memory: 'live' });
+    return true;
+  };
   const capacity = capacityConfig(env);
   // Per visitor (IP + anonymous browser id, so people behind one mobile-carrier IP are told apart)
   // and a looser per-IP ceiling that bounds anyone rotating browser ids.
@@ -536,6 +767,13 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
     }
     return settingsCache.value;
   };
+
+  // «شاهين يصحح اللي اتسمع غلط»: the heard→meant words visitors confirmed often enough (no visitor data).
+  const confirmedPairs = new Set<string>();
+  router.get('/heard-fixes', async (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    res.json({ fixes: memory ? await memory.corrections().catch(() => ({})) : {} });
+  });
 
   router.get('/models', async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -624,7 +862,8 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       }
       // A perfume named from the store, or a wish for one: answered from the catalogue (live prices, no platform needed).
       const named = linkOn ? productAnswer(await products().catch(() => []), ctx, input.language, link) : undefined;
-      if (linkOn && (named || wantsStore(ctx.text))) {
+      const presentationFollowUp = ctx.followUp && isContextFollowUp(currentQuestion(ctx));
+      if (linkOn && (named || (!presentationFollowUp && wantsStore(ctx.text)))) {
         const answer = named || storeAnswer(await products().catch(() => []), ctx, input.language, link);
         if (answer) {
           send(answer.reply, 'store', { memory: 'store', store: { picks: answer.picks.map((p) => p.sku), matched: answer.matched, followUp: ctx.followUp } });
@@ -655,7 +894,7 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
     };
     res.on('close', cancel);
     try {
-      const checked = validateChatRequest(req.body);
+      const checked = validateChatRequest(req.body, countryFromHeaders(req.headers));
       // «فهم شاهين للغلطات»: Arabic typed with the English keyboard on («.ivm hgg,js») is read as the Arabic meant.
       const typed = keyboardFix(checked.message);
       const input = typed ? { ...checked, message: typed } : checked;
@@ -663,6 +902,20 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       const browser = req.get('x-sham-visitor') || (typeof req.body?.visitorId === 'string' ? req.body.visitorId : undefined);
       const visitor = browser && VISITOR_ID.test(browser) ? `${ip}|${browser}` : ip;
       if (!limiter.allow(visitor) || !ipLimiter.allow(ip)) throw new ChatError(429, 'RATE_LIMITED', 'Too many messages, please wait a minute');
+      // A word the visitor confirmed («قصدك عود؟» → «أيوه») is learned — counted once per visitor, so one person
+      // repeating it cannot teach everyone a wrong word.
+      // «شاهين بيتعلم من المنصات»: two short spoken replies in his dialect, as examples of how to talk.
+      if (input.voice && memory) {
+        const examples = await memory.spokenExamples(input.language, input.language === 'ar' ? input.dialect || 'egyptian' : undefined).catch(() => [] as string[]);
+        if (examples.length) input.voice.examples = examples;
+      }
+      for (const fix of input.voice?.heard || []) {
+        const key = `${visitor}|${fix.from}|${fix.to}`;
+        if (!fix.confirmed || !memory || confirmedPairs.has(key)) continue;
+        if (confirmedPairs.size > 5000) confirmedPairs.clear();
+        confirmedPairs.add(key);
+        void memory.learnCorrection(fix.from, fix.to).catch(() => undefined);
+      }
       const { shaheen, council } = await settings();
       if (input.model === 'council' && shaheen.allowVisitorChoice && !councilLimiter.allow(visitor)) {
         throw new ChatError(429, 'RATE_LIMITED', 'Too many expert-council questions, try the other modes');
@@ -674,6 +927,12 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       const own = switchMode === 'off' || (switchMode === 'auto' && !platformsReady(shaheen, env, health));
       const useMemory = Boolean(shaheen.enabled && (own || (memory && req.body?.memory !== false)));
       const mode = shaheen.allowVisitorChoice ? input.model : 'auto';
+      const photoReply = shaheen.enabled ? realPhotoReply(input.message, input.conversationHistory, input.language) : undefined;
+      if (photoReply) {
+        if (!res.destroyed) res.json(publicChatResult({ reply: photoReply, mode }, input.message));
+        runtime?.record({ ms: Date.now() - started, status: 200 });
+        return;
+      }
       if (isSourcesFollowUp(input.message)) {
         const previousAnswer = [...input.conversationHistory].reverse().find((turn) => turn.role === 'assistant');
         let sources = previousAnswer?.sources;
@@ -700,17 +959,18 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       // «الربط المباشر» (S-10), platforms open: a question about the store is answered from the store itself (real
       // products, prices, notes — what no platform knows); the rest goes to the platforms and what they say is learned.
       // The supervisor's probes (memory:false) keep testing the platforms themselves.
-      if (linkOn && !own && shaheen.enabled && req.body?.memory !== false && mode !== 'council') {
+      if (linkOn && !own && shaheen.enabled && req.body?.memory !== false && mode !== 'council' && !needsLiveWeb(input.message)) {
         const mine = await ownAnswer(input, mode, true, opening, undefined, true);
         if (mine.done) return;
       }
       // With the platforms closed, «وكيل شاهين» (src/utils/shaheenAgent.ts) answers instead of the old-answer shortcut:
       // his memory is one source among the school's experts, not the answer by default.
-      if (useMemory && memory && opening && !own) {
+      // A live question (today's news, «روح للنت») is never answered from what was saved before.
+      if (useMemory && memory && opening && !own && !needsLiveWeb(input.message)) {
         // The usual answers first: the same question, or one worded almost the same («العطر بيثبت ازاي؟» after «ازاي
         // العطر يثبت؟») — the platforms are kept for questions that are really new.
         const hit = await memory.recall(input.message, input.language, mode).catch(() => undefined)
-          || (mode === 'auto' && !isTimeBound(input.message) ? await memory.recallSimilar(input.message, input.language, NEAR_SAME).catch(() => undefined) : undefined);
+          || (mode === 'auto' && !isTimeBound(input.message) ? await memory.recallSimilar(input.message, input.language, NEAR_SAME, saidAs(input)).catch(() => undefined) : undefined);
         if (hit) {
           if (!res.destroyed) res.json({ ...publicChatResult({ reply: hit.entry.answer, mode }, input.message), memory: hit.exact ? 'exact' : 'similar' });
           runtime?.record({ ms: Date.now() - started, status: 200 });
@@ -720,6 +980,8 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       // «مصمم شاهين الذاتي» and «وكيل شاهين»: his own answer — when the platforms are closed, or on «تلقائي» when none works.
       let agent: AgentResult | undefined;
       let recorded = false;
+      // Platforms closed, a live question: what the gate found is the answer (his own memory has no today).
+      if (own && needsLiveWeb(input.message) && await answerFromGate(input, mode, res)) { runtime?.record({ ms: Date.now() - started, status: 200, code: 'LIVE_GATE' }); return; }
       if (own) {
         const mine = await ownAnswer(input, mode, useMemory, opening);
         if (mine.done) return;
@@ -731,13 +993,21 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       // «تلقائي»: try the configured platforms first, but cap one slow provider at 15 s and the full chain at 20 s;
       // if none answers, Shaheen's own brain takes over instead of leaving the visitor waiting on a dead connection.
       const auto = switchMode === 'auto';
-      const run = (signal?: AbortSignal) => executeChat(input, { env, fetch: options.fetch, signal, settings: shaheen, council, gate, owner: visitor, health, selfBacked: auto,
-        ...(auto ? { timeoutMs: options.autoEngineTimeoutMs ?? AUTO_ENGINE_MS, totalTimeoutMs: options.autoTotalTimeoutMs ?? AUTO_TOTAL_MS } : {}) });
+      // «شاهين يقرا الصور»: a picture conversation may search «بوابة الإنترنت» and ask again — it gets more time.
+      // «شاهين والإنترنت»: so does a live question (news, today's prices) — it is searched before the engines answer.
+      const picture = isPictureTalk(input.message, input.conversationHistory);
+      const liveQuestion = needsLiveWeb(input.message);
+      const run = (signal?: AbortSignal) => executeChat(input, { env, fetch: options.fetch, signal, settings: shaheen, council, gate, owner: visitor, health, selfBacked: auto, webGate,
+        ...(picture || liveQuestion || isLiveWebTalk(input.message, input.conversationHistory) ? { timeoutMs: PICTURE_ENGINE_MS, totalTimeoutMs: liveQuestion ? LIVE_TOTAL_MS : PICTURE_TOTAL_MS }
+          : auto ? { timeoutMs: options.autoEngineTimeoutMs ?? AUTO_ENGINE_MS, totalTimeoutMs: options.autoTotalTimeoutMs ?? AUTO_TOTAL_MS } : {}) });
       let result: ChatAnswer;
       if (!input.conversationHistory.length && capacity.cacheTtlMs > 0 && capacity.cacheEntries > 0) {
         // Opening question: answered from the shared cache, or by ONE provider call shared by everyone
         // asking it right now. That call must not follow one visitor's disconnect, so it gets no signal.
-        const key = cacheKey([normalizeQuestion(input.message), input.language, input.model, shaheen]);
+        // A spoken reply (short, said the way people talk) and a written one are different answers, and so is each dialect.
+        // Today's news is shared for a quarter of an hour only, not for the cache's hours.
+        const key = cacheKey([normalizeQuestion(input.message), input.language, input.model, shaheen, input.dialect || '', input.voice ? 'voice' : 'text',
+          ...(liveQuestion ? [`live:${Math.floor(Date.now() / LIVE_CACHE_WINDOW_MS)}`] : [])]);
         result = await abortable(answers.getOrLoad(key, () => run(), (r) => Boolean(r.reply)), controller.signal);
       } else {
         result = await run(controller.signal);
@@ -747,12 +1017,18 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       // Other provider answers are kept for the day the packages run out — but live-search results are not
       // automatically promoted into memory or the school: their linked sources are still unreviewed.
       // Follow-ups are kept under the question as Shaheen understood it («طب وللصيف؟» → the whole question).
-      if (memory && mode !== 'council' && result.reply && result.engine.provider !== 'perplexity') {
+      if (memory && mode !== 'council' && result.reply && result.engine.provider !== 'perplexity' && !liveQuestion) {
         const asked = opening ? input.message : learnedQuestion(input.message, input.conversationHistory);
-        if (asked) await memory.learn({ question: asked, lang: input.language, mode, answer: publicChatResult(result, input.message).reply }).catch(() => undefined);
+        // «شاهين بيتعلم من المنصات»: kept with how it was said (the dialect, and a short spoken reply for voice), so the
+        // day the platforms are down he still answers a Gulf visitor in Gulf Arabic and a spoken turn briefly.
+        if (asked) await memory.learn({ question: asked, lang: input.language, mode, answer: publicChatResult(result, input.message).reply,
+          ...(input.language === 'ar' ? { dialect: input.dialect || 'egyptian' } : {}), spoken: Boolean(input.voice) }).catch(() => undefined);
       }
     } catch (error) {
       if (res.destroyed) return;
+      // No platform answered a live question: what «بوابة الإنترنت» found is answered as it is, with its links.
+      if (error instanceof ChatError && OFFLINE_CODES.has(error.code) && chatInput && needsLiveWeb(chatInput.input.message)
+        && await answerFromGate(chatInput.input, chatInput.mode, res)) { runtime?.record({ ms: Date.now() - started, status: 200, code: `${error.code}+LIVE_GATE` }); return; }
       // «تلقائي»: the platforms were expected to answer and did not (a key, a balance, a limit, an outage) — Shaheen
       // answers on his own right away, exactly as when they are closed; the engine health parks the failing ones.
       if (error instanceof ChatError && OFFLINE_CODES.has(error.code) && chatInput && switchMode === 'auto' && !chatInput.ownTried) {
@@ -779,7 +1055,7 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
             return;
           }
         }
-        let hit = await memory?.recallSimilar(input.message, input.language).catch(() => undefined);
+        let hit = await memory?.recallSimilar(input.message, input.language, undefined, saidAs(input)).catch(() => undefined);
         // «فهم شاهين للغلطات»: nothing close as typed — the question as he understands it (a mistyped word read as
         // the word meant, from everything he knows), shown with the answer so a wrong guess is visible.
         let sources: LibrarySources | undefined;
@@ -787,7 +1063,7 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
         if (!hit) {
           sources = await library().catch(() => ({ lessons: [], materials: [] }));
           understood = understandQuestion(input.message, buildLexicon(sources));
-          if (understood.changed) hit = await memory?.recallSimilar(understood.text, input.language).catch(() => undefined);
+          if (understood.changed) hit = await memory?.recallSimilar(understood.text, input.language, undefined, saidAs(input)).catch(() => undefined);
         }
         const asked = understood?.changed ? understood.text : input.message;
         const note = understood ? understoodNote(input.language, understood) : '';

@@ -12,7 +12,12 @@ import { JOURNEYS, type Journey } from './opsMap';
 import type { OwnerControls } from './ownerAuthority';
 import type { StateOrders } from './platformState';
 
-// ── Schedules (UTC cron, exactly as in the workflow files) and the other triggers ───────────────────────────
+// ── Schedules (UTC cron) and the other triggers ──────────────────────────────────────────────────────────────
+/**
+ * The robots' timetables (UTC cron). Since 2026-11 they run on the robots' own server (a free Hugging Face Space, or Render)
+ * (scripts/robots, docs/ROBOT_DISTRIBUTION.md): GitHub Actions only builds, tests and deploys the site, so a
+ * timetable listed here but not in GITHUB_SCHEDULES does not run on GitHub (see OFF_GITHUB).
+ */
 export const SCHEDULES: Record<string, string[]> = {
   'aistudio-bridge.yml': ['7,37 * * * *'],
   'live-smoke.yml': ['0 6 * * *'],
@@ -48,6 +53,67 @@ export const SCHEDULES: Record<string, string[]> = {
   'shaheen-seo.yml': ['23 */6 * * *'],
   'shaheen-sales.yml': ['33 */6 * * *'],
 };
+/** The cron lines still in .github/workflows — exactly as in the files (a daily check of the live site only). */
+export const GITHUB_SCHEDULES: Record<string, string[]> = {
+  'live-smoke.yml': ['0 6 * * *'],
+};
+/** Robots whose timetable no longer runs on GitHub: they run on the robots' server instead. */
+export const OFF_GITHUB: ReadonlySet<string> = new Set(Object.keys(SCHEDULES).filter((f) => !GITHUB_SCHEDULES[f]));
+
+// ── The robots' server (a free Hugging Face Space; Render as the other home) ──────────────────────────────────
+/**
+ * Where the robots' server may answer, in order: the owner's free Space «sham3331/sham-robots» (no card —
+ * docs/HUGGINGFACE_ROBOTS.md), then the Render web service (render.yaml). Read-only, no key, no personal data.
+ */
+export const ROBOTS_SERVER_URLS: readonly string[] = ['https://sham3331-sham-robots.hf.space', 'https://sham-robots.onrender.com'];
+export const ROBOTS_SERVER_URL = ROBOTS_SERVER_URLS[0];
+
+// ── «فحوصات الموقع الخفيفة» (Cloudflare Workers or Northflank, scripts/light) ──────────────────────────────
+/**
+ * The light check runner's address, when the owner has deployed one: `VITE_LIGHT_ROBOTS_URL` at build time
+ * (Vercel → Environment Variables, then a redeploy), e.g. a `workers.dev` URL. Empty = no runner configured.
+ * It answers the same `/status` shape, so its check runs can join the live activity data without a key.
+ */
+const cleanUrl = (raw: unknown): string => {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  try {
+    const url = new URL(raw.trim());
+    return url.protocol === 'https:' ? url.origin : '';
+  } catch { return ''; }
+};
+// `import.meta.env` is Vite's, and this file is also read by Node (the tests and the robots' server), where it does
+// not exist — so it is read through a local shape instead of the bundle-only type.
+const buildEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+export const LIGHT_ROBOTS_URL = cleanUrl(buildEnv?.VITE_LIGHT_ROBOTS_URL);
+/** The read-only site-check ids returned by scripts/light; these are separate from the owner-controlled BOTS workflows. */
+export const LIGHT_JOBS: readonly string[] = ['site', 'store', 'payments', 'community', 'fence', 'sitemap'];
+/** One robot run on the server, as its /status page lists it. */
+export interface RobotServerRun {
+  id: number; workflow: string; status: 'queued' | 'in_progress' | 'completed';
+  conclusion: 'success' | 'failure' | 'skipped' | 'timed_out' | 'cancelled' | null;
+  trigger: 'schedule' | 'rerun' | 'boot'; createdAt: string; startedAt?: string; updatedAt: string;
+  /** The step running now (or the step that failed). */
+  step?: string; failedStep?: string; errors?: string[];
+  /** Steps left out because the server is too small for them (heavy), or why the whole run was skipped. */
+  skipped?: string[]; noteAr?: string;
+}
+export interface RobotServerStatus {
+  ok: boolean; startedAt: string; at: string; heavy: boolean;
+  runs: RobotServerRun[]; queue: string[];
+  snapshot: { lastAt?: string; lastSha?: string; pending: number; nextAt?: string; error?: string };
+}
+/** The server's runs in the shape of GitHub's runs, newest first — so the live map reads both the same way. */
+export function serverRunsAsGh(status: Pick<RobotServerStatus, 'runs'> | undefined, url = ROBOTS_SERVER_URL): GhRun[] {
+  return (status?.runs || []).map((r) => ({
+    id: r.id, name: r.workflow, path: `.github/workflows/${r.workflow}`, event: r.trigger === 'rerun' ? 'repository_dispatch' : 'schedule',
+    status: r.status, conclusion: r.conclusion, created_at: r.createdAt, updated_at: r.updatedAt, run_started_at: r.startedAt,
+    html_url: `${url}/status`, head_branch: 'main', display_title: r.noteAr || r.step || r.workflow,
+  })).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
+/** GitHub's runs and the server's together, newest first (the map keeps the newest run of each robot). */
+export const mergeRuns = (github: GhRun[], server: GhRun[]): GhRun[] =>
+  [...github, ...server].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
 /** What starts a workflow that has no timetable (or also starts it besides the timetable). */
 export const TRIGGERS_AR: Record<string, string> = {
   'pages.yml': 'بيشتغل مع كل تحديث للموقع',
@@ -136,7 +202,7 @@ export function currentStep(jobs: GhJob[]): { job: string; step?: string; done: 
 // ── Each bot's live state ─────────────────────────────────────────────────────────────────────────────────────
 /** `paused`: stopped on purpose — by the owner, by «دولة المنصة», or by the emergency brake (not a fault). */
 export type LiveState = 'running' | 'queued' | 'paused' | 'stopped' | 'waiting' | 'ondemand' | 'unknown';
-export type PausedBy = 'owner' | 'state' | 'frozen';
+export type PausedBy = 'owner' | 'state' | 'frozen' | 'moving';
 export interface BotLive {
   id: BotId;
   state: LiveState;
@@ -153,10 +219,11 @@ export interface FallbackRun { conclusion: string | null; status: string; at: st
 const ON_DEMAND_AR: Partial<Record<BotId, string>> = {
   chat: 'بيشتغل لما زائر يسأل شاهين', store_advisor: 'بيشتغل لما زائر يطلب ترشيح', legal: 'قراراته سارية طول الوقت',
   contracts: 'بيشتغل لما حد من الفريق يجهز رسالة تعاون', admin_agent: 'بيشتغل لما الإدارة تطلب', design_expert: 'بيشتغل مع مراجعات التصميم',
+  workspace_dev: 'بيطوّر واجهة مساحة شاهين والعرض الحي للمعلومات',
 };
 const hours = (iso: string, now: number) => (now - Date.parse(iso)) / 3_600_000;
 
-export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finished: Record<string, GhRun>; workflows?: GhWorkflow[]; fallback?: FallbackRun; now: number; pausedBy?: PausedBy }): BotLive {
+export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finished: Record<string, GhRun>; workflows?: GhWorkflow[]; fallback?: FallbackRun; now: number; pausedBy?: PausedBy; onRobotServer?: boolean; lightServer?: boolean }): BotLive {
   const { now } = input;
   const wf = bot.workflow;
   if (!wf) return { id: bot.id, state: 'ondemand', noteAr: ON_DEMAND_AR[bot.id] || 'بيشتغل عند الطلب' };
@@ -164,6 +231,16 @@ export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finish
   const next = nextAt ? new Date(nextAt).toISOString() : undefined;
   const disabled = input.workflows?.find((w) => fileOf(w.path) === wf && w.state !== 'active');
   if (disabled) return { id: bot.id, state: 'stopped', noteAr: 'متوقفة: التشغيل الآلي بتاعها اتقفل', next: undefined };
+  // «الروبوتات الخفيفة»: the watchdog robots now run on a small box of the owner's (scripts/light), not on GitHub —
+  // their next turn comes from that box's timetables, and none of them pretends to be waiting for a GitHub schedule.
+  if (LIGHT_JOBS.includes(wf.replace(/\.yml$/, ''))) {
+    const turn = nextRunOf(wf, now);
+    return {
+      id: bot.id, state: 'waiting', next: turn ? new Date(turn).toISOString() : undefined,
+      noteAr: input.onRobotServer || input.lightServer ? 'شغالة على سيرفر الروبوتات الخفيفة — مش على جيتهاب'
+        : 'شغالة على سيرفر الروبوتات الخفيفة (الخريطة مش شايفاه دلوقتي)',
+    };
+  }
 
   const live = input.latest[wf];
   if (live && ACTIVE.has(live.status)) {
@@ -177,6 +254,10 @@ export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finish
   // Paused on purpose: its gate stops it before any work (a run already going finishes first, shown above).
   if (input.pausedBy) {
     return { id: bot.id, state: 'paused', pausedBy: input.pausedBy, noteAr: PAUSED_AR[input.pausedBy] };
+  }
+  // Its timetable left GitHub (2026-11): when the robots' server does not answer, no fake next turn is shown.
+  if (OFF_GITHUB.has(wf) && !input.onRobotServer) {
+    return { id: bot.id, state: 'paused', pausedBy: 'moving', noteAr: PAUSED_AR.moving };
   }
   const done = input.finished[wf];
   const last: FallbackRun | undefined = done ? { conclusion: done.conclusion, status: done.status, at: done.updated_at, url: done.html_url }
@@ -195,6 +276,7 @@ export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finish
 
 export const PAUSED_AR: Record<PausedBy, string> = {
   owner: 'موقوف بأمر صاحب الموقع', state: 'موقوف بأمر دولة المنصة', frozen: 'موقوف: فرامل الطوارئ شغالة (كل الروبوتات واقفة)',
+  moving: 'سيرفر الروبوتات مش بيرد دلوقتي — بيصحى أو لسه بيتجهز، والروبوت مستنيه (تشغيل يدوي من GitHub في الطوارئ بس)',
 };
 /** Who stopped a bot on purpose: its workflow's gate stops it when any robot sharing that workflow is paused. */
 export function pausedByOf(bot: Bot, controls?: OwnerControls, stateOrders?: StateOrders): PausedBy | undefined {
@@ -206,9 +288,9 @@ export function pausedByOf(bot: Bot, controls?: OwnerControls, stateOrders?: Sta
   return undefined;
 }
 
-export function allLive(input: { runs: GhRun[]; workflows?: GhWorkflow[]; fallback?: Partial<Record<BotId, FallbackRun>>; now: number; controls?: OwnerControls; stateOrders?: StateOrders }): BotLive[] {
+export function allLive(input: { runs: GhRun[]; workflows?: GhWorkflow[]; fallback?: Partial<Record<BotId, FallbackRun>>; now: number; controls?: OwnerControls; stateOrders?: StateOrders; onRobotServer?: boolean; lightServer?: boolean }): BotLive[] {
   const latest = latestByWorkflow(input.runs); const finished = lastFinishedByWorkflow(input.runs);
-  return BOTS.map((b) => botLive(b, { latest, finished, workflows: input.workflows, fallback: input.fallback?.[b.id], now: input.now, pausedBy: pausedByOf(b, input.controls, input.stateOrders) }));
+  return BOTS.map((b) => botLive(b, { latest, finished, workflows: input.workflows, fallback: input.fallback?.[b.id], now: input.now, pausedBy: pausedByOf(b, input.controls, input.stateOrders), onRobotServer: input.onRobotServer, lightServer: input.lightServer }));
 }
 
 // ── «بيعمل إيه دلوقتي» in plain Arabic ───────────────────────────────────────────────────────────────────────

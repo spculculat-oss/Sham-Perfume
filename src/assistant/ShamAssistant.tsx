@@ -1,3 +1,4 @@
+import { useSmoothText } from '../hooks/useSmoothText';
 import { trackInsight } from '../utils/insightsTracker';
 import { LocalizedNumberInput } from '../components/LocalizedNumberInput';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +10,14 @@ import {
 import type { SupportedLanguage } from '../types/i18n';
 import { SUPPORTED_LANGUAGES } from '../types/i18n';
 import { ApiError, ApiUnavailableError, isStaticHosting } from '../utils/api';
-import { followEntryCountry, formatMoney, useChatPrices, useStoreMoney } from '../utils/storeCheckout';
+import { currentStoreCountry, followEntryCountry, formatMoney, useChatPrices, useStoreMoney } from '../utils/storeCheckout';
+import { speechLocaleFor } from '../utils/shaheenVoice';
+import { resolveDialect, savedDialectChoice } from '../utils/arabicDialect';
+import { readAloud } from '../utils/readAloud';
+import { useShaheenVoiceMode } from '../hooks/useShaheenVoiceMode';
+import { ShaheenVoiceModeButton } from '../components/ShaheenVoiceModeButton';
+import { ShaheenVoiceStage } from '../components/ShaheenVoiceStage';
+import { askMessages } from '../utils/heardFix';
 import { BUNDLED_FX, priceIn } from '../utils/pricing';
 import { fmt, loc, makeT, type LText } from '../لغات/localize';
 import { FloatingDock } from '../components/FloatingDock';
@@ -107,7 +115,11 @@ const MEMORY_LABEL: Record<string, LText> = {
   name: { ar: 'الاسم', en: 'Name' }, lastService: { ar: 'آخر خدمة', en: 'Last service' }, lastRequestRef: { ar: 'آخر رقم طلب', en: 'Last request' },
 };
 const PRIVACY_PROMPT: LText = { ar: 'ماذا تعرف عني؟', en: 'What do you know about me?' };
-const speechLang = (lang: SupportedLanguage) => (lang === 'ar' ? 'ar-EG' : lang);
+/** «بلغة بلده ولهجتها»: Arabic in his dialect (his pick, else his Arab country's), other languages in his country's accent. */
+const speechLang = (lang: SupportedLanguage) => {
+  const country = currentStoreCountry();
+  return speechLocaleFor(lang, country, lang === 'ar' ? resolveDialect({ choice: savedDialectChoice(), country }) : undefined);
+};
 
 // Minimal typing for the (prefixed) Web Speech recognition API, which is not in lib.dom for all browsers.
 interface Recognition { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null }
@@ -121,7 +133,7 @@ const SERVICE_ICON: Record<string, React.ReactNode> = {
   store: <ShoppingBag className="w-3.5 h-3.5" />, support: <Headset className="w-3.5 h-3.5" />,
 };
 
-interface Props { currentLang: SupportedLanguage }
+interface Props { currentLang: SupportedLanguage; compactLauncher?: boolean }
 
 const lastUserIndex = (list: UiMessage[]) => list.map((m) => m.role).lastIndexOf('user');
 
@@ -132,7 +144,7 @@ function errorText(lang: SupportedLanguage, error: unknown) {
   return loc(lang, S.error);
 }
 
-export function ShamAssistant({ currentLang }: Props) {
+export function ShamAssistant({ currentLang, compactLauncher = false }: Props) {
   const L = makeT(currentLang, S);
   const rtl = SUPPORTED_LANGUAGES.find((l) => l.code === currentLang)?.dir === 'rtl';
   // «شاهين بعملة بلدك»: prices in the replies shown in the currency of the visitor's country.
@@ -157,7 +169,29 @@ export function ShamAssistant({ currentLang }: Props) {
   const abortRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<Recognition | null>(null);
   const canListen = useMemo(() => Boolean(RecognitionCtor()), []);
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  // «صوت شاهين البشري»: the reply plays as audio (src/utils/readAloud.ts), so any browser that plays sound can listen.
+  const canSpeak = typeof window !== 'undefined' && typeof Audio !== 'undefined';
+  // Same hands-free, interruptible human-voice conversation used in Shaheen's other chats.
+  const voiceMessages = useMemo(() => messages.map((message, index) => ({
+    id: message.id || `${message.at}-${index}`,
+    role: message.role,
+    text: message.role === 'assistant' ? prices.show(message.text) : message.text,
+    kind: message.engine,
+  })), [messages, prices.currency]);
+  const voice = useShaheenVoiceMode({
+    language: currentLang,
+    messages: voiceMessages,
+    isLoading: busy,
+    disabled: isStaticHosting || !open || status !== 'open',
+    maxMessageLength: 2000,
+    onSend: async (text) => send(text, undefined, true),
+    onAsk: (heard, question) => {
+      const at = new Date().toISOString();
+      setMessages((list) => [...list, ...askMessages(heard, question, currentLang).map((message) => ({
+        id: message.id, role: message.role, text: message.text, at, ...(message.role === 'assistant' ? { engine: 'system' } : {}),
+      }))]);
+    },
+  });
 
   // Restore the visitor's last conversation (local copy; the server is the source of truth).
   useEffect(() => {
@@ -207,10 +241,10 @@ export function ShamAssistant({ currentLang }: Props) {
   }, []);
 
   /** `replaces` = text of the latest user message being regenerated/edited (rewind and re-ask). */
-  const send = useCallback(async (text: string, replaces?: string) => {
+  const send = useCallback(async (text: string, replaces?: string, voiceMode = false): Promise<boolean> => {
     if (!replaces) trackInsight('chat', { text }); // «خزنة فهم الزوار» (with consent)
     const message = text.trim();
-    if (!message || busy) return;
+    if (!message || busy) return false;
     setError(''); setNotice('');
     if (replaces === undefined) setInput('');
     const draftId = `draft-${Date.now()}`;
@@ -233,11 +267,11 @@ export function ShamAssistant({ currentLang }: Props) {
           if (event.type === 'step') patch((x) => ({ ...x, steps: [...(x.steps || []), event.step] }));
           else if (event.type === 'delta') patch((x) => ({ ...x, text: x.text + event.text }));
           else if (event.type === 'reset') patch((x) => ({ ...x, text: '' }));
-        }, controller.signal, replaces && prices.outgoing(replaces), consulting);
+        }, controller.signal, replaces && prices.outgoing(replaces), consulting, voiceMode);
       } catch (e) {
         const terminal = streamed || controller.signal.aborted || e instanceof ApiUnavailableError || (e instanceof ApiError && e.status < 500 && e.status !== 404);
         if (terminal) throw e;
-        reply = await assistantApi.chat(prices.outgoing(message), currentLang, conversationId, controller.signal, replaces && prices.outgoing(replaces), consulting);
+        reply = await assistantApi.chat(prices.outgoing(message), currentLang, conversationId, controller.signal, replaces && prices.outgoing(replaces), consulting, voiceMode);
       }
       if (controller.signal.aborted) throw new DOMException('Stopped', 'AbortError');
       followEntryCountry(reply.country); // the server checked where he is entering from (prices follow it)
@@ -247,6 +281,7 @@ export function ShamAssistant({ currentLang }: Props) {
         ...x, id: reply.messageId || draftId, text: reply.reply, engine: reply.engine.id, actions: reply.actions, citations: reply.citations,
         steps: reply.steps?.length ? reply.steps : x.steps, suggestions: reply.suggestions, streaming: false, council: reply.council,
       }));
+      return true;
     } catch (e) {
       if (controller.signal.aborted) {
         // Stopped by the visitor: keep what was already written (the server stores the same text).
@@ -255,25 +290,32 @@ export function ShamAssistant({ currentLang }: Props) {
         setMessages((all) => all.filter((x) => x.id !== draftId));
         setError(errorText(currentLang, e));
       }
+      return false;
     } finally {
       if (abortRef.current === controller) { abortRef.current = null; setBusy(false); }
     }
-  }, [busy, conversationId, currentLang, consulting]);
+  }, [busy, conversationId, currentLang, consulting, prices]);
 
   const stop = () => abortRef.current?.abort();
   const [editing, setEditing] = useState<string | null>(null);
 
-  const stopSpeaking = () => { if (canSpeak) window.speechSynthesis.cancel(); setSpeakingId(null); };
+  const stopReading = useRef<() => void>(() => undefined);
+  const stopSpeaking = () => { stopReading.current(); setSpeakingId(null); };
+  useEffect(() => {
+    if (!voice.active) return;
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    setListening(false);
+    stopSpeaking();
+  }, [voice.active]);
   const speak = (m: UiMessage, key: string) => {
     if (!canSpeak) return;
+    if (voice.active) voice.stop();
     if (speakingId === key) { stopSpeaking(); return; }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(prices.show(m.text).replace(/[*_#`>]/g, ''));
-    utterance.lang = speechLang(currentLang);
-    utterance.onend = () => setSpeakingId((id) => (id === key ? null : id));
-    utterance.onerror = utterance.onend;
+    stopReading.current();
+    // Said the way Shaheen talks (prices, numbers and brand names as people say them), in the visitor's accent.
     setSpeakingId(key);
-    window.speechSynthesis.speak(utterance);
+    stopReading.current = readAloud(prices.show(m.text), { language: currentLang, onEnd: () => setSpeakingId((id) => (id === key ? null : id)) });
   };
 
   const toggleMic = () => {
@@ -299,6 +341,7 @@ export function ShamAssistant({ currentLang }: Props) {
   useEffect(() => { if (!open) { recognitionRef.current?.stop(); stopSpeaking(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reset = () => {
+    voice.stop();
     abortRef.current?.abort();
     abortRef.current = null;
     stopSpeaking();
@@ -335,12 +378,12 @@ export function ShamAssistant({ currentLang }: Props) {
           onClick={() => setOpen((v) => !v)}
           aria-label={L('open')}
           title={L('open')}
-          className="relative w-14 h-14 rounded-full bg-gradient-to-br from-emerald-700 via-stone-900 to-amber-700 text-amber-100 shadow-xl border border-amber-300/50 flex items-center justify-center hover:scale-105 active:scale-95 transition"
+          className={`relative ${compactLauncher ? 'size-11' : 'size-14'} rounded-full bg-gradient-to-br from-emerald-700 via-stone-900 to-amber-700 text-amber-100 shadow-xl border border-amber-300/50 flex items-center justify-center hover:scale-105 active:scale-95 transition`}
         >
           {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
           {status === 'handoff' && !open && <span className="absolute -top-0.5 -end-0.5 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-white animate-pulse" />}
         </button>
-        {!open && (
+        {!open && !compactLauncher && (
           <span className="hidden md:inline-flex text-[11px] font-semibold bg-white/95 text-stone-800 border border-stone-200 rounded-full px-3 py-1.5 shadow">
             {L('teaser')}
           </span>
@@ -367,8 +410,10 @@ export function ShamAssistant({ currentLang }: Props) {
               </div>
               <button type="button" onClick={() => void send(loc(currentLang, PRIVACY_PROMPT))} disabled={busy || isStaticHosting} title={L('privacy')} aria-label={L('privacy')} className="p-2 rounded-lg hover:bg-white/10 disabled:opacity-40"><ShieldCheck className="w-4 h-4" /></button>
               <button type="button" onClick={reset} title={L('reset')} aria-label={L('reset')} className="p-2 rounded-lg hover:bg-white/10"><RotateCcw className="w-4 h-4" /></button>
-              <button type="button" onClick={() => setOpen(false)} title={L('close')} aria-label={L('close')} className="p-2 rounded-lg hover:bg-white/10"><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => { voice.stop(); setOpen(false); }} title={L('close')} aria-label={L('close')} className="p-2 rounded-lg hover:bg-white/10"><X className="w-4 h-4" /></button>
             </header>
+
+            {voice.active && <ShaheenVoiceStage language={currentLang} voice={voice} />}
 
             {status === 'handoff' && (
               <div className="px-4 py-2 text-[11px] bg-emerald-50 text-emerald-900 border-b border-emerald-200 flex items-center gap-2"><Headset className="w-3.5 h-3.5" />{L('handoff_on')}</div>
@@ -447,14 +492,14 @@ export function ShamAssistant({ currentLang }: Props) {
               {error && <p role="alert" className="text-xs rounded-xl border border-red-200 bg-red-50 p-2.5 text-red-800">{error}</p>}
             </div>
 
-            <form onSubmit={(e) => { e.preventDefault(); void send(input); }} className="p-3 border-t border-stone-200 bg-white shrink-0">
+            <form onSubmit={(e) => { e.preventDefault(); voice.stop(); void send(input); }} className="p-3 border-t border-stone-200 bg-white shrink-0">
               <div className="flex items-end gap-2">
                 <textarea
                   value={input}
                   onChange={(e) => setInput(e.target.value.slice(0, 2000))}
                   onKeyDown={(e) => {
                     if (e.key === 'Escape' && busy) { e.preventDefault(); stop(); return; }
-                    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(input); }
+                    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); voice.stop(); void send(input); }
                   }}
                   rows={1}
                   placeholder={L('placeholder')}
@@ -468,7 +513,8 @@ export function ShamAssistant({ currentLang }: Props) {
                     <Users className="w-4 h-4" />
                   </button>
                 )}
-                {canListen && (
+                <ShaheenVoiceModeButton language={currentLang} voice={voice} disabled={isStaticHosting || status !== 'open'} />
+                {canListen && !voice.active && (
                   <button type="button" onClick={toggleMic} disabled={isStaticHosting} aria-pressed={listening} aria-label={listening ? L('mic_stop') : L('mic')} title={listening ? L('mic_stop') : L('mic')}
                     className={`h-10 w-10 shrink-0 rounded-full border flex items-center justify-center disabled:opacity-40 ${listening ? 'bg-red-600 border-red-600 text-white animate-pulse' : 'border-stone-300 text-stone-600 hover:bg-stone-100'}`}>
                     {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -499,14 +545,17 @@ export function ShamAssistant({ currentLang }: Props) {
 
 function Bubble({ role, text, engine, lang = 'ar', streaming, stopped }: { role: 'user' | 'assistant'; text: string; engine?: string; lang?: SupportedLanguage; streaming?: boolean; stopped?: boolean }) {
   const user = role === 'user';
+  // The words come out at a steady pace, whatever bursts the network delivers them in.
+  const shown = useSmoothText(text, Boolean(streaming) && !user);
+  const writing = Boolean(streaming) || shown.length < text.length;
   const label = engine === 'human' ? loc(lang, S.human) : engine && engine !== 'system' ? (engine === 'sham_local' ? 'Sham Core' : 'Sham Core · AI') : '';
   return (
     <div className={`flex ${user ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap shadow-sm ${user ? 'bg-stone-900 text-white rounded-ee-sm' : engine === 'human' ? 'bg-emerald-50 border border-emerald-200 text-stone-900 rounded-es-sm' : 'bg-white border border-stone-200 text-stone-800 rounded-es-sm'}`}>
-        {text}
-        {streaming && <span className="inline-block w-1.5 h-4 align-middle ms-0.5 bg-amber-500 animate-pulse rounded-sm" aria-hidden />}
+        {shown}
+        {writing && <span className="inline-block w-1.5 h-4 align-middle ms-0.5 bg-amber-500 animate-pulse rounded-sm" aria-hidden />}
         {stopped && <span className="block mt-1.5 text-[10px] font-semibold text-amber-700">⏹ {loc(lang, S.stopped)}</span>}
-        {label && !streaming && <span className="block mt-1.5 text-[10px] text-stone-400">{label}</span>}
+        {label && !writing && <span className="block mt-1.5 text-[10px] text-stone-400">{label}</span>}
       </div>
     </div>
   );

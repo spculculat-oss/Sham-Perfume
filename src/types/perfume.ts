@@ -35,6 +35,11 @@ export interface CostingState {
 }
 
 export interface CalculationResult {
+  /** v1 math status and assumptions; old saved formulas remain valid without this metadata. */
+  calculationStatus?: 'valid' | 'invalid';
+  calculationErrors?: string[];
+  calculationWarnings?: string[];
+  massEstimateStatus?: 'estimated' | 'unavailable';
   oilVolumeMl: number;
   oilWeightGrams: number;
   oilPercent: number;
@@ -79,4 +84,8 @@ export interface SavedFormula {
   macerationDays?: number;
   formulation: FormulationState;
   pyramidNotes: PyramidNote[];
+  /** «جديد من جوجل استوديو»: optional perfume family and tags used by the analytics dashboard. */
+  category?: 'floral' | 'oriental' | 'woody' | 'fresh' | 'citrus' | 'gourmand' | 'aromatic' | 'chypre' | 'leather' | string;
+  tags?: string[];
+  createdAt?: string;
 }

@@ -11,12 +11,15 @@ import {
   Clock,
   Layers,
   Check,
+  Share2,
 } from 'lucide-react';
 import { SavedFormula } from '../types/perfume';
+import { formulaDraft, startShare } from '../community/share';
+import type { FragranceProject } from '../types/fragranceProject';
 import { CURATED_FORMULA_PRESETS } from '../data/presets';
 import { SupportedLanguage } from '../types/i18n';
 import { getCommonLabel, isRTL } from '../لغات/localizedContent';
-import { LText, makeT, fmt, localeDate } from '../لغات/localize';
+import { LText, makeT, fmt, localeDate, pickArEn } from '../لغات/localize';
 
 interface FormulaLibraryProps {
   currentLang?: SupportedLanguage;
@@ -24,6 +27,9 @@ interface FormulaLibraryProps {
   onLoadFormula: (formula: SavedFormula) => void;
   onDeleteFormula: (id: string) => void;
   onPrintFormula: (formula: SavedFormula) => void;
+  projects?: FragranceProject[];
+  onOpenProject?: (project: FragranceProject) => void;
+  onOpenStudio?: () => void;
 }
 
 const S = {
@@ -167,6 +173,9 @@ export const FormulaLibrary: React.FC<FormulaLibraryProps> = ({
   onLoadFormula,
   onDeleteFormula,
   onPrintFormula,
+  projects = [],
+  onOpenProject,
+  onOpenStudio,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<'all' | 'custom' | 'presets'>('all');
@@ -198,6 +207,18 @@ export const FormulaLibrary: React.FC<FormulaLibraryProps> = ({
           {L('page_desc')}
         </p>
       </div>
+
+      <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4" data-testid="project-library-link">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div><h3 className="font-bold text-stone-900">{currentLang === 'ar' ? 'مشاريع الاستوديو' : 'Studio projects'}</h3><p className="text-xs text-stone-600">{currentLang === 'ar' ? 'مشاريعك المحلية مرتبطة بأدوات المعمل.' : 'Your local projects, connected to lab tools.'}</p></div>
+          <button type="button" onClick={onOpenStudio} className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-bold">{currentLang === 'ar' ? 'فتح الاستوديو' : 'Open Studio'}</button>
+        </div>
+        {projects.filter((project) => project.status === 'active').length === 0
+          ? <p className="text-xs text-stone-500">{currentLang === 'ar' ? 'لا توجد مشاريع نشطة بعد.' : 'No active projects yet.'}</p>
+          : <div className="flex flex-wrap gap-2">{projects.filter((project) => project.status === 'active').map((project) => <button type="button" key={project.id} onClick={() => onOpenProject?.(project)} className="min-w-40 rounded-xl border border-stone-200 bg-white px-3 py-2 text-start hover:border-amber-500">
+            <span className="block truncate text-xs font-bold">{project.name}</span><span className="mt-1 block text-[10px] text-stone-500">{localeDate(currentLang, new Date(project.updatedAt))}</span>
+          </button>)}</div>}
+      </section>
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
@@ -325,6 +346,20 @@ export const FormulaLibrary: React.FC<FormulaLibraryProps> = ({
                     title={getCommonLabel('print', currentLang)}
                   >
                     <Printer className="w-4 h-4 text-amber-800" />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="library-share"
+                    onClick={() => startShare(formulaDraft('library', {
+                      title: currentLang === 'ar' ? formula.title : formula.titleEn || formula.title,
+                      formulation: formula.formulation, pyramidNotes: formula.pyramidNotes || [], macerationDays: formula.macerationDays, notes: formula.notes,
+                    }, currentLang))}
+                    className="p-2 bg-white hover:bg-amber-50 text-stone-700 border border-stone-200 rounded-lg text-xs transition-colors cursor-pointer"
+                    title={pickArEn(currentLang, 'شارك في المجتمع', 'Share to the community')}
+                    aria-label={pickArEn(currentLang, 'شارك في المجتمع', 'Share to the community')}
+                  >
+                    <Share2 className="w-4 h-4 text-amber-800" />
                   </button>
 
                   {!isPreset && (

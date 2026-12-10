@@ -3,9 +3,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Search,
   Activity, ArrowRight, ArrowDownToLine, BookOpen, Bot, Boxes, ClipboardList, Cpu, Database, Download, FlaskConical, Headset, KeyRound,
-  BellRing, CheckCircle2, CircleAlert, EyeOff, LayoutDashboard, Lightbulb, Loader2, LogOut, MessagesSquare, Plus, RefreshCw, Save, Send,
+  BellRing, CalendarDays, CheckCircle2, CircleAlert, Clock3, Eye, EyeOff, LayoutDashboard, Lightbulb, Loader2, LogOut, MessagesSquare, Plus, RefreshCw, Save, Send,
   Settings2, Stethoscope, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, Wand2,
-  ChevronUp, ChevronDown, Mail, Eye, ExternalLink, Check, Sparkles,
+  ChevronUp, ChevronDown, Mail, ExternalLink, Check, Sparkles,
   Handshake, Palette, Crown, Globe, Brain,
 } from 'lucide-react';
 import UpdatesPanel from './UpdatesPanel';
@@ -19,6 +19,7 @@ import ShaheenGrowthPanel from './ShaheenGrowthPanel';
 import ShaheenOrgPanel from './ShaheenOrgPanel';
 import ShaheenMindPanel from './ShaheenMindPanel';
 import ShaheenPatrolPanel from './ShaheenPatrolPanel';
+import RobotsPanel from './RobotsPanel';
 import ShaheenOpsMapPanel from './ShaheenOpsMapPanel';
 import OwnerControlPanel from './OwnerControlPanel';
 import PlatformCensusPanel from './PlatformCensusPanel';
@@ -29,10 +30,12 @@ import type {
   Conversation, CoreSettings, CouncilMember, CouncilRole, CouncilTranscript, EngineId, KnowledgeDoc, KnowledgeGap, ModelEngineId, Product, RequestStatus, ServiceDef, ServiceRequest, ShaheenSettings,
 } from '../../server/core/types';
 import type { AgentResult } from '../../server/core/adminAgent';
-import { AdminApiError, adminRequest, getToken, send, setToken } from './adminApi';
+import { AdminApiError, adminRequest, cleanToken, getToken, send, setToken } from './adminApi';
 import { apiUrl, isStaticHosting } from '../utils/api';
+import { codeCandidates } from './ownerCode';
 import { parseDoctorIssue, type DoctorReport } from './doctorReport';
 import { LocalizedNumberInput } from '../components/LocalizedNumberInput';
+import { formatAdminClock } from './adminClock';
 
 type Tab = 'owner' | 'census' | 'insights' | 'finance' | 'overview' | 'opsmap' | 'community' | 'contracts' | 'agent' | 'quality' | 'requests' | 'conversations' | 'products' | 'knowledge' | 'services' | 'engines' | 'shaheen' | 'design' | 'emails' | 'doctor' | 'supervisor' | 'seo' | 'sandbox' | 'updates';
 interface EngineStatus { id: EngineId; name: string; model: string; configured: boolean; kind: string }
@@ -121,16 +124,27 @@ export default function AdminApp() {
   const [authed, setAuthed] = useState(false);
   const [checking, setChecking] = useState(Boolean(token));
   const [loginError, setLoginError] = useState('');
+  const [showToken, setShowToken] = useState(false);
   const [tab, setTab] = useState<Tab>('overview');
 
   const login = useCallback(async (candidate: string) => {
     setChecking(true); setLoginError('');
+    // Spaces and line breaks can never be part of the server's token (it trims its own value), so a
+    // pasted line break or the keyboard's automatic space is not "a wrong password".
+    // An Arabic keyboard («شسي» = "asd») is read as the keys pressed (src/admin/ownerCode.ts).
+    const tries = codeCandidates(candidate);
     try {
-      await adminRequest('/overview', {}, candidate);
-      setToken(candidate); setTok(candidate); setAuthed(true);
+      let last: unknown = new AdminApiError(401, 'UNAUTHORIZED', 'Unauthorized');
+      let clean = '';
+      for (const t of tries.length ? tries : [cleanToken(candidate)]) {
+        try { await adminRequest('/overview', {}, t); clean = t; break; }
+        catch (e) { last = e; if (!(e instanceof AdminApiError) || e.status !== 401) break; }
+      }
+      if (!clean) throw last;
+      setToken(clean); setTok(clean); setAuthed(true);
     } catch (e) {
       setToken('');
-      setLoginError(e instanceof AdminApiError ? (e.status === 401 ? T('رمز الإدارة غير صحيح.') : e.status === 503 ? T('لوحة الإدارة غير مفعلة: اضبط SHAM_ADMIN_TOKEN (12 حرفاً على الأقل) في متغيرات الخادم.') : e.status === 429 ? T('محاولات كثيرة فاشلة. انتظر 15 دقيقة.') : e.message) : T('تعذّر الاتصال بالخادم.'));
+      setLoginError(e instanceof AdminApiError ? (e.status === 401 ? T('رمز الإدارة غير صحيح. راجع الرمز حرفاً حرفاً — ولو مش متأكد منه، اضبط SHAM_ADMIN_TOKEN من جديد في فيرسال (Environment Variables) ثم أعد النشر.') : e.status === 503 ? T('لوحة الإدارة غير مفعلة: اضبط SHAM_ADMIN_TOKEN (12 حرفاً على الأقل) في متغيرات الخادم.') : e.status === 429 ? T('محاولات كثيرة فاشلة. انتظر 15 دقيقة.') : e.message) : T('تعذّر الاتصال بالخادم.'));
     } finally { setChecking(false); }
   }, []);
 
@@ -147,7 +161,13 @@ export default function AdminApp() {
         <form className={`${card} max-w-sm mx-auto mt-24 space-y-4`} onSubmit={(e) => { e.preventDefault(); void login(token.trim()); }}>
           <div className="flex items-center gap-2"><KeyRound className="w-5 h-5 text-amber-700" /><h1 className="font-bold text-lg">{T('إدارة شام — Sham Core')}</h1></div>
           <p className="text-xs text-stone-500">{T('أدخل رمز الإدارة المضبوط في متغير الخادم')} <code dir="ltr">SHAM_ADMIN_TOKEN</code>{T('. يُحفظ الرمز في هذه الجلسة فقط.')}</p>
-          <input className={input} type="password" dir="ltr" autoComplete="current-password" value={token} onChange={(e) => setTok(e.target.value)} placeholder="Admin token" aria-label={T('رمز الإدارة')} />
+          <div className="relative">
+            <input className={`${input} pe-11`} type={showToken ? 'text' : 'password'} dir="ltr" autoComplete="current-password" spellCheck={false} autoCapitalize="none" autoCorrect="off" value={token} onChange={(e) => setTok(e.target.value)} placeholder="Admin token" aria-label={T('رمز الإدارة')} />
+            <button type="button" onClick={() => setShowToken((v) => !v)} aria-label={showToken ? T('إخفاء الرمز') : T('إظهار الرمز')} title={showToken ? T('إخفاء الرمز') : T('إظهار الرمز')}
+              className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-stone-500 hover:text-stone-900">
+              {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
           {loginError && <p role="alert" className="text-xs text-red-700">{loginError}</p>}
           <button disabled={checking || !token.trim()} className={`${btn} w-full bg-stone-900 text-amber-100`}>{checking ? <Loader2 className="w-4 h-4 animate-spin" /> : T('دخول')}</button>
           <a href="#home" className="block text-center text-xs text-stone-500 hover:underline">{T('العودة إلى الموقع')}</a>
@@ -191,7 +211,7 @@ export default function AdminApp() {
           {tab === 'census' && <PlatformCensusPanel />}
           {tab === 'insights' && <VisitorInsightsPanel />}
           {tab === 'opsmap' && <ShaheenOpsMapPanel />}
-          {tab === 'supervisor' && <><ShaheenMindPanel /><ShaheenOrgPanel /><ShaheenPatrolPanel /><ShaheenCouncilPanel /><SupervisorPanel /></>}
+          {tab === 'supervisor' && <><ShaheenMindPanel /><ShaheenOrgPanel /><RobotsPanel /><ShaheenPatrolPanel /><ShaheenCouncilPanel /><SupervisorPanel /></>}
           {tab === 'seo' && <SeoPanel />}
           {tab === 'sandbox' && <SandboxPanel />}
           {tab === 'updates' && <UpdatesPanel />}
@@ -238,11 +258,65 @@ function Bars({ data, labels }: { data: Record<string, number>; labels?: Record<
   );
 }
 
+function AdminClockAndRobotHelp({ go }: { go: (t: Tab) => void }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const clock = formatAdminClock(now, adminLocale());
+  const helpPaths: { tab: Tab; title: string; description: string; icon: React.ReactNode }[] = [
+    { tab: 'agent', title: T('المساعد الإداري'), description: T('تقارير تشغيلية وخطوات قابلة للتنفيذ، مع صلاحيات قراءة فقط.'), icon: <Wand2 className="h-4 w-4" /> },
+    { tab: 'sandbox', title: T('مختبر المساعد'), description: T('جرّب سؤالاً أو فعّل استشارة المجلس.'), icon: <MessagesSquare className="h-4 w-4" /> },
+    { tab: 'supervisor', title: T('إدارة الروبوتات'), description: T('تابع مهام الروبوتات ومجلس الخبراء وإشراف شاهين.'), icon: <Bot className="h-4 w-4" /> },
+  ];
+
+  return (
+    <section className="mb-4 grid gap-3 xl:grid-cols-[minmax(240px,0.8fr)_2fr]" aria-label={T('الوقت ومسارات مساعدة الروبوتات')}>
+      <div data-testid="admin-date-time" className="overflow-hidden rounded-2xl border border-stone-700 bg-gradient-to-br from-stone-900 via-stone-900 to-amber-950 p-4 text-white shadow-sm">
+        <div className="flex items-center gap-2 text-amber-200">
+          <CalendarDays className="h-4 w-4" aria-hidden="true" />
+          <h2 className="text-sm font-bold">{T('التاريخ والوقت')}</h2>
+        </div>
+        <time dateTime={clock.dateTime} className="mt-4 block text-base font-semibold leading-relaxed">{clock.date}</time>
+        <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-3">
+          <Clock3 className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+          <time dateTime={clock.dateTime} aria-label={T('الوقت الحالي')} aria-live="off" dir="ltr" className="font-mono text-2xl font-bold tabular-nums">{clock.time}</time>
+        </div>
+        <p className="mt-1 text-[11px] text-stone-300">{T('توقيت القاهرة، مصر')}</p>
+        <button data-testid="admin-clock-robot-link" type="button" onClick={() => go('opsmap')} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-200/30 bg-white/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+          <Activity className="h-4 w-4" aria-hidden="true" />{T('عرض حركة الروبوتات')}
+        </button>
+      </div>
+
+      <div data-testid="admin-robot-help" className={`${card} min-w-0`}>
+        <div className="flex items-start gap-2">
+          <span className="rounded-xl bg-amber-100 p-2 text-amber-800"><Bot className="h-4 w-4" aria-hidden="true" /></span>
+          <div>
+            <h2 className="text-sm font-bold">{T('طرق الاستعانة بالروبوتات')}</h2>
+            <p className="mt-1 text-[11px] leading-relaxed text-stone-500">{T('اختَر المسار المناسب: تقرير إداري، تجربة المساعد أو استشارة المجلس، أو إدارة الروبوتات.')}</p>
+          </div>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {helpPaths.map((path) => (
+            <button key={path.tab} type="button" onClick={() => go(path.tab)} className="flex min-h-20 items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-start transition hover:border-amber-400 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+              <span className="mt-0.5 shrink-0 text-amber-800">{path.icon}</span>
+              <span className="min-w-0"><span className="block text-xs font-bold text-stone-800">{path.title}</span><span className="mt-1 block text-[10px] leading-relaxed text-stone-500">{path.description}</span></span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function OverviewPanel({ go }: { go: (t: Tab) => void }) {
   const { data, error, loading, reload } = useLoad<Overview>('/overview');
   return (
     <>
       <Header title={T('نظرة عامة')} subtitle={T('حالة المساعد والخدمات والطلبات')} actions={<button onClick={reload} className={`${btn} bg-white border border-stone-300`}><RefreshCw className="w-4 h-4" />{T('تحديث')}</button>} />
+      <AdminClockAndRobotHelp go={go} />
       <Feedback error={error} loading={loading && !data} />
       {data && (
         <div className="space-y-4">
@@ -1932,6 +2006,133 @@ function SpecialtiesReviewCard() {
   );
 }
 
+interface SelfStudyView {
+  generatedAt: string;
+  totals: { open: number; resolved: number; ignored: number; mastery: number | null };
+  trend: { last7: number; prev7: number; direction: 'better' | 'worse' | 'same' };
+  fields: { field: string; open: number; resolved: number; ignored: number; waiting: number; mastery: number | null }[];
+  focus: string | null;
+  plan: { id: string; question: string; field: string; count: number; source: 'no_answer' | 'negative_feedback'; priority: number; hint?: { docId: string; title: string; excerpt: string; score: number } }[];
+  shelves?: { field: string; lessons: number; words: number; waiting: number; mastery: number | null; strength: 'strong' | 'fair' | 'weak' | 'empty' }[];
+  report?: {
+    conversations: number; last7: number; questions: number; avgQuestions: number;
+    leave: { afterOne: number; afterFew: number; afterMany: number }; oneQuestionShare: number | null; leftUnanswered: number;
+    ratings: { up: number; down: number; satisfaction: number | null };
+    byField: { field: string; questions: number; share: number }[]; topQuestions: { question: string; count: number }[];
+  };
+}
+const SHELF_STYLE: Record<string, string> = { strong: 'bg-emerald-50 border-emerald-200 text-emerald-900', fair: 'bg-amber-50 border-amber-200 text-amber-900', weak: 'bg-red-50 border-red-200 text-red-900', empty: 'bg-stone-100 border-stone-300 text-stone-600' };
+const SHELF_LABELS = reactiveMap<Record<string, string>>(() => ({ strong: T('قوي'), fair: T('متوسط'), weak: T('ضعيف'), empty: T('فاضي') }));
+const STUDY_FIELD_LABELS = reactiveMap<Record<string, string>>(() => ({
+  perfume: T('العطور'), store: T('المتجر والطلبات'), media: T('الميديا والإخراج'), design: T('الجرافيك والتصميم'), marketing: T('التسويق'),
+  code: T('البرمجة والمواقع'), writing: T('الكتابة والترجمة'), science: T('العلوم'), health: T('الصحة'), religion: T('الدين'), general: T('عام'),
+}));
+
+/** «شاهين بيذاكر لنفسه»: his study plan from the real gaps. `onStudy` opens the lesson editor with his starting point. */
+function SelfStudyCard({ onStudy }: { onStudy: (id: string, question: string, start: string) => void }) {
+  const { data, error, loading, reload } = useLoad<SelfStudyView>('/self-study');
+  const label = (field: string) => STUDY_FIELD_LABELS[field] || field;
+  return (
+    <section className={`${card} mb-4`} data-testid="self-study">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-bold text-sm flex items-center gap-1.5"><Brain className="w-4 h-4 text-amber-600" />{T('شاهين بيذاكر لنفسه')}</h2>
+          <p className="text-[11px] text-stone-500 mt-0.5">{T('شاهين بيراجع الأسئلة اللي ما عرفش يرد عليها، يقسمها لمجالات، ويرتب يذاكر إيه الأول. كل درس محتاج موافقتك قبل ما يدخل معرفته.')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {data && data.totals.mastery !== null && (
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${data.totals.mastery >= 80 ? 'bg-emerald-100 text-emerald-800' : data.totals.mastery >= 50 ? 'bg-amber-100 text-amber-900' : 'bg-red-100 text-red-800'}`}>
+              {T('نسبة اللي اتعلمه')} <span dir="ltr">{formatAdminNumber(data.totals.mastery)}%</span>
+            </span>
+          )}
+          <button onClick={reload} className={`${btn} bg-white border border-stone-300`} disabled={loading}>{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}{T('تحديث')}</button>
+        </div>
+      </div>
+      <Feedback error={error} loading={loading && !data} />
+      {data && (
+        <div className="mt-3 space-y-3">
+          <p className="text-xs text-stone-600">
+            {TP('أسئلة جديدة ما عرفش يرد عليها: {last} في آخر ٧ أيام، و{prev} في السبعة اللي قبلهم.', { last: formatAdminNumber(data.trend.last7), prev: formatAdminNumber(data.trend.prev7) })}{' '}
+            <span className={data.trend.direction === 'better' ? 'font-bold text-emerald-700' : data.trend.direction === 'worse' ? 'font-bold text-red-700' : 'text-stone-500'}>
+              {data.trend.direction === 'better' ? T('بيتحسن') : data.trend.direction === 'worse' ? T('محتاج مذاكرة أكتر') : T('ثابت')}
+            </span>
+          </p>
+          {data.shelves && (
+            <div data-testid="self-study-shelves">
+              <h3 className="mb-1.5 text-xs font-bold text-stone-700">{T('هيكل معلومات شاهين')}</h3>
+              <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+                {data.shelves.map((shelf) => (
+                  <div key={shelf.field} className={`rounded-lg border p-2 text-[11px] ${SHELF_STYLE[shelf.strength]}`}>
+                    <p className="flex items-center justify-between font-bold"><span>{label(shelf.field)}</span><span>{SHELF_LABELS[shelf.strength]}</span></p>
+                    <p className="mt-0.5 opacity-80">{TP('{lessons} درس · {words} كلمة', { lessons: formatAdminNumber(shelf.lessons), words: formatAdminNumber(shelf.words) })}{shelf.waiting ? ` · ${TP('{n} زائر مستني', { n: formatAdminNumber(shelf.waiting) })}` : ''}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {data.report && (
+            <div data-testid="self-study-report">
+              <h3 className="mb-1.5 text-xs font-bold text-stone-700">{T('تحليل أداء المحادثات')}</h3>
+              {!data.report.conversations
+                ? <p className="text-xs text-stone-500">{T('لسه مفيش محادثات كفاية للتحليل.')}</p>
+                : (
+                  <div className="space-y-1.5 text-xs text-stone-700">
+                    <p>{TP('{total} محادثة ({week} في آخر ٧ أيام) · {q} سؤال · متوسط {avg} سؤال في المحادثة.', { total: formatAdminNumber(data.report.conversations), week: formatAdminNumber(data.report.last7), q: formatAdminNumber(data.report.questions), avg: formatAdminNumber(data.report.avgQuestions) })}</p>
+                    <p>{TP('الزوار بيمشوا فين: {one} بعد سؤال واحد · {few} بعد سؤالين أو تلاتة · {many} بعد أربعة أو أكتر.', { one: formatAdminNumber(data.report.leave.afterOne), few: formatAdminNumber(data.report.leave.afterFew), many: formatAdminNumber(data.report.leave.afterMany) })}</p>
+                    {data.report.leftUnanswered > 0 && <p className="font-bold text-red-700">{TP('{n} محادثة انتهت بعد سؤال شاهين ما عرفش يرد عليه.', { n: formatAdminNumber(data.report.leftUnanswered) })}</p>}
+                    <div className="flex flex-wrap gap-1.5">
+                      {data.report.byField.slice(0, 6).map((f) => <span key={f.field} className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px]">{label(f.field)} · <span dir="ltr">{formatAdminNumber(f.share)}%</span></span>)}
+                    </div>
+                    {data.report.topQuestions.length > 0 && (
+                      <div>
+                        <p className="font-bold">{T('أسئلة بيبدأ بيها أكتر من زائر:')}</p>
+                        <ul className="mt-1 list-disc ps-5 text-[11px] text-stone-600">
+                          {data.report.topQuestions.map((q) => <li key={q.question} dir="auto">{q.question} <span className="text-stone-400" dir="ltr">×{formatAdminNumber(q.count)}</span></li>)}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+            </div>
+          )}
+          {!data.plan.length
+            ? <p className="text-xs text-emerald-700">{T('مفيش أسئلة مفتوحة دلوقتي. شاهين مذاكر كل اللي اتسأل فيه.')}</p>
+            : (
+              <>
+                {data.focus && <p className="text-xs rounded-lg bg-amber-50 border border-amber-200 p-2 text-amber-900">{TP('أول مجال يذاكره: {field} — فيه أكتر زوار مستنيين إجابة.', { field: label(data.focus) })}</p>}
+                <div className="flex flex-wrap gap-1.5">
+                  {data.fields.map((f) => (
+                    <span key={f.field} className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] text-stone-700">
+                      {label(f.field)} · <span dir="ltr">{f.mastery === null ? '—' : `${formatAdminNumber(f.mastery)}%`}</span> · {TP('{n} مفتوح', { n: formatAdminNumber(f.open) })}
+                    </span>
+                  ))}
+                </div>
+                <ol className="space-y-2">
+                  {data.plan.map((item, i) => (
+                    <li key={item.id} className="rounded-lg border border-stone-200 p-2.5 text-xs">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <p className="font-bold text-stone-800" dir="auto"><span className="text-stone-400" dir="ltr">{formatAdminNumber(i + 1)}.</span> {item.question}</p>
+                        <button type="button" onClick={() => onStudy(item.id, item.question, item.hint?.excerpt || '')} className={`${btn} bg-amber-800 text-white`}>{T('اكتب الدرس')}</button>
+                      </div>
+                      <p className="mt-1 text-[11px] text-stone-500">
+                        {label(item.field)} · {TP('اتسأل {n} مرة', { n: formatAdminNumber(item.count) })}{item.source === 'negative_feedback' ? ` · ${T('زائر ما عجبوش الرد')}` : ''}
+                      </p>
+                      {item.hint && (
+                        <p className="mt-1.5 rounded bg-stone-50 p-2 text-[11px] text-stone-600" dir="auto">
+                          <span className="font-bold">{T('أقرب حاجة يعرفها:')}</span> {item.hint.title} — {item.hint.excerpt}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function QualityPanel() {
   const gaps = useLoad<{ items: KnowledgeGap[] }>('/gaps');
   const feedback = useLoad<{ items: FeedbackItem[] }>('/feedback');
@@ -1964,8 +2165,9 @@ function QualityPanel() {
       {error && <p role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <PagesReviewCard />
       <SpecialtiesReviewCard />
+      <SelfStudyCard onStudy={(id, question, start) => { setEditing(id); setDraft({ title: question, content: start }); document.querySelector('[data-testid="gap-list"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
       <div className="grid xl:grid-cols-2 gap-4">
-        <section className={card}>
+        <section className={card} data-testid="gap-list">
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-bold text-sm flex items-center gap-1.5"><Lightbulb className="w-4 h-4 text-amber-600" />{T('فجوات المعرفة')}</h2>
             <div className="flex text-xs rounded-lg border border-stone-200 overflow-hidden">

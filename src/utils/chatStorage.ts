@@ -1,3 +1,4 @@
+import { validAgentReport, type AgentReport } from '../types/agent';
 import { safeChatSources, type ChatSource } from './chatSources';
 
 export type ShaheenProvider = 'gemini' | 'deepseek' | 'openai' | 'claude' | 'self_hosted' | 'openrouter' | 'perplexity';
@@ -17,6 +18,7 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
   kind?: 'error';
+  toolReport?: AgentReport;
   aiEngine?: {
     id: string;
     name: string;
@@ -29,6 +31,30 @@ export interface ChatMessage {
   /** Kept out of the visible reply; sent back only so sources can be shown if the visitor asks. */
   sources?: ChatSource[];
   activePerspectiveTab?: string;
+  /** «شاهين يقرا الصور»: a picture he attached — only a tiny thumbnail and what was read from it are kept. */
+  image?: ChatImage;
+  /** «استقبال الملفات»: a document he attached — its name and the text read from it (the file itself is not kept). */
+  file?: ChatFile;
+}
+export interface ChatFile { name: string; text?: string; pages?: number; source?: 'text' | 'ai' | 'device' }
+export function validChatFile(value: unknown): value is ChatFile {
+  if (!value || typeof value !== 'object') return false;
+  const f = value as ChatFile;
+  return typeof f.name === 'string' && f.name.length > 0 && f.name.length <= 120 &&
+    (f.text === undefined || (typeof f.text === 'string' && f.text.length <= 8000)) &&
+    (f.pages === undefined || (Number.isInteger(f.pages) && f.pages > 0 && f.pages < 100_000)) &&
+    (f.source === undefined || f.source === 'text' || f.source === 'ai' || f.source === 'device');
+}
+export interface ChatImage { thumb: string; name?: string; text?: string; description?: string; source?: 'ai' | 'device' }
+const THUMB = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+export function validChatImage(value: unknown): value is ChatImage {
+  if (!value || typeof value !== 'object') return false;
+  const i = value as ChatImage;
+  return typeof i.thumb === 'string' && i.thumb.length <= 60_000 && THUMB.test(i.thumb) &&
+    (i.name === undefined || (typeof i.name === 'string' && i.name.length <= 120)) &&
+    (i.text === undefined || (typeof i.text === 'string' && i.text.length <= 8000)) &&
+    (i.description === undefined || (typeof i.description === 'string' && i.description.length <= 2000)) &&
+    (i.source === undefined || i.source === 'ai' || i.source === 'device');
 }
 
 export interface StoredChatSession {
@@ -66,12 +92,15 @@ export function isChatMessage(value: unknown): value is ChatMessage {
     (message.role === 'user' || message.role === 'assistant') &&
     typeof message.text === 'string' && message.text.trim().length > 0 && message.text.length <= 32000 &&
     typeof message.timestamp === 'string' &&
+    (message.toolReport === undefined || validAgentReport(message.toolReport)) &&
     (message.kind === undefined || message.kind === 'error') &&
     (message.aiEngine === undefined || Boolean(message.aiEngine &&
       typeof message.aiEngine.id === 'string' && typeof message.aiEngine.name === 'string' &&
       typeof message.aiEngine.badge === 'string' && PROVIDERS.includes(message.aiEngine.provider))) &&
     (message.activePerspectiveTab === undefined || typeof message.activePerspectiveTab === 'string') &&
     (message.sources === undefined || safeChatSources(message.sources) !== undefined) &&
+    (message.image === undefined || (message.role === 'user' && validChatImage(message.image))) &&
+    (message.file === undefined || (message.role === 'user' && validChatFile(message.file))) &&
     (message.perspectives === undefined || (Array.isArray(message.perspectives) && message.perspectives.every((p) =>
       p && PROVIDERS.includes(p.provider) && PROVIDERS.includes(p.modelId) &&
       typeof p.name === 'string' && typeof p.badge === 'string' && typeof p.color === 'string' &&

@@ -1,3 +1,4 @@
+import { toolBuilderBench } from '../../src/utils/shaheenToolBuilder';
 /**
  * How Shaheen tests each AI tool: real requests to the live site (the same API GitHub Pages uses), or a
  * look at the files a tool publishes. Questions rotate every run, so answer caches do not hide problems.
@@ -8,6 +9,7 @@ import { defaultControls } from '../../src/utils/ownerAuthority';
 import { emptyStateOrders } from '../../src/utils/platformState';
 import { stateReply } from '../../src/utils/stateRoom';
 import { readFileSync } from 'node:fs';
+import { readTutorReply, runStudyPlan } from '../../src/utils/engineeringStudy';
 import type { AiToolId } from '../../src/utils/aiTools';
 import { readSeoState, stateSummary } from '../../src/seo/agentState';
 import { inspectAnswer, type Probe } from './checks';
@@ -86,6 +88,11 @@ async function chatProbes(ctx: ProbeContext): Promise<Probe[]> {
     // memory:false — the supervisor tests the live engines, not «ذاكرة شاهين»'s saved answers.
     out.push({ tool: 'shaheen_chat', question: q, answer, ms: r.ms, ok: !r.error, error: r.error, findings: r.error ? [] : inspectAnswer(answer, { language: lang, ms: r.ms }) });
   }
+  const tools = await timed(() => json<{ maxSteps?: number; tools?: string[] }>(ctx.fetch, `${ctx.site}/api/agent/capabilities`));
+  const validTools = tools.value?.maxSteps === 5 && Array.isArray(tools.value?.tools) && tools.value!.tools!.includes('create_file');
+  out.push({ tool: 'shaheen_chat', question: 'GET /api/agent/capabilities', answer: tools.value ? JSON.stringify(tools.value) : '',
+    ms: tools.ms, ok: !tools.error && validTools, error: tools.error,
+    findings: tools.error || validTools ? [] : [{ severe: true, text: 'وضع الأدوات لا يعلن قدراته الفعلية' }] });
   return out;
 }
 
@@ -108,6 +115,61 @@ async function newsArticleProbes(ctx: ProbeContext): Promise<Probe[]> {
   const answer = articles.map((a) => `## ${a.titleAr || ''}\n${a.summaryAr || ''}\n${(a.contentAr || '').slice(0, 500)}${(a.contentAr || '').length > 500 ? ' [اقتطاع من المشرف]' : ''}`).join('\n\n');
   const findings = r.error ? [] : articles.length ? inspectAnswer(answer, { language: 'ar', ms: r.ms }) : [{ severe: true, text: 'لا توجد مقالات' }];
   return [{ tool: 'news_articles', question: 'GET /api/news (مقالات اليوم)', answer, ms: r.ms, ok: !r.error && r.value?.success !== false, error: r.error, findings }];
+}
+
+/** «مساحة شاهين»: what is open (no vendor names), and one everyday question outside perfume answered in the visitor's language. */
+async function calculatorTutorProbes(ctx: ProbeContext): Promise<Probe[]> {
+  const questions = [
+    { question: 'احسب ١٥٪ من ٢٤٠؟', expected: 'local' },
+    { question: 'كتاب كان سعره ٨٠ جنيه واتعمل عليه خصم ١٥٪؛ إزاي أبدأ أحسب السعر بعد الخصم؟', expected: 'suggestion' },
+  ];
+  const out: Probe[] = [];
+  for (const { question, expected } of questions) {
+    const r = await timed(() => json<unknown>(ctx.fetch, `${ctx.site}/api/calculator/tutor`, post({ question, language: 'ar' }), 17_000));
+    const reply = readTutorReply(r.value);
+    const findings: Probe['findings'] = [];
+    let ok = false;
+    let answer = '';
+    if (expected === 'local' && reply?.kind === 'local') {
+      try { const result = runStudyPlan(reply.plan); ok = result.kind === 'calculation' && result.value.re === 36; } catch { /* invalid plan */ }
+      answer = ok ? 'الحاسبة حسبت خمسة عشر بالمئة من مئتين وأربعين محلياً: ستة وثلاثون.' : 'الحساب المحلي غير مطابق للمرجع.';
+    } else if (expected === 'suggestion' && reply?.kind === 'unavailable') {
+      // Optional engine outage is an honest fallback, not a generated answer.
+      ok = true;
+      answer = 'شرح شاهين غير متاح؛ الحاسبة المحلية لسه شغالة.';
+      findings.push({ severe: false, text: 'تعذّر اختبار التلميح الأونلاين؛ مسار عدم التوافر رجع بشكل صحيح.' });
+    } else if (expected === 'suggestion' && reply?.kind === 'suggestion') {
+      answer = reply.hint;
+      ok = true;
+      findings.push(...inspectAnswer(answer, { language: 'ar', ms: r.ms }));
+      if (!reply.plan) findings.push({ severe: false, text: 'مسألة الخصم واضحة ولم تُقترح لها صيغة قابلة للحساب.' });
+      else {
+        try {
+          const result = runStudyPlan(reply.plan);
+          if (result.kind !== 'calculation' || Math.abs(result.value.re - 68) > 1e-9) throw new Error('incorrect translation');
+        } catch { findings.push({ severe: true, text: 'الصيغة المقترحة لا تطابق مسألة الخصم المعروفة.' }); }
+      }
+    }
+    out.push({ tool: 'calculator_tutor', question, answer, ms: r.ms, ok, error: r.error, findings });
+  }
+  return out;
+}
+
+async function workspaceProbes(ctx: ProbeContext): Promise<Probe[]> {
+  const status = await timed(() => json<{ ai?: boolean; search?: string; image?: string }>(ctx.fetch, `${ctx.site}/api/workspace/status`));
+  const s = status.value;
+  const statusFindings: Probe['findings'] = [];
+  for (const check of toolBuilderBench()) if (!check.ok) statusFindings.push({ severe: true, text: `فشل اختبار تشغيل بلوكات مساحة شاهين: ${check.id}` });
+  if (!status.error && s && /gemini|openai|claude|deepseek|perplexity/i.test(JSON.stringify(s))) statusFindings.push({ severe: true, text: 'حالة المساحة بتكشف اسم منصة ذكاء للزوار' });
+  if (!status.error && s && s.ai === false) statusFindings.push({ severe: false, text: 'المساحة من غير منصة ذكاء متاحة دلوقتي' });
+  const q = 'اكتبلي 3 نصايح قصيرة علشان أنظم وقتي في المذاكرة';
+  const asked = await timed(() => json<{ reply?: string }>(ctx.fetch, `${ctx.site}/api/workspace/ask`, post({ messages: [{ role: 'user', text: q }], language: 'ar' })));
+  const answer = asked.value?.reply || '';
+  const findings: Probe['findings'] = asked.error ? [] : inspectAnswer(answer, { language: 'ar', ms: asked.ms, maxChars: 4000 });
+  return [
+    { tool: 'shaheen_workspace', question: 'GET /api/workspace/status', answer: s ? JSON.stringify(s) : '', ms: status.ms, ok: !status.error, error: status.error, findings: statusFindings },
+    { tool: 'shaheen_workspace', question: q, answer, ms: asked.ms, ok: !asked.error && Boolean(answer), error: asked.error, findings },
+  ];
 }
 
 async function mediaProbes(ctx: ProbeContext): Promise<Probe[]> {
@@ -238,6 +300,7 @@ function schoolProbes(ctx: ProbeContext): Probe[] {
   const school = readLive<School>(ctx, 'shaheen-school.json');
   if (!school) return [{ tool: 'shaheen_school', question: 'تقرير مدرسة شاهين', answer: '', ms: 0, ok: false, error: 'التقرير غير موجود (لم تعمل المدرسة بعد)', findings: [] }];
   const findings = [] as Probe['findings'];
+  for (const check of toolBuilderBench()) if (!check.ok) findings.push({ severe: true, text: `فشل تشغيل مثال مصنع البلوكات: ${check.id}` });
   const ageH = (ctx.now - Date.parse(school.updatedAt)) / 3600_000;
   if (ageH > 13) findings.push({ severe: false, text: `المدرسة لم تعمل منذ ${Math.round(ageH)} ساعة` });
   if (school.reliance.score < 50) findings.push({ severe: false, text: `شاهين يرد وحده على ${school.reliance.score}% فقط من أسئلة الامتحان` });
@@ -519,4 +582,6 @@ export const PROBES: Record<AiToolId, (ctx: ProbeContext) => Probe[] | Promise<P
   language_agent: languageAgentProbes,
   platform_owner_agent: platformOwnerProbes,
   visitor_suggestions: visitorSuggestionsProbes,
+  shaheen_workspace: workspaceProbes,
+  calculator_tutor: calculatorTutorProbes,
 };

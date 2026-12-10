@@ -14,14 +14,9 @@ name: Shaheen news, assistant training and AI supervision (every 12 hours)
 # src/data/products.json retrains the changed products right away.
 
 on:
-  schedule:
-    # 03:07 and 15:07 UTC = 06:07 and 18:07 Cairo (summer time). The first run starts as soon as this is merged.
-    - cron: '7 3,15 * * *'
+  # Paused on GitHub (2026-11): robots no longer run on a schedule here. GitHub Actions is used only to build,
+  # test and deploy the site; robots move to their own server (docs/ROBOT_DISTRIBUTION.md). Manual run only.
   workflow_dispatch:
-  push:
-    branches: [main, 'arena/**']
-    paths: ['scripts/shaheen-news/**', 'scripts/shaheen-supervisor/**', 'scripts/shaheen-store/**', 'server/design/**', 'src/admin/DesignStudioPanel.tsx', 'src/types/design.ts', 'src/data/products.json', 'src/utils/storeCatalog.ts', 'src/utils/aiTools.ts', '.github/workflows/shaheen-news.yml']
-
 permissions:
   contents: write
   actions: write
@@ -104,13 +99,8 @@ jobs:
           git config user.name "Shaheen news bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # main moves often and other bots write some of the same files: scripts/ci/publish.mjs handles both.
-          before=$(git rev-parse HEAD)
           node scripts/ci/publish.mjs "نشرة شاهين: تحديث الأخبار وتدريب مساعد شام والمتجر $(date -u +%Y-%m-%dT%H:%MZ)" src/data/live \
             || { echo "::error::Could not push the news update"; exit 1; }
-          # Bot pushes do not trigger other workflows. Start the owner-gated language agent explicitly.
-          if [ "$(git rev-parse HEAD)" != "$before" ]; then
-            gh workflow run shaheen-languages.yml --ref main || echo "::warning::Language agent dispatch failed; scheduled runs will retry"
-          fi
 
   supervise:
     name: Shaheen supervises the AI tools

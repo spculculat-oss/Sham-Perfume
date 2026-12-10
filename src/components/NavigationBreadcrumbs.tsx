@@ -23,13 +23,16 @@ import {
   Users,
   Atom,
   ShoppingBag,
+  Wand2,
 } from 'lucide-react';
+import { wsText } from '../workspace/strings';
 import { SupportedLanguage } from '../types/i18n';
 import { t } from '../لغات/i18n';
-import { LText, makeT } from '../لغات/localize';
+import { LText, makeT, pickArEn } from '../لغات/localize';
 import { isRTL } from '../لغات/localizedContent';
 import { uiLabel } from '../لغات/uiTextL10n';
 import { cosmeticsText } from '../لغات/cosmeticsL10n';
+import { ISLAMIC_LIBRARY_TITLE } from '../library/islamic/entry';
 import { designersText } from '../لغات/designersL10n';
 
 
@@ -64,6 +67,7 @@ interface NavigationBreadcrumbsProps {
   previousTabLabel?: string;
   currentLang?: SupportedLanguage;
   onOpenPrintModal?: () => void;
+  compact?: boolean;
 }
 
 export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
@@ -74,6 +78,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
   previousTabLabel,
   currentLang = 'ar',
   onOpenPrintModal,
+  compact = false,
 }) => {
   const isRtl = isRTL(currentLang);
   const L = makeT(currentLang, S);
@@ -82,15 +87,18 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
 
   const tabConfigs: Record<string, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
     home: { label: t('nav_home', currentLang), icon: Home },
+    studio: { label: currentLang === 'ar' ? 'استوديو المشاريع' : 'Project Studio', icon: FlaskConical },
     concentration: { label: t('nav_calc', currentLang), icon: FlaskConical },
     molecule_studio: { label: uiLabel('molecule_studio', currentLang), icon: Atom },
     perfume_news: { label: t('nav_news', currentLang), icon: Newspaper },
     world_perfumes: { label: t('nav_world_perfumes', currentLang), icon: Compass },
+    islamic_library: { label: pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en), icon: BookOpen },
     raw_materials: { label: t('nav_raw_materials', currentLang), icon: Scale },
     pyramid: { label: t('nav_pyramid', currentLang), icon: Layers },
     alcohol: { label: t('nav_alcohol', currentLang), icon: Hourglass },
     costing: { label: t('nav_costing', currentLang), icon: DollarSign },
     master_ai: { label: t('nav_ai_master', currentLang), icon: Bot },
+    workspace: { label: wsText(currentLang, 'title'), icon: Wand2 },
     maceration_simulator: { label: L('aging_sim_full'), icon: Hourglass },
     library: { label: t('nav_library', currentLang), icon: BookMarked },
     guide: { label: t('nav_guide', currentLang), icon: BookOpen },
@@ -103,7 +111,9 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
   };
 
   // Deep routes («community/messenger/<id>», «store/<slug>»…) show their section's name, never the raw route.
-  tabConfigs.community = { label: currentLang === 'ar' ? 'مجتمع شام' : 'Sham Community', icon: Users };
+  tabConfigs.community = { label: pickArEn(currentLang, 'مجتمع شام', 'Sham Community'), icon: Users };
+  // «جديد من جوجل استوديو»: مسار التجميل متعدد الطبقات (cosmetics/hub/studio) يعرض اسم القسم نفسه.
+  tabConfigs.cosmetics = { label: cosmeticsText(currentLang, 'sectionCosmetics'), icon: Sparkles };
   const configFor = (tab: string) => tabConfigs[tab] || tabConfigs[tab.split('/')[0]];
   const prettify = (tab: string) => tab.split('/')[0].replace(/_/g, ' ');
   const currentConfig = configFor(activeTab) || { label: prettify(activeTab), icon: Sparkles };
@@ -121,11 +131,25 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
     { id: 'world_perfumes', label: L('ql_world'), icon: Compass },
     { id: 'raw_materials', label: L('ql_raw'), icon: Scale },
     { id: 'master_ai', label: L('ql_ai'), icon: Bot },
+    { id: 'workspace', label: wsText(currentLang, 'title'), icon: Wand2 },
     { id: 'library', label: L('ql_library'), icon: BookMarked },
     { id: 'guide', label: L('ql_guide'), icon: BookOpen },
   ];
 
   if (activeTab === 'home') return null;
+
+  if (activeTab === 'perfume_news') return (
+    <nav className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-stone-600" aria-label={L('jump_to')}>
+      <button type="button" onClick={() => onNavigate('home')} className="inline-flex min-h-11 items-center gap-1.5 font-semibold hover:text-rose-900" title={L('home_tooltip')}>
+        <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{L('home_trail')}
+      </button>
+      <Separator className="h-3.5 w-3.5 shrink-0 text-stone-500" aria-hidden="true" />
+      <span aria-current="page">{L('ql_news')}</span>
+      {canGoBack && <button type="button" onClick={onGoBack} className="ms-auto inline-flex min-h-11 items-center gap-1.5 font-semibold hover:text-rose-900" title={L('back_tooltip')}>
+        <BackIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{L('back_btn')}
+      </button>}
+    </nav>
+  );
 
   return (
     <div className="mb-6 bg-white/90 backdrop-blur-md border border-stone-200/90 rounded-2xl p-3 sm:p-4 shadow-xs">
@@ -175,7 +199,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
         </div>
 
         {/* Spec Sheet Print Shortcut */}
-        {onOpenPrintModal && (
+        {!compact && onOpenPrintModal && (
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={onOpenPrintModal}
@@ -190,7 +214,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
       </div>
 
       {/* Jump To Bar */}
-      <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+      {!compact && <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
         <span className="text-[11px] font-bold text-stone-400 shrink-0 ml-1">
           {L('jump_to')}
         </span>
@@ -212,7 +236,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
             </button>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 };

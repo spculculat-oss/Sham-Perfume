@@ -1,6 +1,6 @@
 /**
- * Copies Shaheen's AI keys from GitHub Actions secrets into the Vercel projects' environment
- * variables and redeploys production only when something actually changed.
+ * Copies Shaheen's AI keys and the public light-robots endpoint from GitHub Actions into Vercel
+ * environment variables, then redeploys production only when something actually changed.
  *
  *   VERCEL_TOKEN     (required) https://vercel.com/account/tokens — scoped to the team
  *   VERCEL_SCOPE     team slug (default sham-de37)
@@ -30,6 +30,8 @@ const KEYS = {
   SHAM_GMAIL_APP_PASSWORD: 'gmail',
   // «الدفع في متجر شام»: the payment server needs them (verified by scripts/verify-payments.mts as `kashier`).
   KASHIER_MERCHANT_ID: 'kashier', KASHIER_API_KEY: 'kashier', KASHIER_SECRET_KEY: 'kashier', KASHIER_MODE: 'kashier', KASHIER_CURRENCIES: 'kashier',
+  // Background rail. Absent secrets are left untouched. Values are never printed.
+  WORLDFIRST_CLIENT_ID: 'worldfirst', WORLDFIRST_PRIVATE_KEY: 'worldfirst', WORLDFIRST_PUBLIC_KEY: 'worldfirst', WORLDFIRST_API_HOST: 'worldfirst', WORLDFIRST_API_KEY: 'worldfirst',
 };
 const BLOCKING = new Set(['invalid_key', 'no_credit', 'missing']);
 const gh = Boolean(process.env.GITHUB_ACTIONS);
@@ -62,13 +64,16 @@ function pickNewest(deployments, sha = process.env.GITHUB_SHA) {
  * env rebuild of it, e.g. an earlier sync). Promoting also unpins a rolled-back project.
  */
 async function ensureLive(project, target) {
-  const live = await liveId(project);
-  if (!live || live === target.uid) return true;
-  if (target.sha) {
+  const details = await vercel(`/v9/projects/${encodeURIComponent(project)}`);
+  const live = details?.targets?.production?.id;
+  if (live === target.uid) return true;
+  if (live && target.sha) {
     const liveSha = (await vercel(`/v13/deployments/${encodeURIComponent(live)}`).catch(() => null))?.meta?.githubCommitSha;
     if (liveSha === target.sha) return true;
   }
-  await vercel(`/v10/projects/${encodeURIComponent(project)}/promote/${encodeURIComponent(target.uid)}`, { method: 'POST' });
+  // Unlike v9 idOrName lookups, the promote endpoint requires the project's immutable prj_ id.
+  if (!details?.id) throw new Error('Project lookup returned no id; refusing to promote by name');
+  await vercel(`/v10/projects/${encodeURIComponent(details.id)}/promote/${encodeURIComponent(target.uid)}`, { method: 'POST' });
   for (let i = 0; i < 24; i++) {
     if ((await liveId(project)) === target.uid) {
       note('notice', `Vercel ${project}`, `production was pinned to an older build (${live}) — promoted the newest build ${target.uid}; automatic go-live is back on`);
@@ -99,26 +104,28 @@ const wanted = Object.entries(KEYS).flatMap(([key, engine]) => {
     note('warning', `Vercel sync ${key}`, `skipped: the GitHub key failed verification (${status}); production key left as is`);
     return [];
   }
-  return [{ key, value }];
+  return [{ key, value, type: 'encrypted' }];
 });
-if (!wanted.length) note('notice', 'Vercel sync', 'no usable AI keys in GitHub secrets — nothing to copy, only checking that production is current');
+const lightRobotsUrl = process.env.VITE_LIGHT_ROBOTS_URL?.trim();
+if (lightRobotsUrl) wanted.push({ key: 'VITE_LIGHT_ROBOTS_URL', value: lightRobotsUrl, type: 'plain' });
+if (!wanted.length) note('notice', 'Vercel sync', 'no usable AI keys or light-robots URL — nothing to copy, only checking that production is current');
 
 let failures = 0;
 for (const project of projects) {
   try {
     const { envs = [] } = await vercel(`/v9/projects/${encodeURIComponent(project)}/env`);
     const changed = [];
-    for (const { key, value } of wanted) {
+    for (const { key, value, type } of wanted) {
       const existing = envs.filter((e) => e.key === key);
       let same = false;
-      if (existing.length === 1 && TARGETS.every((t) => existing[0].target?.includes(t))) {
+      if (existing.length === 1 && existing[0].type === type && TARGETS.every((t) => existing[0].target?.includes(t))) {
         const full = await vercel(`/v1/projects/${encodeURIComponent(project)}/env/${existing[0].id}`).catch(() => null);
         same = typeof full?.value === 'string' && full.value === value;
       }
       if (same) continue;
       for (const e of existing) await vercel(`/v9/projects/${encodeURIComponent(project)}/env/${e.id}`, { method: 'DELETE' });
       await vercel(`/v10/projects/${encodeURIComponent(project)}/env`, {
-        method: 'POST', body: JSON.stringify({ key, value, type: 'encrypted', target: TARGETS }),
+        method: 'POST', body: JSON.stringify({ key, value, type, target: TARGETS }),
       });
       changed.push(key);
     }

@@ -105,6 +105,54 @@ test('discussions: threads, replies, one vote each, the author marks the solving
   await assert.rejects(hub.thread(ctx, lina.id, other.id), { code: 'NOT_FOUND' }, 'moderated threads disappear');
 });
 
+test('automatically rejects explicit or obscene text in comments and discussion content', async () => {
+  const author = await member('ModerationAuthor');
+  const commenter = await member('ModerationCommenter');
+  const post = await social.createPost(ctx, author.id, { body: 'مشاركة عن تجربة عطر جديدة' });
+  await assert.rejects(social.addComment(ctx, commenter.id, post.id, 'fuck'), { code: 'CONTENT_NOT_ALLOWED' });
+  assert.equal((await social.comments(ctx, author.id, post.id)).length, 0, 'rejected comments are never published');
+
+  await assert.rejects(hub.createThread(ctx, commenter.id, { title: 'نقاش عادي', body: 'محتوى porn هنا' }), { code: 'CONTENT_NOT_ALLOWED' });
+  const thread = await hub.createThread(ctx, commenter.id, { title: 'نقاش حول التعتيق' });
+  await assert.rejects(hub.replyThread(ctx, author.id, thread.id, 'fuck'), { code: 'CONTENT_NOT_ALLOWED' });
+  assert.equal((await hub.thread(ctx, commenter.id, thread.id)).replyList.length, 0, 'rejected replies are never published');
+});
+
+test('discussion formula attachments respect private, friends and public recipe visibility', async () => {
+  const perfumer = await member('FormulaMaker');
+  const friend = await member('FormulaFriend');
+  const stranger = await member('FormulaStranger');
+  await befriend(perfumer, friend);
+
+  const formulaData = {
+    formulation: { concentrationPercent: 20, bottleVolumeMl: 50, concentrationType: 'edp' },
+    pyramidNotes: [{ nameAr: 'عود', nameEn: 'Oud', category: 'base', percentageOfOil: 35 }],
+  };
+  const privateRecipe = await svc.saveRecipe(ctx, perfumer.id, { title: 'Private Oud', data: formulaData, visibility: 'private' });
+  const privateThread = await hub.createThread(ctx, perfumer.id, { title: 'مراجعة تركيبة خاصة', category: 'review', recipeId: privateRecipe.id });
+  assert.equal((await hub.thread(ctx, perfumer.id, privateThread.id)).recipe?.id, privateRecipe.id, 'the owner sees their private formula');
+  assert.equal((await hub.thread(ctx, friend.id, privateThread.id)).recipe, null, 'private formula data stays private even when the discussion is readable');
+
+  const friendsRecipe = await svc.saveRecipe(ctx, perfumer.id, { title: 'Friends Oud', data: formulaData, visibility: 'friends' });
+  const friendsThread = await hub.createThread(ctx, perfumer.id, { title: 'رأي الأصدقاء في التركيبة', category: 'review', recipeId: friendsRecipe.id });
+  assert.equal((await hub.thread(ctx, friend.id, friendsThread.id)).recipe?.id, friendsRecipe.id, 'accepted friends can see a friends-only formula');
+  assert.equal((await hub.thread(ctx, stranger.id, friendsThread.id)).recipe, null, 'strangers cannot read friends-only formula data');
+  assert.equal((await hub.threads(ctx, friend.id, { category: 'review' })).find((thread) => thread.id === friendsThread.id)?.recipe?.id, friendsRecipe.id, 'the discussion list applies the same friend visibility');
+  assert.equal((await hub.threads(ctx, stranger.id, { category: 'review' })).find((thread) => thread.id === friendsThread.id)?.recipe, null, 'the discussion list does not leak friends-only formulas');
+
+  const publicRecipe = await svc.saveRecipe(ctx, perfumer.id, { title: 'Public Oud', data: formulaData, visibility: 'public' });
+  const publicThread = await hub.createThread(ctx, perfumer.id, { title: 'تركيبة متاحة للنقد العام', category: 'review', recipeId: publicRecipe.id });
+  const visible = await hub.thread(ctx, stranger.id, publicThread.id);
+  assert.equal(visible.recipe?.id, publicRecipe.id);
+  assert.equal((visible.recipe?.data.formulation as { concentrationPercent?: number } | undefined)?.concentrationPercent, 20);
+
+  await assert.rejects(
+    hub.createThread(ctx, stranger.id, { title: 'محاولة إرفاق تركيبة الغير', recipeId: publicRecipe.id }),
+    { code: 'NOT_FOUND' },
+    'a member cannot attach another member\'s recipe',
+  );
+});
+
 test('reviews: one per member, real average, «verified purchase» only with a paid order', async () => {
   const buyer = await member('Buyer'); const visitor = await member('Visitor');
   const SKU = 'SP-OUD-001';
@@ -168,4 +216,26 @@ test('HTTP: reviews are public to read, stories and discussions need an account'
     const anon = await (await fetch(`${base}/community/reviews/SKU-1`)).json();
     assert.equal(anon.reviews[0].mine, false);
   } finally { server.close(); }
+});
+
+
+test('schema v16 upgrades an existing v13 community database without losing threads', async () => {
+  const legacy = await connectPglite();
+  try {
+    await migrate(legacy);
+    const legacyCtx: svc.Ctx = { sql: legacy, vault: new Vault(KEY), env: {} };
+    const owner = await svc.register(legacyCtx, { name: 'Legacy Member', email: 'legacy.member@example.com', password: PASSWORD });
+    await legacy.query(`INSERT INTO threads (id, author_id, category, title, body, tags) VALUES ('legacy-thread', $1, 'review', 'Old discussion survives', 'Keep this thread', '[]')`, [owner.me.id]);
+    await legacy.query(`INSERT INTO community_meta (key, value) VALUES ('schema', '13') ON CONFLICT (key) DO UPDATE SET value = '13'`);
+    await legacy.query(`ALTER TABLE threads DROP COLUMN recipe_id`);
+    await migrate(legacy);
+    const [column] = await legacy.query(`SELECT column_name FROM information_schema.columns WHERE table_name = 'threads' AND column_name = 'recipe_id'`);
+    const [version] = await legacy.query(`SELECT value FROM community_meta WHERE key = 'schema'`);
+    assert.ok(column, 'the additive migration restores the formula reference column');
+    assert.equal(Number(version.value), 16);
+    const [thread] = await legacy.query(`SELECT title, body FROM threads WHERE id = 'legacy-thread'`);
+    assert.deepEqual(thread, { title: 'Old discussion survives', body: 'Keep this thread' }, 'existing discussion data survives the additive migration');
+  } finally {
+    await legacy.close();
+  }
 });

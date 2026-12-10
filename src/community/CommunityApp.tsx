@@ -5,7 +5,7 @@
  * `#community…` address; `route` is the part after `community/`.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Coffee, Home, LayoutGrid, LogOut, Mail, MessageCircle, Radio, Search, Store, User, Users, Wrench } from 'lucide-react';
+import { Bell, Calendar, Coffee, Film, Home, Layers, LayoutGrid, LogOut, Mail, MessageCircle, Radio, Search, Store, User, Users, Wrench } from 'lucide-react';
 import HubAuth from './HubAuth';
 import CommunityDirectory from './CommunityDirectory';
 import Mailbox from './Mailbox';
@@ -14,6 +14,8 @@ import Messenger from './Messenger';
 import { FriendsPage, NotificationsPage, PostPage, SocialFeed } from './SocialPortal';
 import { ProfilePage } from './ProfilePage';
 import { DiscussionsPage } from './DiscussionsPage';
+import { SharePage } from './SharePage';
+import { readShareDraft } from './share';
 import { FloatingMessengerDock } from './FloatingMessengerDock';
 import { GeneralNewsPeriodic } from './GeneralNewsPeriodic';
 import { StoreDirectory, StorePage } from './Stores';
@@ -21,6 +23,13 @@ import UserPortal from './UserPortal';
 import { signOut, useSession } from './session';
 import { Avatar, Badge, Btn, Card, Empty, Spinner, Toast, resolveCommunityLanguage, tx, type Lang } from './ui';
 import { cx, type PublicUser } from './api';
+// «جديد من جوجل استوديو»: المجموعات والفعاليات ومشاهدة «ريلز» المعمل + مكالمات الماسنجر والبث الحي.
+import { GroupsPage } from './GroupsPage';
+import { EventsPage } from './EventsPage';
+import { WatchPage } from './WatchPage';
+import { IncomingCallBanner, LiveCallStage } from './LiveCallModal';
+import { GoLiveLauncherModal, LiveStreamStudio } from './LiveStreamStudio';
+import { useMessengerCall } from './useMessengerCall';
 
 export default function CommunityApp({ lang: siteLang, route, navigate, onSignedIn }: { lang: string; route: string; navigate: (tab: string) => void; onSignedIn?: () => void }) {
   const lang: Lang = resolveCommunityLanguage(siteLang);
@@ -28,6 +37,9 @@ export default function CommunityApp({ lang: siteLang, route, navigate, onSigned
   const session = useSession();
   const [toast, setToast] = useState('');
   const [dockUser, setDockUser] = useState<string | null>(null);
+  // «جديد من جوجل استوديو»: مكالمات الماسنجر الصوتية/المرئية + غرف البث الحي (WebRTC عبر /ws/messenger-calls).
+  const call = useMessengerCall(session, lang, setToast);
+  const [goLiveOpts, setGoLiveOpts] = useState<{ conversationId?: string | null; conversationTitle?: string } | null>(null);
   /** `go('')` = the feed; `go('../tab')` leaves the community for another tab of the site (a calculator, Shaheen…). */
   const go = useCallback((r: string) => {
     if (r.startsWith('../')) navigate(r.slice(3));
@@ -57,6 +69,10 @@ export default function CommunityApp({ lang: siteLang, route, navigate, onSigned
     { id: 'menu', label: t('كل الأقسام', 'All sections'), icon: <LayoutGrid className="h-5 w-5" /> },
     { id: 'social', label: t('الرئيسية', 'Home'), icon: <Home className="h-5 w-5" /> },
     { id: 'discussions', label: t('مجلس النقاش', 'Discussions'), icon: <Coffee className="h-5 w-5" /> },
+    // «جديد من جوجل استوديو»: الفيديو والمجموعات والفعاليات.
+    { id: 'watch', label: t('فيديو', 'Watch'), icon: <Film className="h-5 w-5" /> },
+    { id: 'groups', label: t('المجموعات', 'Groups'), icon: <Layers className="h-5 w-5" /> },
+    { id: 'events', label: t('الفعاليات', 'Events'), icon: <Calendar className="h-5 w-5" /> },
     { id: 'news', label: t('أخبار العطور', 'Perfume news'), icon: <Radio className="h-5 w-5" /> },
     { id: 'friends', label: t('الأصدقاء', 'Friends'), icon: <Users className="h-5 w-5" />, badge: pulse?.requests },
     { id: 'messenger', label: t('الماسنجر', 'Messenger'), icon: <MessageCircle className="h-5 w-5" />, badge: pulse?.messages },
@@ -65,18 +81,39 @@ export default function CommunityApp({ lang: siteLang, route, navigate, onSigned
     { id: 'me', label: t('بوابتي', 'My portal'), icon: <User className="h-5 w-5" /> },
     { id: 'merchant', label: t('بوابة التجار', 'Merchants'), icon: <Wrench className="h-5 w-5" /> },
   ];
-  const active = !page ? 'social' : page === 'u' || page === 'post' ? 'social' : page === 'store' ? 'stores' : page;
+  const active = !page ? 'social' : page === 'u' || page === 'post' || page === 'share' ? 'social' : page === 'store' ? 'stores' : page;
   const isPublic = page === 'stores' || page === 'store' || page === 'news';
 
   let body: React.ReactNode;
   if (session.status === 'loading') body = <Spinner />;
   else if (session.status === 'disabled' || session.status === 'offline') body = <NotReady lang={lang} offline={session.status === 'offline'} />;
   else if (page === 'stores') body = <StoreDirectory lang={lang} go={go} />;
-  else if (page === 'store' && a) body = <StorePage lang={lang} go={go} slug={a} />;
+  else if (page === 'store' && a) body = <StorePage lang={lang} go={go} slug={a} toast={setToast} />;
   else if (page === 'news') body = <GeneralNewsPeriodic lang={lang} go={go} toast={setToast} />;
-  else if (!member) body = <HubAuth lang={lang} initial={page === 'join' ? 'register' : 'login'} onDone={(merchant) => go(merchant ? 'merchant' : 'social')} />;
+  // «جديد من جوجل استوديو»: صفحات المجموعات والفعاليات ومشاهدة الفيديو — عامة للزوار مثل المتاجر والأخبار.
+  else if (page === 'watch') body = <WatchPage lang={lang} go={go} toast={setToast} />;
+  else if (page === 'groups') body = <GroupsPage lang={lang} session={session} groupId={a} go={go} toast={setToast} onOpenMessenger={openChat} />;
+  else if (page === 'events') body = <EventsPage lang={lang} session={session} go={go} toast={setToast} />;
+  else if (!member) body = (
+    <>
+      {page === 'share' && readShareDraft() && (
+        <div className="mx-auto mb-3 max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-3 text-center text-xs font-bold text-amber-900" data-testid="share-login-note">
+          {t('سجّل دخولك أو اعمل حساب، واللي عايز تشاركه هيفضل مستنيك.', 'Sign in or join — what you want to share stays waiting for you.')}
+        </div>
+      )}
+      <HubAuth lang={lang} initial={page === 'join' ? 'register' : 'login'} onDone={(merchant) => go(readShareDraft() ? 'share' : merchant ? 'merchant' : 'social')} />
+    </>
+  );
+  else if (page === 'share') body = <SharePage lang={lang} go={go} toast={setToast} />;
   else if (page === 'menu') body = <CommunityDirectory lang={lang} go={go} search={<PeopleSearch lang={lang} go={go} expanded />} />;
-  else if (page === 'messenger') body = <Messenger lang={lang} session={session} chatId={a} go={go} toast={setToast} />;
+  else if (page === 'messenger') body = (
+    <Messenger
+      lang={lang} session={session} chatId={a} go={go} toast={setToast}
+      onStartCall={(id, mode, peer, meta) => void call.startCall(id, mode, peer, meta)}
+      onOpenGoLive={(opts) => setGoLiveOpts(opts || {})}
+      subscribeChatEvent={call.subscribeChatEvent}
+    />
+  );
   else if (page === 'mail') body = <Mailbox lang={lang} session={session} route={parts.slice(1).join('/')} go={go} toast={setToast} />;
   else if (page === 'me') body = <UserPortal lang={lang} session={session} section={a} go={go} toast={setToast} />;
   else if (page === 'merchant') body = <MerchantPortal lang={lang} session={session} section={a} go={go} toast={setToast} />;
@@ -128,6 +165,30 @@ export default function CommunityApp({ lang: siteLang, route, navigate, onSigned
       {member && dockUser && (
         <FloatingMessengerDock lang={lang} userId={dockUser} toast={setToast} onClose={() => setDockUser(null)}
           onExpand={(id) => { setDockUser(null); go(`messenger/${id}`); }} />
+      )}
+      {/* «جديد من جوجل استوديو»: بانر المكالمة الواردة + مسرح المكالمة الجارية + مشغل البث الحي. */}
+      {call.incomingCall && (
+        <IncomingCallBanner lang={lang} call={call.incomingCall}
+          onAccept={(mode) => void call.acceptIncomingCall(mode)} onDecline={call.declineIncomingCall} />
+      )}
+      {call.activeCall && (
+        <LiveCallStage lang={lang} call={call.activeCall} connStats={call.connStats} localAudioLevel={call.localAudioLevel}
+          videoQuality={call.videoQuality} onChangeQuality={call.setVideoQuality} devices={call.devices}
+          selectedCameraId={call.selectedCameraId} selectedMicId={call.selectedMicId} onSwitchDevice={call.switchMediaDevice}
+          onSendReaction={call.sendCallReaction} onSendChat={call.sendCallChat} onEnd={call.endCall}
+          onToggleMute={call.toggleMute} onToggleCamera={call.toggleCamera} onToggleScreenShare={call.toggleScreenShare} />
+      )}
+      {goLiveOpts && (
+        <GoLiveLauncherModal lang={lang} conversationId={goLiveOpts.conversationId} conversationTitle={goLiveOpts.conversationTitle}
+          onClose={() => setGoLiveOpts(null)} onStart={(opts) => call.startLiveBroadcast(opts)} />
+      )}
+      {call.activeLive && (
+        <LiveStreamStudio lang={lang} live={call.activeLive} connStats={call.connStats} localAudioLevel={call.localAudioLevel}
+          videoQuality={call.videoQuality} onChangeQuality={call.setVideoQuality} devices={call.devices}
+          selectedCameraId={call.selectedCameraId} selectedMicId={call.selectedMicId} onSwitchDevice={call.switchMediaDevice}
+          onLeave={call.leaveLiveStream} onSendComment={call.sendLiveComment} onSendReaction={call.sendLiveReaction}
+          onToggleHandRaise={call.toggleLiveHandRaise} onAdmitGuest={call.admitLiveGuest} onPinFormula={call.pinLiveFormula}
+          onToggleMute={call.toggleLiveMute} onToggleCamera={call.toggleLiveCamera} onToggleScreenShare={call.toggleLiveScreenShare} />
       )}
       {toast && <Toast text={toast} onDone={() => setToast('')} />}
     </div>

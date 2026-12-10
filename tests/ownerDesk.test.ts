@@ -109,6 +109,16 @@ test('the desk acts only on the owner\'s own requests, and checks everything bef
   assert.equal(isOwnersRequest(ev(OWNER.github, 'OWNER', `${CHANGE_TITLE_PREFIX}وقف روبوت`)), true);
   assert.equal(isOwnersRequest(ev('someone', 'NONE', `${CHANGE_TITLE_PREFIX}وقف روبوت`)), false);
   assert.equal(isOwnersRequest(ev(OWNER.github, 'OWNER', 'عنوان تاني')), false);
+  // Issues #713, #716 and #717 (2026-11-29) carry the room's exact title and a valid `shaheen-change` block — they
+  // were opened by a second account, NDT-INSCO, not by the owner. They must stay ignored: whoever holds that
+  // account could otherwise pause every robot or push code. GitHub's own `author_association` is what decides,
+  // never the title, the body or a claim in the text.
+  for (const number of [713, 716, 717]) {
+    assert.equal(isOwnersRequest({ issue: { number, title: `${CHANGE_TITLE_PREFIX}رجّع كل الروبوتات`, body: '```shaheen-change\nH4sIAAAA\n```', user: { login: 'NDT-INSCO' }, author_association: 'NONE' } }), false,
+      `issue #${number} is not the owner’s request`);
+  }
+  // …and the same issue is accepted only when it really comes from the owner's account with GitHub's OWNER mark.
+  assert.equal(isOwnersRequest({ issue: { number: 713, title: `${CHANGE_TITLE_PREFIX}رجّع كل الروبوتات`, body: '', user: { login: OWNER.github }, author_association: 'OWNER' } }), true);
   assert.deepEqual(DESK_CHECKS, ['npm run lint', 'npm test', 'npm run build:pages', 'npm run build:vercel', 'npm run test:vercel']);
   // The desk itself can never be changed from the room.
   assert.equal(isReadablePath('src/utils/ownerDesk.ts') && planChange([{ path: 'src/utils/ownerDesk.ts', search: 'a', replace: 'b' }], () => 'a').problems.length === 0, false);
@@ -133,4 +143,14 @@ test('the owner chose: the robots go to «دولة المنصة» for approvals,
 test('an order\'s answer in the room is remembered next to the change cards', () => {
   const room = readRoom({ version: 1, messages: [{ id: 'm1', by: 'shaheen', text: 'x', at: '2026-10-22T00:00:00Z' }], decisions: { m1: 'returned', 'm1:order:0': 'sent', 'zz:order:0': 'sent', m2: 'sent' } });
   assert.deepEqual(room.decisions, { m1: 'returned', 'm1:order:0': 'sent' });
+});
+
+test('a change already in the file is reported, never applied twice (#539 duplicated a function body)', () => {
+  const file = 'const clear = () => {\n  if (t !== null) {\n    clearTimeout(t);\n    t = null;\n  }\n};\n';
+  const edit = { path: 'src/hooks/useShaheenVoiceMode.ts', search: 'const clear = () => {\n  if (t !== null) {', replace: 'const clear = () => {\n  if (t !== null) {\n    clearTimeout(t);\n    t = null;\n  }\n};' };
+  const plan = planChange([edit], () => file);
+  assert.equal(plan.files.length, 0);
+  assert.match(plan.problems.join(' '), /متطبق بالفعل/);
+  const fresh = planChange([edit], () => 'const clear = () => {\n  if (t !== null) {\n    other();\n  }\n};\n');
+  assert.deepEqual(fresh.problems, [], 'a real change still goes through');
 });

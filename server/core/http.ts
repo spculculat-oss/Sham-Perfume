@@ -3,9 +3,11 @@
  *   /api/assistant/*  public visitor API (rate limited)
  *   /api/admin/*      management API (Bearer SHAM_ADMIN_TOKEN, constant-time compare)
  */
+import { HINT_MIN_SCORE, buildSelfStudy, chatReport, hintFrom, knowledgeMap } from './selfStudy';
 import { createGovernanceRouter } from '../governance/router';
 import { createOwnerRoomRouter } from '../ownerRoom';
 import { createStateAgentRouter } from '../stateAgent';
+import { createNetGateRouter, sharedNetGate } from './netGate';
 import { mailProvider, mailProviderLabel } from './mailer';
 import express from 'express';
 import { FinanceService } from '../finance/service';
@@ -42,6 +44,8 @@ import {
   getEmailHistory,
   STATUS_LABELS_AR,
 } from './email';
+import { adminSecret } from './adminSecret';
+import { ALLOWED as DISPATCHABLE_ROBOTS, dispatchRobot, dispatchOptionsFrom, publicDispatch, REASON_AR, robotButtons } from './robotDispatch';
 
 type Env = Record<string, string | undefined>;
 
@@ -77,7 +81,14 @@ export function createShamCore(options: CoreOptions = {}) {
   const sales = new SalesService(finance, bank, env);
   // Shared with the Shaheen chat router: outcomes + capacity parts, read by the maintenance agent.
   const runtime = options.runtime || new ShaheenRuntime(runningVersion(env));
-  const orchestrator = new Orchestrator(repo, { env, fetch: options.fetch });
+  const netGate = sharedNetGate(env, options.fetch);
+  const orchestrator = new Orchestrator(repo, {
+    env, fetch: options.fetch,
+    searchCurrentDateTime: async (query, language) => {
+      const result = await netGate.fetch({ kind: 'search', bot: 'sham_assistant', q: query, lang: language, googleOnly: true });
+      return { answer: result.answer, sources: result.sources };
+    },
+  });
   // «ذاكرة شاهين»: shared with the Shaheen chat router (server/app.ts); exported to the bots below.
   // What he learns is also kept in the durable store (the database, when there is one) for the bots to collect.
   const memory = new ShaheenMemory(store, env, options.fetch, undefined, durable);
@@ -247,7 +258,7 @@ export function createShamCore(options: CoreOptions = {}) {
 
   // ---------------- admin ----------------
   const admin = express.Router();
-  const token = env.SHAM_ADMIN_TOKEN?.trim() || '';
+  const token = adminSecret(env);
   const digest = (v: string) => createHash('sha256').update(v).digest();
   admin.use((req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -273,6 +284,8 @@ export function createShamCore(options: CoreOptions = {}) {
   admin.use('/owner-room', createOwnerRoomRouter({ env, fetch: options.fetch, health: runtime.health }));
   // «وكيل صاحب المنصة في روبوت دولة المنصة»: understands owner commands with constitutional checks & zero storage.
   admin.use('/state-agent', createStateAgentRouter({ env, fetch: options.fetch, health: runtime.health }));
+  // «بوابة الإنترنت»: the one door between the robots and the internet (search, read, ask) — counts only, no content kept.
+  admin.use('/gate', createNetGateRouter(netGate));
 
   // What this server learned (questions + answers, no visitor data): merged into
   // src/data/live/shaheen-memory.json by scripts/shaheen-memory every two hours.
@@ -499,6 +512,13 @@ export function createShamCore(options: CoreOptions = {}) {
     res.json({ items });
   }));
   admin.patch('/gaps/:id', wrap(async (req, res) => { res.json({ item: await repo.resolveGap(String(req.params.id), req.body || {}) }); }));
+  // «شاهين بيذاكر لنفسه»: his own study plan from the real gaps — fields, mastery, what to learn next, and the
+  // closest thing in his library for each question. Read-only; a lesson still needs the owner's approval above.
+  admin.get('/self-study', wrap(async (_req, res) => {
+    const [gaps, index, docs, conversations] = await Promise.all([repo.gaps(), repo.searchIndex(), repo.allKnowledge(), repo.conversations()]);
+    const study = buildSelfStudy(gaps, { hint: (question) => hintFrom(index.search(question, 4, HINT_MIN_SCORE)) });
+    res.json({ ...study, shelves: knowledgeMap(docs, study.fields), report: chatReport(conversations, gaps) });
+  }));
   admin.get('/feedback', wrap(async (_req, res) => {
     const items = (await repo.conversations()).flatMap((c) => c.messages.map((m, i) => ({ m, i, c }))
       .filter(({ m }) => m.feedback)
@@ -596,6 +616,22 @@ export function createShamCore(options: CoreOptions = {}) {
 
   // ---- «خزنة فهم الزوار»: the owner's studies of visitors, customers and countries ----
   admin.use('/insights', insights.admin);
+
+  // ---- «شغّل روبوت دلوقتي»: the owner starts a robot from his panel; nothing about the token leaves the server ----
+  admin.get('/robots', wrap(async (_req, res) => {
+    res.json({
+      robots: robotButtons(),
+      configured: Boolean(dispatchOptionsFrom({}, env).token),
+    });
+  }));
+  admin.post('/robots/run', wrap(async (req, res) => {
+    const { workflow, shift, token, repo } = dispatchOptionsFrom(req.body, env);
+    if (!workflow) throw new AssistantError(400, 'WORKFLOW_REQUIRED', 'اكتب اسم الروبوت');
+    if (!token) throw new AssistantError(503, 'GITHUB_TOKEN_MISSING', REASON_AR.GITHUB_TOKEN_MISSING);
+    const result = await dispatchRobot(workflow, { token, repo, shift, ref: 'main', fetch: options.fetch as typeof fetch });
+    // 200 = it was queued (202 to the caller reads as «accepted, nothing to wait for»); anything else carries the reason.
+    res.status(result.ok ? 202 : result.status).json(publicDispatch(result, req));
+  }));
 
   // ---- «روبوت التعداد — دولة المنصة»: global visit census, world heatmap data & public statement ----
   // «روبوت سلوك الزائر العطري»: the anonymous lab counters — read by scripts/shaheen-scent with the admin token.

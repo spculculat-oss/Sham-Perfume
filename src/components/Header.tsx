@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import {
   Printer,
   Sparkles,
@@ -13,6 +13,7 @@ import {
   Globe,
   Database,
   Bookmark,
+  LibraryBig,
   MapPin,
   Home,
   Store,
@@ -20,16 +21,26 @@ import {
   Atom,
   Flower2,
   Droplets,
+  Wand2,
+  Box,
+  Flame,
+  Palette,
+  BarChart3,
+  AudioLines,
 } from 'lucide-react';
 import { SupportedLanguage } from '../types/i18n';
+import { wsText } from '../workspace/strings';
 import { t } from '../لغات/i18n';
 import { cosmeticsText } from '../لغات/cosmeticsL10n';
 import { LanguageSelector } from './LanguageSelector';
-import { AdminMerchantManagement } from './AdminMerchantManagement';
+// The merchant-management screen (and the recharts it draws with) opens from one button in this header: it is
+// loaded when that button is used, so the header of every page stays light.
+const AdminMerchantManagement = lazy(() => import('./AdminMerchantManagement').then((m) => ({ default: m.AdminMerchantManagement })));
 import { UserProfile } from '../types/auth';
 import { UserEnvironmentProfile } from '../utils/environmentAdapter';
 import { LText, makeT, pickArEn } from '../لغات/localize';
 import { uiLabel } from '../لغات/uiTextL10n';
+import { ISLAMIC_LIBRARY_TITLE } from '../library/islamic/entry';
 
 
 const S = {
@@ -124,6 +135,9 @@ export const Header: React.FC<HeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const newsDesk = activeTab === 'perfume_news';
+  const focusedSection = activeTab === 'islamic_library' || newsDesk;
+
   // Smart navigation groups keep tool and reference destinations in compact sections.
   const navGroups = [
     {
@@ -165,6 +179,12 @@ export const Header: React.FC<HeaderProps> = ({
         { id: 'alcohol', label: t('nav_alcohol_short', currentLang, t('nav_alcohol', currentLang)), fullLabel: t('nav_alcohol', currentLang), icon: FlaskConical },
         { id: 'costing', label: t('nav_costing_short', currentLang, t('nav_costing', currentLang)), fullLabel: t('nav_costing', currentLang), icon: Newspaper },
         { id: 'maceration_simulator', label: t('nav_maceration_short', currentLang, t('nav_maceration', currentLang)), fullLabel: t('nav_maceration', currentLang, 'محاكي التعتيق الزمني'), icon: FlaskConical },
+        { id: 'designer', label: pickArEn(currentLang, 'المصمم الذكي', 'Designer Lab'), fullLabel: pickArEn(currentLang, 'معمل المصمم الذكي وتوافق العطر', 'AI Designer Lab & harmony'), icon: Palette, isNew: true },
+        { id: 'perfumer_analytics', label: pickArEn(currentLang, 'تحليلاتي', 'My analytics'), fullLabel: pickArEn(currentLang, 'تحليلات تركيباتي ونشاطي', 'My formula analytics'), icon: BarChart3, isNew: true },
+        { id: 'perfume_atlas', label: pickArEn(currentLang, 'أطلس العطور', 'Perfume atlas'), fullLabel: pickArEn(currentLang, 'أطلس العطور والمناطق', 'Fragrance atlas map'), icon: MapPin, isNew: true },
+        { id: 'perfumer_game', label: pickArEn(currentLang, 'تحدي المزج', 'Blending game'), fullLabel: pickArEn(currentLang, 'تحدي قطّارة العطار السريع', 'Artisan blending challenge'), icon: Flame, isNew: true },
+        { id: 'studio_voice', label: pickArEn(currentLang, 'استوديو الصوت', 'Voice studio'), fullLabel: pickArEn(currentLang, 'تسجيل صوتي وموسيقى العطر والصوت البشري', 'Recording to text, fragrance music and human voice'), icon: AudioLines, isNew: true },
+        { id: 'studio_3d', label: pickArEn(currentLang, 'استوديو 3D', '3D Studio'), fullLabel: pickArEn(currentLang, 'استوديو الزجاجة الكريستالية 3D', '3D Crystal Flacon Studio'), icon: Box, isNew: true },
       ],
     },
     {
@@ -176,6 +196,7 @@ export const Header: React.FC<HeaderProps> = ({
       iconColor: 'text-amber-600',
       items: [
         { id: 'perfume_news', label: t('nav_news_short', currentLang, t('nav_news', currentLang)), fullLabel: t('nav_news', currentLang), icon: Newspaper, isNew: true },
+        { id: 'islamic_library', label: pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en), fullLabel: pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en), icon: LibraryBig, isNew: true },
         { id: 'world_perfumes', label: t('nav_world_perfumes_short', currentLang, t('nav_world_perfumes', currentLang)), fullLabel: t('nav_world_perfumes', currentLang), icon: Compass },
         { id: 'pyramid', label: t('nav_pyramid_short', currentLang, t('nav_pyramid', currentLang)), fullLabel: t('nav_pyramid', currentLang), icon: Compass },
         { id: 'raw_materials', label: t('nav_raw_materials_short', currentLang, t('nav_raw_materials', currentLang)), fullLabel: t('nav_raw_materials', currentLang), icon: Database },
@@ -191,18 +212,27 @@ export const Header: React.FC<HeaderProps> = ({
       iconColor: 'text-emerald-500',
     },
     {
+      // «مساحة شاهين»: Shaheen as a general assistant (any subject — chat, search, code, files, images, documents).
+      id: 'workspace',
+      type: 'single',
+      label: wsText(currentLang, 'title'),
+      fullLabel: wsText(currentLang, 'nav'),
+      icon: Wand2,
+      iconColor: 'text-violet-500',
+    },
+    {
       id: 'community',
       type: 'single',
-      label: t('nav_community_short', currentLang, currentLang === 'ar' ? 'المجتمع' : 'Community'),
-      fullLabel: t('nav_community', currentLang, currentLang === 'ar' ? 'مجتمع شام — السوشيال والماسنجر وبوابات الأعضاء والتجار' : 'Sham Community — social, messenger, member and merchant portals'),
+      label: t('nav_community_short', currentLang, pickArEn(currentLang, 'المجتمع', 'Community')),
+      fullLabel: t('nav_community', currentLang, pickArEn(currentLang, 'مجتمع شام — السوشيال والماسنجر وبوابات الأعضاء والتجار', 'Sham Community — social, messenger, member and merchant portals')),
       icon: Users,
       iconColor: 'text-rose-600',
     },
     {
       id: 'store',
       type: 'single',
-      label: t('nav_store_short', currentLang, currentLang === 'ar' ? 'التسوق' : 'Shop'),
-      fullLabel: t('nav_store', currentLang, currentLang === 'ar' ? 'متجر الشام - العطور' : 'Sham Perfume Store'),
+      label: t('nav_store_short', currentLang, pickArEn(currentLang, 'التسوق', 'Shop')),
+      fullLabel: t('nav_store', currentLang, pickArEn(currentLang, 'متجر الشام - العطور', 'Sham Perfume Store')),
       icon: Store,
       iconColor: 'text-amber-600',
     },
@@ -239,7 +269,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {/* Quick Return to Home Button when inside any sub-section */}
-          {activeTab !== 'home' && (
+          {activeTab !== 'home' && !focusedSection && (
             <button
               onClick={() => setActiveTab('home')}
               className="hidden sm:flex shrink-0 items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold shadow-xs transition-all cursor-pointer me-1 animate-in fade-in"
@@ -252,7 +282,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Zone 2: Navigation links - Compact icon-only bar with dropdowns */}
-        <nav aria-label={L('primary_navigation')} className="hidden xl:block relative flex items-center justify-center py-1">
+        <nav aria-label={L('primary_navigation')} className={newsDesk ? 'hidden' : focusedSection ? 'hidden 2xl:block relative py-1' : 'hidden xl:block relative flex items-center justify-center py-1'}>
           {/* Logical edge fades frame the compact navigation in both reading directions. */}
           <div aria-hidden="true" className="absolute start-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white/95 to-transparent pointer-events-none z-10 rtl:bg-gradient-to-l"></div>
           <div aria-hidden="true" className="absolute end-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white/95 to-transparent pointer-events-none z-10 rtl:bg-gradient-to-r"></div>
@@ -292,7 +322,7 @@ export const Header: React.FC<HeaderProps> = ({
                         ? 'bg-rose-800 text-white'
                         : 'bg-rose-600 text-white animate-pulse'
                     }`}>
-                      {currentLang === 'ar' ? 'سوشيال' : 'Social'}
+                      {pickArEn(currentLang, 'سوشيال', 'Social')}
                     </span>
                   )}
                 </button>
@@ -537,8 +567,8 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {/* 6. Print Spec Sheet */}
-          <button
+          {/* 6. Print Spec Sheet — not used in focused reading sections. */}
+          {!focusedSection && <button
             onClick={onOpenPrintModal}
             className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200/80 rounded-xl transition-all cursor-pointer border border-stone-200 shrink-0"
             title={L('print_tooltip')}
@@ -546,7 +576,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Printer className="w-3.5 h-3.5 text-amber-700" />
             <span className="hidden min-[2000px]:inline">{L('print_btn')}</span>
-          </button>
+          </button>}
 
           {/* 5. My Profile Button - Personal page shortcut */}
           {currentUser && (
@@ -564,8 +594,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Mobile & Tablet Navigation — keep every destination reachable without shrinking labels. */}
-      <nav aria-label={L('primary_navigation')} className="xl:hidden relative" data-nav-group="true">
+      {/* Scrollable navigation — also used on the news desk to keep long translated names inside the screen. */}
+      <nav aria-label={L('primary_navigation')} className={newsDesk ? 'relative max-w-7xl mx-auto' : focusedSection ? '2xl:hidden relative' : 'xl:hidden relative'} data-nav-group="true">
         <div className="relative -mx-3 sm:mx-0 mt-2 border-t border-stone-100">
           <div
             role="region"
@@ -605,7 +635,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <span className="text-[11px]">{group.label}</span>
                   {isCommunity && (
                     <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold">
-                      {currentLang === 'ar' ? 'سوشيال' : 'Social'}
+                      {pickArEn(currentLang, 'سوشيال', 'Social')}
                     </span>
                   )}
                 </button>
@@ -700,10 +730,12 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
     {/* Admin Management Modal */}
     {showAdminModal && (
-      <AdminMerchantManagement
-        onClose={() => setShowAdminModal(false)}
-        currentLang={currentLang}
-      />
+      <Suspense fallback={null}>
+        <AdminMerchantManagement
+          onClose={() => setShowAdminModal(false)}
+          currentLang={currentLang}
+        />
+      </Suspense>
     )}
     </>
   );

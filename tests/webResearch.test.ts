@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import express from 'express';
 import { emptyMemory } from '../src/utils/shaheenMemory';
-import { analyse, articleUrl, research, researchAnswer, researchQueries } from '../src/utils/webResearch';
+import { analyse, articleUrl, RESEARCH_ARTICLES, RESEARCH_TIMEOUT_MS, research, researchAnswer, researchQueries } from '../src/utils/webResearch';
 import { ShaheenMemory } from '../server/core/memory';
 import { Repository } from '../server/core/repository';
 import { MemoryStore } from '../server/core/store';
@@ -33,6 +33,11 @@ const wiki = (async (url: string, init?: { headers?: Record<string, string> }) =
   const title = u.searchParams.get('titles') || '';
   return new Response(JSON.stringify({ query: { pages: [{ title, extract: ARTICLES[title] || '' }] } }));
 }) as never;
+
+test('web lookup keeps a short deadline and reads only the two best pages by default', () => {
+  assert.equal(RESEARCH_TIMEOUT_MS, 5000);
+  assert.equal(RESEARCH_ARTICLES, 2);
+});
 
 test('what is looked up: the question’s topic, never news, prices or personal details', () => {
   assert.deepEqual(researchQueries('ايه هو البخور وبيتعمل ازاي؟', 'ar'), ['بخور', 'بخور عطور'], 'the topic alone, then in the perfume context');

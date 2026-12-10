@@ -38,13 +38,15 @@ import {
   Heart,
   ExternalLink,
   Radio,
+  BarChart3,
 } from 'lucide-react';
-import { cx, resizeImage, type Comment, type Notification, type Post, type PublicUser, type Recipe, type Thread } from './api';
-import { pulseNow, type SessionState } from './session';
+import { CommunityApiError, cx, resizeImage, type Comment, type Notification, type Post, type PostPoll, type PublicUser, type Recipe, type Thread } from './api';
+import { pulseNow, signOut, type SessionState } from './session';
 import { Avatar, Btn, Card, Empty, Sheet, Spinner, errorText, inputClass, timeAgo, tx, useLoad, type Lang } from './ui';
 import { StoriesBar } from './StoriesBar';
 import { feedCursor, mergeFeed, type FeedScope } from './feed';
 import { categoryLabel } from './DiscussionsPage';
+import { CommunityText } from './CommunityText';
 import { openFormulaInLab } from './sync';
 import { GeneralNewsPeriodic } from './GeneralNewsPeriodic';
 
@@ -59,12 +61,12 @@ export const REACTIONS: { id: string; emoji: string; ar: string; en: string }[] 
 ];
 
 export const SCENT_FEELINGS = [
-  { id: 'fresh', icon: '🌿', ar: 'ينعش حواسه مع الحمضيات والبرغموت', en: 'feeling fresh with bergamot' },
-  { id: 'oud', icon: '🪵', ar: 'يعيش أجواء الفخامة مع دهن العود المعتق', en: 'feeling regal with aged oud' },
-  { id: 'rose', icon: '🌹', ar: 'يتأمل جمال الورد الدمشقي والياسمين', en: 'inspired by damask rose' },
-  { id: 'warm', icon: '🔥', ar: 'يختبر تركيزاً شتوياً دافئاً بالعنبر والتوباكو', en: 'experimenting warm amber' },
-  { id: 'lab', icon: '🧪', ar: 'في ورشة المعمل يوازن الهرم العطري', en: 'in lab balancing pyramid' },
-  { id: 'question', icon: '💡', ar: 'يبحث عن مشورة في التعتيق والمثبتات', en: 'seeking maceration advice' },
+  { id: 'fresh', icon: '🌿', ar: 'يطرح فكرة منعشة أو رؤية جديدة للحياة', en: 'sharing a fresh life perspective' },
+  { id: 'oud', icon: '🪵', ar: 'يغوص في عمق الفلسفة والتاريخ', en: 'deep diving into philosophy & history' },
+  { id: 'rose', icon: '🌹', ar: 'يتأمل جمال الفن والأدب والابداع', en: 'inspired by art, literature & creation' },
+  { id: 'warm', icon: '🔥', ar: 'يناقش تحديات التكنولوجيا والمستقبل', en: 'debating tech & future challenges' },
+  { id: 'lab', icon: '🧪', ar: 'يختبر فكرة جريمة علمية أو فكرية', en: 'experimenting a bold intellectual idea' },
+  { id: 'question', icon: '💡', ar: 'يبحث عن حوار عميق ومشورة فكرية', en: 'seeking profound dialogue & wisdom' },
 ];
 
 type Go = (route: string) => void;
@@ -253,6 +255,28 @@ export function SocialFeed({ lang, session, go, toast, onOpenMessenger, initialS
               🏪
             </span>
             <span>{t('سوق ومتاجر شام', 'Stores Marketplace')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toast(t('ركن المزيكا والاسترخاء هيفتح قريباً!', 'Music & Chill lounge coming soon!'))}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold text-amber-900 bg-amber-50/50 hover:bg-amber-100/70 transition cursor-pointer"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-200 text-amber-900">
+              🎧
+            </span>
+            <span>{t('ركن المزيكا والأجواء', 'Music & Chill Lounge')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toast(t('عروض الفيديو الحية قيد التجهيز!', 'Live video section opening soon!'))}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold text-rose-900 bg-rose-50/50 hover:bg-rose-100/70 transition cursor-pointer"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-200 text-rose-900">
+              🎬
+            </span>
+            <span>{t('فيديوهات وعروض المجتمع', 'Community Reels & Video')}</span>
           </button>
         </Card>
 
@@ -449,18 +473,24 @@ function WelcomeCard({ lang, go, name }: { lang: Lang; go: Go; name: string }) {
 
 /* ------------------------------------------------- Composer ------------------------------------------------- */
 
-function Composer({
+// «جديد من جوجل استوديو»: صفحات المجموعات تعيد استخدام نفس محرر المنشور — يُصدَّر الآن.
+export function Composer({
   lang,
   session,
   onPosted,
   toast,
   go,
+  groupId,
+  groupName,
 }: {
   lang: Lang;
   session: SessionState;
   onPosted: (p: Post) => void;
   toast: (s: string) => void;
   go: Go;
+  /** «جديد من جوجل استوديو»: النشر داخل مجموعة (GroupsPage). */
+  groupId?: string;
+  groupName?: string;
 }) {
   const t = tx(lang);
   const me = session.me;
@@ -480,8 +510,16 @@ function Composer({
   const [pickRecipe, setPickRecipe] = useState(false);
   const [feeling, setFeeling] = useState<string | null>(null);
   const [showFeelings, setShowFeelings] = useState(false);
+  /* «استفتاء رأي» من استوديو جوجل — سؤال وخياران على الأقل، يتشال تلقائيًا لو الخيارات ناقصة. */
+  const [pollOpen, setPollOpen] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState('');
+  const [pollOptions, setPollOptions] = useState<string[]>(['', '']);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const pollChoices = pollOptions.map((o) => o.trim()).filter(Boolean).slice(0, 4);
+  const pollDraft = pollQuestion.trim() && pollChoices.length >= 2
+    ? { question: pollQuestion.trim(), options: pollChoices }
+    : null;
 
   if (!me) {
     return (
@@ -504,16 +542,26 @@ function Composer({
     try {
       const fullBody = feeling ? `[شعور: ${feeling}]\n\n${body}` : body;
       const post = await cx<Post>('/community/posts', {
-        body: { body: fullBody, image, visibility, recipeId: recipe?.id },
+        body: { body: fullBody, image, visibility, recipeId: recipe?.id, poll: pollDraft, groupId: groupId || undefined },
       });
       onPosted(post);
       setBody('');
       setImage(null);
       setRecipe(null);
       setFeeling(null);
+      setPollOpen(false);
+      setPollQuestion('');
+      setPollOptions(['', '']);
       toast(t('تم نشر المنشور في مجتمع شام 🎉', 'Post published! 🎉'));
     } catch (e) {
-      toast(errorText(e, lang));
+      if (e instanceof CommunityApiError && e.code === 'POST_REMOVED_POSTING_SUSPENDED') {
+        setBody(''); setImage(null); setRecipe(null); setFeeling(null);
+        toast(t('حذف النظام المنشور لمخالفته قواعد المجتمع، وتم إيقاف النشر 14 يومًا. يمكن للإدارة مراجعة القرار.', 'The post was removed for violating community rules. Posting is suspended for 14 days; you may request an admin review.'));
+      } else if (e instanceof CommunityApiError && e.code === 'POST_REMOVED_ACCOUNT_BANNED') {
+        setBody(''); setImage(null); setRecipe(null); setFeeling(null);
+        await signOut();
+        toast(t('حُذف المنشور بسبب تكرار المخالفة، وحُظر الحساب من الموقع. تواصل مع الإدارة لمراجعة القرار.', 'The post was removed after a repeat violation and the account was banned from the site. Contact an administrator to request a review.'));
+      } else toast(errorText(e, lang));
     } finally {
       setBusy(false);
     }
@@ -600,6 +648,68 @@ function Composer({
         </div>
       )}
 
+      {/* Poll builder drawer — «استفتاء رأي» من استوديو جوجل، مبني على جدولي post_polls/poll_votes */}
+      {pollOpen && (
+        <div className="mt-3 space-y-2 rounded-2xl border border-amber-200 bg-amber-50/40 p-3">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
+              <BarChart3 className="h-4 w-4 text-amber-700" />
+              {t('استفتاء رأي لصانعي العطور', 'Perfumers poll')}
+            </span>
+            <button
+              type="button"
+              onClick={() => { setPollOpen(false); setPollQuestion(''); setPollOptions(['', '']); }}
+              className="text-stone-400 hover:text-stone-700 cursor-pointer"
+              aria-label={t('إغلاق الاستفتاء', 'Close poll')}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <input
+            value={pollQuestion}
+            onChange={(e) => setPollQuestion(e.target.value)}
+            maxLength={200}
+            placeholder={t('سؤالك… مثال: إيه أنسب نوتة للصيف؟', 'Your question… e.g. best summer note?')}
+            className={inputClass}
+          />
+          {pollOptions.map((opt, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input
+                value={opt}
+                onChange={(e) => setPollOptions((prev) => prev.map((v, j) => (j === i ? e.target.value : v)))}
+                maxLength={120}
+                placeholder={t(`الخيار ${i + 1}`, `Option ${i + 1}`)}
+                className={inputClass}
+              />
+              {pollOptions.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => setPollOptions((prev) => prev.filter((_, j) => j !== i))}
+                  className="rounded-lg p-1.5 text-stone-400 hover:bg-white hover:text-rose-600 cursor-pointer"
+                  aria-label={t('حذف الخيار', 'Remove option')}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          ))}
+          {pollOptions.length < 4 && (
+            <button
+              type="button"
+              onClick={() => setPollOptions((prev) => [...prev, ''])}
+              className="text-xs font-bold text-amber-800 hover:underline cursor-pointer"
+            >
+              + {t('خيار إضافي', 'Add option')}
+            </button>
+          )}
+          {!pollDraft && (pollQuestion.trim() || pollChoices.length) && (
+            <p className="text-[10px] font-semibold text-rose-600">
+              {t('الاستفتاء محتاج سؤالًا وخيارين على الأقل، وإلا هينشر بدون استفتاء.', 'A poll needs a question and at least two options — otherwise it posts without one.')}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Composer Action Toolbar */}
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3">
         <input
@@ -633,6 +743,16 @@ function Composer({
           {t('شعور / نوتة اليوم', 'Scent Feeling')}
         </Btn>
 
+        <Btn
+          variant="ghost"
+          small
+          onClick={() => setPollOpen((v) => !v)}
+          className={pollOpen ? 'text-amber-800 bg-amber-50' : ''}
+        >
+          <BarChart3 className="h-4 w-4 text-sky-600" />
+          {t('استفتاء', 'Poll')}
+        </Btn>
+
         <select
           value={visibility}
           onChange={(e) => setVisibility(e.target.value as 'public' | 'friends')}
@@ -646,13 +766,14 @@ function Composer({
           className="ms-auto"
           small
           busy={busy}
-          disabled={!body.trim() && !image && !recipe && !feeling}
+          disabled={!body.trim() && !image && !recipe && !feeling && !pollDraft}
           onClick={() => void submit()}
         >
           <Send className="h-3.5 w-3.5" />
           {t('نشر المنشور', 'Post')}
         </Btn>
       </div>
+      <p className="mt-2 text-[10px] leading-relaxed text-stone-500">{t('النصوص تُفحص آليًا بحثًا عن الألفاظ الجنسية الصريحة والنابية؛ أول مخالفة توقف النشر 14 يومًا، والثانية تحظر الحساب مع حق مراجعة الإدارة. فحص الصور غير متاح آليًا حاليًا.', 'Post text is automatically checked for explicit sexual and obscene language. First violation: 14-day posting suspension; second: account ban, with admin review available. Images are not automatically analyzed yet.')}</p>
 
       {pickRecipe && (
         <RecipePicker
@@ -715,6 +836,87 @@ export function RecipePicker({
   );
 }
 
+/* ------------------------------------------------- Poll Block ------------------------------------------------- */
+
+/** Bars + single changeable vote; the server returns the whole post after a vote so counts stay honest. */
+export function PostPollBlock({
+  poll,
+  postId,
+  lang,
+  onChange,
+  toast,
+}: {
+  poll: PostPoll;
+  postId: string;
+  lang: Lang;
+  onChange: (p: Post) => void;
+  toast: (s: string) => void;
+}) {
+  const t = tx(lang);
+  const [busy, setBusy] = useState<number | null>(null);
+  const total = Object.values(poll.counts).reduce((sum, n) => sum + n, 0);
+  const mine = poll.myVote;
+  const pct = (i: number) => (total > 0 ? Math.round(((poll.counts[String(i)] || 0) / total) * 100) : 0);
+
+  const vote = async (i: number) => {
+    if (busy !== null) return;
+    setBusy(i);
+    try {
+      onChange(await cx<Post>(`/community/posts/${postId}/poll/vote`, { body: { optionIndex: i } }));
+    } catch (e) {
+      toast(errorText(e, lang));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="mx-4 mt-3 rounded-2xl border border-sky-200/80 bg-sky-50/40 p-3">
+      <p className="mb-2 flex items-start gap-1.5 text-sm font-bold text-stone-900">
+        <BarChart3 className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
+        <span>{poll.question || t('استفتاء', 'Poll')}</span>
+      </p>
+      <div className="space-y-2">
+        {poll.options.map((opt, i) => {
+          const chosen = mine === i;
+          const showResults = mine !== null || total > 0;
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={busy !== null}
+              onClick={() => void vote(i)}
+              className={`relative block w-full overflow-hidden rounded-xl border px-3 py-2 text-start text-xs font-semibold transition cursor-pointer disabled:opacity-60 ${
+                chosen ? 'border-sky-500 bg-white text-sky-900' : 'border-stone-200 bg-white text-stone-700 hover:border-sky-400'
+              }`}
+            >
+              {showResults && (
+                <span
+                  aria-hidden
+                  className={`absolute inset-y-0 start-0 ${chosen ? 'bg-sky-200/70' : 'bg-stone-100'}`}
+                  style={{ width: `${pct(i)}%` }}
+                />
+              )}
+              <span className="relative flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5">
+                  {chosen && <Check className="h-3.5 w-3.5 text-sky-700" />}
+                  {opt}
+                </span>
+                {showResults && <span className="tabular-nums text-stone-500">{pct(i)}%</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[10px] font-semibold text-stone-500">
+        {total} {t('صوت', 'votes')} · {mine === null
+          ? t('صوّت لاختيارك، وتقدر تغيّره بعدين', 'Pick an option — you can change it later')
+          : t('صوتك محفوظ، اضغط خيارًا آخر لتغييره', 'Your vote is saved — tap another option to change it')}
+      </p>
+    </div>
+  );
+}
+
 /* ------------------------------------------------- Post Card ------------------------------------------------- */
 
 export function PostCard({
@@ -725,6 +927,7 @@ export function PostCard({
   onRemove,
   toast,
   onOpenMessenger,
+  onCreated,
 }: {
   post: Post;
   lang: Lang;
@@ -733,6 +936,8 @@ export function PostCard({
   onRemove: (id: string) => void;
   toast: (s: string) => void;
   onOpenMessenger?: (userId: string) => void;
+  /** «جديد من جوجل استوديو»: إشعار الأب بمنشور مشارَك جديد (مشاركة/اقتباس من داخل مجموعة). */
+  onCreated?: (p: Post) => void;
 }) {
   const t = tx(lang);
   const [showComments, setShowComments] = useState(false);
@@ -767,7 +972,14 @@ export function PostCard({
       );
       setEditing(false);
     } catch (e) {
-      toast(errorText(e, lang));
+      if (e instanceof CommunityApiError && (e.code === 'POST_REMOVED_POSTING_SUSPENDED' || e.code === 'POST_REMOVED_ACCOUNT_BANNED')) {
+        setEditing(false);
+        onRemove(post.id);
+        if (e.code === 'POST_REMOVED_ACCOUNT_BANNED') {
+          await signOut();
+          toast(t('حُذف المنشور بسبب تكرار المخالفة، وحُظر الحساب من الموقع. تواصل مع الإدارة للمراجعة.', 'The post was removed after a repeat violation and the account was banned from the site. Contact an administrator to request a review.'));
+        } else toast(t('حذف النظام المنشور لمخالفته قواعد المجتمع، وتم إيقاف النشر 14 يومًا. يمكن للإدارة مراجعة القرار.', 'The post was removed for violating community rules. Posting is suspended for 14 days; you may request an admin review.'));
+      } else toast(errorText(e, lang));
     }
   };
 
@@ -978,19 +1190,14 @@ export function PostCard({
         ) : (
           cleanBody && (
             <p className="whitespace-pre-wrap break-words text-[14px] leading-relaxed text-stone-800">
-              {cleanBody.split(/(#[^\s#]+)/g).map((part, i) =>
-                part.startsWith('#') ? (
-                  <span key={i} className="font-bold text-amber-800 hover:underline cursor-pointer">
-                    {part}
-                  </span>
-                ) : (
-                  part
-                )
-              )}
+              <CommunityText text={cleanBody} hashtags />
             </p>
           )
         )}
       </div>
+
+      {/* Poll from the studio: results bars, one vote per member (changeable) */}
+      {post.poll && <PostPollBlock poll={post.poll} postId={post.id} lang={lang} onChange={onChange} toast={toast} />}
 
       {/* Fragrance Recipe Card Attachment */}
       {post.recipe && (
@@ -1256,7 +1463,7 @@ function Comments({
                   {c.author.name}
                 </button>
                 <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-stone-800 mt-0.5">
-                  {c.body}
+                  <CommunityText text={c.body} />
                 </p>
               </div>
               <div className="mt-1 flex items-center gap-3 px-2 text-[10px] text-stone-400">

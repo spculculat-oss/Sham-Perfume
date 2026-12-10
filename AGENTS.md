@@ -1,5 +1,10 @@
 # Instructions for coding agents
 
+> **GitHub Actions rule (2026-11, after the account suspension):** never add a `schedule:` (only the daily
+> `live-smoke.yml` stays) or a robot `workflow_run:`/`push:` trigger to `.github/workflows/`. Never make robots commit their results or collect data from other
+> websites through Actions. Actions only build, test and deploy the site. Robots run on their own server. Read
+> `docs/ROBOT_DISTRIBUTION.md` first; `tests/opsLive.test.ts` enforces it.
+
 ## «نفذ مهام شاهين» — the bridge between Shaheen and the chat
 
 **مكانك في الهيكل** (`src/utils/shaheenOrg.ts`): **«وكيل البرمجة في الشات — منفّذ مهام شاهين»**، تحت
@@ -62,7 +67,7 @@ The merchant also edits this site from Google AI Studio, synced with this reposi
 ### The AI Studio bridge (recommended setup)
 
 AI Studio should sync with **its own repository** (variable `AISTUDIO_REPO`, default
-`spculculat-oss/Sham-Perfume-Studio`), not with this one: nothing else writes there, so «Sync to GitHub» never
+`spculculat-oss/Sham-new`), not with this one: nothing else writes there, so «Sync to GitHub» never
 hangs. `.github/workflows/aistudio-bridge.yml` (every 30 min, logic in `scripts/aistudio/bridge.ts`) filters
 what changed there, merges it three-way with `main`, runs lint/tests/Pages build, then publishes site files
 (`src/`, `public/`) straight to `main` + Pages, or parks the rest (server, scripts, tests, build settings,

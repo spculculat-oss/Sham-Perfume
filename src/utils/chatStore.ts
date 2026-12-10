@@ -1,3 +1,4 @@
+import type { AgentDocument } from '../types/agent';
 import { trackInsight } from './insightsTracker';
 import type { SupportedLanguage } from '../types/i18n';
 import { budgetsToHome } from './chatPrices';
@@ -10,8 +11,17 @@ import { maskSensitive } from './ownerAuthority';
 import { browserMemory, type OfflineAnswer, type OfflineMemory } from './browserMemory';
 import { isSourcesFollowUp, requestedSourcesReply } from './chatSources';
 import { offlineNote } from './shaheenMemory';
-import { keyboardFix, understoodNote } from './shaheenSpelling';
+import { understoodNote } from './shaheenSpelling';
+import { meantText, planTypedTurn, savedTypedFixes, saveTypedFix, typedNote, type TypedPending } from './typedFix';
+import { heardNote } from './heardFix';
 import { ApiError, isStaticHosting, requestApi, visitorId, type ChatResponse } from './api';
+import { savedDialectChoice } from './arabicDialect';
+import { compareLegacyContext, createUnifiedConversationContext, shaheenMessageToUnifiedTurn } from './unifiedConversationContext';
+import { selectRelevantExchangeIndices } from './conversationRecall';
+import { forgetDrawings, freshReplies } from './shaheenDrawings';
+import { IMAGE_READ, defaultFileQuestion, defaultImageQuestion, fileTurn, imageTurn, imageWords, parseImageDataUrl, withImageText, type FileReading, type ImageReading } from './imageReading';
+import { readOnDevice } from './browserOcr';
+import { readPictureText, readScannedPages } from './attachmentPick';
 import { CHAT_STORAGE_KEY, clearChatSession, DEFAULT_WELCOME_MESSAGE, isChatMessage,
   loadStoredChatSession, saveChatSession, type ChatMessage, type ShaheenProvider } from './chatStorage';
 
@@ -49,6 +59,15 @@ const wait = (ms: number, signal: AbortSignal) => new Promise<void>((resolve, re
 interface SendOptions {
   text: string; model: ShaheenModelChoice; language: SupportedLanguage;
   errorText: (error: unknown) => string;
+  agent?: boolean; documents?: AgentDocument[]; webSearch?: boolean;
+  /** «شاهين يقرا الصور»: a picture with the question — `dataUrl` to read now, or `reading` already read (a retry). */
+  image?: { dataUrl?: string; thumb: string; name?: string; reading?: ImageReading };
+  /** «استقبال الملفات»: a document with the question — its text, or its scanned pages to read, or `reading` (a retry). */
+  file?: { name: string; text?: string; pages?: number; scans?: string[]; reading?: FileReading };
+  /** «التحدث مع شاهين»: a spoken turn (the reply is read aloud); `interrupted` = what he had said when cut off. */
+  voice?: { interrupted?: string;
+    /** «شاهين يصحح اللي اتسمع غلط»: words heard as others and read as the word meant (shown under his message). */
+    heard?: { from: string; to: string; confirmed?: boolean }[] };
 }
 
 /**
@@ -63,23 +82,65 @@ export function canAnswerFromMemory(error: unknown): boolean {
 }
 
 export function chatHistory(messages: ChatMessage[]) {
-  const history: { role: 'user' | 'assistant'; text: string; sources?: ChatMessage['sources'] }[] = [];
-  let size = 0; let latestAssistantSeen = false;
-  for (const message of [...messages].reverse()) {
+  type HistoryTurn = { role: 'user' | 'assistant'; text: string; sources?: ChatMessage['sources'] };
+  const candidates: HistoryTurn[] = [];
+  const latestAssistantIndex = messages.reduce((last, message, index) => message.role === 'assistant' ? index : last, -1);
+  for (let index = 0; index < messages.length; index++) {
+    const message = messages[index];
     if (message.id === 'welcome' || message.kind === 'error' || message.id.startsWith('bot-err-') ||
       message.id.startsWith('err-') || message.id.startsWith('expired-notice-')) continue;
-    const text = compactTurn(message.text.trim());
-    if (!text || size + text.length > 16000 || history.length === 24) break;
-    const sources = message.role === 'assistant' && !latestAssistantSeen ? message.sources : undefined;
-    if (message.role === 'assistant') latestAssistantSeen = true;
-    history.unshift({ role: message.role, text, ...(sources?.length ? { sources } : {}) });
-    size += text.length;
+    // The «🎧 سمعت … وفهمتها …» line under a spoken message is for the visitor, not part of what he said; under a typed
+    // one, «✍️ فهمت سؤالك كده: «…»» holds what he meant (that is what the conversation carries).
+    const said = message.role === 'user' ? withImageText(meantText(message.text), message.image?.text ?? message.file?.text, TURN_LIMIT) : message.text;
+    const text = compactTurn(said.trim());
+    if (!text) continue;
+    const sources = message.role === 'assistant' && index === latestAssistantIndex ? message.sources : undefined;
+    candidates.push({ role: message.role, text, ...(sources?.length ? { sources } : {}) });
   }
+
+  // Keep a 16-turn recent tail and use the remaining request budget for up to four older,
+  // complete exchanges (8 turns). Retrieval is local, extractive, same-chat only, and skips
+  // likely contact/payment data. This preserves the API's 24-turn / 16k-character contract:
+  // the tail plus the recalled turns are cut down to 24 turns and 16 000 characters here, so a
+  // caller can never send more than the server accepts (tests/chatStore.test.ts pins both).
+  const tailCount = 16;
+  let tailStart = Math.max(0, candidates.length - tailCount);
+  let tailSize = candidates.slice(tailStart).reduce((sum, turn) => sum + turn.text.length, 0);
+  // The tail is cut only by the server's own ceiling (16 000 characters): the 16 most recent turns stay whole
+  // whenever they fit, and recall gets whatever is left over — never a trade that squeezes the live conversation.
+  while (tailStart < candidates.length - 1 && tailSize > 16000) {
+    tailSize -= candidates[tailStart].text.length;
+    tailStart++;
+  }
+  const latestQuestion = [...candidates].reverse().find((turn) => turn.role === 'user')?.text ?? '';
+  const recalled = selectRelevantExchangeIndices(
+    candidates,
+    latestQuestion,
+    { recentTurnCount: candidates.length - tailStart, maxTurns: 8, maxChars: 6000 },
+  );
+  const tail = Array.from({ length: candidates.length - tailStart }, (_, i) => tailStart + i);
+  // Recall first: an old exchange is worth recalling only if it still fits after the recent tail.
+  const room = { turns: Math.max(0, 24 - tail.length), chars: Math.max(0, 16000 - tailSize) };
+  const recalledFit = recalled
+    .filter((index) => room.turns > 0 && candidates[index].text.length <= room.chars)
+    .sort((a, b) => a - b)
+    .filter((index) => { const cost = candidates[index].text.length; if (room.turns <= 0 || cost > room.chars) return false; room.turns -= 1; room.chars -= cost; return true; });
+  const selected = new Set([...recalledFit, ...tail]);
+  const history = [...selected].sort((a, b) => a - b).map((index) => candidates[index]);
+  // Shadow-only: snapshot the browser's available transcript alongside the bounded request history.
+  // It is neither persisted nor logged, and comparison summaries never contain message text.
+  try {
+    const unifiedShadow = createUnifiedConversationContext({
+      surface: 'shaheen',
+      turns: messages.map((message) => shaheenMessageToUnifiedTurn(message)),
+    });
+    void compareLegacyContext(history, unifiedShadow);
+  } catch { /* Shadow-only failures must never affect the answer path. */ }
   return history;
 }
 
 /**
- * «ترشيح المتجر»: a shopping question («عايز عطر هدية بـ 500») that no engine could answer still gets the store's own
+ * «ترشيح المتجر»:  a shopping question («عايز عطر هدية بـ 500») that no engine could answer still gets the store's own
  * picks — real product pages — clearly labelled as an automatic pick, never as the expert's opinion. Formula and ratio
  * questions are left to the expert (a product list is not an answer to «اعمل لي تركيبة»).
  */
@@ -140,12 +201,16 @@ const designWithStore = async (text: string, lang: SupportedLanguage, previous?:
 };
 
 /** One synchronous owner for both chat surfaces: no effect-driven rebroadcast loops. */
+/** «عيون شاهين»: reads the words of a picture on the visitor's own device when the platform can't. */
+export type DeviceReader = (dataUrl: string, lang: SupportedLanguage, signal?: AbortSignal) => Promise<ImageReading | undefined>;
 export function createChatStore(request: typeof requestApi = requestApi, pause: typeof wait = wait, memory: OfflineMemory = browserMemory,
-  catalog: CatalogFallback = storeCatalogFallback) {
+  catalog: CatalogFallback = storeCatalogFallback, deviceReader: DeviceReader = readOnDevice) {
   let snapshot: Snapshot | undefined;
   let controller: AbortController | undefined;
   let generation = 0;
   let sequence = 0;
+  /** «قصدك «عنبر»؟» asked about a typed word: the answer («أيوه» / «لا») decides what is sent. */
+  let typedPending: TypedPending | null = null;
   const listeners = new Set<() => void>();
   const getSnapshot = (): Snapshot => snapshot ??= { ...loadStoredChatSession(), isLoading: false };
   const publish = (next: Snapshot, persist = true) => {
@@ -198,11 +263,16 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       if (messages !== current.messages) publish({ ...current, messages });
     },
     clear() {
-      controller?.abort(); generation++;
+      controller?.abort(); generation++; typedPending = null;
       clearChatSession();
+      forgetDrawings();
       publish({ ...loadStoredChatSession(), messages: [DEFAULT_WELCOME_MESSAGE], isLoading: false });
     },
     /** Re-asks the question behind a trailing error bubble (removes both, then sends again). */
+    cancel() {
+      controller?.abort(); generation++;
+      publish({ ...getSnapshot(), isLoading: false, busy: false });
+    },
     async retry(options: Omit<SendOptions, 'text'>) {
       const current = getSnapshot();
       const last = current.messages[current.messages.length - 1];
@@ -211,33 +281,61 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       const question = current.messages[userIndex];
       if (!question || question.role !== 'user') return false;
       publish({ ...current, messages: current.messages.slice(0, userIndex) });
-      return store.send({ ...options, text: question.text });
+      const image = question.image ? { thumb: question.image.thumb, ...(question.image.name ? { name: question.image.name } : {}),
+        ...(question.image.text !== undefined || question.image.description ? { reading: { text: question.image.text || '', ...(question.image.description ? { description: question.image.description } : {}), source: question.image.source || 'ai' } as ImageReading } : {}) } : undefined;
+      const file = question.file ? { name: question.file.name, ...(question.file.text !== undefined
+        ? { reading: { name: question.file.name, text: question.file.text, ...(question.file.pages ? { pages: question.file.pages } : {}), source: question.file.source || 'text' } as FileReading } : {}) } : undefined;
+      return store.send({ ...options, text: meantText(question.text), ...(image ? { image } : {}), ...(file ? { file } : {}) });
     },
     async send(options: SendOptions) {
       expire();
       const current = getSnapshot();
-      const typedText = options.text.trim();
+      const picture = options.image && (options.image.reading || parseImageDataUrl(options.image.dataUrl)) ? options.image : undefined;
+      const doc = !picture && options.file && (options.file.reading || options.file.text?.trim() || options.file.scans?.length) ? options.file : undefined;
+      const attached = Boolean(picture || doc);
+      const typedText = options.text.trim() || (picture ? defaultImageQuestion(options.language) : doc ? defaultFileQuestion(options.language) : '');
       if (!typedText || typedText.length > 4000 || current.isLoading) return false;
-      // «فهم شاهين للغلطات»: Arabic typed with the English keyboard on («.ivm hgg,js») becomes the Arabic meant
-      // («زهرة اللوتس») — shown as the visitor's message, so he sees what Shaheen read.
-      const text = keyboardFix(typedText) ?? typedText;
       const timestamp = () => new Date().toLocaleTimeString(options.language, { hour: '2-digit', minute: '2-digit' });
       const id = (role: string) => `${role}-${Date.now()}-${++sequence}`;
+      // «شاهين يتدارك أخطاء الكتابة»: a typed message is read again first — the English keyboard («u'v ukfv» → «عطر
+      // عنبر»), a missing, extra or doubled letter («ياسمبن» → «ياسمين») — and the visitor sees what Shaheen understood
+      // under his message. Not sure about a perfume word: «قصدك «عنبر»؟» first, and nothing is sent until he answers.
+      // (A spoken turn was already read by the voice mode.)
+      let text = typedText; let typedRead = '';
+      if (!options.voice && !attached) {
+        const choice = options.language === 'ar' ? savedDialectChoice() : 'auto';
+        const plan = planTypedTurn(typedText, { pending: typedPending, language: options.language, learned: savedTypedFixes(), ...(choice !== 'auto' ? { dialect: choice } : {}) });
+        typedPending = null;
+        if (plan.action === 'ask') {
+          typedPending = plan.pending;
+          publish({ ...current, messages: [...current.messages,
+            { id: id('user'), role: 'user', text: typedText, timestamp: timestamp() },
+            { id: id('bot-ask'), role: 'assistant', text: plan.say, timestamp: timestamp(),
+              aiEngine: { id: 'auto', name: 'الخبير شاهين', badge: 'شاهين', provider: 'shaheen' } }] });
+          return true;
+        }
+        if (plan.learn) saveTypedFix(plan.learn.from, plan.learn.to);
+        text = plan.text || typedText;
+        if (plan.changed) typedRead = typedNote(options.language, text);
+      }
+      // A spoken message whose words Shaheen corrected shows what he heard and what he understood under it.
+      const heard = options.voice?.heard || [];
+      const shown = heard.length ? `${text}\n\n${heardNote(options.language, heard)}` : typedRead ? `${typedText}\n\n${typedRead}` : text;
       // A bare greeting is answered here: instant, identical on every site, and no AI quota spent on «هاي».
-      const greeting = greetingKind(text);
+      const greeting = attached ? undefined : greetingKind(text);
       if (greeting) {
         publish({ ...current, messages: [...current.messages,
-          { id: id('user'), role: 'user', text, timestamp: timestamp() },
+          { id: id('user'), role: 'user', text: shown, timestamp: timestamp() },
           { id: id('bot'), role: 'assistant', text: greetingReply(greeting, options.language), timestamp: timestamp(),
             aiEngine: { id: 'auto', name: 'الخبير شاهين', badge: 'شاهين', provider: 'shaheen' } }] });
         return true;
       }
-      if (isSourcesFollowUp(text)) {
+      if (!attached && isSourcesFollowUp(text)) {
         const previousAnswer = [...current.messages].reverse().find((message) => message.role === 'assistant');
         const sources = previousAnswer?.sources || [];
         if (sources.length || isStaticHosting) {
           publish({ ...current, messages: [...current.messages,
-            { id: id('user'), role: 'user', text, timestamp: timestamp() },
+            { id: id('user'), role: 'user', text: shown, timestamp: timestamp() },
             { id: id('bot'), role: 'assistant', text: requestedSourcesReply(sources, options.language), timestamp: timestamp(), ...(sources.length ? { sources } : {}),
               aiEngine: { id: 'auto', name: 'الخبير شاهين', badge: 'شاهين', provider: 'shaheen' } }] });
           return true;
@@ -245,11 +343,11 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       }
       // «تطبيقات شاهين السريعة»: a simple, complete task (alcohol dilution, oil amounts, oz↔ml, thanks…) is
       // calculated right here — instant, no queue, no AI quota — so the engines stay free for real questions.
-      const quick = quickAnswer(text, options.language);
+      const quick = options.agent || attached ? undefined : quickAnswer(text, options.language);
       if (quick) {
         publish({ ...current, messages: [...current.messages,
           // A card/ID number is not even kept in this browser's chat history (it would travel with the next turn).
-          { id: id('user'), role: 'user', text: quick.app === 'privacy' ? maskSensitive(text) : text, timestamp: timestamp() },
+          { id: id('user'), role: 'user', text: quick.app === 'privacy' ? maskSensitive(text) : shown, timestamp: timestamp() },
           { id: id('bot'), role: 'assistant', text: quick.reply, timestamp: timestamp(),
             aiEngine: { id: 'auto', name: 'الخبير شاهين', badge: 'شاهين', provider: 'shaheen' } }] });
         return true;
@@ -257,25 +355,73 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       if (isStaticHosting) return false;
       const token = ++generation;
       controller = new AbortController();
+      const userId = id('user');
       publish({ ...current, isLoading: true,
-        messages: [...current.messages, { id: id('user'), role: 'user', text, timestamp: timestamp() }] });
+        messages: [...current.messages, { id: userId, role: 'user', text: shown, timestamp: timestamp(),
+          ...(picture ? { image: { thumb: picture.thumb, ...(picture.name ? { name: picture.name } : {}) } } : {}),
+          ...(doc ? { file: { name: doc.name.slice(0, 120), ...(doc.pages ? { pages: doc.pages } : {}) } } : {}) }] });
       const signal = controller.signal;
       const history = chatHistory(current.messages);
+      // «شاهين يقرا الصور»: the picture is read first (the platform's eyes, then his own on this device), and what was
+      // read is kept under his message — the picture itself is not kept anywhere.
+      let reading: ImageReading | undefined = picture?.reading;
+      if (picture && !reading && picture.dataUrl) {
+        reading = await readPictureText(picture.dataUrl, options.language, { request, device: deviceReader, signal });
+        if (generation !== token) return false;
+      }
+      // «استقبال الملفات»: a document's text was read in the browser; a scanned one's pages are read now, like pictures.
+      let fileReading: FileReading | undefined = doc?.reading || (doc?.text?.trim() ? { name: doc.name, text: doc.text.trim(), ...(doc.pages ? { pages: doc.pages } : {}), source: 'text' } : undefined);
+      if (doc && !fileReading && doc.scans?.length) {
+        const scanned = await readScannedPages(doc.scans, options.language, { request, device: deviceReader, signal });
+        if (generation !== token) return false;
+        if (scanned) fileReading = { name: doc.name, text: scanned.text, ...(doc.pages ? { pages: doc.pages } : {}), source: scanned.source };
+      }
+      if (doc) {
+        const words = imageWords(options.language);
+        if (!fileReading || !fileReading.text.trim()) {
+          publish({ ...getSnapshot(), isLoading: false, busy: false, messages: [...getSnapshot().messages, { id: id('bot'), role: 'assistant', text: fileReading ? `${words.noText}.` : words.fileFailed, timestamp: timestamp(),
+            aiEngine: { id: 'auto', name: 'الخبير شاهين', badge: 'شاهين', provider: 'shaheen' } }] });
+          return true;
+        }
+        const kept = fileReading;
+        publish({ ...getSnapshot(), messages: getSnapshot().messages.map((m) => (m.id === userId && m.file ? { ...m, file: { ...m.file,
+          text: kept.text.slice(0, IMAGE_READ.keptChars), source: kept.source } } : m)) });
+      }
+      if (picture) {
+        const words = imageWords(options.language);
+        const shaheenSays = (say: string) => {
+          publish({ ...getSnapshot(), isLoading: false, busy: false, messages: [...getSnapshot().messages, { id: id('bot'), role: 'assistant', text: say, timestamp: timestamp(),
+            aiEngine: { id: 'auto', name: 'الخبير شاهين', badge: 'شاهين', provider: 'shaheen' } }] });
+          return true;
+        };
+        if (!reading || (!reading.text && !reading.description)) return shaheenSays(reading ? `${words.noText}.` : words.failed);
+        const kept = reading;
+        publish({ ...getSnapshot(), messages: getSnapshot().messages.map((m) => (m.id === userId && m.image ? { ...m, image: { ...m.image,
+          text: kept.text, ...(kept.description ? { description: kept.description } : {}), source: kept.source } } : m)) });
+      }
       // «شاهين بعملة بلدك»: the visitor's own money («moins de 30 €») reaches the brain in the store's pounds.
-      const brainText = budgetsToHome(text, currentDisplayCurrency(options.language), options.language);
+      const ownWords = budgetsToHome(text, currentDisplayCurrency(options.language), options.language);
+      // (only his own words are converted — the numbers written in his picture stay as they are)
+      const brainText = reading ? imageTurn(ownWords, reading) : fileReading ? fileTurn(ownWords, fileReading) : ownWords;
       trackInsight('chat', { text }); // «خزنة فهم الزوار» (with consent; secrets, e-mails and numbers never kept)
       // «دولة الدخول قبل الرد»: the page's country and currency travel too; the server checks where he is entering
       // from and writes the reply's prices in that country's currency (and tells us which country it was).
       const money = chatMoney(options.language);
+      // «لهجات شاهين»: his own dialect pick ('auto' = the server reads it from his words and his country), and
+      // whether this turn is spoken.
+      const talk = { ...(options.language === 'ar' ? { dialect: savedDialectChoice() } : {}),
+        ...(options.voice ? { voice: { ...(options.voice.interrupted ? { interrupted: options.voice.interrupted.slice(-1500) } : {}),
+          ...(heard.length ? { heard: heard.slice(0, 5) } : {}) } } : {}) };
       try {
         // The anonymous visitor id travels in the body, not in a custom header: a custom header needs CORS approval,
         // and a server one deploy behind would then block every question from the GitHub Pages site.
         const body = JSON.stringify({ message: brainText, model: options.model, language: options.language,
-          conversationHistory: history, visitorId: visitorId(), ...money });
+          conversationHistory: history, visitorId: visitorId(), ...money, ...talk,
+          ...(options.agent ? { documents: options.documents || [], webSearch: options.webSearch === true } : {}) });
         let data: ChatResponse | undefined;
         for (let attempt = 0; ; attempt++) {
           try {
-            data = await request<ChatResponse>('/api/chat', {
+            data = await request<ChatResponse>(options.agent ? '/api/agent/chat' : '/api/chat', {
               method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body,
             }, 58_000); // the server may queue a question for up to ~50 s before answering
             break;
@@ -290,14 +436,22 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
         if (generation !== token) return false;
         followEntryCountry(data?.country);
         const message: ChatMessage = { id: id('bot'), role: 'assistant', text: data?.reply, timestamp: timestamp(),
-          aiEngine: data?.engine, ...(data?.sources?.length ? { sources: data.sources } : {}) };
+          toolReport: data?.toolReport, aiEngine: data?.engine, ...(data?.sources?.length ? { sources: data.sources } : {}) };
         if (!message.text?.trim() || !isChatMessage(message)) throw new Error('Invalid chat response');
+        freshReplies.add(message.id); // a picture it asks for is drawn once, now — not again on every reload
         publish({ ...getSnapshot(), messages: [...getSnapshot().messages, message], isLoading: false, busy: false });
         // «ذاكرة شاهين»: this browser keeps its opening questions for the day the server cannot be reached.
-        if (!history.length && options.model !== 'council') memory.learn({ question: text, lang: options.language, mode: options.model, answer: message.text });
+        if (!options.agent && !reading && !fileReading && !history.length && options.model !== 'council') memory.learn({ question: text, lang: options.language, mode: options.model, answer: message.text });
       } catch (firstError) {
         let error: unknown = firstError;
         if (generation !== token) return false;
+        // Agent failures must never fall through to ordinary chat or offline memory claiming execution.
+        if (options.agent) {
+          publish({ ...getSnapshot(), isLoading: false, busy: false, messages: [...getSnapshot().messages, {
+            id: id('bot-err'), role: 'assistant', kind: 'error', text: options.errorText(error), timestamp: timestamp(),
+          }] });
+          return true;
+        }
         // The chosen mode could not answer (its engines are down or out of quota) but the server is there:
         // Shaheen answers the same question in his fast mode before falling back to memory or an error.
         // (Not after a gateway timeout: the server already used its time, a second wait helps no one.)
@@ -305,19 +459,40 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
           try {
             const fast = await request<ChatResponse>('/api/chat', {
               method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
-              body: JSON.stringify({ message: brainText, model: 'fast', language: options.language, conversationHistory: history, visitorId: visitorId(), ...money }),
+              body: JSON.stringify({ message: brainText, model: 'fast', language: options.language, conversationHistory: history, visitorId: visitorId(), ...money, ...talk }),
             }, 30_000);
             if (generation !== token) return false;
             followEntryCountry(fast?.country);
             const message: ChatMessage = { id: id('bot'), role: 'assistant', text: fast?.reply, timestamp: timestamp(), aiEngine: fast?.engine,
               ...(fast?.sources?.length ? { sources: fast.sources } : {}) };
             if (message.text?.trim() && isChatMessage(message)) {
+              freshReplies.add(message.id);
               publish({ ...getSnapshot(), messages: [...getSnapshot().messages, message], isLoading: false, busy: false });
-              if (!history.length) memory.learn({ question: text, lang: options.language, mode: 'fast', answer: message.text });
+              if (!history.length && !reading && !fileReading) memory.learn({ question: text, lang: options.language, mode: 'fast', answer: message.text });
               return true;
             }
           } catch (fastError) { error = fastError instanceof ApiError ? error : fastError; }
           if (generation !== token) return false;
+        }
+        // The document was read but no one could answer about it: at least what is in it, honestly labelled.
+        if (fileReading && canAnswerFromMemory(error)) {
+          const words = imageWords(options.language);
+          const shown = fileReading.text.length > 3000 ? `${fileReading.text.slice(0, 3000)}…` : fileReading.text;
+          publish({ ...getSnapshot(), isLoading: false, busy: false, messages: [...getSnapshot().messages, {
+            id: id('bot'), role: 'assistant', text: `**${words.fileText} «${fileReading.name}»:**\n\n${shown}`, timestamp: timestamp(),
+            aiEngine: { id: 'auto', name: 'الخبير شاهين', badge: 'شاهين', provider: 'shaheen' },
+          }] });
+          return true;
+        }
+        // The picture was read but no one could answer about it: at least what is written in it, honestly labelled.
+        if (reading && canAnswerFromMemory(error)) {
+          const words = imageWords(options.language);
+          const body = reading.text ? `**${words.readText}:**\n\n${reading.text}` : `${words.noText}.`;
+          publish({ ...getSnapshot(), isLoading: false, busy: false, messages: [...getSnapshot().messages, {
+            id: id('bot'), role: 'assistant', text: `${body}${reading.description ? `\n\n${reading.description}` : ''}`, timestamp: timestamp(),
+            aiEngine: { id: 'auto', name: 'الخبير شاهين', badge: 'شاهين', provider: 'shaheen' },
+          }] });
+          return true;
         }
         // «مصمم شاهين الذاتي»: a design request is answered by his own formula designer, right here in the browser.
         if (canAnswerFromMemory(error)) {

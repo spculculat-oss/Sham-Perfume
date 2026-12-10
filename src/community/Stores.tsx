@@ -4,13 +4,14 @@
  * so buyers pay once, through the site, and never see a supplier link or a merchant contact.
  */
 import { useState } from 'react';
-import { Check, ShoppingBag, Store } from 'lucide-react';
+import { Check, Flag, ShoppingBag, Store } from 'lucide-react';
 import { addToCart, useCart } from '../utils/storeCart';
 import { useStoreMoney } from '../utils/storeCheckout';
 import { cx, type StorePage as StorePageData, type StoreSummary } from './api';
 import { Btn, Card, Empty, Sheet, Spinner, errorText, tx, useLoad, type Lang } from './ui';
+import ReportDialog from './ReportDialog';
 
-interface Props { lang: Lang; go: (r: string) => void }
+interface Props { lang: Lang; go: (r: string) => void; toast?: (message: string) => void }
 
 export function StoreDirectory({ lang, go }: Props) {
   const t = tx(lang);
@@ -35,17 +36,19 @@ export function StoreDirectory({ lang, go }: Props) {
   );
 }
 
-export function StorePage({ lang, go, slug }: Props & { slug: string }) {
+export function StorePage({ lang, go, slug, toast = () => undefined }: Props & { slug: string }) {
   const t = tx(lang);
   const { data, loading, error } = useLoad(() => cx<StorePageData>(`/community/stores/${encodeURIComponent(slug)}`, { token: '' }), [slug]);
   const money = useStoreMoney(lang, t('ج.م', 'EGP'));
   const cart = useCart();
   const [added, setAdded] = useState('');
   const [open, setOpen] = useState<StorePageData['products'][number] | null>(null);
+  const [reportSku, setReportSku] = useState('');
   const count = Object.entries(cart).filter(([s]) => s.startsWith('mp_')).reduce((n, [, q]) => n + q, 0);
   if (loading) return <Spinner />;
   if (error || !data) return <Card><Empty title={errorText(error, lang)} action={<Btn small variant="soft" onClick={() => go('stores')}>{t('كل المتاجر', 'All stores')}</Btn>} /></Card>;
   const add = (sku: string) => { addToCart(sku); setAdded(sku); setTimeout(() => setAdded((s) => (s === sku ? '' : s)), 1500); };
+  const reportProduct = (sku: string) => setReportSku(sku);
   return (
     <div className="space-y-4">
       <Card className="overflow-hidden">
@@ -81,11 +84,15 @@ export function StorePage({ lang, go, slug }: Props & { slug: string }) {
               <p className="text-2xl font-black text-amber-900">{money.price(open.priceEgp)}</p>
               {open.description && <p className="whitespace-pre-wrap text-sm leading-relaxed text-stone-700">{open.description}</p>}
               <p className="text-xs text-stone-500">🏪 {data.store.name}</p>
+              <button type="button" onClick={() => reportProduct(open.sku)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-rose-700 cursor-pointer">
+                <Flag className="h-3.5 w-3.5" />{t('إبلاغ عن المنتج', 'Report product')}
+              </button>
               <Btn className="w-full" disabled={!open.inStock} onClick={() => add(open.sku)}>{added === open.sku ? <><Check className="h-4 w-4" />{t('اتضاف للسلة', 'Added')}</> : <><ShoppingBag className="h-4 w-4" />{t('أضف للسلة', 'Add to basket')}</>}</Btn>
             </div>
           </div>
         </Sheet>
       )}
+      {reportSku && <ReportDialog lang={lang} kind="product" targetId={reportSku} onClose={() => setReportSku('')} toast={toast} />}
     </div>
   );
 }

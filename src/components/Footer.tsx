@@ -2,7 +2,7 @@ import React from 'react';
 import { contactEmail, contactMailto } from '../config/contact';
 import { Newspaper, Sparkles } from 'lucide-react';
 import { SupportedLanguage } from '../types/i18n';
-import { LText, makeT, fmt } from '../لغات/localize';
+import { LText, makeT, fmt, pickArEn } from '../لغات/localize';
 import VisitorSuggestionBox from './VisitorSuggestionBox';
 
 
@@ -16,6 +16,8 @@ const S = {
   link_world: { ar: 'أشهر العطور العالمية (بكرات روج، أفينتوس، توم فورد)', en: 'Iconic World Perfumes (Baccarat Rouge, Aventus, Tom Ford)', fr: 'Parfums iconiques (Baccarat Rouge, Aventus, Tom Ford)', es: 'Perfumes icónicos (Baccarat Rouge, Aventus, Tom Ford)', it: 'Profumi iconici (Baccarat Rouge, Aventus, Tom Ford)', de: 'Ikoniche Parfüms (Baccarat Rouge, Aventus, Tom Ford)', ru: 'Знаменитые ароматы (Baccarat Rouge, Aventus, Tom Ford)', zh: '世界名香（Baccarat Rouge、Aventus、Tom Ford）', tr: 'İkonik parfümler (Baccarat Rouge, Aventus, Tom Ford)', fa: 'عطرهای مشهور جهان (باکارا روژ، آونتوس، تام فورد)' },
   link_raw: { ar: 'موسوعة المواد الخام، المذيبات، والأمبروكسان', en: 'Raw Materials, Solvents & Ambroxan Encyclopedia', fr: 'Encyclopédie des matières premières, solvants et ambroxan', es: 'Enciclopedia de materias primas, disolventes y ambroxán', it: 'Enciclopedia di materie prime, solventi e ambroxan', de: 'Enzyklopädie: Rohstoffe, Lösemittel & Ambroxan', ru: 'Энциклопедия сырья, растворителей и амброксана', zh: '原料、溶剂与龙涎香醚百科', tr: 'Hammadde, çözücü ve ambroksan ansiklopedisi', fa: 'دانشنامه مواد اولیه، حلال‌ها و آمبروکسان' },
   link_ai: { ar: 'الخبير شاهين · استشارة عطرية ذكية', en: 'Master Shahin · smart perfume advice', fr: 'Maître Shahin · conseil parfum', es: 'Maestro Shahin · asesoría de perfumes', it: 'Maestro Shahin · consulenza profumi', de: 'Meister Shahin · Duftberatung', ru: 'Мастер Шахин · советы по ароматам', zh: 'Shahin 大师 · 香水咨询', tr: 'Usta Shahin · parfüm danışmanlığı', fa: 'استاد شاهین · مشاوره عطر' },
+  /* «جديد من جوجل استوديو»: رابط سريع لقسم التجميل (استوديو مستحضرات التجميل). */
+  link_cosmetics: { ar: 'مستحضرات التجميل · كريمات وسيرومات وسشوار', en: 'Cosmetics · creams, serums & skincare studio', fr: 'Cosmétiques · crèmes, sérums et studio soins', es: 'Cosmética · cremas, sérums y estudio de cuidado', it: 'Cosmetici · creme, sieri e studio di cura', de: 'Kosmetik · Cremes, Seren & Pflege-Studio', ru: 'Косметика · кремы, сыворотки и студия ухода', zh: '化妆品 · 面霜、精华与护理工作室', tr: 'Kozmetik · kremler, serumlar ve bakım stüdyosu', fa: 'آرایشی · کرم‌ها، سرم‌ها و استودیو مراقبت' },
   tools_title: { ar: 'الحاسبات والمعايير المعملية', en: 'Lab Calculators & Standards', fr: 'Calculateurs et normes de laboratoire', es: 'Calculadoras y normas de laboratorio', it: 'Calcolatori e norme di laboratorio', de: 'Laborrechner & Normen', ru: 'Калькуляторы и лабораторные стандарты', zh: '实验室计算器与标准', tr: 'Laboratuvar hesaplayıcıları ve standartlar', fa: 'ماشین‌حساب‌ها و استانداردهای آزمایشگاهی' },
   link_conc: { ar: 'حاسبة نسب التركيز وتعبئة الزجاجات (مستخلص عطر، ماء عطر، ماء تواليت)', en: 'Concentration & Bottling Calculator (Extrait, EDP, EDT)', fr: 'Calculateur de concentration et embouteillage (Extrait, EDP, EDT)', es: 'Calculadora de concentración y embotellado (Extrait, EDP, EDT)', it: 'Calcolatore di concentrazione e imbottigliamento (Extrait, EDP, EDT)', de: 'Konzentrations- & Abfüllrechner (Extrait, EDP, EDT)', ru: 'Калькулятор концентрации и розлива (Extrait, EDP, EDT)', zh: '浓度与灌装计算器（Extrait、EDP、EDT）', tr: 'Konsantrasyon ve dolum hesaplayıcısı (Extrait, EDP, EDT)', fa: 'ماشین‌حساب غلظت و پرکردن بطری (Extrait, EDP, EDT)' },
   link_pyramid: { ar: 'حاسبة الهرم العطري وتوافق النوتات', en: 'Fragrance Pyramid & Note Compatibility Calculator', fr: 'Calculateur de pyramide olfactive et compatibilité', es: 'Calculadora de pirámide olfativa y compatibilidad', it: 'Calcolatore di piramide olfattiva e compatibilità', de: 'Duftpyramiden- & Kompatibilitätsrechner', ru: 'Калькулятор пирамиды и совместимости нот', zh: '香调金字塔与香气协调计算器', tr: 'Koku piramidi ve nota uyum hesaplayıcısı', fa: 'ماشین‌حساب هرم عطری و سازگاری نت‌ها' },
@@ -27,6 +29,7 @@ const S = {
   lang_title: { ar: 'خانة تغيير لغة المنصة', en: 'Platform Language Selector', fr: 'Sélecteur de langue de la plateforme', es: 'Selector de idioma de la plataforma', it: 'Selettore lingua della piattaforma', de: 'Sprachauswahl der Plattform', ru: 'Выбор языка платформы', zh: '平台语言选择器', tr: 'Platform dil seçici', fa: 'انتخابگر زبان پلتفرم' },
   lang_sub: { ar: 'اختر لغة العرض المناسبة لك مع التبديل التلقائي لاتجاه النصوص والواجهة (RTL ⇄ LTR)', en: 'Choose your display language with automatic text and layout direction switching (RTL ⇄ LTR)', fr: 'Choisissez votre langue d’affichage avec bascule automatique du sens du texte (RTL ⇄ LTR)', es: 'Elige tu idioma de visualización con cambio automático de dirección (RTL ⇄ LTR)', it: 'Scegli la lingua di visualizzazione con inversione automatica della direzione (RTL ⇄ LTR)', de: 'Wählen Sie Ihre Anzeigesprache mit automatischer Richtungsänderung (RTL ⇄ LTR)', ru: 'Выберите язык интерфейса с автоматическим переключением направления текста (RTL ⇄ LTR)', zh: '选择您的显示语言，自动切换文字与界面方向（RTL ⇄ LTR）', tr: 'Yön otomatik değişimiyle (RTL ⇄ LTR) görüntüleme dilinizi seçin', fa: 'زبان نمایش خود را با تغییر خودکار جهت متن و رابط (RTL ⇄ LTR) انتخاب کنید' },
   copyright_tpl: { ar: 'جميع الحقوق محفوظة © {y} صمم عطرك مع شام.', en: 'All rights reserved © {y} Design Your Perfume with Sham (Sham Perfume Suite).', fr: 'Tous droits réservés © {y} Créez votre parfum avec Sham (Sham Perfume Suite).', es: 'Todos los derechos reservados © {y} Diseña tu perfume con Sham (Sham Perfume Suite).', it: 'Tutti i diritti riservati © {y} Crea il tuo profumo con Sham (Sham Perfume Suite).', de: 'Alle Rechte vorbehalten © {y} Gestalten Sie Ihr Parfüm mit Sham (Sham Perfume Suite).', ru: 'Все права защищены © {y} Создайте свой аромат с Sham (Sham Perfume Suite).', zh: '版权所有 © {y} 与 Sham 一同设计您的香水（Sham Perfume Suite）。', tr: 'Tüm hakları saklıdır © {y} Parfümünüzü Sham ile tasarlayın (Sham Perfume Suite).', fa: 'همه حقوق محفوظ است © {y} عطر خود را با شام بسازید.' },
+  fx_credit: { ar: 'أسعار الصرف من', en: 'Exchange rates by', fr: 'Taux de change par', es: 'Tipos de cambio de', it: 'Tassi di cambio da', de: 'Wechselkurse von', ru: 'Курсы валют от', zh: '汇率来源', tr: 'Döviz kurları:', fa: 'نرخ ارز از' },
   owner_entry: { ar: 'دخول الإدارة', en: 'Management sign-in', fr: 'Accès gestion', es: 'Acceso de gestión', it: 'Accesso gestione', de: 'Verwaltungs-Login', ru: 'Вход для управления', zh: '管理登录', tr: 'Yönetim girişi', fa: 'ورود مدیریت' },
   badge_scale: { ar: 'دقة ميزان المعمل (0.01g)', en: 'Lab scale precision (0.01g)', fr: 'Précision de balance (0,01 g)', es: 'Precisión de balanza (0.01g)', it: 'Precisione della bilancia (0.01g)', de: 'Waagengenauigkeit (0,01 g)', ru: 'Точность весов (0.01 г)', zh: '实验室天平精度（0.01g）', tr: 'Terazi hassasiyeti (0.01g)', fa: 'دقت ترازوی آزمایشگاه (۰.۰۱ گرم)' },
   badge_ifra: { ar: 'معايير IFRA 51 الدولية', en: 'IFRA 51 International Standards', fr: 'Normes internationales IFRA 51', es: 'Normas internacionales IFRA 51', it: 'Norme internazionali IFRA 51', de: 'IFRA 51 internationale Normen', ru: 'Международные стандарты IFRA 51', zh: 'IFRA 51 国际标准', tr: 'IFRA 51 uluslararası standartları', fa: 'استانداردهای بین‌المللی IFRA 51' },
@@ -126,6 +129,16 @@ export const Footer: React.FC<FooterProps> = ({
                   <span>{L('link_ai')}</span>
                 </button>
               </li>
+              {/* «جديد من جوجل استوديو»: قسم التجميل من قائمة الأخبار السريعة. */}
+              <li>
+                <button
+                  onClick={() => setActiveTab('cosmetics')}
+                  className="hover:text-amber-400 transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  <span>{L('link_cosmetics')}</span>
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -195,7 +208,7 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="md:col-span-8">
             <div className="font-bold text-white text-xs tracking-wider uppercase mb-3 flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>{currentLang === 'ar' ? 'المركز القانوني — حقوقك وشروطنا' : 'Legal Center — Your Rights & Our Terms'}</span>
+              <span>{pickArEn(currentLang, 'المركز القانوني — حقوقك وشروطنا', 'Legal Center — Your Rights & Our Terms')}</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {[
@@ -217,20 +230,20 @@ export const Footer: React.FC<FooterProps> = ({
               ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-stone-500">
-              <span className="font-semibold text-stone-400">{currentLang === 'ar' ? 'شكاوى حكومية:' : 'Gov complaints:'}</span>
+              <span className="font-semibold text-stone-400">{pickArEn(currentLang, 'شكاوى حكومية:', 'Gov complaints:')}</span>
               <a href="https://maroof.sa" target="_blank" rel="noreferrer" className="hover:text-amber-400 underline">🇸🇦 معروف</a>
               <a href="https://www.cpa.gov.eg" target="_blank" rel="noreferrer" className="hover:text-amber-400 underline">🇪🇬 حماية المستهلك</a>
-              <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noreferrer" className="hover:text-amber-400 underline">🇪🇺 {currentLang === 'ar' ? 'الاتحاد الأوروبي' : 'EU ODR'}</a>
-              <a href="https://u.ae/en/information-and-services/social-affairs/having-a-consumer-complaint" target="_blank" rel="noreferrer" className="hover:text-amber-400 underline">🇦🇪 {currentLang === 'ar' ? 'الإمارات' : 'UAE'}</a>
+              <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noreferrer" className="hover:text-amber-400 underline">🇪🇺 {pickArEn(currentLang, 'الاتحاد الأوروبي', 'EU ODR')}</a>
+              <a href="https://u.ae/en/information-and-services/social-affairs/having-a-consumer-complaint" target="_blank" rel="noreferrer" className="hover:text-amber-400 underline">🇦🇪 {pickArEn(currentLang, 'الإمارات', 'UAE')}</a>
             </div>
             <div className="mt-2 flex flex-wrap gap-2 text-[10px] items-center">
-              <button onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))} className="text-stone-400 hover:text-white underline cursor-pointer">🍪 {currentLang === 'ar' ? 'إعدادات الكوكيز' : 'Cookie Settings'}</button>
+              <button onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))} className="text-stone-400 hover:text-white underline cursor-pointer">🍪 {pickArEn(currentLang, 'إعدادات الكوكيز', 'Cookie Settings')}</button>
               <span className="text-stone-600">·</span>
-              <a href={contactMailto('dpo', currentLang)} dir="ltr" className="text-stone-500 hover:text-amber-400 underline">{currentLang === 'ar' ? 'حماية البيانات' : 'Data protection'}: {contactEmail('dpo')}</a>
+              <a href={contactMailto('dpo', currentLang)} dir="ltr" className="text-stone-500 hover:text-amber-400 underline">{pickArEn(currentLang, 'حماية البيانات', 'Data protection')}: {contactEmail('dpo')}</a>
             </div>
           </div>
           <div className="md:col-span-4 bg-stone-900 rounded-xl border border-stone-800 p-3 space-y-1">
-            <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">⚖️ {currentLang === 'ar' ? 'معلومات قانونية' : 'Legal Info'}</div>
+            <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">⚖️ {pickArEn(currentLang, 'معلومات قانونية', 'Legal Info')}</div>
             <div className="text-[11px] text-stone-400 leading-relaxed">
               {currentLang === 'ar'
                 ? `السجل التجاري: [يُعبأ] | الرقم الضريبي: [يُعبأ] | ${contactEmail('privacy')}`
@@ -242,7 +255,7 @@ export const Footer: React.FC<FooterProps> = ({
                 : '🤖 Shaheen replies are AI-generated — not professional advice. Perfumes UN1266 flammable.'}
             </div>
             <div className="text-[10px] text-stone-500">
-              {currentLang === 'ar' ? 'النص العربي هو المرجع الملزم عند التعارض.' : 'Arabic is binding on conflict.'}
+              {pickArEn(currentLang, 'النص العربي هو المرجع الملزم عند التعارض.', 'Arabic is binding on conflict.')}
             </div>
             <div className="pt-2"><VisitorSuggestionBox currentLang={currentLang} /></div>
           </div>
@@ -252,6 +265,9 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
           <div>
             {fmt(L('copyright_tpl'), { y: new Date().getFullYear() })}
+            <div className="mt-1 text-[10px] text-stone-600">
+              {L('fx_credit')} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" className="underline hover:text-stone-400">ExchangeRate-API</a>
+            </div>
           </div>
           <div className="flex items-center gap-2 text-[10px]">
             {/* «جناح صاحب الموقع»: a quiet key — it only opens with the owner's secret code. */}

@@ -22,6 +22,8 @@ import * as hub from './hub';
 import * as chat from './messenger';
 import * as mail from './mail';
 import * as admin from './admin';
+import * as appeals from './appeals';
+import { adminSecret } from '../core/adminSecret';
 
 type Env = Record<string, string | undefined>;
 type Handler = (req: express.Request, res: express.Response) => Promise<unknown>;
@@ -152,7 +154,7 @@ export function createCommunityRouter(community: Community, options: { env?: Env
     } catch (error) { sendError(res, error); }
   };
 
-  const adminToken = env.SHAM_ADMIN_TOKEN?.trim() || '';
+  const adminToken = adminSecret(env);
   /** Administration route: the server's admin token (same as the dashboard). */
   const boss = (handler: (ctx: svc.Ctx, req: express.Request, res: express.Response) => Promise<unknown>): Handler => async (req, res) => {
     if (adminToken.length < 12) { res.status(503).json({ error: 'Admin is disabled. Set SHAM_ADMIN_TOKEN on the server.', code: 'ADMIN_NOT_CONFIGURED' }); return; }
@@ -170,6 +172,17 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   const agent = (req: express.Request) => String(req.headers['user-agent'] || '').slice(0, 200);
   /** Client IP for the device record: the first X-Forwarded-For hop (set by the host) else the socket. */
   const ip = (req: express.Request) => (String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim().replace(/^::ffff:/, '').slice(0, 64);
+  /** «جديد من جوجل استوديو»: مسار عام — يعمل بجلسة أو بدونها (الزائر = guest) للمجموعات والفعاليات. */
+  const optional = (handler: (ctx: svc.Ctx, viewerId: string, req: express.Request, res: express.Response) => Promise<unknown>): Handler => async (req, res) => {
+    try {
+      const ctx = await community.ready();
+      if (!ctx) { await notConfigured(res); return; }
+      const token = bearer(req);
+      const user = token ? await svc.authenticate(ctx, token) : undefined;
+      const out = await handler(ctx, user?.id || 'guest', req, res);
+      if (!res.headersSent) res.json(out ?? { ok: true });
+    } catch (error) { sendError(res, error); }
+  };
 
   /* ------------------------------------------ status & accounts ------------------------------------------ */
   router.get('/community/status', async (_req, res) => { res.json(await community.status()); });
@@ -260,6 +273,7 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   router.get('/community/posts/:id', member((ctx, u, req) => social.getPost(ctx, u.id, p(req, 'id'))));
   router.patch('/community/posts/:id', member((ctx, u, req) => social.editPost(ctx, u.id, p(req, 'id'), req.body || {})));
   router.delete('/community/posts/:id', member(async (ctx, u, req) => { await social.deletePost(ctx, u.id, p(req, 'id')); }));
+  router.post('/community/posts/:id/poll/vote', member((ctx, u, req) => social.votePoll(ctx, u.id, p(req, 'id'), (req.body as { optionIndex?: unknown })?.optionIndex)));
   router.put('/community/posts/:id/saved', member((ctx, u, req) => social.savePost(ctx, u.id, p(req, 'id'))));
   router.delete('/community/posts/:id/saved', member(async (ctx, u, req) => { await social.unsavePost(ctx, u.id, p(req, 'id')); }));
   router.post('/community/posts/:id/react', member((ctx, u, req) => social.react(ctx, u.id, p(req, 'id'), req.body?.kind ?? null)));
@@ -281,6 +295,17 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   router.post('/community/discussions/:id/vote', member((ctx, u, req) => hub.voteThread(ctx, u.id, p(req, 'id'), req.body?.on)));
   router.post('/community/discussions/:id/solve', member((ctx, u, req) => hub.solveThread(ctx, u.id, p(req, 'id'), req.body?.replyId ?? null)));
   router.delete('/community/discussion-replies/:id', member(async (ctx, u, req) => { await hub.deleteReply(ctx, u.id, p(req, 'id')); }));
+
+  /* ---------------- «جديد من جوجل استوديو»: المجموعات والفعاليات ---------------- */
+  // عام للتصفح (زائر = guest)؛ الإنشاء والانضمام والحضور تتطلب عضوية. لا يمسّ أي مسار قائم.
+  router.get('/community/groups', optional((ctx, viewerId, req) => social.listGroups(ctx, viewerId, { category: req.query.category, mine: req.query.mine })));
+  router.post('/community/groups', member((ctx, u, req) => social.createGroup(ctx, u.id, req.body || {})));
+  router.get('/community/groups/:id', optional((ctx, viewerId, req) => social.getGroup(ctx, viewerId, p(req, 'id'))));
+  router.post('/community/groups/:id/join', member((ctx, u, req) => social.joinGroup(ctx, u.id, p(req, 'id'))));
+  router.delete('/community/groups/:id/join', member((ctx, u, req) => social.leaveGroup(ctx, u.id, p(req, 'id'))));
+  router.get('/community/events', optional((ctx, viewerId, req) => social.listEvents(ctx, viewerId, { filter: req.query.filter })));
+  router.post('/community/events', member((ctx, u, req) => social.createEvent(ctx, u.id, req.body || {})));
+  router.post('/community/events/:id/rsvp', member((ctx, u, req) => social.rsvpEvent(ctx, u.id, p(req, 'id'), req.body?.status ?? null)));
   // Product reviews: everyone reads (the signed-in visitor also sees «mine» / «helpful»), members write.
   router.get('/community/reviews/:sku', open(async (ctx, req) => hub.reviews(ctx, (await svc.authenticate(ctx, bearer(req)))?.id || null, p(req, 'sku'))));
   router.post('/community/reviews/:sku', member((ctx, u, req) => hub.saveReview(ctx, u.id, p(req, 'sku'), req.body || {})));
@@ -293,6 +318,8 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   router.get('/community/friends', member((ctx, u) => social.friends(ctx, u.id)));
   router.post('/community/friends/:id', member(async (ctx, u, req) => ({ relation: await social.requestFriend(ctx, u.id, p(req, 'id')) })));
   router.delete('/community/friends/:id', member(async (ctx, u, req) => ({ relation: await social.removeFriend(ctx, u.id, p(req, 'id')) })));
+  router.get('/community/me/moderation', member((ctx, u) => appeals.mine(ctx, u.id)));
+  router.post('/community/me/moderation/:id/appeal', member((ctx, u, req) => appeals.submit(ctx, u.id, p(req, 'id'), req.body?.reason)));
   router.get('/community/blocks', member((ctx, u) => social.blockedList(ctx, u.id)));
   router.post('/community/blocks/:id', member(async (ctx, u, req) => { await social.block(ctx, u.id, p(req, 'id')); }));
   router.delete('/community/blocks/:id', member(async (ctx, u, req) => { await social.unblock(ctx, u.id, p(req, 'id')); }));
@@ -309,7 +336,7 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   router.get('/community/chats/:id/messages', member((ctx, u, req) => chat.messages(ctx, u.id, p(req, 'id'), { before: req.query.before, since: req.query.since })));
   router.post('/community/chats/:id/messages', member((ctx, u, req) => chat.send(ctx, u.id, p(req, 'id'), req.body || {})));
   router.post('/community/chats/:id/read', member(async (ctx, u, req) => { await chat.markRead(ctx, u.id, p(req, 'id')); }));
-  router.post('/community/chats/:id/typing', member(async (ctx, u, req) => { await chat.typing(ctx, u.id, p(req, 'id')); }));
+  router.post('/community/chats/:id/typing', member(async (ctx, u, req) => { await chat.typing(ctx, u.id, p(req, 'id'), req.body?.active !== false); }));
   router.patch('/community/messages/:id', member(async (ctx, u, req) => { await chat.editMessage(ctx, u.id, p(req, 'id'), req.body?.text); }));
   router.delete('/community/messages/:id', member(async (ctx, u, req) => { await chat.deleteMessage(ctx, u.id, p(req, 'id')); }));
   router.post('/community/messages/:id/react', member(async (ctx, u, req) => { await chat.reactMessage(ctx, u.id, p(req, 'id'), req.body?.emoji ?? null); }));
@@ -330,6 +357,7 @@ export function createCommunityRouter(community: Community, options: { env?: Env
 
   /* ------------------------------------------------ «بريد شام» ------------------------------------------------ */
   router.get('/community/mail/counts', member((ctx, u) => mail.counts(ctx, u.id)));
+  router.get('/community/mail/address', member((ctx, u) => mail.myAddress(ctx, u.id)));
   router.get('/community/mail', member((ctx, u, req) => mail.list(ctx, u.id, { folder: req.query.folder, before: req.query.before, q: req.query.q })));
   router.post('/community/mail', member((ctx, u, req) => mail.send(ctx, u.id, req.body || {})));
   router.post('/community/mail/drafts', member((ctx, u, req) => mail.saveDraft(ctx, u.id, req.body || {})));
@@ -344,6 +372,7 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   /* ---------------------------------------------- administration ---------------------------------------------- */
   const A = '/admin/community';
   router.get(`${A}/overview`, boss(async (ctx) => ({ ...(await admin.overview(ctx)), store: ctx.sql.kind })));
+  router.get(`${A}/mail/setup`, boss((ctx) => admin.mailSetup(ctx)));
   router.get(`${A}/users`, boss((ctx, req) => admin.users(ctx, req.query)));
   router.get(`${A}/users/:id`, boss((ctx, req) => admin.userFile(ctx, p(req, 'id'))));
   router.post(`${A}/users/:id/status`, boss(async (ctx, req) => { await admin.setUserStatus(ctx, p(req, 'id'), req.body?.status, String(req.body?.note || '')); }));
@@ -356,6 +385,10 @@ export function createCommunityRouter(community: Community, options: { env?: Env
   router.get(`${A}/orders`, boss((ctx, req) => admin.orders(ctx, req.query.status)));
   router.post(`${A}/orders/:id/status`, boss(async (ctx, req) => { await admin.setOrderStatus(ctx, p(req, 'id'), req.body?.status, String(req.body?.note || '')); }));
   router.get(`${A}/posts`, boss((ctx, req) => admin.posts(ctx, req.query)));
+  router.get(`${A}/moderation/cases`, boss((ctx, req) => admin.moderationCases(ctx, req.query.status)));
+  router.get(`${A}/moderation/appeals`, boss((ctx, req) => appeals.list(ctx, req.query.status)));
+  router.post(`${A}/moderation/appeals/:id/review`, boss((ctx, req) => appeals.review(ctx, p(req, 'id'), req.body || {})));
+  router.post(`${A}/moderation/cases/:id/review`, boss(async (ctx, req) => { await admin.reviewModerationCase(ctx, p(req, 'id'), req.body || {}); }));
   router.post(`${A}/posts/:id/moderate`, boss(async (ctx, req) => { await admin.moderate(ctx, 'post', p(req, 'id'), req.body?.status, String(req.body?.note || '')); }));
   router.post(`${A}/comments/:id/moderate`, boss(async (ctx, req) => { await admin.moderate(ctx, 'comment', p(req, 'id'), req.body?.status, String(req.body?.note || '')); }));
   router.post(`${A}/content/:kind/:id/moderate`, boss(async (ctx, req) => {

@@ -7,7 +7,8 @@
 export type AiToolId =
   | 'shaheen_chat' | 'sham_assistant' | 'specialists_agent' | 'news_articles' | 'news_bulletin' | 'assistant_training' | 'media' | 'admin_agent'
   | 'store_advisor' | 'store_catalog' | 'store_import' | 'shaheen_school' | 'seo_agent' | 'shaheen_council' | 'finance_agent'
-  | 'contracts_agent' | 'design_agent' | 'language_agent' | 'owner_room' | 'platform_owner_agent' | 'visitor_suggestions';
+  | 'contracts_agent' | 'design_agent' | 'language_agent' | 'owner_room' | 'platform_owner_agent' | 'visitor_suggestions'
+  | 'shaheen_workspace' | 'calculator_tutor';
 
 export interface AiToolDef {
   id: AiToolId;
@@ -23,6 +24,11 @@ export interface AiToolDef {
 }
 
 export const AI_TOOLS: AiToolDef[] = [
+  {
+    id: 'calculator_tutor', nameAr: 'شاهين للمذاكرة — الحاسبة الهندسية', nameEn: 'Shaheen Study — engineering calculator',
+    descriptionAr: 'تلميح لمسألة رياضية واقتراح صيغة عند الطلب فقط. النتائج والخطوات المدعومة من محرك الحاسبة المحلي، والصيغة المقترحة تحتاج مراجعة الطالب. بدون حفظ لنص السؤال أو بحث خارجي.',
+    sources: ['server/calculatorTutor.ts', 'src/components/engineering/CalculatorStudy.tsx', 'src/utils/engineeringStudy.ts'], routes: ['/api/calculator/tutor'], acceptsGuidance: true,
+  },
   {
     id: 'finance_agent', nameAr: 'أمين شاهين — الإدارة المالية', nameEn: 'Shaheen Finance',
     descriptionAr: 'وكيل قواعد محاسبية تحت إدارة شاهين: سجل تحصيل موثق، تقارير يومية وأسبوعية وشهرية، فحص بيانات الدفع والأداء، وبلاغات خاصة. لا نموذج يولّد الأرقام ولا تحويلات أو استردادات تلقائية.',
@@ -40,13 +46,13 @@ export const AI_TOOLS: AiToolDef[] = [
   },
   {
     id: 'shaheen_chat', nameAr: 'شات الخبير شاهين', nameEn: 'Master Shahin chat',
-    descriptionAr: 'المحادثة العائمة وصفحة خبير المعمل: تصميم التركيبات، الحسابات، التعتيق، التخفيف، مع روابط الأدوات والوسائط.',
-    sources: ['server/shaheen.ts'], routes: ['/api/chat'], acceptsGuidance: true,
+    descriptionAr: 'المحادثة العائمة وصفحة خبير المعمل: تصميم التركيبات والحسابات، كتابةً أو بوضع تحدث اختياري يستخدم التعرف على الكلام وقراءة الرد في المتصفح. النص المفرغ يمر بمسار المحادثة الحالي؛ لا يوجد مسار ذكاء أو رفع صوت جديد. ويقرا الصور اللي الزائر يرفقها: الكلام المكتوب فيها ووصفها، ويحللها ويجاوب أسئلته عنها، ولو احتاج معلومة مش في الصورة بيسأل «بوابة الإنترنت». ويستقبل الملفات كمان (PDF وWord وExcel وPowerPoint والملفات النصية وصور الآيفون HEIC): يطلّع نصها في متصفح الزائر، والـPDF المتصوّر يقرا صفحاته الأولى كصور، ويجاوب منها. والأسئلة اللي محتاجة النهارده (الأخبار، سعر الدولار والدهب، الجو، «روح للنت») بيدوّر عليها في «بوابة الإنترنت» قبل ما يرد، ويحللها ويحط روابط المصادر — ولو المنصات واقفة بيرد باللي البوابة لقيته.',
+    sources: ['server/agentModel.ts', 'server/agent.ts', 'server/agentRouter.ts', 'server/shaheen.ts', 'server/shaheenAgent.ts', 'server/shaheenArena.ts', 'src/hooks/useShaheenVoiceMode.ts', 'src/utils/shaheenVoice.ts', 'src/components/ShaheenVoiceModeButton.tsx', 'src/components/ShaheenVoiceStage.tsx', 'src/utils/arabicDialect.ts', 'server/voiceSpeak.ts', 'src/utils/humanVoice.ts', 'server/imageReader.ts', 'src/utils/imageReading.ts', 'src/utils/browserOcr.ts', 'src/components/ShaheenImagePicker.tsx', 'src/utils/attachmentPick.ts', 'src/utils/liveWeb.ts'], routes: ['/api/chat', '/api/agent/chat', '/api/agent/capabilities', '/api/voice/speak', '/api/workspace/read-image', '/api/shaheen/agent', '/api/shaheen/arena/vote'], acceptsGuidance: true,
   },
   {
     id: 'sham_assistant', nameAr: 'مساعد شام للخدمات', nameEn: 'Sham services assistant',
-    descriptionAr: 'يرد على أسئلة الخدمات والطلبات والمتجر والدعم من بيانات شام فقط، ويحوّل أسئلة التركيب للخبير شاهين.',
-    sources: ['server/core/orchestrator.ts'], routes: ['/api/assistant/chat', '/api/assistant/chat/stream'], acceptsGuidance: true,
+    descriptionAr: 'يرد على أسئلة الخدمات والطلبات والمتجر والدعم من بيانات شام فقط، ويحوّل أسئلة التركيب للخبير شاهين. في الشات العام يدعم محادثة صوتية متصلة: المتصفح يفرّغ كلام الزائر، والرد يبقى مكتوباً ويُقال بالصوت البشري مع المقاطعة والكتم، وتعليمات الصوت تحافظ على نفس التحقق والصدق والسياق.',
+    sources: ['server/core/orchestrator.ts', 'src/assistant/ShamAssistant.tsx', 'src/assistant/client.ts', 'src/hooks/useShaheenVoiceMode.ts', 'src/components/ShaheenVoiceModeButton.tsx', 'src/components/ShaheenVoiceStage.tsx', 'server/voiceSpeak.ts', 'src/utils/humanVoice.ts'], routes: ['/api/assistant/chat', '/api/assistant/chat/stream', '/api/voice/speak'], acceptsGuidance: true,
   },
   {
     id: 'specialists_agent', nameAr: 'وكيل مجلس المتخصصين («استشير متخصصاً»)', nameEn: "Specialists' board agent",
@@ -62,7 +68,7 @@ export const AI_TOOLS: AiToolDef[] = [
   {
     id: 'news_bulletin', nameAr: 'نشرة شاهين للأخبار الحقيقية', nameEn: 'Shahin real-news bulletin',
     descriptionAr: 'تجمع أخبار العطور الحقيقية من الإنترنت كل 12 ساعة وتكتب لها عناوين وملخصات وتعليق الخبير.',
-    sources: ['scripts/shaheen-news/run.mts'], routes: [], acceptsGuidance: true,
+    sources: ['scripts/shaheen-news/run.mts', 'server/newsExplain.ts'], routes: ['/api/news/explain'], acceptsGuidance: true,
   },
   {
     id: 'assistant_training', nameAr: 'دروس تدريب مساعد شام', nameEn: 'Sham assistant lessons',
@@ -72,7 +78,12 @@ export const AI_TOOLS: AiToolDef[] = [
   {
     id: 'media', nameAr: 'الصور والفيديو والخرائط في الردود', nameEn: 'Images, videos and maps in answers',
     descriptionAr: 'يبحث عن صور حرة وفيديوهات وأماكن على الخريطة للمواضيع التي يطلبها شاهين في رده.',
-    sources: ['server/media.ts'], routes: ['/api/media'], acceptsGuidance: false,
+    sources: ['src/utils/realPhotos.ts', 'server/media.ts'], routes: ['/api/media'], acceptsGuidance: false,
+  },
+  {
+    id: 'shaheen_workspace', nameAr: 'مساحة شاهين — المساعد الشامل', nameEn: 'Shaheen Workspace — general assistant',
+    descriptionAr: 'شاهين كمساعد في أي موضوع (مش العطور بس): محادثة بالسياق والملفات، بحث ويب بمصادره، قراءة وتلخيص الصفحات والـ PDF بأمان (عناوين عامة بس)، خطط مهام متعددة الخطوات، ورسم الصور، ومصنع بلوكات يركّب أمثلة محلية ويصمم تعريفات أدوات جديدة اختيارياً عبر المحرك المهيأ؛ كل تعريف يُفحص ويجرب محلياً بلا صلاحية نشر أو شبكة أو ملفات. الكود والملفات والمستندات وتعديل الصور والقراءة بالصوت وتحريك تقريب/كاميرا من صورة لتصدير فيديو صامت بتوقيع sharing ai بتحصل في متصفح الزائر؛ التحريك ليس توليد فيديو للمشهد، وملفاته مش بتتخزن على السيرفر.',
+    sources: ['server/workspace.ts', 'server/videoEngine.ts', 'src/utils/shaheenToolBuilder.ts', 'src/workspace/BlocksPanel.tsx'], routes: ['/api/workspace/status', '/api/workspace/ask', '/api/workspace/ask/stream', '/api/workspace/search', '/api/workspace/read', '/api/workspace/image', '/api/workspace/video/start'], acceptsGuidance: false,
   },
   {
     id: 'store_advisor', nameAr: 'مستشار التسوق «اسأل شاهين» في المتجر', nameEn: 'Store shopping advisor',
@@ -92,7 +103,7 @@ export const AI_TOOLS: AiToolDef[] = [
   {
     id: 'shaheen_school', nameAr: 'مدرسة شاهين (الاعتماد على النفس)', nameEn: "Shaheen's school (self-reliance)",
     descriptionAr: 'كل 6 ساعات يمتحن شاهين نفسه على كل المسارات (العطور، جميع لغات البرمجة، بناء بلوكات البرمجة وجدولتها، هندسة البرمجة، الجرافيك والديزاين، صيانة المواقع، الذكاء الاصطناعي بجميع مهاراته وأحدث العلوم، ومجال كل أداة ذكاء اصطناعي)، يتعلم من مكتبته بدون ذكاء اصطناعي (تعليم مكثف)، ويذاكر الباقي بمساعدة محرك متاح بالاعتماد على مراجع المكتبة الداخلية الموثقة فقط؛ نتائج البحث الخارجي غير المراجعة لا تتحول إلى ذاكرة أو دروس مدرسية. كمان يبني برامجه بالبلوكات ويجدولها (مذاكرة، صيانة موقع، تطوير الأدوات، إدارة ذاتية) في سجل بلوكات شاهين.',
-    sources: ['scripts/shaheen-school/run.mts'], routes: [], acceptsGuidance: true,
+    sources: ['scripts/shaheen-school/run.mts', 'src/utils/shaheenToolBuilder.ts', 'src/workspace/BlocksPanel.tsx'], routes: [], acceptsGuidance: true,
   },
   {
     id: 'seo_agent', nameAr: 'منارة شاهين — المندوب الإعلامي', nameEn: 'Manaret Shaheen — SEO & media agent',
@@ -139,6 +150,8 @@ export const AI_INFRASTRUCTURE = [
   'server/core/manus.ts', 'scripts/shaheen-manus/run.mts',
   // «مختبر عقل شاهين»: examines Shaheen's own trained brain on the runner's open model (never an AI platform).
   'scripts/shaheen-brain/exam.mts',
+  // «بوابة الإنترنت»: the one door between every robot and the web (src/utils/netGate.ts).
+  'server/core/netGate.ts', 'scripts/net-gate.mts',
 ];
 
 export const aiTool = (id: string) => AI_TOOLS.find((t) => t.id === id);

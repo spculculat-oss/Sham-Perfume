@@ -1,5 +1,7 @@
 import { LegalDisclaimer } from './LegalDisclaimer';
 import { LocalizedNumberInput } from './LocalizedNumberInput';
+// «جديد من جوجل استوديو»: التقويم البصري للتعتيق + تنبيهات Google Calendar (OAuth بحدود صلاحية دقيقة).
+import { MacerationVisualCalendar } from './MacerationVisualCalendar';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   Calendar,
@@ -1273,6 +1275,7 @@ export const MacerationTimeSimulator: React.FC<MacerationTimeSimulatorProps> = (
     return {
       startDateFormatted: localeDate(currentLang, safeStart, options),
       endDateFormatted: localeDate(currentLang, end, options),
+      startDateIso: safeStart.toISOString().split('T')[0],
       endDateIso: end.toISOString().split('T')[0],
       totalDays: days,
       elapsedDays,
@@ -1664,6 +1667,21 @@ ${calculation.isFinished ? L('tag_status_done') : fmt(L('tag_status_progress_tpl
                 </span>
               </div>
             </div>
+
+            {/* «جديد من جوجل استوديو»: التقويم البصري لمسار التعتيق وتنبيهات Google Calendar. */}
+            <MacerationVisualCalendar
+              currentLang={currentLang}
+              startDateIso={calculation.startDateIso}
+              endDateIso={calculation.endDateIso}
+              todayIso={todayIso}
+              macerationDays={calculation.totalDays}
+              elapsedDays={calculation.elapsedDays}
+              remainingDays={calculation.remainingDays}
+              progressPercent={calculation.progressPercent}
+              isFinished={calculation.isFinished}
+              formulaTitle={resolvedFormulaTitle}
+              batchCode={batchCode}
+            />
 
             {/* Quick Metrics Cards */}
             <div className="grid grid-cols-2 gap-2.5 pt-1 text-xs">

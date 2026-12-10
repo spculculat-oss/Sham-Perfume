@@ -1,16 +1,20 @@
+import NetGateCard from './NetGateCard';
 import { Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
-  Activity, Banknote, Crown, ExternalLink, Globe, Inbox, KeyRound, Landmark, LayoutDashboard, Loader2, Lock, LogOut, MessagesSquare, Network, ShieldCheck, Siren,
+  Activity, Banknote, Bot, CalendarDays, Clock3, Crown, ExternalLink, Eye, EyeOff, Globe, Inbox, KeyRound, Landmark, LayoutDashboard, Loader2, Lock, LogOut, MessagesSquare, Network, ShieldCheck, Siren,
 } from 'lucide-react';
-import { T, TP, adminDir, useAdminLanguage } from './adminL10n';
+import { T, TP, adminDir, adminLocale, useAdminLanguage } from './adminL10n';
+import { formatAdminClock } from './adminClock';
 import { AdminApiError, adminRequest, getToken, setToken } from './adminApi';
 import { isStaticHosting } from '../utils/api';
+import { codeCandidates, typedInArabic } from './ownerCode';
 import { OPS_CODE, verifyOpsCode } from '../utils/opsCode';
 import bundledControls from '../data/owner/controls.json';
 import bundledPrecheck from '../data/live/shaheen-precheck.json';
 import { BOTS } from '../utils/shaheenOrg';
 import { readControls, stoppedByOwner } from '../utils/ownerAuthority';
 import { stateActive } from '../utils/platformState';
+import { WorldFirstRailCard } from '../components/WorldFirstRailCard';
 
 /**
  * #owner — «جناح صاحب الموقع»: a separate management structure for the owner only, entered from the home page's
@@ -73,6 +77,7 @@ export default function OwnerSuite() {
   const [error, setError] = useState('');
   const [fails, setFails] = useState(0);
   const [section, setSection] = useState<Section>('home');
+  const [showCode, setShowCode] = useState(false);
 
   // Already signed in in this tab (admin code or map code) → straight in.
   useEffect(() => {
@@ -98,19 +103,29 @@ export default function OwnerSuite() {
   }, [access, lock]);
 
   const submit = async () => {
-    const candidate = code.trim();
-    if (!candidate) return;
+    // What he typed → what he meant: an Arabic keyboard («شسي» = "asd», «١٢٣» = "123") or a pasted invisible mark
+    // used to read as «wrong code» every time (src/admin/ownerCode.ts).
+    const candidates = codeCandidates(code);
+    if (!candidates.length) return;
     setChecking(true); setError('');
     try {
       if (!isStaticHosting) {
-        try { await adminRequest('/overview', {}, candidate); setToken(candidate); setCode(''); setFails(0); setAccess('full'); return; }
-        catch (e) { if (e instanceof AdminApiError && e.status === 429) { setError(T('محاولات كثيرة فاشلة. انتظر 15 دقيقة.')); return; } }
+        for (const candidate of candidates) {
+          try { await adminRequest('/overview', {}, candidate); setToken(candidate); setCode(''); setFails(0); setAccess('full'); return; }
+          catch (e) {
+            if (e instanceof AdminApiError && e.status === 429) { setError(T('محاولات كثيرة فاشلة. انتظر 15 دقيقة.')); return; }
+            if (e instanceof AdminApiError && e.status === 503) { setError(T('كود الإدارة مش متسجل على السيرفر: سجّله في فيرسال باسم SHAM_ADMIN_TOKEN (12 حرف أو أكتر).')); return; }
+            if (!(e instanceof AdminApiError)) { setError(T('السيرفر مش بيرد دلوقتي. جرّب تاني بعد دقيقة.')); return; }
+          }
+        }
       }
-      if (await verifyOpsCode(candidate)) { try { sessionStorage.setItem(MAP_KEY, OPS_CODE!.raw); } catch { /* ignore */ } setCode(''); setFails(0); setAccess('map'); return; }
+      for (const candidate of candidates) {
+        if (await verifyOpsCode(candidate)) { try { sessionStorage.setItem(MAP_KEY, OPS_CODE!.raw); } catch { /* ignore */ } setCode(''); setFails(0); setAccess('map'); return; }
+      }
       // A growing pause after each wrong code slows down guessing.
       await wait(Math.min(10_000, 1000 * (fails + 1)));
       setFails((n) => n + 1);
-      setError(T('الكود غير صحيح.'));
+      setError(T('الكود غير صحيح. دوس على العين عشان تشوف اللي كتبته، واتأكد من الحروف الكبيرة والصغيرة. الكود الصحيح هو المتسجل في فيرسال باسم SHAM_ADMIN_TOKEN.'));
     } finally { setChecking(false); }
   };
 
@@ -123,8 +138,15 @@ export default function OwnerSuite() {
             <h1 className="text-xl font-black text-amber-100">{T('جناح صاحب الموقع')}</h1>
             <p className="text-xs text-stone-400">{T('مكان خاص بصاحب الموقع بس. اكتب الكود السري بتاعك. الدخول بيفضل في الصفحة دي لحد ما تقفلها، وبيتقفل لوحده لو سبتها نص ساعة.')}</p>
           </div>
-          <input className="w-full rounded-xl border border-stone-700 bg-black px-3 py-2 text-center text-sm tracking-widest text-amber-100" type="password" dir="ltr" autoComplete="current-password" autoFocus
-            value={code} onChange={(e) => setCode(e.target.value)} placeholder={T('الكود السري')} aria-label={T('الكود السري')} />
+          <div className="relative">
+            <input className="w-full rounded-xl border border-stone-700 bg-black px-10 py-2 text-center text-sm tracking-widest text-amber-100" type={showCode ? 'text' : 'password'} dir="ltr" autoComplete="current-password" autoFocus
+              spellCheck={false} autoCapitalize="none" autoCorrect="off"
+              value={code} onChange={(e) => setCode(e.target.value)} placeholder={T('الكود السري')} aria-label={T('الكود السري')} />
+            <button type="button" onClick={() => setShowCode((v) => !v)} className="absolute inset-y-0 end-0 flex items-center px-3 text-stone-400 hover:text-amber-200" aria-label={showCode ? T('إخفاء الكود') : T('إظهار الكود')} title={showCode ? T('إخفاء الكود') : T('إظهار الكود')}>
+              {showCode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          {typedInArabic(code) && <p className="text-center text-[11px] text-amber-300/80">{T('الكيبورد شكله على العربي — مش مشكلة، هنقرأ الحروف الإنجليزي اللي على نفس الزراير.')}</p>}
           {error && <p role="alert" className="text-center text-xs text-red-400">{error}</p>}
           <button disabled={checking || !code.trim()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-3 py-2 text-sm font-black text-stone-950 disabled:opacity-40">
             {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : <><KeyRound className="h-4 w-4" />{T('دخول')}</>}
@@ -164,6 +186,12 @@ export default function OwnerSuite() {
           <button type="button" onClick={lock} className="ms-auto rounded-lg border border-stone-800 px-2 py-1 text-xs text-red-300 md:hidden">{T('اقفل الجناح')}</button>
         </div>
         <Suspense fallback={<div className="flex items-center gap-2 text-stone-400"><Loader2 className="h-4 w-4 animate-spin" />…</div>}>
+          {section === 'home' && access === 'full' && (
+            <div className="mb-4 rounded-3xl border-2 border-amber-300 bg-amber-300 p-1" data-testid="owner-worldfirst-link">
+              <p className="px-3 py-2 text-sm font-black text-stone-950">{T('مفتاح الربط هنا')}</p>
+              <WorldFirstRailCard ar={adminLocale().startsWith('ar')} />
+            </div>
+          )}
           {section === 'home' && <OwnerHome go={setSection} access={access} />}
           {section === 'inbox' && <OwnerInbox code={access === 'full' ? getToken() : ''} onRoom={access === 'full' ? () => setSection('room') : undefined} />}
           {section === 'governance' && access === 'full' && <GovernancePanel />}
@@ -189,8 +217,54 @@ function OwnerHome({ go, access }: { go: (s: Section) => void; access: Access })
   const paused = BOTS.filter((b) => b.workflow && stoppedByOwner(controls, b.id)).length;
   const precheck = bundledPrecheck as { health?: number; counts?: Record<string, number>; updatedAt?: string };
   const tile = 'rounded-2xl border border-stone-800 bg-stone-900/70 p-4 text-start hover:border-amber-700';
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const clock = formatAdminClock(now, adminLocale());
+  const robotPaths: { section: Section; title: string; description: string; icon: ReactNode; locked?: boolean }[] = [
+    { section: 'room', title: T('غرفة شاهين الخاصة'), description: T('مساعدة شاهين مباشرة في غرفتك الخاصة.'), icon: <MessagesSquare className="h-4 w-4" />, locked: access !== 'full' },
+    { section: 'org', title: T('إدارة الروبوتات'), description: T('تابع الهيكل والروبوتات ومجلس الخبراء.'), icon: <Network className="h-4 w-4" /> },
+    { section: 'governance', title: T('دولة المنصة'), description: T('خطّط مهام الروبوتات وراجع قراراتها.'), icon: <Landmark className="h-4 w-4" />, locked: access !== 'full' },
+    { section: 'inbox', title: T('صندوق الموافقات'), description: T('راجع ما جهّزه شاهين واتخذ قرارك.'), icon: <Inbox className="h-4 w-4" /> },
+  ];
   return (
     <div className="space-y-4">
+      <section className="grid gap-3 xl:grid-cols-[minmax(250px,0.8fr)_2fr]" aria-label={T('الوقت ومسارات مساعدة الروبوتات')}>
+        <div data-testid="owner-date-time" className="rounded-3xl border border-amber-900/60 bg-gradient-to-br from-stone-900 via-stone-900 to-amber-950 p-4 text-white shadow-sm">
+          <div className="flex items-center gap-2 text-amber-200">
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            <h2 className="text-sm font-bold">{T('التاريخ والوقت')}</h2>
+          </div>
+          <time dateTime={clock.dateTime} className="mt-4 block text-base font-semibold leading-relaxed">{clock.date}</time>
+          <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-3">
+            <Clock3 className="h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+            <time dateTime={clock.dateTime} aria-label={T('الوقت الحالي')} aria-live="off" dir="ltr" className="font-mono text-2xl font-bold tabular-nums">{clock.time}</time>
+          </div>
+          <p className="mt-1 text-[11px] text-stone-300">{T('توقيت القاهرة، مصر')}</p>
+          <button data-testid="owner-clock-robot-link" type="button" onClick={() => go('ops')} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-200/30 bg-white/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+            <Activity className="h-4 w-4" aria-hidden="true" />{T('عرض حركة الروبوتات')}
+          </button>
+        </div>
+        <div data-testid="owner-robot-help" className="rounded-3xl border border-stone-800 bg-stone-900/70 p-4">
+          <div className="flex items-start gap-2">
+            <span className="rounded-xl bg-amber-950/70 p-2 text-amber-300"><Bot className="h-4 w-4" aria-hidden="true" /></span>
+            <div>
+              <h2 className="text-sm font-bold">{T('طرق الاستعانة بالروبوتات')}</h2>
+              <p className="mt-1 text-[11px] leading-relaxed text-stone-400">{T('من مكتبك، افتح غرفة شاهين أو تابع الروبوتات والمهام وموافقاتك.')}</p>
+            </div>
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {robotPaths.map((path) => (
+              <button key={path.section} type="button" disabled={path.locked} onClick={() => go(path.section)} className="flex min-h-20 items-start gap-2 rounded-xl border border-stone-700 bg-stone-950/60 p-2.5 text-start transition hover:border-amber-600 hover:bg-stone-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:cursor-not-allowed disabled:opacity-40">
+                <span className="mt-0.5 shrink-0 text-amber-300">{path.icon}</span>
+                <span className="min-w-0"><span className="block text-xs font-bold text-stone-100">{path.title}</span><span className="mt-1 block text-[10px] leading-relaxed text-stone-400">{path.description}</span></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
       <div className="rounded-3xl border border-amber-900/60 bg-gradient-to-br from-amber-950/60 to-stone-900 p-5">
         <div className="text-sm text-amber-200">{T('أهلاً بيك في جناحك 👑')}</div>
         <p className="mt-1 text-xs text-stone-300">{T('شاهين هو الوكيل المسؤول عن الموقع: بيجهّز كل حاجة، وإنت بتراجع وتوافق من «صندوق الموافقات» أو من غرفتك الخاصة. ومن هنا كمان بتوقف أو تشغل أي روبوت وتتابع الشغل والفلوس. محدش غيرك يقدر يدخل هنا.')}</p>
@@ -234,9 +308,10 @@ function OwnerHome({ go, access }: { go: (s: Section) => void; access: Access })
         </button>
         <button type="button" disabled={access !== 'full'} onClick={() => go('money')} className={`${tile} disabled:opacity-40`}>
           <Banknote className="mb-2 h-5 w-5 text-amber-300" /><div className="font-bold">{T('البنك والمالية')}</div>
-          <div className="text-xs text-stone-400">{access === 'full' ? T('حسابات بنك شام والمدفوعات') : T('محتاجة الكود السري بتاع الإدارة')}</div>
+          <div className="text-xs text-stone-400">{access === 'full' ? T('ربط وورلد فيرست أول الصفحة') : T('محتاجة الكود السري بتاع الإدارة')}</div>
         </button>
       </div>
+      {access === 'full' && <NetGateCard />}
     </div>
   );
 }

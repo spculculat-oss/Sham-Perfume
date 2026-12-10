@@ -14,10 +14,35 @@ import type { CoreSettings, KnowledgeDoc, Product, ServiceDef } from './types';
  * platform already runs: `Repository.ready()` then adds the missing ones to existing stores without
  * touching a single document the merchant edited or deleted.
  */
-export const KNOWLEDGE_SEED_VERSION = 4;
+export const KNOWLEDGE_SEED_VERSION = 29;
 
-/** Which seed version introduced a document: 1 = original, 2 = platform guide, 3 = store guide, 4 = visitor suggestions. */
+/** Which seed version introduced a document: 1 = original, 2 = platform guide, 3 = store guide, 4 = visitor suggestions, 5 = Shaheen voice chat, 6 = opt-in tool mode, 7 = signed local image animation and conversation continuity / real-photo search, 8 = Shaheen's imaginative images (styles, shapes, edits by words), 9 = Shaheen's own painter (local illustration when the image service is unavailable), 10 = the painter's imagination and graphics (wonders, light, new subjects), 11 = the painter studio (guessing, real textures, tools, depth clip); 14 = voice mode in the public services chat; 15 = floating engineering calculator; 16 = alarm/timer/stopwatch and home headlines; 17 = numbered compass dial; 18 = entry-country daily news and live calculator results; 19 = world publisher directory and licensed headline photos; 20 = entry-country press and news directories; 21 = calculator graphing and Shaheen Study; 22 = standard desk calculator; 23 = illustrated press directory; 24 = Qibla in the home compass; 25 = optional prayer times and adhkar; 26 = prayer tool recovery and the adhan listening library; 27 = Islamic library and the Mushaf reader; 28 = redesigned Home news briefing; 29 = browser-local recordings for adhan. */
 export function knowledgeDocVersion(id: string): number {
+  if (id === 'kb-platform-prayer-device-audio') return 29;
+  if (id === 'kb-platform-home-news-desk') return 28;
+  if (id === 'kb-platform-islamic-library') return 27;
+  if (id === 'kb-platform-prayer-listening') return 26;
+  if (id === 'kb-platform-prayer-times') return 25;
+  if (id === 'kb-platform-qibla-compass') return 24;
+  if (id === 'kb-platform-press-showcase') return 23;
+  if (id === 'kb-platform-calculator-standard') return 22;
+  if (id === 'kb-platform-calculator-study') return 21;
+  if (id === 'kb-platform-news-directories') return 20;
+  if (id === 'kb-platform-world-headline-sources') return 19;
+  if (id === 'kb-platform-daily-news-editions' || id === 'kb-platform-calculator-live') return 18;
+  if (id === 'kb-platform-visitor-compass') return 17;
+  if (id === 'kb-platform-clock-tools' || id === 'kb-platform-home-headlines') return 16;
+  if (id === 'kb-platform-engineering-calculator') return 15;
+  if (id === 'kb-platform-assistant-voice') return 14;
+  if (id === 'kb-platform-block-tools') return 13;
+  if (id === 'kb-platform-live-chat') return 12;
+  if (id === 'kb-platform-painter-studio') return 11;
+  if (id === 'kb-platform-painter-wonders') return 10;
+  if (id === 'kb-platform-painter') return 9;
+  if (id === 'kb-platform-imagination') return 8;
+  if (id === 'kb-platform-workspace-motion' || id === 'kb-platform-conversation-context' || id === 'kb-platform-real-photos') return 7;
+  if (id === 'kb-platform-shaheen-tools') return 6;
+  if (id === 'kb-platform-shaheen-voice') return 5;
   if (id === 'kb-platform-suggestions') return 4;
   if (id.startsWith('kb-platform-')) return 2;
   if (id.startsWith('kb-store-') || id.startsWith('kb-shaheen-')) return 3;
@@ -30,10 +55,12 @@ export function knowledgeDocVersion(id: string): number {
  * platform guide existed.
  */
 export function knowledgeSeedAdditions(from: number): KnowledgeDoc[] {
-  return defaultKnowledge().filter((doc) => {
-    const version = knowledgeDocVersion(doc.id);
-    return version > from && version <= KNOWLEDGE_SEED_VERSION;
-  });
+  return defaultKnowledge()
+    .filter((doc) => {
+      const version = knowledgeDocVersion(doc.id);
+      return version > from && version <= KNOWLEDGE_SEED_VERSION;
+    })
+    .sort((a, b) => knowledgeDocVersion(a.id) - knowledgeDocVersion(b.id));
 }
 
 const now = () => new Date().toISOString();

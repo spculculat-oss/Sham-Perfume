@@ -16,7 +16,8 @@ export const SITE_REPO = 'spculculat-oss/Sham-Perfume';
 export const SITE_BRANCH = 'main';
 /** Every change request from the room starts with this, so the owner's desk knows it (and nothing else) is one. */
 export const CHANGE_TITLE_PREFIX = '[شاهين] ';
-export const FILE_LIMITS = { perFile: 16_000, total: 48_000, files: 3, index: 12_000, reads: 2 } as const;
+/** reads: rounds of searching and reading before he answers; fixes: rounds in which he mends his own change after the review. */
+export const FILE_LIMITS = { perFile: 16_000, total: 64_000, files: 4, index: 12_000, reads: 4, fixes: 2 } as const;
 export const CHANGE_LIMITS = { files: 8, lines: 400, urlChars: 7_500 } as const;
 
 // ── Which files Shaheen may read and change ─────────────────────────────────────────────────────────────────
@@ -27,7 +28,7 @@ export const isReadablePath = (path: string) => validPath(path) && TEXT_FILE.tes
 /** Out of Shaheen's reach even with the owner's click — each with the reason shown on the card. */
 const BLOCKED: [RegExp, string][] = [
   [/^\.git\//, 'ملفات git نفسها'],
-  [/^\.github\//, 'ملفات تشغيل الروبوتات (workflows) — بتتعدل من شات وكيل البرمجة بس'],
+  [/^\.github\/|^scripts\/robots\/|^render\.yaml$|^Dockerfile$|^\.dockerignore$/, 'ملفات تشغيل الروبوتات (workflows وسيرفر الروبوتات) — بتتعدل من شات وكيل البرمجة بس'],
   [/^src\/data\/owner\/|^scripts\/owner\/|(^|\/)owner(Authority|Files|Desk)\.ts$/, 'مفاتيح صاحب الموقع وقواعد صلاحيات شاهين نفسها — مايقدرش يغيّرها لنفسه'],
   [/^docs\/|^src\/legal\/|^server\/legal\/|^scripts\/shaheen-import\/guard\.ts$/, 'قرارات المدير القانوني والمستندات — بتتغير بعد مراجعة قانونية بس'],
   [/^src\/data\/live\/|^src\/لغات\/ai\/|^public\/(store-images|p)\//, 'بيانات وتقارير الروبوتات — الروبوتات بس اللي بتكتبها'],
@@ -102,6 +103,8 @@ export function displayReply(reply: string): string {
   return reply
     .replace(BLOCK, (_m, path: string) => `\n> 🛠️ اقتراح تعديل على \`${path.trim()}\` — التفاصيل في الكارت تحت.\n`)
     .replace(READ_MARK, (_m, path: string) => `📂 \`${path.trim()}\``)
+    .replace(/\[\[\s*(?:ابحث|إبحث|دور|دوّر|search)\s*:\s*([^\]\n]{2,120}?)\s*\]\]/giu, (_m, q: string) => `🔎 «${q.trim()}»`)
+    .replace(/\[\[\s*(?:ويب|إنترنت|انترنت|web)\s*:\s*([^\]\n]{2,200}?)\s*\]\]/giu, (_m, q: string) => `🌐 «${q.trim()}»`)
     .replace(/\n{3,}/g, '\n\n').trim();
 }
 
@@ -132,6 +135,9 @@ export function planChange(edits: FileEdit[], read: (path: string) => string | u
       continue;
     }
     if (text === undefined) { problems.push(`${e.path}: الملف مش موجود`); continue; }
+    // Already in the file (the proposal grows the old part into code that is there already): applying it would
+    // duplicate those lines and break the file — seen live in #539, where the checks failed for that reason.
+    if (e.replace !== e.search && e.replace.includes(e.search) && text.includes(e.replace)) { problems.push(`${e.path}: التعديل ده متطبق بالفعل في الملف — مفيش حاجة تتغير`); continue; }
     const n = count(text, e.search);
     if (n !== 1) { problems.push(`${e.path}: ${n ? 'الجزء القديم متكرر أكتر من مرة' : 'الجزء القديم مش موجود في الملف (يمكن الملف اتغير)'}`); continue; }
     current.set(e.path, text.replace(e.search, () => e.replace));

@@ -13,6 +13,7 @@
 import type { Row } from './db';
 import { newId } from './crypto';
 import { USER_COLUMNS, clean, fail, image, publicUser, type Ctx } from './service';
+import { classifyCommunityPost } from './contentModeration';
 
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
 const NOT_BLOCKED = (col: string) => `NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker = $1 AND b.blocked = ${col}) OR (b.blocker = ${col} AND b.blocked = $1))`;
@@ -96,8 +97,14 @@ const THREAD_SELECT = `
   SELECT ${USER_COLUMNS}, t.id AS t_id, t.author_id, t.category, t.title, t.body AS t_body, t.tags, t.solved_reply, t.pinned, t.created_at AS t_created, t.last_at,
     (SELECT count(*) FROM thread_votes tv WHERE tv.thread_id = t.id)::int AS votes,
     EXISTS (SELECT 1 FROM thread_votes tv WHERE tv.thread_id = t.id AND tv.user_id = $1) AS voted,
-    (SELECT count(*) FROM thread_replies r JOIN users ru ON ru.id = r.author_id WHERE r.thread_id = t.id AND r.status = 'visible' AND ru.status = 'active')::int AS replies
-  FROM threads t JOIN users u ON u.id = t.author_id LEFT JOIN merchants m ON m.user_id = u.id`;
+    (SELECT count(*) FROM thread_replies r JOIN users ru ON ru.id = r.author_id WHERE r.thread_id = t.id AND r.status = 'visible' AND ru.status = 'active')::int AS replies,
+    rc.id AS recipe_id, rc.title AS recipe_title, rc.data AS recipe_data,
+    CASE WHEN rc.id IS NOT NULL AND (rc.visibility = 'public' OR rc.user_id = $1 OR
+      (rc.visibility = 'friends' AND EXISTS (SELECT 1 FROM friendships f WHERE f.status = 'accepted' AND
+        ((f.user_a = $1 AND f.user_b = rc.user_id) OR (f.user_b = $1 AND f.user_a = rc.user_id)))))
+      THEN true ELSE false END AS recipe_visible
+  FROM threads t JOIN users u ON u.id = t.author_id LEFT JOIN merchants m ON m.user_id = u.id
+    LEFT JOIN recipes rc ON rc.id = t.recipe_id`
 const THREAD_VISIBLE = `t.status = 'visible' AND u.status = 'active' AND ${NOT_BLOCKED('t.author_id')}`;
 
 function threadView(r: Row, viewerId: string) {
@@ -105,6 +112,7 @@ function threadView(r: Row, viewerId: string) {
     id: r.t_id, category: r.category, title: r.title, body: r.t_body, tags: Array.isArray(r.tags) ? r.tags : [],
     author: publicUser(r), mine: r.author_id === viewerId, votes: r.votes, voted: Boolean(r.voted), replies: r.replies,
     solvedReply: r.solved_reply || null, pinned: Boolean(r.pinned), createdAt: iso(r.t_created), lastAt: iso(r.last_at),
+    recipe: r.recipe_visible ? { id: r.recipe_id, title: r.recipe_title, data: r.recipe_data } : null,
   };
 }
 
@@ -125,15 +133,23 @@ export async function threads(ctx: Ctx, viewerId: string, options: { category?: 
   return rows.map((r) => threadView(r, viewerId));
 }
 
-export async function createThread(ctx: Ctx, userId: string, input: { category?: unknown; title?: unknown; body?: unknown; tags?: unknown }) {
+export async function createThread(ctx: Ctx, userId: string, input: { category?: unknown; title?: unknown; body?: unknown; tags?: unknown; recipeId?: unknown }) {
   const title = clean(input.title, 160);
   if (title.length < 5) fail(400, 'INVALID_FIELD', 'title');
+  const body = clean(input.body, 6000);
+  if (classifyCommunityPost(`${title}\n${body}`)) fail(422, 'CONTENT_NOT_ALLOWED');
   const category = THREAD_CATEGORIES.includes(input.category as typeof THREAD_CATEGORIES[number]) ? String(input.category) : 'cafe';
   const [{ n }] = await ctx.sql.query(`SELECT count(*)::int AS n FROM threads WHERE author_id = $1 AND created_at > now() - interval '1 hour'`, [userId]);
   if (n >= 10) fail(429, 'RATE_LIMITED');
+  let recipeId: string | null = null;
+  if (typeof input.recipeId === 'string' && input.recipeId) {
+    const [recipe] = await ctx.sql.query(`SELECT id FROM recipes WHERE id = $1 AND user_id = $2`, [input.recipeId, userId]);
+    if (!recipe) fail(404, 'NOT_FOUND');
+    recipeId = recipe.id;
+  }
   const id = newId('t');
-  await ctx.sql.query(`INSERT INTO threads (id, author_id, category, title, body, tags) VALUES ($1,$2,$3,$4,$5,$6)`,
-    [id, userId, category, title, clean(input.body, 6000), JSON.stringify(tagsOf(input.tags))]);
+  await ctx.sql.query(`INSERT INTO threads (id, author_id, category, title, body, tags, recipe_id) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+    [id, userId, category, title, body, JSON.stringify(tagsOf(input.tags)), recipeId]);
   return thread(ctx, userId, id);
 }
 
@@ -154,6 +170,7 @@ export async function replyThread(ctx: Ctx, userId: string, id: string, body: un
   const t = await thread(ctx, userId, id);
   const text = clean(body, 4000);
   if (!text) fail(400, 'EMPTY_COMMENT');
+  if (classifyCommunityPost(text)) fail(422, 'CONTENT_NOT_ALLOWED');
   const [{ n }] = await ctx.sql.query(`SELECT count(*)::int AS n FROM thread_replies WHERE author_id = $1 AND created_at > now() - interval '1 hour'`, [userId]);
   if (n >= 60) fail(429, 'RATE_LIMITED');
   await ctx.sql.query(`INSERT INTO thread_replies (id, thread_id, author_id, body) VALUES ($1,$2,$3,$4)`, [newId('tr'), id, userId, text]);

@@ -45,6 +45,10 @@ test('the seed ships a document for each platform feature, including the ones ad
   assert.match(docs.get('kb-platform-molecule-studio')!.tags.join(' '), /molecule studio/i);
   assert.match(docs.get('kb-platform-suggestions')!.content, /180 يوم/);
   assert.match(docs.get('kb-platform-suggestions')!.content, /لا.*مشاعر|مشاعر.*لا/);
+  assert.match(docs.get('kb-platform-shaheen-voice')!.content, /المتصفح|التعرف على الكلام/);
+  assert.match(docs.get('kb-platform-shaheen-voice')!.content, /لا يسجل أو يرفع/);
+  assert.match(docs.get('kb-platform-assistant-voice')!.content, /المساعد العام|الشات العام/);
+  assert.match(docs.get('kb-platform-assistant-voice')!.content, /بصوت بشري|صوت بشري/);
   // The model prompt gets the live map and the real shipping table, never a copied list.
   assert.match(platformCatalog('en'), /Molecule Studio/);
   assert.match(platformCatalog('ar'), /حاسبة التركيز/);
@@ -80,23 +84,154 @@ test('an existing store is upgraded once: new guides arrive, edits survive, dele
   assert.equal((await restarted.knowledge()).find((d) => d.id === 'kb-platform-books'), undefined, 'a second boot does not re-add');
 });
 
+test('a v4 store receives only the new voice guide without overwriting merchant edits', async () => {
+  const store = new MemoryStore();
+  await store.put('settings', 'core', { ...defaultSettings(), id: 'core', knowledgeSeedVersion: 4 });
+  const editedSuggestions = { ...defaultKnowledge().find((doc) => doc.id === 'kb-platform-suggestions')!, content: 'تعديل كتبه التاجر' };
+  await store.put('knowledge', editedSuggestions.id, editedSuggestions);
+
+  const repo = new Repository(store, {});
+  await repo.ready();
+  const docs = await repo.knowledge();
+  assert.ok(docs.some((doc) => doc.id === 'kb-platform-shaheen-voice'));
+  assert.equal(docs.find((doc) => doc.id === 'kb-platform-suggestions')!.content, 'تعديل كتبه التاجر');
+  assert.equal((await store.get('settings', 'core'))!.knowledgeSeedVersion, KNOWLEDGE_SEED_VERSION);
+});
+
+test('a v13 store receives the new public-chat voice guide without replacing existing docs', async () => {
+  const store = new MemoryStore();
+  await store.put('settings', 'core', { ...defaultSettings(), id: 'core', knowledgeSeedVersion: 13 });
+  const oldVoice = { ...defaultKnowledge().find((doc) => doc.id === 'kb-platform-shaheen-voice')!, content: 'merchant-edited voice guide' };
+  await store.put('knowledge', oldVoice.id, oldVoice);
+  const repo = new Repository(store, {});
+  await repo.ready();
+  const docs = await repo.knowledge();
+  assert.ok(docs.some((doc) => doc.id === 'kb-platform-assistant-voice'));
+  assert.equal(docs.find((doc) => doc.id === oldVoice.id)?.content, oldVoice.content);
+});
+
+test('the listening and recovery guide reaches a v25 store without overwriting the original prayer guide', async () => {
+  const store = new MemoryStore();
+  await store.put('settings', 'core', { ...defaultSettings(), id: 'core', knowledgeSeedVersion: 25 });
+  const edited = { ...defaultKnowledge().find((doc) => doc.id === 'kb-platform-prayer-times')!, content: 'تعديل التاجر على دليل المواقيت' };
+  await store.put('knowledge', edited.id, edited);
+  assert.deepEqual(knowledgeSeedAdditions(25).map((doc) => doc.id), ['kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+
+  const repo = new Repository(store, {});
+  await repo.ready();
+  const docs = await repo.knowledge();
+  assert.equal(docs.find((doc) => doc.id === edited.id)?.content, edited.content);
+  assert.match(docs.find((doc) => doc.id === 'kb-platform-prayer-listening')!.content, /استرجاع المواقيت والأذكار.*آيا صوفيا.*مش أصوات تنبيه/);
+});
+
+test('a v26 store receives the Islamic-library guide without replacing its books or listening guides', async () => {
+  assert.deepEqual(knowledgeSeedAdditions(26).map((doc) => doc.id), ['kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  const store = new MemoryStore();
+  await store.put('settings', 'core', { ...defaultSettings(), id: 'core', knowledgeSeedVersion: 26 });
+  const existing = { ...defaultKnowledge().find((doc) => doc.id === 'kb-platform-books')!, content: 'مكتبة العطور الخاصة بالتاجر' };
+  await store.put('knowledge', existing.id, existing);
+  const repo = new Repository(store, {});
+  await repo.ready();
+  const docs = await repo.knowledge();
+  assert.equal(docs.find((doc) => doc.id === existing.id)?.content, existing.content);
+  assert.match(docs.find((doc) => doc.id === 'kb-platform-islamic-library')!.content, /نص تنزيل.*فهارس أوسع/);
+  assert.equal(docs.some((doc) => doc.id === 'kb-platform-prayer-listening'), false, 'deleted guides are not restored');
+});
+
+test('a v27 store receives the new Home briefing guide without replacing the merchant’s press guide', async () => {
+  assert.deepEqual(knowledgeSeedAdditions(27).map((doc) => doc.id), ['kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  const store = new MemoryStore();
+  await store.put('settings', 'core', { ...defaultSettings(), id: 'core', knowledgeSeedVersion: 27 });
+  const old = { id: 'kb-platform-press-showcase', title: 'دليل التاجر للصحف', content: 'اختيارات التاجر', tags: [], updatedAt: new Date().toISOString() };
+  await store.put('knowledge', old.id, old);
+  const repo = new Repository(store, {});
+  await repo.ready();
+  const docs = await repo.knowledge();
+  assert.deepEqual(docs.find((doc) => doc.id === old.id), old);
+  assert.match(docs.find((doc) => doc.id === 'kb-platform-home-news-desk')!.content, /فوق الساعة.*افتح النشرة.*محلي.*عالمي.*دليل الصحف/);
+});
+
+test('v29 adds only the device recording guide and preserves edited prayer guides', async () => {
+  const store = new MemoryStore();
+  await store.put('settings', 'core', { ...defaultSettings(), id: 'core', knowledgeSeedVersion: 28 });
+  const edited = { ...defaultKnowledge().find((doc) => doc.id === 'kb-platform-prayer-times')!, content: 'merchant prayer guide' };
+  await store.put('knowledge', edited.id, edited);
+  assert.deepEqual(knowledgeSeedAdditions(28).map((doc) => doc.id), ['kb-platform-prayer-device-audio']);
+  const repo = new Repository(store, {});
+  await repo.ready();
+  const docs = await repo.knowledge();
+  assert.equal(docs.find((doc) => doc.id === edited.id)?.content, edited.content);
+  assert.match(docs.find((doc) => doc.id === 'kb-platform-prayer-device-audio')!.content,
+    /الفجر.*باقي الصلوات.*نفس المتصفح.*مفيش رفع.*حفظ الصوت مش بيشغّل التنبيه/);
+});
+
 test('knowledgeSeedAdditions only lists what a given version introduced', () => {
   const fresh = knowledgeSeedAdditions(1);
   assert.ok(fresh.length >= 12);
   assert.ok(fresh.every((d) => d.id.startsWith('kb-platform-') || d.id.startsWith('kb-store-')), 'only the guides added after v1');
   assert.ok(fresh.some((d) => d.id.startsWith('kb-platform-')), 'the platform guide is in the upgrade');
   assert.deepEqual(knowledgeSeedAdditions(KNOWLEDGE_SEED_VERSION), []);
-  // Existing v2 stores get the v3 store guide; v3 stores receive the newly added v4 suggestion guide only.
+  assert.deepEqual(knowledgeSeedAdditions(14).map((d) => d.id), ['kb-platform-clock-tools', 'kb-platform-calculator-live', 'kb-platform-calculator-study', 'kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(15).map((d) => d.id), ['kb-platform-clock-tools', 'kb-platform-calculator-live', 'kb-platform-calculator-study', 'kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(16).map((d) => d.id), ['kb-platform-calculator-live', 'kb-platform-calculator-study', 'kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(17).map((d) => d.id), ['kb-platform-calculator-live', 'kb-platform-calculator-study', 'kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(18).map((d) => d.id), ['kb-platform-calculator-study', 'kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(19).map((d) => d.id), ['kb-platform-calculator-study', 'kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(20).map((d) => d.id), ['kb-platform-calculator-study', 'kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(21).map((d) => d.id), ['kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(22).map((d) => d.id), ['kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(23).map((d) => d.id), ['kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(24).map((d) => d.id), ['kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.match(fresh.find((d) => d.id === 'kb-platform-prayer-times')!.content, /مفيش صوت تلقائي.*حصن المسلم كاملًا/);
+  assert.match(fresh.find((d) => d.id === 'kb-platform-qibla-compass')!.content, /حدّد القبلة بموقعي.*اختار مدينة.*الجيروسكوب لوحده مايكفيش/);
+  assert.match(fresh.find((d) => d.id === 'kb-platform-home-news-desk')!.content, /افتح النشرة.*دليل الصحف.*كل الصحف.*الأغلفة توضيحية/);
+  assert.match(fresh.find((d) => d.id === 'kb-platform-calculator-standard')!.content, /٦٢ كناتج مرحلي.*٠٫٦٢.*٧٦٫٨٥/);
+  assert.match(fresh.find((d) => d.id === 'kb-platform-calculator-study')!.content, /مش من إن تفسير السؤال صحيح/);
+  // Existing v2 stores get the v3 store guide; v3 stores get the v4 suggestions and v5 voice guides.
   assert.ok(knowledgeSeedAdditions(2).some((d) => d.id.startsWith('kb-store-')), 'v3 adds the store guide');
-  assert.deepEqual(knowledgeSeedAdditions(3).map((d) => d.id), ['kb-platform-suggestions'], 'v4 adds the visitor-suggestions guide');
+  assert.deepEqual(knowledgeSeedAdditions(3).map((d) => d.id), ['kb-platform-suggestions', 'kb-platform-shaheen-voice', 'kb-platform-shaheen-tools', 'kb-platform-real-photos', 'kb-platform-conversation-context', 'kb-platform-workspace-motion', 'kb-platform-imagination', 'kb-platform-painter', 'kb-platform-painter-wonders', 'kb-platform-painter-studio', 'kb-platform-live-chat', 'kb-platform-block-tools', 'kb-platform-assistant-voice', 'kb-platform-clock-tools', 'kb-platform-calculator-live', 'kb-platform-calculator-study', 'kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio']);
+  assert.deepEqual(knowledgeSeedAdditions(4).map((d) => d.id), ['kb-platform-shaheen-voice', 'kb-platform-shaheen-tools', 'kb-platform-real-photos', 'kb-platform-conversation-context', 'kb-platform-workspace-motion', 'kb-platform-imagination', 'kb-platform-painter', 'kb-platform-painter-wonders', 'kb-platform-painter-studio', 'kb-platform-live-chat', 'kb-platform-block-tools', 'kb-platform-assistant-voice', 'kb-platform-clock-tools', 'kb-platform-calculator-live', 'kb-platform-calculator-study', 'kb-platform-calculator-standard', 'kb-platform-qibla-compass', 'kb-platform-prayer-times', 'kb-platform-prayer-listening', 'kb-platform-islamic-library', 'kb-platform-home-news-desk', 'kb-platform-prayer-device-audio'], 'later guides include the public voice-chat guide');
 });
 
 test('the router recognises platform questions and never reads an English word as an order reference', () => {
   const services = defaultServices();
   const cases: [string, string | undefined][] = [
     ['إزاي أستخدم حاسبة التركيز؟', 'concentration'],
+    ['فين الحاسبة الهندسية اللي في الساعة؟', 'engineering_calculator'],
+    ['How do I open the scientific calculator?', 'engineering_calculator'],
+    ['فين الحساب العادي في الآلة؟', 'calculator_standard'],
+    ['How do I use the desk calculator?', 'calculator_standard'],
+    ['إزاي أستخدم شاهين للمذاكرة عشان أشوف خطوات الحل؟', 'calculator_study'],
+    ['Where do I find Shaheen Study?', 'calculator_study'],
+    ['إزاي أشغل البوصلة؟', 'visitor_compass'],
+    ['How do I use the compass?', 'visitor_compass'],
+    ['عايز اتجاه القبله فى البوصله', 'visitor_compass'],
+    ['How can I find Qibla?', 'visitor_compass'],
+    ['إزاي أشغّل تنبيه الأذان؟', 'prayer_times'],
+    ['إزاي أحفظ ملف الأذان من جهازي؟', 'prayer_device_audio'],
+    ['How do I save an adhan recording from my device?', 'prayer_device_audio'],
+    ['فين أذكار الصباح؟', 'prayer_times'],
+    ['How do I activate prayer times reminders?', 'prayer_times'],
+    ['اختفت مواقيت الصلاة أرجعها إزاي؟', 'prayer_listening'],
+    ['فين أذان مسجد آيا صوفيا؟', 'prayer_listening'],
+    ['عايز الاذان المدنى والمكى', 'prayer_listening'],
+    ['How do I restore prayer times?', 'prayer_listening'],
+    ['Where is the Hagia Sophia adhan?', 'prayer_listening'],
+    ['إزاي أضبط منبه من الساعة؟', 'clock_tools'],
+    ['Can I set a countdown timer?', 'clock_tools'],
+    ['فين موجز الأخبار اللي جنب الساعة؟', 'home_headlines'],
+    ['إزاي افتح نشرة شام؟', 'home_headlines'],
+    ['Where is the home news briefing?', 'home_headlines'],
+    ['إزاي أوقّف تدوير الأخبار؟', 'home_headlines'],
+    ['فين منصات أخبار العالم؟', 'home_headlines'],
+    ['How are news photos chosen?', 'home_headlines'],
+    ['فين الصحف المحلية في بلد دخولي؟', 'home_headlines'],
+    ['How can I find local newspapers?', 'home_headlines'],
+    ['فين عرض الصحف بالصور؟', 'home_headlines'],
     ['عايز أعرف عن معمل الجزيئات', 'molecule_studio'],
     ['فين مكتبة الكتب؟', 'books'],
+    ['فين أرفف الكتب الإسلامية؟', 'islamic_library'],
+    ['How do I open the Quran reader?', 'islamic_library'],
     ['إزاي أستخدم بريد شام', 'community'],
     ['إيه هو مجتمع شام؟', 'community'],
     ['الشحن بكام لمصر؟', 'shipping'],
@@ -107,6 +242,10 @@ test('the router recognises platform questions and never reads an English word a
     ['how do I sign in with a passkey', 'account'],
     ['إزاي أبعت اقتراح للمنصة؟', 'visitor_suggestions'],
     ['how do I send feedback?', 'visitor_suggestions'],
+    ['إزاي أتكلم مع شاهين بصوت؟', 'shaheen_voice'],
+    ['how do I use Shaheen voice chat?', 'shaheen_voice'],
+    ['ازاي أتكلم مع مساعد شام بالصوت؟', 'assistant_voice'],
+    ['voice chat with sham assistant', 'assistant_voice'],
     ['دليل المنصة', undefined],
     ['إيه الجديد في المنصة؟', undefined],
   ];
@@ -150,6 +289,12 @@ test('a platform question is answered directly, in the visitor’s language, wit
   assert.ok(feedback.citations.some((c) => c.id === 'kb-platform-suggestions'));
   assert.equal(feedback.actions.some((a) => a.type === 'open_tab'), false, 'the footer form has no tab to open');
 
+  const voice = await bot.chat({ message: 'إزاي أتكلم مع شاهين بصوت؟', visitorId: visitor, language: 'ar' });
+  assert.match(voice.reply, /وضع التحدث/);
+  assert.match(voice.reply, /الميكروفون/);
+  assert.ok(voice.actions.some((a) => a.type === 'open_tab' && a.tab === 'master_ai'));
+  assert.ok(voice.citations.some((c) => c.id === 'kb-platform-shaheen-voice'));
+
   // Platform questions are not knowledge gaps: the guide always has an answer.
   assert.deepEqual(await repo.gaps(), []);
 });
@@ -159,7 +304,7 @@ test('the platform overview names the current tools instead of guessing', async 
   const bot = new Orchestrator(repo, { env: {} });
   const out = await bot.chat({ message: 'دليل المنصة', visitorId: visitor, language: 'ar' });
   assert.equal(out.intent, 'platform_help');
-  for (const name of ['حاسبة التركيز', 'معمل الجزيئات', 'مكتبة الكتب', 'مجتمع شام', 'المتجر']) {
+  for (const name of ['حاسبة التركيز', 'معمل الجزيئات', 'وضع التحدث مع شاهين', 'مكتبة الكتب', 'مجتمع شام', 'المتجر']) {
     assert.match(out.reply, new RegExp(name));
   }
   assert.ok(out.citations.some((c) => c.id === 'kb-platform-guide'));

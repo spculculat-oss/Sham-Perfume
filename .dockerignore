@@ -1,0 +1,9 @@
+# The robots' server image (Dockerfile) needs only its start script — never the site, its data or any secret.
+*
+!scripts/robots/boot.sh
+# «الروبوتات الخفيفة» (Northflank, scripts/light/Dockerfile): three small files, no site — the box only asks the live
+# site questions, so nothing else is needed in the image.
+!scripts/light/
+!scripts/light/Dockerfile
+!scripts/light/jobs.ts
+!scripts/light/server.mts

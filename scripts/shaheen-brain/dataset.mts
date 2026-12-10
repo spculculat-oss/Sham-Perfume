@@ -9,7 +9,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } fr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mergeCatalog } from '../../src/utils/storeCatalog';
-import { buildDataset, fromLab, fromLessons, fromMemory, toJsonl } from './dataset';
+import { buildDataset, fromApprovedOmni, fromLab, fromLessons, fromMemory, toJsonl } from './dataset';
 import { relationsTalks } from './talks';
 import { BRAIN_REPORT, DATA_URL, emptyReport, readReport } from './report';
 
@@ -21,6 +21,7 @@ const pairs = [
   ...fromMemory(json('src/data/live/shaheen-memory.json')),
   ...fromLessons(json('src/data/live/sham-training.json')),
   ...fromLab(json('src/data/live/shaheen-lab.json')),
+  ...fromApprovedOmni(json('src/data/live/shaheen-brain-omni-approved.json')),
 ];
 const data = buildDataset(pairs, relationsTalks(products));
 

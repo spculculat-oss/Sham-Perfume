@@ -1,5 +1,6 @@
+import { ShaheenAgentPanel, ShaheenAgentReport } from './ShaheenAgentPanel';
 import { useChatPrices } from '../utils/storeCheckout';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useRef, useMemo } from 'react';
 import {
   Sparkles,
   Droplet,
@@ -28,23 +29,32 @@ import { motion, AnimatePresence } from 'motion/react';
 import perfumerImg from '../assets/images/master_perfumer_compounding_1791693212967.jpg';
 import { linkTools, type ToolLink } from '../utils/shaheenTools';
 import { ShaheenToolLinks } from './ShaheenToolLinks';
+// «جديد من جوجل استوديو»: محلّل التوافق العطري — يجيب نفس بيانات المعمل ويشتغل بلوحة شاهين.
+const OlfactoryHarmonyAnalyzer = React.lazy(() => import('./OlfactoryHarmonyAnalyzer').then((m) => ({ default: m.OlfactoryHarmonyAnalyzer })));
 import { extractFormulaFromAIMessage, extractFormulasFromAIMessage, isFormulaTransferCommand, ExtractedAIPerfume } from '../utils/aiFormulaExtractor';
 import { exportChatTranscriptToFile } from '../utils/chatStorage';
 import { SupportedLanguage } from '../types/i18n';
 import { isRTL } from '../لغات/localizedContent';
-import { LText, makeT, fmt, loc, LOCALE_MAP } from '../لغات/localize';
+import { LText, makeT, fmt, loc, pickArEn } from '../لغات/localize';
 import { isStaticHosting } from '../utils/api';
 import { StaticHostingNotice } from './StaticHostingNotice';
 import { ShaheenModesPanel, ShaheenServiceStatus, busyNoteText, chatErrorText, shaheenWelcome } from './ShaheenServiceStatus';
 import { ShaheenMarkdown, stripFormulaBlock } from './ShaheenMarkdown';
+import { ChatFileCard, ChatImageCard, ImageAttachButton, ImagePickPreview, attachmentForSend, useImagePick } from './ShaheenImagePicker';
 import { ShaheenMedia } from './ShaheenMedia';
+import { ShaheenDrawing } from './ShaheenDrawing';
 import { extractMediaRequest, stripMediaBlock } from '../utils/shaheenMedia';
 import { stripOpeningGreeting } from '../utils/shaheenText';
 import { ENGINE_BADGE, messageTime, modeBadge, visibleEngines, scrollChatToEnd } from './shaheenEngines';
 import type { ShaheenModelChoice } from '../utils/chatStore';
 import { useShaheenChat } from '../hooks/useShaheenChat';
 import { useShaheenModels } from '../hooks/useShaheenModels';
+import { useShaheenVoiceMode, type ShaheenVoiceTurn } from '../hooks/useShaheenVoiceMode';
+import { ShaheenVoiceModeButton } from './ShaheenVoiceModeButton';
+import { ShaheenVoiceStage } from './ShaheenVoiceStage';
 import { copyChatText } from '../utils/clipboard';
+import { useReadAloud } from '../hooks/useReadAloud';
+import { askMessages } from '../utils/heardFix';
 
 interface PerfumerMasterLabViewProps {
   currentLang?: SupportedLanguage;
@@ -274,6 +284,8 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
   const masterPrompts: string[] = [L('prompt_1'), L('prompt_2'), L('prompt_3'), L('prompt_4'), L('prompt_5')];
   // Same conversation store as the floating Shaheen window (one history, never overwritten by the other).
   const { messages, setMessages, daysRemaining, isLoading, busy, sendMessage, retryLast, clearHistory } = useShaheenChat();
+  const imagePick = useImagePick(currentLang);
+  const messageIds = React.useMemo(() => messages.map((x) => x.id), [messages]);
   const modelStatus = useShaheenModels();
   const selectedModel = modelStatus.selected;
   const setSelectedModel = modelStatus.setSelected;
@@ -282,7 +294,27 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
   const [scaleWeight, setScaleWeight] = useState(14.85);
   const [dripping, setDripping] = useState(false);
   const [compoundingStep, setCompoundingStep] = useState(0);
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const voiceSendRef = useRef<(text: string, turn?: ShaheenVoiceTurn) => Promise<boolean>>(async () => false);
+  // Spoken replies carry the prices the visitor sees (his country's currency), not the stored Egyptian ones.
+  const voiceMessages = useMemo(() => messages.map((message) => ({
+    id: message.id,
+    role: message.role,
+    text: message.role === 'assistant' ? prices.show(message.text) : message.text,
+    kind: message.kind,
+  })), [messages, prices.currency]);
+  const voice = useShaheenVoiceMode({
+    language: currentLang,
+    messages: voiceMessages,
+    isLoading,
+    disabled: isStaticHosting,
+    onSend: (text, turn) => voiceSendRef.current(text, turn),
+    onAsk: (heard, question) => setMessages((list) => [...list, ...askMessages(heard, question, currentLang)]),
+  });
+  const { isSpeaking, toggle: readReply, stop: stopReading } = useReadAloud({
+    language: currentLang, dialect: voice.dialect, onNoVoice: voice.reportNoVoice,
+  });
+  useEffect(() => { if (voice.active) stopReading(); }, [voice.active, stopReading]);
+  // «ثواني أشوفلك البيانات»: while he really looks the question up (store, prices, stock…), he says so.
 
   // Multi-AI Model Orchestrator State
   const [comparingMsgId, setComparingMsgId] = useState<string | null>(null);
@@ -293,21 +325,8 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
   const enabledEngineCount = (modelStatus.models || []).filter((m) => m.hasApiKey && AI_ENGINES.some((e) => e.id === m.id)).length;
 
   const handleSpeech = (text: string) => {
-    if ('speechSynthesis' in window) {
-      if (isSpeaking) {
-        window.speechSynthesis.cancel();
-        setIsSpeaking(false);
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = LOCALE_MAP[currentLang] || 'ar-SA';
-      utterance.rate = 0.95;
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      setIsSpeaking(true);
-      window.speechSynthesis.speak(utterance);
-    }
+    if (voice.active) voice.stop();
+    readReply(text);
   };
 
   // Copy & clear state trackers
@@ -344,22 +363,36 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
     L('comp_4'),
   ];
 
-  const handleSend = async (customText?: string, overrideModel?: ShaheenModelChoice) => {
+  const [showHarmonyAnalyzer, setShowHarmonyAnalyzer] = useState(false);
+  const handleSend = async (customText?: string, overrideModel?: ShaheenModelChoice, fromVoice = false, voiceTurnInfo?: ShaheenVoiceTurn): Promise<boolean> => {
     const text = (customText || input).trim();
-    if (!text || text.length > 4000 || isLoading || isStaticHosting) return;
+    // «شاهين يقرا الصور»: the picture waiting above the box goes with the typed question (or alone).
+    const picture = !customText && !fromVoice ? imagePick.picked : null;
+    if ((!text && !picture) || text.length > 4000 || isLoading || isStaticHosting) return false;
     // Only an explicit transfer command applies an earlier formula (never "…حول تركيبة…").
-    if (isFormulaTransferCommand(text)) {
+    if (!picture && isFormulaTransferCommand(text)) {
       for (let i = messages.length - 1; i >= 0; i--) {
         if (messages[i].role === 'assistant' && messages[i].kind !== 'error') {
           const formula = extractFormulaFromAIMessage(messages[i].text);
-          if (formula) { onApplyToConcentrationCalculator(formula); if (!customText) setInput(''); return; }
+          if (formula) { onApplyToConcentrationCalculator(formula); if (!customText) setInput(''); return false; }
         }
       }
     }
     if (!customText) setInput('');
-    await sendMessage({ text, model: overrideModel || selectedModel, language: currentLang,
-      errorText: (error) => chatErrorText(currentLang, error) });
+    if (picture) imagePick.clear();
+    const voiceTurn = !fromVoice && voice.beginOutgoingTurn();
+    try {
+      const sent = await sendMessage({ text, model: overrideModel || selectedModel, language: currentLang,
+        errorText: (error) => chatErrorText(currentLang, error), ...(fromVoice ? { voice: voiceTurnInfo || {} } : {}),
+        ...attachmentForSend(picture) });
+      if (voiceTurn) voice.finishOutgoingTurn(sent !== false);
+      return sent !== false;
+    } catch {
+      if (voiceTurn) voice.finishOutgoingTurn(false);
+      return false;
+    }
   };
+  voiceSendRef.current = (text, turn) => handleSend(text, undefined, true, turn);
 
   const handleCopySingle = async (id: string, text: string) => {
     if (!await copyChatText(text)) return;
@@ -378,6 +411,7 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
   };
 
   const handleClearHistory = () => {
+    stopReading(); voice.stop();
     clearHistory();
     setShowClearConfirm(false);
   };
@@ -391,6 +425,7 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
   return (
     <div className="space-y-4">
       <StaticHostingNotice currentLang={currentLang} />
+            <ShaheenAgentPanel language={currentLang} />
       {/* 1. Compact Slim Header with Expiry Info & Controls */}
       <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-stone-200/90 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -510,6 +545,29 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
         </div>
       )}
 
+      {/* «جديد من جوجل استوديو»: محلّل التوافق العطري، اختياري وبتحميل منفصل. */}
+      <div className="flex items-center justify-end">
+        <button
+          type="button"
+          onClick={() => setShowHarmonyAnalyzer((v) => !v)}
+          aria-pressed={showHarmonyAnalyzer}
+          className="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-50"
+        >
+          {pickArEn(currentLang, 'محلّل التوافق العطري', 'Olfactory harmony')}
+        </button>
+      </div>
+      {showHarmonyAnalyzer && (
+        <Suspense fallback={<div className="py-10 text-center text-sm text-stone-500">{pickArEn(currentLang, 'بيتحمّل…', 'Loading…')}</div>}>
+          <OlfactoryHarmonyAnalyzer
+            currentLang={currentLang}
+            isStaticHosting={isStaticHosting}
+            onAskShaheenFollowUp={(prompt) => void handleSend(prompt)}
+            onOpenPyramidTool={() => onOpenTool?.({ tool: 'pyramid' } as ToolLink)}
+            onApplyToPyramidCalculator={onApplyToPyramidCalculator}
+          />
+        </Suspense>
+      )}
+
       {/* 2. Expanded Chat Board Container */}
       <div className="bg-white rounded-3xl border border-stone-200/90 shadow-md flex flex-col h-[780px] overflow-hidden">
         
@@ -574,6 +632,9 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
         )}
         <ShaheenServiceStatus language={currentLang} models={modelStatus.models} failed={modelStatus.failed}
           enabled={modelStatus.enabled} selected={selectedModel} />
+
+        {/* The voice conversation lives here, on top of the chat, so the replies stay in view while he talks. */}
+        {voice.active && <ShaheenVoiceStage language={currentLang} voice={voice} />}
 
         {/* Messages Stream Board */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-stone-50/50">
@@ -661,12 +722,16 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
                     <>
                       <ShaheenMarkdown text={activeDisplayContent} className="text-xs sm:text-sm leading-relaxed font-sans" />
                       {mediaRequest && <ShaheenMedia request={mediaRequest} lang={currentLang} />}
+                          {m.role === 'assistant' && !isError && m.id !== 'welcome' && <ShaheenDrawing messageId={m.id} text={m.text} messageIds={messageIds} lang={currentLang} />}
                     </>
                   ) : (
                     <div className="text-xs sm:text-sm leading-relaxed whitespace-pre-line font-sans break-words space-y-2" dir="auto">
+                      {m.image && <ChatImageCard image={m.image} lang={currentLang} />}
+{m.file && <ChatFileCard file={m.file} lang={currentLang} />}
                       {activeDisplayContent}
                     </div>
                   )}
+                      <ShaheenAgentReport report={m.toolReport} language={currentLang} />
 
                   {isError && isLastMessage && (
                     <button
@@ -885,7 +950,7 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
                   <span className="animate-spin text-base">🧪</span>
                   <span>{L('loading_status')}</span>
                 </div>
-                <p className="text-xs text-amber-800 leading-relaxed">
+                <p className="text-xs text-amber-800 leading-relaxed" aria-live="polite">
                   {compoundingPhrases[compoundingStep]}
                 </p>
                 {busy && (
@@ -921,26 +986,32 @@ export const PerfumerMasterLabView: React.FC<PerfumerMasterLabViewProps> = ({
         </div>
 
         {/* 4. Large Interactive Input Bar */}
+        <ImagePickPreview pick={imagePick} />
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleSend();
           }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={imagePick.onDrop}
           className="p-3.5 sm:p-4 bg-white border-t border-stone-200 flex items-center gap-3 shrink-0"
         >
+          <ShaheenVoiceModeButton language={currentLang} voice={voice} disabled={isStaticHosting} />
+          <ImageAttachButton pick={imagePick} disabled={isStaticHosting || isLoading || modelStatus.isUnavailable(selectedModel)} />
           <input
             ref={inputRef}
+            onPaste={imagePick.onPaste}
             type="text"
             placeholder={L('input_ph')}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             maxLength={4000}
             disabled={isStaticHosting || modelStatus.isUnavailable(selectedModel)}
-            className="flex-1 px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-amber-700 focus:bg-white transition-all shadow-inner"
+            className="flex-1 min-w-0 px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-amber-700 focus:bg-white transition-all shadow-inner"
           />
           <button
             type="submit"
-            disabled={!input.trim() || isLoading || isStaticHosting || modelStatus.isUnavailable(selectedModel)}
+            disabled={(!input.trim() && !imagePick.picked) || imagePick.busy || isLoading || isStaticHosting || modelStatus.isUnavailable(selectedModel)}
             className="px-6 py-3 bg-amber-800 hover:bg-amber-900 disabled:opacity-40 text-white rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer shrink-0 shadow-xs"
           >
             <span>{L('send')}</span>

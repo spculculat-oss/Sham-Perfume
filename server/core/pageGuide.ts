@@ -17,8 +17,8 @@ import { normalize } from './text';
 export type PageId =
   | 'home' | 'store' | 'productDetail' | 'concentration' | 'pyramid' | 'alcohol' | 'costing'
   | 'molecule_studio' | 'maceration_simulator' | 'raw_materials' | 'world_perfumes' | 'perfume_news'
-  | 'master_ai' | 'library' | 'community' | 'community/merchant' | 'community/me' | 'guide' | 'perfumes' | 'cosmetics'
-  | 'perfume_designers' | 'cosmetic_designers';
+  | 'workspace' | 'master_ai' | 'library' | 'community' | 'community/merchant' | 'community/me' | 'guide' | 'perfumes' | 'cosmetics'
+  | 'perfume_designers' | 'cosmetic_designers' | 'islamic_library';
 
 /** What an answer must contain to count as a sensible answer *on that page*. */
 export type PageExpect =
@@ -49,11 +49,27 @@ export interface PageGuide {
 
 export const PAGES: PageGuide[] = [
   {
+    id: 'workspace', label: { ar: 'مساحة شاهين', en: 'Shaheen Workspace' },
+    what: { ar: 'الزائر في مساحة شاهين: محادثة نصية وصوتية مع عرض حي للمعلومات والمصادر والجداول والمعاينة، سجل محادثات محلي على الجهاز، وضع فاتح وداكن وملء شاشة، وبرمجة وملفات وصور واستوديو، وتبويب بلوكات لبناء أدوات محلية محدودة من تعريف JSON.', en: 'The visitor is in Shaheen Workspace: text and voice chat with live display of key points, figures, tables, sources and Canvas previews, device-local chat history, light/dark modes and full screen, plus code, files, images, Studio and a Blocks tab for bounded local JSON tools.' },
+    offer: { ar: 'وجّهه لتبويب بلوكات لاختيار مثال أو تعديل التعريف وفحصه ثم تشغيله. الحفظ على الجهاز فقط، ولا نشر أو وصول للشبكة أو الأسرار.', en: 'Offer the Blocks tab: choose an example or edit a definition, validate, then run. Saving is device-only, with no deployment, network or secret access.' },
+    questions: [{ ar: 'ازاي أستخدم مصنع أدوات شاهين؟', en: 'How do I use the block tool workshop?', expect: 'any' }, { ar: 'مصنع أدوات شاهين بيحفظ الأداة فين؟', en: 'Where does the block tool workshop save my tool?', expect: 'any' }],
+  },
+  {
     id: 'home', label: { ar: 'الرئيسية', en: 'Home' },
-    what: { ar: 'الزائر في الصفحة الرئيسية: بيشوف أقسام الموقع (المعمل، المتجر، المكتبة، المجتمع) وبيدور على نقطة بداية.', en: 'The visitor is on the home page: the site sections (lab, store, library, community) and a place to start.' },
-    offer: { ar: 'اسأله هو عايز يعمل إيه: يشتري عطر جاهز، يركّب تركيبة، يتعلم، أو يسأل عن طلب.', en: 'Ask what they want to do: buy a ready perfume, build a formula, learn, or check an order.' },
+    what: { ar: 'الزائر في الرئيسية بيشوف أقسام الموقع والساعة والبوصلة المرقمة باتجاه القبلة وأداة أوقات الصلاة والأذكار الاختيارية والحاسبة الهندسية بتبدأ بالحساب العادي بالترتيب، وفيها حساب علمي ورسم الدوال وشاهين للمذاكرة، والمنبّهات والعداد التنازلي وساعة الإيقاف. فوق الساعة «نشرة شام»: شريط بيقلّب بين عناوين الأخبار المحلية والعالمية.', en: 'On Home the visitor sees the site sections, clock, numbered compass with Qibla, optional prayer times and adhkar, engineering calculator with default Standard mode, Scientific, graphing and Shaheen Study, alarms, timer and stopwatch. Sham News Briefing rotates local and world headlines above the clock.' },
+    offer: { ar: 'وجّهه للبوصلة جنب الساعة؛ «حدّد القبلة بموقعي» أو «اختار مدينة»، وبعدها «فعّل البوصلة» على جهاز مدعوم. «أوقات الصلاة» جنب البوصلة، ولو مخفية اضغط «استرجاع المواقيت والأذكار». روابط أذان الحرمين وآيا صوفيا والقرّاء في «الأذان والتنبيه» للاستماع عند الناشر. في نفس التبويب الزائر يقدر يحفظ تسجيل من جهازه للفجر أو باقي الصلوات في نفس المتصفح من غير رفع. يشغّل التنبيه بشكل منفصل بعد تأكيد المدينة. وللأخبار، الشريط فوق الساعة بيعرض العناوين بتواريخها وفيه زر إيقاف وزر للعنوان التالي. وجّهه لـ«افتح النشرة» وبعدها «محلي» أو «عالمي». هيشوف الخبر الرئيسي وأحدث العناوين بروابط للناشرين. «دليل الصحف» فيه أغلفة توضيحية وروابط للصحف حسب البلد، حتى لو مفيش عناوين مباشرة. لباقي الأسئلة وجّهه للمتجر أو المعمل أو المكتبة أو متابعة الطلب.', en: 'Point to the compass by the clock: use location or choose a city for Qibla, then Enable compass on supported phones. Prayer times is beside it; if hidden, choose Restore prayer times & adhkar. The Adhan & reminders tab has links for listening to the holy mosques, Hagia Sophia and reciters on the publisher’s site. Visitors can save a device recording for Fajr or other prayers locally in this browser, without an upload. Confirm the city and turn reminders on separately. For news, the roll above the clock has dates and Pause and Next controls. Choose Open briefing, then Local or World. The lead and latest headlines link to their publishers. Press directory has illustrated covers and publisher links by country even without live headlines. For other questions guide them to the store, lab, library, or order tracking.' },
     questions: [
       { ar: 'أبدأ منين؟', en: 'Where do I start?', expect: 'any' },
+      { ar: 'إزاي أستخدم البوصلة؟', en: 'How do I use the compass?', expect: 'any' },
+      { ar: 'إزاي أعرف اتجاه القبلة من البوصلة؟', en: 'How can I find Qibla with the compass?', expect: 'any' },
+      { ar: 'إزاي أشغّل تنبيه الأذان؟', en: 'How do I turn on an adhan reminder?', expect: 'any' },
+      { ar: 'إزاي أحفظ ملف الأذان من جهازي؟', en: 'How do I save an adhan recording from my device?', expect: 'any' },
+      { ar: 'اختفت مواقيت الصلاة أرجعها إزاي؟', en: 'How do I restore hidden prayer times?', expect: 'any' },
+      { ar: 'فين أذان مسجد آيا صوفيا؟', en: 'Where can I listen to the Hagia Sophia adhan?', expect: 'any' },
+      { ar: 'فين الحاسبة الهندسية اللي في الساعة؟', en: 'Where is the engineering calculator in the clock?', expect: 'any' },
+      { ar: 'إزاي أستخدم شاهين للمذاكرة عشان أشوف خطوات الحل؟', en: 'How do I use Shaheen Study to see solution steps?', expect: 'any' },
+      { ar: 'إزاي أضبط منبه من الساعة؟', en: 'How do I set a clock alarm?', expect: 'any' },
+      { ar: 'فين موجز الأخبار اللي جنب الساعة؟', en: 'Where is the news briefing beside the clock?', expect: 'any' },
       { ar: 'إيه أسعار المنتجات؟', en: 'What are the product prices?', expect: 'prices' },
     ],
   },
@@ -187,8 +203,18 @@ export const PAGES: PageGuide[] = [
     ],
   },
   {
+    id: 'islamic_library', label: { ar: 'مكتبة شام الإسلامية', en: 'Sham Islamic Library' },
+    what: { ar: 'الزائر بيتصفح أرفف الكتب الإسلامية وبيبحث بالعنوان أو المؤلف. المصحف كامل داخل الموقع، والكتب التانية بتتفتح عند مصادرها.', en: 'The visitor is browsing Islamic books by shelf, title or author. The complete Quran opens here; other books open at their sources.' },
+    offer: { ar: 'قول له يضغط على الغلاف عشان يفتح المصحف أو يشوف الطبعة ومصدر القراءة، ويوسّع اختياراته من الفهارس. ما تدّعيش حصر الكتب أو استضافة الطبعات الخارجية.', en: 'Tell them to open a cover for the Quran reader or the linked edition, and use the wider catalogues for more. Do not claim exhaustive coverage or local copies of linked editions.' },
+    questions: [
+      { ar: 'إزاي أفتح المصحف في المكتبة؟', en: 'How do I open the Quran reader?', expect: 'tool' },
+      { ar: 'فين أرفف الكتب الإسلامية؟', en: 'Where are the Islamic book shelves?', expect: 'tool' },
+      { ar: 'إيه أسعار المنتجات؟', en: 'What are the prices?', expect: 'prices' },
+    ],
+  },
+  {
     id: 'perfume_news', label: { ar: 'أخبار العطور', en: 'Perfume news' },
-    what: { ar: 'الزائر في تبويب أخبار العطور: بيقرأ آخر الأخبار والصيحات بمصادرها.', en: 'The visitor is on Perfume news: the latest news and trends with their sources.' },
+    what: { ar: 'الزائر في مجلة شام لأخبار العطور: يشوف العناوين عند مصادرها، ويبحث في تقارير شام التحريرية ويحفظها على جهازه.', en: 'The visitor is in the Sham Journal: publisher headlines, searchable editorial reports and device-local saved reports.' },
     offer: { ar: 'حوّل أسئلة الأخبار للخبير شاهين وزر التبويب، وما تخترعش خبر.', en: 'Send news questions to Shaheen and the tab; never invent a news item.' },
     questions: [
       { ar: 'إيه آخر أخبار العطور؟', en: 'What is the latest perfume news?', expect: 'shaheen' },
@@ -197,10 +223,11 @@ export const PAGES: PageGuide[] = [
   },
   {
     id: 'master_ai', label: { ar: 'الخبير شاهين', en: 'Shaheen expert' },
-    what: { ar: 'الزائر جوه صفحة «الخبير شاهين»: بيركّب تركيبة ويسأل أسئلة عطور عميقة.', en: 'The visitor is inside the Shaheen expert page: building a formula and asking deep perfumery questions.' },
-    offer: { ar: 'ساعده في حدودك (بيانات المتجر والخدمات)، وأسئلة التركيب سيبها لشاهين نفسه اللي قدامه.', en: 'Help within your remit; leave formulation depth to Shaheen, who is right there.' },
+    what: { ar: 'الزائر جوه صفحة «الخبير شاهين»: بيركّب تركيبة أو يسأل أسئلة عطور عميقة، ويقدر يشغّل وضع التحدث الصوتي.', en: 'The visitor is inside the Shaheen expert page: building a formula, asking deep perfumery questions or starting voice chat.' },
+    offer: { ar: 'ساعده في حدودك (بيانات المتجر والخدمات)، وأسئلة التركيب سيبها لشاهين نفسه؛ ولو سأل عن الصوت اشرح الإفصاح وإذن المتصفح وأن النص يدخل نفس المحادثة.', en: 'Help within your remit and leave formulation depth to Shaheen; for voice questions, explain the disclosure, browser permission and that transcripts use the same chat.' },
     questions: [
       { ar: 'إزاي أرفع نسبة العود في التركيبة؟', en: 'How do I raise the oud ratio?', expect: 'shaheen' },
+      { ar: 'إزاي أتكلم مع شاهين بالصوت؟', en: 'How do I talk to Shaheen by voice?', expect: 'tool' },
       { ar: 'إيه أسعار المنتجات؟', en: 'What are the prices?', expect: 'prices' },
     ],
   },
@@ -270,7 +297,7 @@ export function pageGuide(id?: string): PageGuide | undefined {
 const PAGE_FEATURE: Partial<Record<PageId, string>> = {
   home: 'guide', store: 'store', productDetail: 'store', concentration: 'concentration', pyramid: 'pyramid',
   alcohol: 'alcohol', costing: 'costing', molecule_studio: 'molecule_studio', maceration_simulator: 'maceration',
-  raw_materials: 'raw_materials', world_perfumes: 'world_perfumes', perfume_news: 'news', master_ai: 'shaheen',
+  raw_materials: 'raw_materials', world_perfumes: 'world_perfumes', islamic_library: 'islamic_library', perfume_news: 'news', master_ai: 'shaheen',
   library: 'library', community: 'community', 'community/merchant': 'merchant', 'community/me': 'account', guide: 'guide',
   perfumes: 'guide', cosmetics: 'guide', perfume_designers: 'designers', cosmetic_designers: 'designers',
 };

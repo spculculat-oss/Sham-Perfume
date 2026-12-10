@@ -107,6 +107,11 @@ const S: Record<string, LText> = {
   profile_saved: { ar:'تم حفظ التغييرات بنجاح', en:'Changes saved successfully', fr:'Modifications enregistrées avec succès', es:'Cambios guardados con éxito', it:'Modifiche salvate con successo', de:'Änderungen erfolgreich gespeichert', ru:'Изменения успешно сохранены', zh:'更改成功保存', tr:'Değişiklikler başarıyla kaydedildi', fa:'تغییرات با موفقیت ذخیره شده‌اند' },
   admin_warning: { ar:'هذا الجزء فقط للإدارة', en:'This section is for admin only', fr:'Cette section est pour les admins seulement', es:'Esta sección es solo para administradores', it:'Questa sezione è solo per amministratori', de:'Dieser Abschnitt ist nur für Admins', ru:'Этот раздел только для администрации', zh:'此部分仅供管理员使用', tr:'Bu bölüm sadece yöneticiler içindir', fa:'این بخش فقط برای مدیران است' },
   margin_info: { ar:'هامش المنصة: ٢٥٪ — سعر الزبون = سعر الجملة × ١.٢٥', en:'Platform margin: 25% — customer price = wholesale × 1.25', fr:'Marge plateforme: 25% — prix client = gros × 1.25', es:'Margen plataforma: 25% — precio cliente = mayor × 1.25', it:'Margine piattaforma: 25% — prezzo cliente = attingente × 1.25', de:'Plattformmarge: 25% — Kundenpreis = Großhandel × 1.25', ru:'Маржа платформы: 25% — цена клиента = опт × 1.25', zh:'平台利润: 25% — 客户价格 = 批发价 × 1.25', tr:'Platform kârı: %25 — müşteri fiyatı = toplam × 1.25', fa:'حاشیه پلتفرم: ۲۵٪ — قیمت مشتری = قیمت پخشی × ۱.۲۵' },
+  back: { ar:'رجوع', en:'Back', fr:'Retour', es:'Volver', it:'Indietro', de:'Zurück', ru:'Назад', zh:'返回', tr:'Geri', fa:'بازگشت' },
+  edit: { ar:'تعديل', en:'Edit', fr:'Modifier', es:'Editar', it:'Modifica', de:'Bearbeiten', ru:'Изменить', zh:'修改', tr:'Düzenle', fa:'ویرایش' },
+  channel_active: { ar:'مفعّل', en:'Active', fr:'Actif', es:'Activo', it:'Attivo', de:'Aktiv', ru:'Включён', zh:'已启用', tr:'Etkin', fa:'فعال' },
+  channel_inactive: { ar:'غير مفعّل', en:'Not active', fr:'Inactif', es:'Inactivo', it:'Non attivo', de:'Nicht aktiv', ru:'Выключен', zh:'未启用', tr:'Etkin değil', fa:'غیرفعال' },
+  not_found: { ar:'التاجر مش موجود', en:'Merchant not found', fr:'Marchand introuvable', es:'Comerciante no encontrado', it:'Commerciante non trovato', de:'Händler nicht gefunden', ru:'Торговец не найден', zh:'未找到商家', tr:'Satıcı bulunamadı', fa:'فروشنده پیدا نشد' },
 };
 
 export const MerchantWorkspace: React.FC<{
@@ -224,7 +229,7 @@ export const MerchantWorkspace: React.FC<{
         <div className="text-center">
           <AlertCircle className="w-12 h-12 mx-auto text-amber-500 mb-3"/>
           <h2 className="text-xl font-bold text-stone-900 mb-2">{L('title')}</h2>
-          <p className="text-stone-600">Merchant not found</p>
+          <p className="text-stone-600">{L('not_found')}</p>
           <button onClick={onClose} className="mt-4 px-4 py-2 bg-amber-700 text-white rounded-lg">{L('back')}</button>
         </div>
       </div>

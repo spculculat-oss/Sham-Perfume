@@ -1,7 +1,7 @@
 import type { CountryPulse } from '../../src/utils/insightsPulse';
 import type { FinanceOrder, FinanceSession, FinanceEntry, FinanceAttempt, FinanceIssue, PaymentRegistration, FinanceReport, FinanceReview, FinanceRun, CollectionAccount, DirectPayment, Payable, Budget, BankAudit } from '../finance/types';
 import type { ShamHolder, ShamImport, ShamLock, ShamPosting } from '../../src/bank/shamLedger';
-import type { SaleSettlement } from '../../src/bank/worldFirstRail';
+import type { SaleSettlement, WorldFirstLinkRecord } from '../../src/bank/worldFirstRail';
 /**
  * Sham Core — shared domain types.
  * Every entity is owned by Sham's own storage; no provider ever owns business data.
@@ -321,6 +321,8 @@ export interface Collections {
   shamLocks: ShamLock;
   /** Queued WorldFirst settlement behind Sham Bank. Never a sent transfer, and never an account number. */
   shamSettlement: SaleSettlement;
+  /** Partner public key and a portal sighting. Never a private key, IBAN, or account number. */
+  shamWorldFirstLink: WorldFirstLinkRecord;
   services: ServiceDef;
   products: Product;
   knowledge: KnowledgeDoc;
@@ -331,6 +333,10 @@ export interface Collections {
   visitors: VisitorProfile;
   /** «ذاكرة شاهين»: answers Shaheen gave, reused for repeated questions and when no AI engine answers. */
   memory: MemoryEntry;
+  /** «شاهين يصحح اللي اتسمع غلط»: heard word → meant word, counted each time a visitor confirmed it (no visitor id). */
+  heardFixes: { id: string; from: string; to: string; hits: number; at: string };
+  /** «شاهين بيتعلم النطق من الناس»: written word → how visitors taught it is said, counted per teaching (no visitor id). */
+  sayWords: { id: string; from: string; to: string; hits: number; at: string };
   /** «منارة شاهين»: SEO/media agent state and learning history (one record: id 'state'). */
   seo: SeoState;
   /** «روبوت التعداد — دولة المنصة»: aggregated, privacy-safe platform visit ledger (one record: id 'state'). */

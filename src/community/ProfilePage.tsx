@@ -3,20 +3,72 @@
  * showing only what is real: the member's own bio / country / craft level / join date, their visible posts,
  * shared recipes, real friends and the pictures of their posts. Block, report and messaging stay available.
  */
-import { useState } from 'react';
-import { BookOpen, Calendar, Edit3, FlaskConical, Flag, Image as ImageIcon, MapPin, MessageCircle, Share2, ShieldOff, Sparkles, UserCheck, UserMinus, UserPlus, Users } from 'lucide-react';
-import { cx, type ProfileView } from './api';
+import { useRef, useState } from 'react';
+import { BookOpen, Calendar, Edit3, FlaskConical, Flag, Image as ImageIcon, Loader2, MapPin, MessageCircle, Share2, ShieldOff, Sparkles, UserCheck, UserMinus, UserPlus, Users } from 'lucide-react';
+import { cx, resizeImage, type ProfileView } from './api';
 import { pulseNow } from './session';
 import { openFormulaInLab } from './sync';
 import { Avatar, Btn, Card, Empty, Spinner, errorText, timeAgo, tx, useLoad, type Lang } from './ui';
 import { PostCard, RecipeCard } from './SocialPortal';
+import { ImageCropperModal } from './ImageCropperModal';
 
 type Tab = 'timeline' | 'about' | 'recipes' | 'friends' | 'photos';
+
+/** The largest cover the server stores (server/community/service.ts: image(banner, 450)). */
+export const BANNER_MAX_CHARS = 450 * 1370;
+/**
+ * Fits a device picture into the cover's size: tries a sharp wide version first, then smaller ones.
+ * Returns '' when even the smallest is too large.
+ */
+export async function bannerImage(file: File, resize: (file: File, max?: number, quality?: number) => Promise<string>): Promise<string> {
+  for (const [max, quality] of [[1600, 0.82], [1280, 0.75], [1000, 0.68], [800, 0.6]] as const) {
+    const picture = await resize(file, max, quality);
+    if (picture.length <= BANNER_MAX_CHARS) return picture;
+  }
+  return '';
+}
+
+/**
+ * Fits a cropped picture (a data URL from `ImageCropperModal`) into the cover's ceiling: a small one is kept as it
+ * is, and a bigger one is redrawn smaller until it fits — the same ceiling `bannerImage` applies to a plain upload.
+ * Returns '' when even the smallest redraw is too large (or there is no canvas to redraw with).
+ */
+export async function fittedBanner(dataUrl: string): Promise<string> {
+  if (dataUrl.length <= BANNER_MAX_CHARS) return dataUrl;
+  if (typeof document === 'undefined') return '';
+  let current = dataUrl;
+  for (const [max, quality] of [[1600, 0.82], [1280, 0.75], [1000, 0.68], [800, 0.6]] as const) {
+    const picture = await new Promise<string>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { resolve(''); return; }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve('');
+      img.src = current;
+    });
+    if (!picture) return '';
+    if (picture.length <= BANNER_MAX_CHARS) return picture;
+    current = picture;
+  }
+  return '';
+}
 
 export function ProfilePage({ handle, lang, go, toast, onOpenMessenger }: { handle: string; lang: Lang; go: (route: string) => void; toast: (s: string) => void; onOpenMessenger?: (userId: string) => void }) {
   const t = tx(lang);
   const { data, setData, loading, error, reload } = useLoad(() => cx<ProfileView>(`/community/profile/${encodeURIComponent(handle)}`), [handle]);
   const [tab, setTab] = useState<Tab>('timeline');
+  const bannerFile = useRef<HTMLInputElement>(null);
+  const [bannerBusy, setBannerBusy] = useState(false);
+  /* «قص البانر» من استوديو جوجل: الصورة من الجهاز تتقص وتتدوّر وتتلوّن قبل الرفع (ImageCropperModal). */
+  const [cropOpen, setCropOpen] = useState(false);
+  const [cropSource, setCropSource] = useState<string | null>(null);
   if (loading) return <Spinner />;
   if (error || !data) return <Card><Empty title={errorText(error, lang)} /></Card>;
   const u = data.user;
@@ -25,6 +77,41 @@ export function ProfilePage({ handle, lang, go, toast, onOpenMessenger }: { hand
 
   const act = async (fn: () => Promise<unknown>, done?: string) => {
     try { await fn(); if (done) toast(done); void reload(true); void pulseNow(); } catch (e) { toast(errorText(e, lang)); }
+  };
+  // The cover comes from the member's own device (gallery or camera), fitted to a size the server accepts.
+  const pickBanner = async (file?: File) => {
+    if (!file || bannerBusy) return;
+    setBannerBusy(true);
+    try {
+      // The device picture goes through the studio's crop/rotate/filter step first, then the same fitting as before.
+      const source = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      if (!source) throw new Error('no canvas');
+      setCropSource(source);
+      setCropOpen(true);
+      return;
+    } catch (e) {
+      toast(e instanceof Error && /not an image|bad image|no canvas/.test(e.message) ? t('الصورة دي مش مدعومة', 'Unsupported image') : errorText(e, lang));
+    } finally { setBannerBusy(false); }
+  };
+
+  /** The cropped cover (a JPEG data URL) fitted to the size the server stores, exactly as a plain upload was. */
+  const applyCroppedBanner = async (cropped: string) => {
+    setCropOpen(false);
+    setBannerBusy(true);
+    try {
+      const picture = await fittedBanner(cropped);
+      if (!picture) { toast(t('الصورة دي كبيرة قوي، جرّب صورة تانية', 'This picture is too large, try another one')); return; }
+      await cx('/community/me', { method: 'PATCH', body: { banner: picture } });
+      toast(t('اتحدث البانر ✨', 'Banner updated ✨'));
+      void reload(true);
+    } catch (e) {
+      toast(e instanceof Error && /not an image|bad image|no canvas/.test(e.message) ? t('الصورة دي مش مدعومة', 'Unsupported image') : errorText(e, lang));
+    } finally { setBannerBusy(false); }
   };
   const message = () => (onOpenMessenger ? onOpenMessenger(u.id)
     : void act(async () => { const { id } = await cx<{ id: string }>('/community/chats/direct', { body: { userId: u.id } }); go(`messenger/${id}`); }));
@@ -61,10 +148,22 @@ export function ProfilePage({ handle, lang, go, toast, onOpenMessenger }: { hand
       <Card className="overflow-hidden shadow-md">
         <div className="relative h-40 w-full bg-gradient-to-br from-stone-900 via-amber-900 to-amber-600 sm:h-60">
           <div className="absolute inset-0 opacity-30 [background:radial-gradient(circle_at_20%_30%,rgba(251,191,36,.6),transparent_45%),radial-gradient(circle_at_80%_70%,rgba(244,63,94,.35),transparent_40%)]" />
+          {data.banner && <img src={data.banner} alt="" data-testid="profile-banner" className="absolute inset-0 h-full w-full object-cover" />}
           {isMe && (
-            <button type="button" onClick={() => go('me/profile')} className="absolute bottom-4 end-4 flex items-center gap-1.5 rounded-xl bg-white/85 px-3 py-1.5 text-xs font-bold text-stone-900 shadow backdrop-blur hover:bg-white cursor-pointer">
-              <Edit3 className="h-3.5 w-3.5" />{t('تعديل الملف', 'Edit profile')}
-            </button>
+            <div className="absolute bottom-4 end-4 flex flex-wrap items-center justify-end gap-2">
+              <input ref={bannerFile} type="file" accept="image/*" hidden data-testid="profile-banner-file" onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; void pickBanner(x); }} />
+              {data.banner && !bannerBusy && (
+                <button type="button" onClick={() => void act(() => cx('/community/me', { method: 'PATCH', body: { banner: null } }), t('اتشال البانر', 'Banner removed'))} className="flex items-center gap-1.5 rounded-xl bg-white/85 px-3 py-1.5 text-xs font-bold text-stone-900 shadow backdrop-blur hover:bg-white cursor-pointer">
+                  {t('إزالة البانر', 'Remove banner')}
+                </button>
+              )}
+              <button type="button" disabled={bannerBusy} onClick={() => bannerFile.current?.click()} className="flex items-center disabled:opacity-70 gap-1.5 rounded-xl bg-white/85 px-3 py-1.5 text-xs font-bold text-stone-900 shadow backdrop-blur hover:bg-white cursor-pointer">
+                {bannerBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}{bannerBusy ? t('بيترفع…', 'Uploading…') : t('تعديل البانر', 'Edit banner')}
+              </button>
+              <button type="button" onClick={() => go('me/profile')} className="flex items-center gap-1.5 rounded-xl bg-white/85 px-3 py-1.5 text-xs font-bold text-stone-900 shadow backdrop-blur hover:bg-white cursor-pointer">
+                <Edit3 className="h-3.5 w-3.5" />{t('تعديل الملف', 'Edit profile')}
+              </button>
+            </div>
           )}
         </div>
         <div className="px-4 pb-4 sm:px-6">
@@ -171,6 +270,17 @@ export function ProfilePage({ handle, lang, go, toast, onOpenMessenger }: { hand
           {photos.map((p) => <a key={p.id} href={p.src} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden rounded-xl bg-stone-100"><img src={p.src} alt="" loading="lazy" className="h-full w-full object-cover transition hover:scale-105" /></a>)}
         </Card>
       ) : <Card><Empty icon={<ImageIcon className="h-10 w-10 text-stone-300" />} title={t('مفيش صور لسه', 'No photos yet')} /></Card>)}
+
+      {/* The studio's cropper: the cover is cut, turned and toned on the device before it is sent. */}
+      {cropOpen && cropSource && (
+        <ImageCropperModal
+          isOpen={cropOpen}
+          imageUrl={cropSource}
+          lang={lang}
+          onClose={() => { setCropOpen(false); setCropSource(null); }}
+          onApply={(cropped) => { setCropSource(null); void applyCroppedBanner(cropped); }}
+        />
+      )}
     </div>
   );
 }

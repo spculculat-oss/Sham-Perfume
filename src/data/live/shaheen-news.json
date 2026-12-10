@@ -1,766 +1,682 @@
 {
  "version": 1,
- "updatedAt": "2026-11-05T07:44:52.150Z",
- "nextUpdateAt": "2026-11-05T19:44:52.150Z",
+ "updatedAt": "2026-11-20T19:17:35.456Z",
+ "nextUpdateAt": "2026-11-21T07:17:35.456Z",
  "intervalHours": 12,
  "editor": "shaheen",
  "digest": {
-  "ar": "تستعرض نشرة أخبار العطور أبرز مستجدات قطاع العطور العالمي والمحلي، وتتضمن إطلاقات عطرية حصرية مثل عطر Café 32 من Le Labo في فيينا وعطر Modern Tropic من Tom Ford، إلى جانب شراكات استراتيجية في قطاع المواد الحيوية بين AFYREN وMINASOLVE، ونمو نتائج شركات الكبرى مثل DSM-Firmenich، وتوسع علامات تجارية عالمية نحو الأسواق الآسيوية والأوروبية، إضافة إلى فعاليات ثقافية عربية بارزة مثل مهرجان العود بتطوان.",
-  "en": "The fragrance news digest highlights key global and regional industry updates, featuring exclusive launches such as Le Labo's Café 32 in Vienna and Tom Ford's Modern Tropic, strategic bio-based partnerships between AFYREN and MINASOLVE, strong Q3 results from DSM-Firmenich, global retail expansions, and cultural fragrance events like the Oud Festival in Tetouan."
+  "ar": "تشهد سوق العطور العالمية تحولات كبرى مع توقعات بارتفاع النمو المالي لشركات كبرى مثل Interparfums لعامي 2026 و2027، واهتمام متزايد من دور العطور الفاخرة مثل Dior بإحياء الكلاسيكيات وتوسيع مختبرات الأبحاث مثل مبادرة IFF البيئية في البرازيل، إلى جانب حضور بارز للثقافة العربية ودور العود والبخور في المشهد الثقافي والفني العالمي.",
+  "en": "The global fragrance market is witnessing major shifts with projected growth for industry leaders like Interparfums for 2026 and 2027, a growing focus from luxury houses like Dior on reviving classics, expanded research labs like IFF's environmental initiative in Brazil, alongside a prominent global presence of Arab culture and traditional oud in the artistic and perfumery landscape."
  },
  "sources": [
   {
-   "name": "Vietnam.vn",
-   "count": 4
-  },
-  {
    "name": "Now Smell This",
-   "count": 3
-  },
-  {
-   "name": "Grazia",
-   "count": 2
+   "count": 6
   },
   {
    "name": "Cosmetics Business",
-   "count": 2
+   "count": 6
   },
   {
-   "name": "Indian Retailer",
+   "name": "Premium Beauty News",
    "count": 1
   },
   {
-   "name": "openPR.com",
+   "name": "FASHION Magazine",
    "count": 1
   },
   {
-   "name": "Business Wire",
+   "name": "Personal Care Insights",
    "count": 1
   },
   {
-   "name": "Ville de Versailles",
+   "name": "NEWS.am STYLE",
    "count": 1
   },
   {
-   "name": "ارقام : اخبار ومعلومات سوق الأسهم السعودي - تاسي",
+   "name": "Women's Health",
    "count": 1
   },
   {
-   "name": "كيفاش",
+   "name": "صحيفة المرصد",
    "count": 1
   },
   {
-   "name": "WWD",
+   "name": "الأيام البحرينية",
    "count": 1
   },
   {
-   "name": "The New York Times",
+   "name": "BeautyMatter",
    "count": 1
   },
   {
-   "name": "Sortir à Paris",
+   "name": "Grazia",
    "count": 1
   },
   {
-   "name": "Happi | Household And Personal Products Industry",
+   "name": "stupidDOPE",
    "count": 1
   },
   {
-   "name": "Le Point",
+   "name": "Millavois.com",
    "count": 1
   },
   {
-   "name": "Daily Ausaf",
+   "name": "FashionNetwork - The World's Fashion Business News",
    "count": 1
   },
   {
-   "name": "Cosmopolitan",
+   "name": "Yahoo Finance",
    "count": 1
   },
   {
-   "name": "جريدة تنوير.م",
+   "name": "Mixte Magazine",
    "count": 1
   },
   {
-   "name": "AOL.com",
+   "name": "LBB - Little Black Book",
    "count": 1
   },
   {
-   "name": "Popbee",
+   "name": "مجلة لها",
    "count": 1
   },
   {
-   "name": "Ohmymag",
+   "name": "IndexBox",
    "count": 1
   },
   {
-   "name": "jds.fr",
-   "count": 1
-  },
-  {
-   "name": "The Manila Times",
+   "name": "هذا اليوم",
    "count": 1
   }
  ],
  "items": [
   {
-   "id": "n1nf8xc9",
-   "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxNdHFJaVZxVTMxZEZUbXhXeHk2czgyOGc1RWNJb0JFajVldXFWOWpGQlRzakFrNVg4Y2piRFI0M3Z3WGFJejZvNXVSRU01Ty1BZ3VOZDhCbGxiaWdsMVVGbWljb0lSRWRKYklQaFNrRUpyaVBPUmFKWU9UdUNpS0FRemdFS1QySktZNTN0LUFVUjlmcldUazlJc2huRUhEMW5zaS1RN3Z3RzQ1Qi1xOEFCYm1uc2JTenktQVdBZTlQUXFjZUp2aVFvOWh3ajNmenB1eVdSaTN1dzA5dw?oc=5",
-   "source": "Indian Retailer",
-   "publishedAt": "2026-11-05T07:44:23.000Z",
-   "original": "Franchise TV Exclusive: Spanish Fragrance Brand Equivalenza Brings Its European Scents, Unique Perfumes and Customized Offerings To India With FranGlobal",
+   "id": "n1mi87mf",
+   "url": "https://www.premiumbeautynews.com:8443/fr/interparfums-releve-ses-previsions,28569",
+   "source": "Premium Beauty News",
+   "publishedAt": "2026-11-20T18:14:20.000Z",
+   "original": "Interparfums relève ses prévisions 2026 et anticipe une accélération en 2027",
    "lang": "en",
    "category": "industry",
    "importance": 5,
    "title": {
-    "ar": "شراكة استراتيجية بين AFYREN وMINASOLVE لتطوير جزيئات حيوية لصناعة العطور",
-    "en": "AFYREN and MINASOLVE Announce Partnership Agreement to Jointly Develop Key Bio-Based Molecules for the Fragrances Industry at Industrial Scale"
+    "ar": "Interparfums ترفع توقعات عام 2026 وتتوقع تسارع النمو في 2027",
+    "en": "Interparfums raises its 2026 forecasts and anticipates acceleration in 2027"
    },
    "summary": {
-    "ar": "أعلنت شركتا AFYREN وMINASOLVE عن توقيع اتفاقية شراكة لتطوير جزيئات أساسية مستدامة وحيوية لصناعة العطور على نطاق صناعي.",
-    "en": "AFYREN and MINASOLVE have announced a partnership agreement to jointly develop key bio-based molecules for the fragrances industry at an industrial scale."
+    "ar": "أعلنت مجموعة Interparfums المالكة لتراخيص علامات عالمية مثل Jimmy Choo وMontblanc عن تعديل طفيف وزيادة في توقعاتها المالية لعام 2026 مع ترقب نمو قوي وقائمة إطلاقات جديدة في 2027.",
+    "en": "Interparfums SA, managing global licenses for brands like Jimmy Choo, Montblanc, and Lacoste, announced an upward revision of its 2026 financial outlook with anticipated acceleration in 2027."
    },
    "note": {
-    "ar": "خطوة هامة نحو تعزيز استدامة المواد الخام الطبيعية وتقليل الاعتماد على المواد البتروكيماوية في تركيبات العطور.",
-    "en": "An important step toward enhancing natural raw material sustainability and reducing reliance on petrochemicals in fragrance formulations."
+    "ar": "تحليل الخبير شاهين: تؤكد هذه التوقعات المالية الإيجابية متانة قطاع العطور الفاخرة وقدرته على الاستمرار رغم التحديات الاقتصادية العالمية، مما يمنح المستثمرين وصناع العطور مؤشرات قوية على استقرار السوق.",
+    "en": "Shaheen's Expert Note: These positive financial projections underscore the resilience of the luxury fragrance sector and its steady momentum, signaling strong market stability for investors and creators."
    }
   },
   {
-   "id": "n1g407kr",
-   "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxOaGdwaXZaNVRpZFEtZ3VUM2ZQdDBXZDd5YmxzWVFZdFUzbXFVanBKUkxuU2dYS0tkZ2FXM3NKS0Q3MXNWN3JUdlBULUhBb1Y1UGwxUVg1cjRJSUh4ZkZsVXp3aElHdk5uR1VTckstWHZ3RUdzZE5xS1FVa0VfSjZCMm9IMDdQMTlINFIwUF9ONTdXUy05ZXB5UHpB?oc=5",
-   "source": "openPR.com",
-   "publishedAt": "2026-11-05T07:21:37.000Z",
-   "original": "Perfume Plant Setup Cost: Manufacturing Business Plan, CapEx, OpEx, Investment & Feasibility Study",
+   "id": "n18856xu",
+   "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1nNDh0aUc0TEVUQ0s5SmswdHlpUU5uNUhqWEtCdHVUeGFpMHVteXg5NUpqVmNKSExlWHRTd0NucHk3V3pzdms5ei1pRnZndnd5WW5GYVBncS1Pa0tsN3AwTVdvQnZvbEhCTVFCWVlCMVVxZkE?oc=5",
+   "source": "FASHION Magazine",
+   "publishedAt": "2026-11-19T19:19:26.000Z",
+   "original": "Inside Dioriginals, Dior’s Mission to Restore Its Most Beloved Perfumes",
    "lang": "en",
-   "category": "market",
+   "category": "launch",
    "importance": 5,
    "title": {
-    "ar": "ارتفاع مبيعات مجموعة DSM-Firmenich متجاوزة 2.3 مليار يورو في الربع الثالث من 2026",
-    "en": "DSM-Firmenich sales top €2.3 billion in Q3 2026 due to volume-led growth"
+    "ar": "دار Dior تعيد إحياء 13 عطراً كلاسيكياً عبر مجموعة Dioriginals",
+    "en": "Dior revives 13 classic perfumes with its Dioriginals collection"
    },
    "summary": {
-    "ar": "سجلت شركة DSM-Firmenich نمواً قوياً في مبيعاتها متجاوزة 2.3 مليار يورو في الربع الثالث مدفوعة بقطاع العطور الفاخرة وإعادة صياغة منتجات الجمال.",
-    "en": "DSM-Firmenich reported sales topping €2.3 billion in Q3 2026, bolstered by fine fragrance offerings and portfolio reformulations."
+    "ar": "أطلقت دار Dior مجموعة Dioriginals بهدف إعادة إحياء وتقديم عدد من أشهر عطورها التاريخية والارتباط بتراثها العطري العريق.",
+    "en": "Dior launched its Dioriginals mission and collection to restore and celebrate some of its most beloved and historic heritage perfumes."
    },
    "note": {
-    "ar": "يعكس هذا النمو استمرار قوة الطلب العالمي على العطور الفاخرة والابتكار المستمر في قطاع الروائح.",
-    "en": "This growth reflects the sustained global demand for fine fragrances and continuous innovation in the scent sector."
+    "ar": "تحليل الخبير شاهين: التوجه نحو إحياء العطور الكلاسيكية يثبت أن أصالة المكونات والوصفات التاريخية تمتلك قيمة خالدة لا تفنى مع مرور الزمن.",
+    "en": "Shaheen's Expert Note: The shift toward reviving classic formulas proves that heritage ingredients and historical recipes hold timeless value that never fades."
    }
   },
   {
-   "id": "n50tk81",
-   "url": "https://news.google.com/rss/articles/CBMipgJBVV95cUxNWHhOcnVQUk1ZWEVRWW5DbXpGY1lUcXRXU19id2p1dmNVVk1uRGhRMkRKUmFTWFJJYlh4OUxuQ0NzUVNGRUhWV1FYTGltYVowV212QXdTdFFONXkwTjhrV0ZmU3MxakFZN1VUZFY1bldpWnhmcFdEdGFoaGdTelc2R0NZLUFscXZyV2JQQlUtSEtwUGZEZ3d6V2RfMzlCX1A0WjBqTmFpWENDMF91Wk5SQVhGMllDNUJoNjVEdVVHeTNpRDZwZ0JBajNINU9VTTE4RjRWcTI3ZTVzZk9FRXhjWjFFNmsyOWQ3c1hPdjUzMHBVUkNYZkdpN0tGd1pvYnlwamwxZ0lMeEJ1a2FzQWRaeVZnRGF5STZmNy15cVVGa0dyS1FDNXc?oc=5",
-   "source": "Business Wire",
-   "publishedAt": "2026-11-05T06:45:00.000Z",
-   "original": "AFYREN and MINASOLVE Announce Partnership Agreement to Jointly Develop Key Bio-Based Molecules for the Fragrances Industry at Industrial Scale",
-   "lang": "en",
-   "category": "launch",
-   "importance": 4,
-   "title": {
-    "ar": "Le Labo تطلق عطر Café 32 الجديد كإصدار حصري لمدينة فيينا",
-    "en": "Le Labo Cafe 32 ~ new fragrance"
-   },
-   "summary": {
-    "ar": "أطلقت علامة Le Labo عطراً جديداً باسم Café 32 ضمن تشكيلة العطور الحصرية الخاصة بمدينة فيينا.",
-    "en": "Le Labo has launched Café 32 as its new city-exclusive fragrance for Vienna."
-   },
-   "note": {
-    "ar": "استراتيجية الإصدارات الحصرية للمدن تعزز من جاذبية العلامة لدى جامعي العطور وعشاق الإصدارات الخاصة.",
-    "en": "City-exclusive release strategies enhance brand appeal among collectors and special edition enthusiasts."
-   }
-  },
-  {
-   "id": "n1rnch0r",
-   "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxQU2NOaGNNblhfT1pWVW52VjZLVF9mS2x0WUhfN1VHbmJkQXN6NUJHYWUwWk81VTFWS3B3b1FlVGJ2QVRKOWdMamNCWC1nY05ZVWlBTWFrTjF3aTVhTS1nUWFweVpjV1JJVzhvcmExdnlUcGh4WndidlpmRXdLZFd0VjNVaHFQMnBFLUo5a05MUUR4U2dpM3JKTUhzNUk4WTVXeHVSNlVyZXZsUXU3Y0lHNlRQb2NnTXl0dUdxaXE5NjVnWVJVSjFVQWE0Ny0welhXVy1nNUdCcU9nQ2tBX2pDVmdiWHhFVHl3dUdkeUVnX1BHZ2RLTHc?oc=5",
-   "source": "Ville de Versailles",
-   "publishedAt": "2026-11-05T04:48:32.000Z",
-   "original": "L'âme de la parfumerie française : voyage au coeur de l'élégance et du savoir-faire",
-   "lang": "fr",
-   "category": "launch",
-   "importance": 4,
-   "title": {
-    "ar": "Tom Ford تكشف عن عطر Modern Tropic ضمن مجموعة Private Blend القادمة",
-    "en": "Tom Ford Modern Tropic ~ new fragrance"
-   },
-   "summary": {
-    "ar": "تستعد علامة Tom Ford لإطلاق عطر Modern Tropic الجديد ضمن مجموعة Private Blend الفاخرة مع بداية العام القادم.",
-    "en": "Tom Ford will launch Modern Tropic, a new fragrance in the Tom Ford Private Blend collection, early next year."
-   },
-   "note": {
-    "ar": "إضافات مجموعات Private Blend تقدم دائماً تجارب عطرية استثنائية لمن يبتكرون عطورهم الخاصة بلمسات فريدة.",
-    "en": "Private Blend additions always offer exceptional olfactory experiences for those designing custom fragrances with unique touches."
-   }
-  },
-  {
-   "id": "n14ubvv8",
-   "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQUnNoaHNjcXdYRUl1UE8yWHBkWVk0NXdmT2VtVTE4VVRMYk1kWTUtZGN4cWw3Sjk2b1B3TjVSZnNJaXRkZmFRMnZaZTFlREw1VllRNkJCLTVNX2l3WjAwSjNuTGV4NUY0VkRhcGgzOG5Id0VQLVNMTGhmMF84alBrdllWS3o0QnNBRFhBNXlwMA?oc=5",
-   "source": "Vietnam.vn",
-   "publishedAt": "2026-11-05T04:02:02.000Z",
-   "original": "يقدم المندوبون الحاضرون في المؤتمر البوذي البخور والزهور إحياءً للذكرى.",
-   "lang": "ar",
-   "category": "industry",
-   "importance": 4,
-   "title": {
-    "ar": "Coty تمدد ترخيص علامة Marc Jacobs Beauty لمدة 40 عاماً لتعزيز محفظتها",
-    "en": "Coty extends Marc Jacobs Beauty license for 40 years to secure ‘one of its core brands’"
-   },
-   "summary": {
-    "ar": "مددت شركة Coty شراكتها وترخيصها لعلامة Marc Jacobs لمدة أربعين عاماً لتسريع نمو العطور ومستحضرات التجميل.",
-    "en": "Coty has extended its Marc Jacobs license for four decades with WHP Global and G-III Apparel Group to accelerate fragrance and makeup growth."
-   },
-   "note": {
-    "ar": "استقرار الشراكات طويلة الأجل يضمن استمرارية نجاح خطوط العطور الشهيرة في الأسواق العالمية.",
-    "en": "Long-term partnership stability ensures the continued success of iconic fragrance lines in global markets."
-   }
-  },
-  {
-   "id": "n19ga02x",
-   "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNT2Z5RnU4RTVEcktUSVV3SmlzZldCeGpqSlhWZlRwZm0xTmU0VE9JZ2Z0eTBnZ0UtaGpYNWxFY3p5cmk3d1ZUZll1SVVrMlNMMW80NkEzd0NyQVdNckU4dm5rd2NGSVRSQ0tkUVo1ZDFILVdDdlR6LVI2T25OZWZPZ0xqOENjTU9TbnRaeUtEOGE2eFdzZTdELXB5ZmFvWTRyR1VtRXFwSTR5a3drMk1LVkpCa1JsM2V6YjFITg?oc=5",
-   "source": "Vietnam.vn",
-   "publishedAt": "2026-11-05T03:47:59.000Z",
-   "original": "يقدم المندوبون البوذيون البخور إحياءً لذكرى بوديساتفا ثيتش كوانغ دوك وتمثال الرئيس هو تشي منه.",
-   "lang": "ar",
-   "category": "market",
-   "importance": 4,
-   "title": {
-    "ar": "العلامة الإسبانية Equivalenza تدخل السوق الهندية بالتعاون مع FranGlobal",
-    "en": "Spanish Fragrance Brand Equivalenza Brings Its European Scents to India With FranGlobal"
-   },
-   "summary": {
-    "ar": "تستعد العلامة الإسبانية للعطور Equivalenza لجلب عطورها الأوروبية ومنتجاتها المخصصة إلى الهند بالشراكة مع FranGlobal.",
-    "en": "Spanish fragrance brand Equivalenza is bringing its European scents and customized offerings to India through a partnership with FranGlobal."
-   },
-   "note": {
-    "ar": "التوسع نحو الأسواق الناشئة يفتح آفاقاً جديدة لانتشار مفاهيم العطور المخصصة والعطور البديلة.",
-    "en": "Expansion into emerging markets opens new horizons for the spread of custom fragrance concepts and alternative perfumes."
-   }
-  },
-  {
-   "id": "nfg5b73",
-   "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5QUVMwVGkwWWpENXAwMlNWSVA2MW8tVDlXUXQxMlZteFI2Q05weW9CcUN3MTNGTDJlVlluZlE0SWtSb3BObXZaRVM4TmlvdXVkSGNaTW9ramNlSzVfNVRWZkJFLWxtbXRkOVE?oc=5",
-   "source": "ارقام : اخبار ومعلومات سوق الأسهم السعودي - تاسي",
-   "publishedAt": "2026-11-05T03:29:06.000Z",
-   "original": "البخور الذكي تنتهي من طرح صكوك بقيمة 50 مليون ريال بتغطية بلغت 179.4%",
-   "lang": "ar",
-   "category": "events",
-   "importance": 4,
-   "title": {
-    "ar": "مدينة تطوان المغربية تحتضن فعاليات المهرجان الدولي للعود بمشاركة واسعة",
-    "en": "Tetouan hosts the International Oud Festival with wide participation"
-   },
-   "summary": {
-    "ar": "تحتضن مدينة تطوان المغربية فعاليات المهرجان الدولي للعود بمشاركة فنانين بارزين مثل مارسيل خليفة لتسليط الضوء على تراث الآلة الموسيقية العريقة.",
-    "en": "The Moroccan city of Tetouan is hosting the International Oud Festival with prominent artists like Marcel Khalife, celebrating the heritage of the oud."
-   },
-   "note": {
-    "ar": "يرتبط عود الآلة الموسيقية ارتباطاً وثيقاً بثقافة العود والبخور في التراث العربي الأصيل.",
-    "en": "The oud instrument shares a deep cultural connection with oud and incense traditions in authentic Arab heritage."
-   }
-  },
-  {
-   "id": "n1377zge",
-   "url": "https://news.google.com/rss/articles/CBMimwJBVV95cUxNaDlnSzJIOVZaeGpvdHNlZkxhWGdRaE52VWNYcG9CM1Z0ZWcwR3Vlc3JWaXdyUXRiRTVzZFc0RmVaVFhzY2xRbU52SnFtR3RidTJOYVdyZnpTYWhiTTFJekNBOVprSktMaC1TM2NEZV9BRUpTLXpLUWs3OE5qN3J1LUsxTmtTNzdHUnZLS3dBdlpjeFVfZ1VEZWJ3VlEtRkNKTWJBYmpyRkNSaXhHNDJZRWsySms0dEcwMHp5MG5qcmsxM0hERmxOMnZSOWJkV2x3WFpaVG9uYWZMeU5IekpEWlc2SVdiQWNvLWZvOHhvaWgtc3Q1SUhNeWt3SW5oeUQ4U0hFTjNUTGJOZ1VpcDdibjEwVEhMNDhyWXlN?oc=5",
-   "source": "Grazia",
-   "publishedAt": "2026-11-05T01:49:18.000Z",
-   "original": "Les mamans l’adorent : ce parfum emblématique de L’Artisan Parfumeur, maison qui fête ses 50 ans, \"fait tourner les têtes de génération en génération\"",
-   "lang": "fr",
-   "category": "market",
-   "importance": 3,
-   "title": {
-    "ar": "توقعات بنمو سوق العطور الصلبة Solid Perfume ليصل إلى 3.57 مليار دولار بحلول 2035",
-    "en": "Solid Perfume Market to Reach USD 3.57 Billion by 2035, Growing at a CAGR of 8.74%"
-   },
-   "summary": {
-    "ar": "تشير التوقعات الاقتصادية إلى نمو سوق العطور الصلبة بمعدل سنوي مركب يبلغ 8.74% ليصل إلى 3.57 مليار دولار بحلول عام 2035.",
-    "en": "Market forecasts indicate the solid perfume market will reach USD 3.57 billion by 2035, growing at a CAGR of 8.74%."
-   },
-   "note": {
-    "ar": "العطور الصلبة تمثل خياراً ممتازاً ومحمولاً يعتمده صانعو العطور لتلبية طلبات الاستدامة وسهولة الاستخدام.",
-    "en": "Solid perfumes represent an excellent, portable option embraced by perfumers to meet demands for sustainability and usability."
-   }
-  },
-  {
-   "id": "n1urilgt",
-   "url": "https://news.google.com/rss/articles/CBMivwJBVV95cUxOYjR3TnRHbk5mRHp4MlczNDgtMk5LNDYyeEtuR1RSWnVncFB2eTVjdGQybWZVSWg1VUpyRTltT3FvemhTcC1FR3dsRmJoS1J0cjFoeGdKX1hOcVFsODRBcmx6RXJFbUJIeUM1NjJLcmxSV1NSUE5aVGV3Uko0Z2JEV3JDanVJb25JdXdKWkExTy1aVTVmOEYtX3VFOVJ5R3JmS19IZmFEdE1Oai1aXzhTUG05R09vTWZrV2hYX0JpaGFPdVRuREtOQlZlS1A4bkoyNVdHRTBIZnlDYy1NX2NJZnVUVWtEeElrdkpwT0pzQllaOVE1b25DTWFpTGZYZUt5ZFNtMWtwTkhSN2FHWUFhNmZoSUdTeGJFNHNMVkY1cUV6SndwTkN6Z1RFbUdHZjROS0hnT3dDM3RzZVg0Z0tN?oc=5",
-   "source": "كيفاش",
-   "publishedAt": "2026-11-05T00:48:29.000Z",
-   "original": "بمشاركة مارسيل خليفة.. تطوان تحتضن فعاليات المهرجان الدولي للعود",
-   "lang": "ar",
-   "category": "events",
-   "importance": 3,
-   "title": {
-    "ar": "منح الخبيرة Patricia de Nicolaï جائزة الإنجاز مدى الحياة في معرض ScentXplore 2026",
-    "en": "Patricia de Nicolaï To Receive ScentXplore 2026 Lifetime Achievement Award"
-   },
-   "summary": {
-    "ar": "تتلقى صانعة العطور البارزة Patricia de Nicolaï جائزة الإنجاز مدى الحياة خلال فعاليات معرض ScentXplore لعام 2026.",
-    "en": "Renowned perfumer Patricia de Nicolaï is set to receive the ScentXplore 2026 Lifetime Achievement Award."
-   },
-   "note": {
-    "ar": "تكريم رواد صناعة العطور المستقلة يلهم المصممين الهواة وأصحاب المعامل الصغيرة بتقديم إبداعات أصيلة.",
-    "en": "Honoring independent perfumery pioneers inspires amateur designers and micro-lab owners to craft authentic creations."
-   }
-  },
-  {
-   "id": "njnjjp9",
-   "url": "https://nstperfume.com/2026/11/04/the-daily-lemming-1970/",
-   "source": "Now Smell This",
-   "publishedAt": "2026-11-05T00:18:52.000Z",
-   "original": "The daily lemming",
-   "lang": "en",
-   "category": "industry",
-   "importance": 3,
-   "title": {
-    "ar": "إطلاق منصة Parfumerie لاكتشاف العطور المدعومة بالذكاء الاصطناعي بتمويل أولي",
-    "en": "AI-powered Fragrance Discovery Platform Parfumerie Launches With 2M Pounds Pre-seed"
-   },
-   "summary": {
-    "ar": "أُطلقت منصة اكتشاف العطور الجديدة Parfumerie المعتمدة على الذكاء الاصطناعي بعد جمع تمويل أولي بقيمة 2 مليون جنيه إسترليني.",
-    "en": "The AI-powered fragrance discovery platform Parfumerie has launched following a 2 million pound pre-seed funding round."
-   },
-   "note": {
-    "ar": "التقنيات الحديثة تسهل على المستخدمين استكشاف النوتات العطرية الملائمة لأذواقهم الشخصية.",
-    "en": "Modern technologies make it easier for users to discover fragrance notes suited to their personal tastes."
-   }
-  },
-  {
-   "id": "nlk5tam",
-   "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQd1JaZGNQdWpoTnBIcUNReG52WE4tVWxvWk5EU1Rjc0c2NUtCOUdpcUNFbkJEMDd5TTdaWmVWZmM2bkEtMm9vTXJWTUtBVXl0cGRRQ0tXTDBmT0dwRzNuTUlUVUYwZmREV3NUYk1kclR1RUNYc2NneV8zRm1TaTFfdjF6YXlqaHduMlRmSlIyc2p4V2RF?oc=5",
-   "source": "WWD",
-   "publishedAt": "2026-11-05T00:16:56.000Z",
-   "original": "EXCLUSIVE: Van Dang Fragrances Expands Its Retail Footprint",
-   "lang": "en",
-   "category": "culture",
-   "importance": 3,
-   "title": {
-    "ar": "تتويج عطرين جديدين ضمن جوائز ÇaFleureBon لعام 2026",
-    "en": "House of Cosmo Crimson Aura and Statik Olfactive Vampyr Winners"
-   },
-   "summary": {
-    "ar": "فاز عطران جديدان هما Crimson Aura من House of Cosmo وVampyr من Statik Olfactive بجوائز مدونة العطور ÇaFleureBon.",
-    "en": "House of Cosmo Crimson Aura and Statik Olfactive Vampyr have been named winners by the ÇaFleureBon perfume blog."
-   },
-   "note": {
-    "ar": "تسلط هذه المراجعات الضوء على الابتكارات الجريئة في عالم العطور المستقلة والنيش.",
-    "en": "Such reviews highlight bold innovations in the world of independent and niche perfumery."
-   }
-  },
-  {
-   "id": "nzn0hmy",
-   "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPZ3d3TUR4NmpzOEtpaERUbjlPYnpiYVJRRWZnMWh2WWRmb2k1eTJTd3I2MkhBU3JidmdKeXZwV0FtaW9kYV83dGJobDNsZW5IX2VGWThNMXdHWFRETjM2NTlBaXItNXg1VzVNbGE0V0RTcDlrNGQ2ZTBuNFUtT2JHeGJrdw?oc=5",
-   "source": "The New York Times",
-   "publishedAt": "2026-11-04T22:59:07.000Z",
-   "original": "Japan’s Subtle Fragrances Are a Good Choice for a Gift List",
-   "lang": "en",
-   "category": "market",
-   "importance": 3,
-   "title": {
-    "ar": "شركة Mavive تتولى توزيع عطور Lalique وBrioni في السوق الإيطالية",
-    "en": "Mavive will distribute Lalique and Brioni fragrances in Italia"
-   },
-   "summary": {
-    "ar": "وقعت شركة Mavive اتفاقية لتولي توزيع عطور العلامتين الفاخرتين Lalique وBrioni في إيطاليا.",
-    "en": "Mavive has signed an agreement to distribute luxury fragrance brands Lalique and Brioni in Italy."
-   },
-   "note": {
-    "ar": "إعادة تنظيم شبكات التوزيع الإقليمية تسهم في وصول العطور الفاخرة بشكل أسرع لشبكات المتاجر والمستهلكين.",
-    "en": "Reorganizing regional distribution networks helps luxury fragrances reach retail stores and consumers more efficiently."
-   }
-  },
-  {
-   "id": "n1aqdbb",
-   "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNZkxxS3JQbjhfTTJ3RHQwbFpRVlk1R0VPVjZLWE9kVFhXbnpjbjE0X05Gc0dtbmpCSVJZYUJ0YkZ4eExzQlktWHBTSUVQSnN6UFBza3ZQcVFUU2JVZUg0cFhZR0k0M3J1UjZTbEg5QUNPNkN0Z0pEQ1dFS1JMc0phRmNTTzJrY0E3N2RVdzl3WFhydDg0RGdmRTAwU21NcWF3STVnQlpURVVzZUhzc2RrelN5OF8yTzF0SjU5Zk9GeWl3eGs3RXg5MWJ2RjF5MHdPYjdyRmprMFVhLTV4U3JRUU5DQk5sY1dtcmdJ?oc=5",
-   "source": "Sortir à Paris",
-   "publishedAt": "2026-11-04T20:20:54.000Z",
-   "original": "Oriza L. Legrand : cette parfumerie parisienne ressuscite les fragrances des siècles passés",
-   "lang": "fr",
-   "category": "industry",
-   "importance": 5,
-   "title": {
-    "ar": "Coty تمدد ترخيص عطور وتجميل Marc Jacobs لمدة 40 عاماً",
-    "en": "Coty Extends Marc Jacobs Beauty License for 40 Years"
-   },
-   "summary": {
-    "ar": "أعلنت شركة Coty عن تمديد شراكتها طويلة الأمد لترخيص علامة Marc Jacobs لمدة أربعة عقود إضافية، بهدف تسريع نمو عطور العلامة ومستحضرات التجميل.",
-    "en": "Coty has extended its long-standing partnership and license for Marc Jacobs for an additional four decades to accelerate the brand's fragrance and cosmetics growth."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: تؤكد هذه الخطوة الاستراتيجية أهمية الاستقرار طويل الأجل للعلامات الكبرى في قطاع العطور، مما يعزز الثقة في استمرارية نجاح خطوط العطور الأيقونية.",
-    "en": "Expert Shaheen's take: This strategic move highlights the importance of long-term stability for major brands in the fragrance sector, securing the legacy of iconic scent lines."
-   }
-  },
-  {
-   "id": "noq5sb4",
-   "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxObnlDWWRUYjJYZ3MzdS1OSWsySnFvek90WGlpeXViZ1F1UXluZnFlNHo2Y0hMSHR6eU1NQU9QSGdJUWc0Szl0ek5qQ2dCWmxYLTUyVVc0LUxSb1QwYUNOM3dNR1Fxa2R1bm9BazM0TVlPdGVHVW9vbWtMX093ckVtaUQ3bk10OExnTDdfSTJyM21PUnk4c0duNlpYNUg5amVsTUdTZUFmT2dDSmg3WUUteQ?oc=5",
-   "source": "Happi | Household And Personal Products Industry",
-   "publishedAt": "2026-11-04T19:31:18.000Z",
-   "original": "Patricia de Nicolaï To Receive ScentXplore 2026 Lifetime Achievement Award",
-   "lang": "en",
-   "category": "industry",
-   "importance": 5,
-   "title": {
-    "ar": "نمو قوي لمبيعات DSM-Firmenich في الربع الثالث من 2026 بفضل قطاع العطور الفاخرة",
-    "en": "DSM-Firmenich Q3 2026 Sales Top €2.3 Billion Driven by Fine Fragrance"
-   },
-   "summary": {
-    "ar": "سجلت شركة DSM-Firmenich مبيعات تجاوزت 2.3 مليار يورو في الربع الثالث من 2026، بدعم رئيسي من قطاع العطور الفاخرة وإعادة صياغة منتجات التجميل.",
-    "en": "DSM-Firmenich reported sales exceeding €2.3 billion in Q3 2026, bolstered by its strong fine fragrance offering and portfolio reformulations."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: يعكس هذا النمو المستمر قوة الطلب العالمي على العطور الفاخرة والابتكارات العطرية في السوق الكبرى.",
-    "en": "Expert Shaheen's take: This steady growth reflects robust global demand for fine fragrances and innovative scent compositions in the major market."
-   }
-  },
-  {
-   "id": "n2lauq2",
-   "url": "https://news.google.com/rss/articles/CBMiigJBVV95cUxNbEZ2SXFwVnJJcXExaTc1Tm5ZcUFVdldhNXFRS2xBVUlUYjREWk9yYnVnT0lraDY5T1JhcE14alNJOEhvdlhDdHZ1YVExWnc4YXFlZmxldFp6dlhrRm9ZdFFrWDdFTEx0aU53TDFhWFRRb2tzM0V0ZkFuaF9UMFVrRElMbnowVnpzS2haR3FDWmpKb1dSclR0QXJtUkVlRUR3UVZidjlVYTAycmNvMThCc3h2aFhUdWRPV0tHbEs4QzF3VjY3Wkk4cmNFbWRnSk9XcVNzQkdaRXZXTm5GWktqYkk5SnFmQ3Q4aHR3MjJiRF9vbV9QSWFNcXdtTWNWRHpLUV92N1ZjMXBQQQ?oc=5",
-   "source": "Grazia",
-   "publishedAt": "2026-11-04T18:31:21.000Z",
-   "original": "Noté 4,8 sur 5 des milliers de fois, ce parfum Yves Rocher des années 2000 s'arrache à nouveau : \"Un véritable pouvoir de séduction\"",
-   "lang": "fr",
-   "category": "launch",
-   "importance": 4,
-   "title": {
-    "ar": "THE HOUSE OF CREED تطلق عطرها الجديد IRIS DEBONAIR",
-    "en": "THE HOUSE OF CREED Launches New Fragrance IRIS DEBONAIR"
-   },
-   "summary": {
-    "ar": "أعلنت دار العطور الفاخرة THE HOUSE OF CREED عن إطلاق عطرها الجديد المقرن بأناقة زهرة السوسن IRIS DEBONAIR.",
-    "en": "Luxury fragrance house THE HOUSE OF CREED has announced the launch of its new fragrance, IRIS DEBONAIR."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: دخول نوتات السوسن الفاخرة بهذه الصياغة يمثل إضافة مميزة لعشاق التركيبات الكلاسيكية ذات الطابع العصري.",
-    "en": "Expert Shaheen's take: The inclusion of luxurious iris notes in this composition is a stellar addition for lovers of classic yet modern profiles."
-   }
-  },
-  {
-   "id": "n2yu8n8",
-   "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPZzdUcHkwR2JzOHhrM2JWTDNYcm5SUFBXcDA5VkZ0NFRGM20wZmlnbTFNQ0FINDc2RVBEUC1Pc3ZNVzU5UUV2ZllaUS05azdiVHQ2ZC1sZS11Sm9VOXVQLXYyOExUYVBvZVN4YXdNdkZ3dW9vV2NfSTdwY18zRElTQkNPTFlEQ0FlS1Q1eENUNXNiZmp0aGMwOWx0Zlk5YWR5WDdLWmNIX01QUWhSRmc?oc=5",
-   "source": "Le Point",
-   "publishedAt": "2026-11-04T17:30:00.000Z",
-   "original": "Comment la parfumerie réinvente son patrimoine",
-   "lang": "fr",
-   "category": "launch",
-   "importance": 4,
-   "title": {
-    "ar": "Le Labo تطلق عطر Café 32 الحصري لمدينة فيينا",
-    "en": "Le Labo Launches Café 32, New City-Exclusive Fragrance for Vienna"
-   },
-   "summary": {
-    "ar": "أطلقت علامة Le Labo عطرها الجديد Café 32 ضمن مجموعتها الحصرية للمدن، مخصصاً لمدينة فيينا.",
-    "en": "Le Labo has launched Café 32 as its new city-exclusive fragrance dedicated to Vienna."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: عطور المدن الحصرية من Le Labo دائماً ما تقدم تجارب شمية فريدة ترتبط بروح وثقافة كل مدينة.",
-    "en": "Expert Shaheen's take: Le Labo's city-exclusive scents always offer unique olfactory narratives tied to the spirit and culture of each location."
-   }
-  },
-  {
-   "id": "nkoitc9",
-   "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPczBnUGVWZjZLRF9FWERkMkNRMFd0c0NzalhMaXk4VS1QNUNPQndBdDVRb1JNTlFPeHU2TmNpdUVpUzBqZ01uaU0xcXQ4Unk4dFBRWXgtN0U1UGgwZklwb0hndGlpb3pJNnBCa3E4R1k4NW0tRFBNZ0NXd085ejF6dTZ30gGHAUFVX3lxTE1HUUpITFhsRkprV0NYcVpZQzhzSE5XQTJ5cGxWc0RXMjRHYTBzS1llVXcxTWRkNTFfVU5FVnQyYzRqckx3dU5lb1NZRE94NGZXb0p3QkgwdU1YNE1SSm1YdUU5NnJoaUFMV1pRUnBvbEMycEdsVXZOMjhXaUxncTlvNXhCSkN2NA?oc=5",
-   "source": "Daily Ausaf",
-   "publishedAt": "2026-11-04T17:20:17.000Z",
-   "original": "Best Long Lasting Perfume in Pakistan",
-   "lang": "en",
-   "category": "events",
-   "importance": 4,
-   "title": {
-    "ar": "Patricia de Nicolaï تحصد جائزة إنجاز العمر من ScentXplore 2026",
-    "en": "Patricia de Nicolaï to Receive ScentXplore 2026 Lifetime Achievement Award"
-   },
-   "summary": {
-    "ar": "ستحصل صانعة العطور البارزة Patricia de Nicolaï على جائزة إنجاز العمر ضمن فعاليات ScentXplore 2026 تقديراً لمسيرتها المتميزة.",
-    "en": "Noted perfumer Patricia de Nicolaï is set to receive the Lifetime Achievement Award at ScentXplore 2026 in recognition of her distinguished career."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: تكريم مستحق لأحد أهم الأسماء في صناعة العطور المستقلة والتي أثرت العالم بابتكاراتها الخالدة.",
-    "en": "Expert Shaheen's take: A well-deserved honor for a pillar of independent perfumery who has enriched the world with timeless creations."
-   }
-  },
-  {
-   "id": "npajfnn",
-   "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNT2lvTFJNX2ZEaVFBWlVQYVVubHpfakhJX0ZHTUxjZGx4dlRBUm9sQ3N4Z1IwVWZmMG1xdWQyY1FHN29INWNQbGpMTmFRWHoybTRHRGJTUmRaeU41cjg2RW5JMmI2bzBkX1NSWTVNQ2lUdVgzNzNoa1FXbUZxLU1hWWN4SmxyTnJ0em5GVzVKb0FHY0pkZ3lZZThWVFhqZXRNRnJURnZRWjd1WkFhZW84WlZvRzVaYW5kVHdOcG05UmJGTjc3UHhLeG1R?oc=5",
-   "source": "Vietnam.vn",
-   "publishedAt": "2026-11-04T17:02:56.000Z",
-   "original": "قام رئيس اللجنة الشعبية الإقليمية بتقديم البخور لإحياء ذكرى الشهداء الأبطال في مقبرة شهداء هوانغ هوا.",
-   "lang": "ar",
-   "category": "market",
-   "importance": 4,
-   "title": {
-    "ar": "توقعات بوصول سوق العطور الصلبة إلى 3.57 مليار دولار بحلول عام 2035",
-    "en": "Solid Perfume Market to Reach USD 3.57 Billion by 2035"
-   },
-   "summary": {
-    "ar": "تشير التوقعات الاقتصادية إلى نمو سوق العطور الصلبة بمعدل سنوي مركب يبلغ 8.74% لتصل إلى 3.57 مليار دولار بحلول 2035 بدعم من سهولة التنقل والاستدامة.",
-    "en": "Economic forecasts indicate the solid perfume market will grow at a CAGR of 8.74% to reach USD 3.57 billion by 2035, driven by portability and wellness trends."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: العطور الصلبة تشهد نهضة بفضل عمليتها وملاءمتها للاستخدام المستدام أثناء السفر.",
-    "en": "Expert Shaheen's take: Solid perfumes are experiencing a renaissance due to their practicality and eco-friendly travel compatibility."
-   }
-  },
-  {
-   "id": "n14ds040",
-   "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQUVU1TTI5dTlmNlMwTUhGdGtaa0FTMHVWYzdkVExhV3RNTHlLUDBfd2ZCdElQRlcwblBDS3NxLWU1S2g5Z2dTUzR6akJ1YUJuQVFod21iZ0U0SlVadklDMHVacVMtWWUyenY3RkhxY1dNNnVnaEVFTmxDNW1BcmVWcHlPRHlxQURScWxFY3JHTXVfaEhfb3RTNi1HRmIzdw?oc=5",
-   "source": "Cosmopolitan",
-   "publishedAt": "2026-11-04T16:55:07.000Z",
-   "original": "6 high-street winter perfumes that smell designer without the price tag: cosy scents from M&S to Zara",
-   "lang": "en",
-   "category": "industry",
-   "importance": 4,
-   "title": {
-    "ar": "Symrise تنضم أربعة صانعي عطور جُدد إلى مركزها الإبداعي في باريس",
-    "en": "Symrise Appoints Four New Perfumers to Its Paris Creative Hub"
-   },
-   "summary": {
-    "ar": "أعلنت شركة Symrise عن تعيين أربعة صانعي عطور جُدد في مركزها الإبداعي بالعاصمة الفرنسية باريس لتعزيز قدراتها التطويرية.",
-    "en": "Symrise has appointed four new perfumers to its creative hub in Paris to bolster its development capabilities."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: تعزيز المواهب الجديدة في مراكز الابتكار الكبرى يسهم في تقديم تركيبات عطرية غير تقليدية في السوق.",
-    "en": "Expert Shaheen's take: Fostering new talent in major innovation hubs helps drive unconventional scent compositions into the market."
-   }
-  },
-  {
-   "id": "nel4ivv",
-   "url": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxOcTZ1Wm10S0xTM1I0aUpqZFF6VG9TZ25odUFuenJEYnJ2T3R4QXFXbGRFSWE3VWtVR1dMUXVuQlllV2otaU5Xb1JRU0dVVlJNSVhmQkR6OVJYY21LU1lGd2g0QWNLanR0UFgtQXh4NDVnWjRVbnlfYlZkWi1DaGtNNWpPTEhMR3JsTVhFYXlQdFJDS0VZSWRCOGNBd3p5ZkM4UFJaal9GbVNBVy15Z0RKZ0lzbTdrdnpBUnNNNzRueGdqRGR0VXVnNU5xbFBLaWdyQ2xybG9mbWc1OThUdkRkQzZnM1g?oc=5",
-   "source": "Vietnam.vn",
-   "publishedAt": "2026-11-04T16:36:29.000Z",
-   "original": "قام الرفيق نغوين فان جيانغ، نائب مدير إدارة الشؤون الداخلية، بتقديم البخور وتفقد أعمال حفظ رفات الشهداء في كومونة المقاومة.",
-   "lang": "ar",
-   "category": "launch",
-   "importance": 3,
-   "title": {
-    "ar": "Tom Ford تعلن عن إطلاق عطر Modern Tropic ضمن مجموعة Private Blend",
-    "en": "Tom Ford Announces Modern Tropic for Private Blend Collection"
-   },
-   "summary": {
-    "ar": "تستعد علامة Tom Ford لإطلاق عطر جديد يحمل اسم Modern Tropic ضمن مجموعتها الفاخرة Private Blend أوائل العام القادم.",
-    "en": "Tom Ford is preparing to launch a new fragrance titled Modern Tropic within its Private Blend collection early next year."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: مجموعات Private Blend من Tom Ford دائماً ما تثير ترقباً واسعاً لتقديمها تجارب حسية استثنائية.",
-    "en": "Expert Shaheen's take: Tom Ford's Private Blend collections always generate high anticipation for delivering exceptional sensory journeys."
-   }
-  },
-  {
-   "id": "n1p5ajny",
-   "url": "https://nstperfume.com/2026/11/04/le-labo-cafe-32-new-fragrance/",
-   "source": "Now Smell This",
-   "publishedAt": "2026-11-04T16:30:28.000Z",
-   "original": "Le Labo Cafe 32 ~ new fragrance",
-   "lang": "en",
-   "category": "culture",
-   "importance": 3,
-   "title": {
-    "ar": "مهرجان العود بتطوان يسلط الضوء على الذاكرة الثقافية",
-    "en": "Tetouan Oud Festival Highlights Cultural Memory"
-   },
-   "summary": {
-    "ar": "شهد مهرجان العود في مدينة تطوان نقاشات موسعة حول تحول الذاكرة الثقافية المرتبطة بهذه الآلة وتاريخها إلى موضوع للجدل الثقافي.",
-    "en": "The Oud Festival in Tetouan featured extensive discussions on how cultural memory tied to the instrument and its history becomes a subject of cultural debate."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: الثقافة والفنون المرتبطة بالتراث الموسيقي تعكس عمق الهوية وتلهم عشاق الأصالة.",
-    "en": "Expert Shaheen's take: Culture and arts tied to musical heritage reflect deep identity and inspire enthusiasts of authenticity."
-   }
-  },
-  {
-   "id": "nbpix4f",
-   "url": "https://news.google.com/rss/articles/CBMiywJBVV95cUxNWUVQWjhZVmdGS3JJMDR6N3dTSXVWR0ZnU2lhTExzM1F0Uzh2WGFJYmR6QjRUYlNyZlpWRnhpWnBHUGtsUnBBS05TR05HTzV2NEQ1aExGNDBZakRkR3dldGl1b2tsOEtUeG9saG9jY21QNXNzaUhIQUlqQ1VuTkJuOU9mOERFaVdiVlNqdFJUeEk4RHo0Qk1pRi14N2hEdVBHR2kwd2pwdXFzM1BreW9wVUdTa253aWd1N3dNWTZvaHgyX3FGUGM4MU91RVVSaWtDVlRveHh3SU1jM3FNeWl6cWZuUzNpUmM3RmJQTkxIaE54SS15WGc4WWNIYnZqTjBxdWZOTmc1SkNtOXN0dVoxRXdxa19jQk1xYmZYOFJXaWZOQXR2WFJsQzJybXduRHFzZno3ZlpQLVdOVVVVNWF3eTZHdXpFeXlNM3J3?oc=5",
-   "source": "جريدة تنوير.م",
-   "publishedAt": "2026-11-04T15:54:51.000Z",
-   "original": "مهرجان العود بتطوان.. حين تتحول الذاكرة الثقافية إلى موضوع للجدل.",
-   "lang": "ar",
-   "category": "ingredients",
-   "importance": 3,
-   "title": {
-    "ar": "«الفل الجازاني» يعزز حضوره المتنامي في صناعة العطور السعودية والعالمية",
-    "en": "Jazan Jasmine Enhances Its Presence in Perfumery"
-   },
-   "summary": {
-    "ar": "يسجل نبات الفل الجازاني حضوراً متزايداً وأهمية اقتصادية وعطرية كبرى في قطاع صناعة العطور المحلية والإقليمية.",
-    "en": "Jazan jasmine is recording a growing presence and major economic and aromatic importance in the local and regional perfumery sector."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: المكونات المحلية مثل الفل الجازاني تقدم هويات عطرية فريدة تمزج التراث بالأصالة وتستحق الاهتمام الاستثماري.",
-    "en": "Expert Shaheen's take: Local botanicals like Jazan jasmine offer unique aromatic identities blending heritage with authenticity, worthy of investment attention."
-   }
-  },
-  {
-   "id": "n1ulp9vb",
-   "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPRlpGaFdMR0sxcE5VTkN4M1VZQ3k3VDBvSzJrTlRUM004UW9iSFVzbmhlbWw3dUNiQjBWRG1oc1licFJXYzAyRGJSUklMcGlSRDVrbEZOOUFValZpbmtfcmVzeGQ0MnpwU25RaVBtRDVsa2ZKeFNrM1R6akR4UjNlWQ?oc=5",
-   "source": "AOL.com",
-   "publishedAt": "2026-11-04T15:32:00.000Z",
-   "original": "Not essential oil or perfume - add 1 ingredient to cleaning spray to make home smell lush",
-   "lang": "en",
-   "category": "market",
-   "importance": 3,
-   "title": {
-    "ar": "بيانات Scento تؤكد تزايد إقبال المستهلكين على عطور للجنسين في عام 2026",
-    "en": "Scento Data Shows Unisex Perfumes Make Up Half of Decants Ordered in 2026"
-   },
-   "summary": {
-    "ar": "أظهرت بيانات حديثة من منصة Scento أن العطور المخصصة للجنسين تشكل نصف العينات المجهزة والمطلوبة خلال عام 2026.",
-    "en": "Recent data from Scento shows that unisex perfumes account for half of the perfume decants ordered throughout 2026."
-   },
-   "note": {
-    "ar": "رأي الخبير شاهين: تجاوز التصنيفات الجندرية التقليدية أصبح توجهاً أساسياً يفضله مستهلكو العطور المعاصرون.",
-    "en": "Expert Shaheen's take: Moving beyond traditional gender categorizations has become a core preference for modern fragrance consumers."
-   }
-  },
-  {
-   "id": "n1ia94w9",
-   "url": "https://nstperfume.com/2026/11/04/wednesday-scent-of-the-day-11-4-2/",
-   "source": "Now Smell This",
-   "publishedAt": "2026-11-04T15:17:23.000Z",
-   "original": "Wednesday scent of the day 11/4",
+   "id": "n1pfvlql",
+   "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOX1IyaVhFUDBsYWtxVTIxWkFneHFTOVRZTW1fUWN5OUh5d0lpeVVvQWRYazRvUk5SUEpYbm1TSXF4Zjl4Q3FHb3FsSE9PZ3lfeTRLT3QyM2F6UVNJSzQ5bkZGMVlXM0V3bTZiTDlELVh4TGl1Sy1ZQWY4WC00eDhuMTBuM20?oc=5",
+   "source": "Personal Care Insights",
+   "publishedAt": "2026-11-20T15:29:48.000Z",
+   "original": "IFF opens Forest Lab to bridge biodiversity conservation and fragrance discovery.",
    "lang": "en",
    "category": "ingredients",
-   "importance": 3,
+   "importance": 4,
    "title": {
-    "ar": "Eurofragance تدمج المكونات الإقليمية مع توجهات المزاج العام في مجموعاتها",
-    "en": "Eurofragance Blends Regional Ingredients with Mood Trends"
+    "ar": "شركة IFF تفتتح مختبر الغابات Forest Lab للربط بين التنوع البيولوجي وابتكار العطور",
+    "en": "IFF opens Forest Lab to bridge biodiversity conservation and fragrance discovery"
    },
    "summary": {
-    "ar": "تعتمد شركة Eurofragance على دمج المكونات الإقليمية الفريدة مع دراسات الحالة المزاجية لابتكار مجموعات عطرية مدفوعة بالعواطف.",
-    "en": "Eurofragance is blending unique regional ingredients with mood-driven research to create emotion-focused fragrance collections."
+    "ar": "افتتحت شركة International Flavors & Fragrances (IFF) مختبر Forest Lab في محمية غابات الأطلسي بالبرازيل لدراسة المكونات النباتية الطبيعية وتطوير قطاعي التجميل والعطور.",
+    "en": "IFF opened the Forest Lab in Brazil's Atlantic Forest reserve to house scientists and study natural ingredient opportunities for fragrance and beauty."
    },
    "note": {
-    "ar": "رأي الخبير شاهين: ربط العطور بالحالة النفسية والمكونات المحلية يفتح آفاقاً جديدة لتصميم تجارب عطرية شخصية وعميقة.",
-    "en": "Expert Shaheen's take: Linking fragrances to psychological states and local ingredients opens new horizons for personal and deep scent designs."
+    "ar": "تحليل الخبير شاهين: الاستدامة وحماية التنوع البيولوجي هما مستقبل صناعة العطور المستدامة، والبحث عن مصادر طبيعية جديدة يفتح آفاقاً غير مسبوقة للمصممين.",
+    "en": "Shaheen's Expert Note: Sustainability and biodiversity are the future of fine perfumery; sourcing novel natural ingredients opens unprecedented horizons for creators."
    }
   },
   {
-   "id": "nwqo5rq",
-   "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxOU0RIcHAwREhMR011YzZFOTB2d3JjbWRxWWowM3RzVm1QY09nUzJGNXVqb0hKVWozSVBDSUg4SjRxczVTWnJZMVFtYmc4T3JVbDFOYVVKX284azZMa2YyWjZGZnRYWGxoTU43TFJYX0VYaXZDQlJ4T1dmSENfMVhsRmFOVXQ4c3FQNnBiNkVuUjRZSG0tTVlYb01BTlpYaVpuZFMxY1JJQjBocTZNek9KZHl5dndfekF4WnZWSklRcUNZU1ZDXzNrTEc5Q1cwNnM?oc=5",
-   "source": "Popbee",
-   "publishedAt": "2026-11-04T15:09:44.000Z",
-   "original": "Jil Sander Perfume Features a Black Sesame Ice Cream Scent? 6 New Fragrances Make Even Shiso Leaves Charming!",
+   "id": "ntt0h9k",
+   "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5JWUFBeG4xNlNRQTRiNVBCTWlHSHQ3dDZESlQ5N3ZuVVZJbkRoeTRZN2h3ZFgwcVpndTlWd2Y2eHp5bTAza3IxU2VpVURpUQ?oc=5",
+   "source": "NEWS.am STYLE",
+   "publishedAt": "2026-11-20T16:56:42.000Z",
+   "original": "Louis Vuitton’s Master Perfumer Reveals How Arab Culture Is Transforming the Global Fragrance Industry",
+   "lang": "en",
+   "category": "culture",
+   "importance": 4,
+   "title": {
+    "ar": "خبير العطور الرئيسي في Louis Vuitton يوضح كيف تحول الثقافة العربية صناعة العطور العالمية",
+    "en": "Louis Vuitton’s Master Perfumer reveals how Arab culture is transforming the global fragrance industry"
+   },
+   "summary": {
+    "ar": "ألقى خبير العطور لدى Louis Vuitton الضوء على الدور المحوري الذي تلعبه الثقافة العربية وتقديرها للروائح الغنية في إعادة تشكيل معايير صناعة العطور الفاخرة حول العالم.",
+    "en": "Louis Vuitton's master perfumer highlighted the pivotal role Arab culture and its appreciation for rich scent profiles play in reshaping global luxury fragrance standards."
+   },
+   "note": {
+    "ar": "تحليل الخبير شاهين: العمق العطري العربي والاهتمام بالمواد الخام الثقيلة كالعود والعنبر أصبح بوصلة أساسية لكبرى الدور العالمية لتطوير عطور استثنائية.",
+    "en": "Shaheen's Expert Note: Arab olfactory depth and passion for heavy raw materials like oud and amber have become a primary compass for major global houses."
+   }
+  },
+  {
+   "id": "n1e2a3kl",
+   "url": "https://nstperfume.com/2026/11/19/alongside-christine-nagel/",
+   "source": "Now Smell This",
+   "publishedAt": "2026-11-19T15:08:16.000Z",
+   "original": "Alongside Christine Nagel",
    "lang": "en",
    "category": "industry",
    "importance": 4,
    "title": {
-    "ar": "شركة Coty تمدد ترخيص Marc Jacobs الجمالي والعطري لمدة 40 عاماً",
-    "en": "Coty Extends Marc Jacobs Beauty and Fragrance License for 40 Years"
+    "ar": "صانع العطور الشهير Yann Vasnier ينضم إلى دار Hermès",
+    "en": "Renowned perfumer Yann Vasnier joins Hermès"
    },
    "summary": {
-    "ar": "مددت شركة Coty شراكتها مع ماركة Marc Jacobs لمدة أربعة عقود لتأمين نمو علامتها الأساسية في قطاعي العطور والمكياج.",
-    "en": "Coty has extended its partnership with Marc Jacobs for four decades to secure growth for its core brand in fragrance and make-up."
+    "ar": "بعد مسيرة امتدت 30 عاماً مع عملاق النكهات والعطور Givaudan، انضم صانع العطور البارز Yann Vasnier إلى فريق العطور في دار Hermès.",
+    "en": "Following a 30-year career at Swiss giant Givaudan, prominent perfumer Yann Vasnier is joining Hermès as part of its creative fragrance team."
    },
    "note": {
-    "ar": "يؤكد هذا الاتفاق الاستراتيجي الطويل على استقرار وكوة العلامات التجارية الكبرى في محفظة شركات العطور العالمية.",
-    "en": "This long-term strategic agreement highlights the stability and strength of major brands within global fragrance portfolios."
+    "ar": "تحليل الخبير شاهين: انتقال العقول الكبرى بين دور العطور الكبرى يعكس رغبة هذه الدور في ضخ دماء جديدة وتطوير بصمات عطرية فريدة تميز إصداراتها القادمة.",
+    "en": "Shaheen's Expert Note: The movement of top talent between major houses reflects their constant drive to infuse fresh perspectives and distinct olfactory signatures."
    }
   },
   {
-   "id": "natiz7i",
-   "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxPbFBxV012N2lZeUlvQTc2QkEtVzZVcmFCckExUEk1blRzVUFHMW1jMjExWDBUSURtV3F1Y0d3WEdkQnZGQVhYXzkxYUVCa0RZc1htSzYzdFNSd3ktQU9RX2lGQWJYZU9aSzBGc2FpRkxVaWVtS0toYW14TmhGcVMxTnpiblhqM0pGdmw1NTdob3Q5amRITkVPRnRsbU16aC1fNFltcEppMERIVXpIYTlYblY3anZFZkNfdG9wMUU4RDVRQXJVLVZIdS1EaFQ4Qlh0UnFr?oc=5",
-   "source": "Ohmymag",
-   "publishedAt": "2026-11-04T13:22:00.000Z",
-   "original": "Matcha, myrtille et pancake : ce nouveau parfum gourmand donne envie de le dévorer",
-   "lang": "fr",
-   "category": "industry",
-   "importance": 4,
-   "title": {
-    "ar": "مبيعات DSM-Firmenich تتجاوز 2.3 مليار يورو في الربع الثالث من 2026",
-    "en": "DSM-Firmenich Sales Top €2.3 Billion in Q3 2026"
-   },
-   "summary": {
-    "ar": "سجلت شركة العطور والنكهات العالمية DSM-Firmenich مبيعات قوية تجاوزت 2.3 مليار يورو في الربع الثالث بفضل نمو قطاع العطور الراقية.",
-    "en": "Global fragrance and flavor company DSM-Firmenich recorded strong sales surpassing €2.3 billion in Q3, driven by fine fragrance growth."
-   },
-   "note": {
-    "ar": "يدل هذا الأداء المالي على استمرار الطلب العالي على المواد العطرية الفاخرة وتطوير تركيبات جديدة في السوق.",
-    "en": "This financial performance indicates sustained high demand for fine fragrance materials and ongoing formula reformulations."
-   }
-  },
-  {
-   "id": "nwfvt9j",
-   "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxORGQ0TFhIRkk0UFVYVTV3Rjc2SHhFdDc1amZKTUxXeGdvamFKMU5DeDNiMk56V2RiTVFCcFZzYU1lLVRZVGZJUFNVVU9tT1N2eVduc1JBaE5uTmlrakR5cV94ZkhSUExuRUVHWXF1ZDRVTUE1bERPMnhhS0lIaGk3dTVSSG9wMlNLdXI2M3Q5c1dKZXctZ1ROSUJiLUR5SXBVTVNPUFNfZFlKLVBCOVRJYlplVG5WUXRBcVZEZV9DazBxZTAtLXdyQlZvb3ZGbGc?oc=5",
-   "source": "jds.fr",
-   "publishedAt": "2026-11-04T12:51:15.000Z",
-   "original": "Une nouvelle parfumerie ouvre à Belfort : 250 parfums de créateurs à découvrir en centre-ville",
-   "lang": "fr",
-   "category": "culture",
-   "importance": 4,
-   "title": {
-    "ar": "معرض في باريس يجمع بين تاريخ صناعة العطور الفرنسية والعلوم والفن",
-    "en": "Paris Exhibition Combines French Perfumery History, Science, and Art"
-   },
-   "summary": {
-    "ar": "يستضيف فضاء ريشو في باريس معرضاً ثقافياً يسلط الضوء على روح صناعة العطور الفرنسية عبر دمج التاريخ بالعلوم والفنون العطرية.",
-    "en": "The Richaud space in Paris is hosting a cultural exhibition highlighting the soul of French perfumery by merging history, science, and fragrance arts."
-   },
-   "note": {
-    "ar": "فرصة رائعة لمن يصمم العطور لفهم الجذور التاريخية والتقنية لتطور العطور الكلاسيكية.",
-    "en": "A wonderful opportunity for perfume designers to understand the historical and technical roots of classic perfume evolution."
-   }
-  },
-  {
-   "id": "n6e28wu",
-   "url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxQRmhTSUpFalV4MlNCaXQyVTdqSnBlSXcyRXExY0QyTmlDbGlTWDlQMWRCaHNYaU82R3dJUTIzRGp6UUJDb0R6QkJCOUZhelJRVTBMNmk2YWJQMmRMcnZ3QUtvVEc3dXVXYzVmekctX1RIajVSWkt1ZVEtOHVqNDRsUWxSQzJRUk9DTjg3NWs2TUJPeVFZbDJPVzFVZ1RaMVdhSF80aWRjSzF0OTd2cVBWRU0zRnZEU3VNanpzR2pyclJTel95YjVmeEFBRFdPY3dQM0xDUmpaV3I4ZGFuZ2FHRWtac9IB6AFBVV95cUxONHpVbGc1WExGNjF5Sk0yYU1lSXRPeVhubUJuUHB4Y0hnMFRSd0ZHemthV0Z0SlE4RGkzSnRDQ2lWSS1nNkxfQzUwaThDYmV0NF9iczVwZU56YWNGTkUzdWRjalFaV01YUk1ER3pLUDI3UWFFS0QxWEphRjdPR1daOWo3VzBaRDJDZXJuOXBJalo2OHZQNzVBSHAzYm1SaWI3bFpYNlBXc1FZbzJ6OGhFTXFjemlqR1RrVkVzTU14eTZWMFd5TzFTR19yR3JOd1Z4dGRZUlpCWDlmcDRqY0ZkZURVQUFnUlZ6?oc=5",
-   "source": "The Manila Times",
-   "publishedAt": "2026-11-04T12:29:12.000Z",
-   "original": "Solid Perfume Market to Reach USD 3.57 Billion by 2035, Growing at a CAGR of 8.74%",
-   "lang": "en",
-   "category": "culture",
-   "importance": 3,
-   "title": {
-    "ar": "«الفل الجازاني» يعزز حضوره في صناعة العطور السعودية",
-    "en": "Jazan Jasmine Enhances Its Presence in Saudi Perfume Industry"
-   },
-   "summary": {
-    "ar": "يشهد الفل الجازاني إقبالاً متصاعداً ودوراً بارزاً في تعزيز صناعة العطور المحلية والتقليدية في المملكة العربية السعودية.",
-    "en": "Jazan jasmine is witnessing growing demand and a prominent role in boosting local and traditional perfume manufacturing in Saudi Arabia."
-   },
-   "note": {
-    "ar": "يبرز هذا الخبر أهمية المكونات النباتية الإقليمية في إثراء لوحة صانع العطور بمستخلصات طبيعية فريدة.",
-    "en": "This news highlights the importance of regional botanical ingredients in enriching the perfumer's palette with unique natural extracts."
-   }
-  },
-  {
-   "id": "nyb71l",
-   "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPNmtfaGJTVVhJNEJkbEI2enRrTXdvVnpPT05CVVlFVkNtUVNnZjgtbkpXTVZCVzc0VGFjTVpJdXFBYkpfN21GRVVyWGZzQWxZWXU2Y1hLUHFsMVhST1NObWZSVXFrb3gteXlCNUZSaHgybEYtM3pMRTBVaUk3MmwtVEkybzZYY05EOURWOEd1a04xNWlEZVF1QzJR?oc=5",
+   "id": "n1rsorom",
+   "url": "https://cosmeticsbusiness.com/is-puig-set-to-acquire-parfums-de-marly",
    "source": "Cosmetics Business",
-   "publishedAt": "2026-11-04T12:22:08.000Z",
-   "original": "Opinion: What Dove’s exclusive fine fragrance drop can teach beauty brands about marketing",
+   "publishedAt": "2026-11-19T11:54:00.000Z",
+   "original": "Is Puig set to acquire Parfums de Marly?",
+   "lang": "en",
+   "category": "market",
+   "importance": 4,
+   "title": {
+    "ar": "أنباء عن قرب استحواذ مجموعة Puig على علامة Parfums de Marly",
+    "en": "Rumors swirl regarding Puig's potential acquisition of Parfums de Marly"
+   },
+   "summary": {
+    "ar": "تتزايد التكهنات في قطاع الأعمال حول محادثات تجريها مجموعة Puig للاستحواذ على علامة العطور الفاخرة Parfums de Marly الشهيرة بعطور مثل Delina.",
+    "en": "Industry rumors suggest that Puig is moving closer to acquiring high-end fragrance brand Parfums de Marly, renowned for scents like Delina."
+   },
+   "note": {
+    "ar": "تحليل الخبير شاهين: صفقات الاستحواذ على العلامات المستقلة والنيش تعكس السب محموم نحو السيطرة على قطاع العطور الفاخرة ذات النمو السريع.",
+    "en": "Shaheen's Expert Note: Acquisitions of independent and niche houses highlight the fierce race to dominate the fast-growing luxury fragrance segment."
+   }
+  },
+  {
+   "id": "n1uysngk",
+   "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPT1JPc2hidU5TMGl1TlFMVV9LRjJ4dmZBakN4ZkMzZl8xWERfem1tRjZiNFVHcEVzR1d6SlR3d0R3eUZRYXotMHNkWmxocl94RllDbkJVS3UxeFVLN2NEcFBHX09hX28yNVh4Q3VVVjM0M0M4NERjcVRYRUJNSy1ZOWwxLVlSekg1SVJN?oc=5",
+   "source": "Women's Health",
+   "publishedAt": "2026-11-20T13:00:00.000Z",
+   "original": "The Latest Trend in High-End Fragrances: Scents That Double As Skincare",
    "lang": "en",
    "category": "market",
    "importance": 3,
    "title": {
-    "ar": "إطلاق منصة Parfumerie لاكتشاف العطور المدعومة بالذكاء الاصطناعي بتمويل أولي",
-    "en": "AI-Powered Fragrance Discovery Platform Parfumerie Launches with Pre-seed Funding"
+    "ar": "أحدث اتجاهات العطور الفاخرة: عطور تدمج خصائص العناية بالبشرة",
+    "en": "The latest trend in high-end fragrances: Scents that double as skincare"
    },
    "summary": {
-    "ar": "شهد السوق إطلاق منصة جديدة لاكتشاف العطور تعتمد على الذكاء الاصطناعي تحمل اسم Parfumerie بعد حصولها على تمويل أولي بقيمة مليوني جنيه.",
-    "en": "The market witnessed the launch of a new AI-powered fragrance discovery platform named Parfumerie after securing 2M pounds in pre-seed funding."
+    "ar": "تشهد سوق العطور الفاخرة توجهاً تصاعدياً نحو ابتكار عطور تمتلك خصائص ترطيب وعناية بالبشرة، لتجمع بين الرائحة الفاخرة والمنفعة الجمالية.",
+    "en": "High-end fragrance markets are seeing a rising trend of scents formulated with skincare and moisturizing benefits, merging fine scent with cosmetic utility."
    },
    "note": {
-    "ar": "يعكس هذا الابتكار التوجه التقني الحديث لمساعدة المستهلكين والمهتمين في استكشاف وتفضيلات النوتات العطرية.",
-    "en": "This innovation reflects modern tech trends assisting consumers and enthusiasts in exploring and matching fragrance note preferences."
+    "ar": "تحليل الخبير شاهين: دمج العناية الشخصية بتركيبات العطور يمثل ابتكاراً تقنياً يهم عشاق العطور الذين يبحثون عن تجربة متعددة الفوائد على الجلد.",
+    "en": "Shaheen's Expert Note: Combining personal care with fragrance formulations is an exciting technical innovation for enthusiasts seeking multifunctional skin benefits."
    }
   },
   {
-   "id": "ncchgit",
-   "url": "https://cosmeticsbusiness.com/dsm-firmenich-sales-top-2-3-billion-in-q3",
+   "id": "n1dpyye0",
+   "url": "https://news.google.com/rss/articles/CBMi6wVBVV95cUxOVVVNQXNWVWRTNVgzbDc0alhhQkVQMG90M0paRHJ3V0VScndObEFWekljN09JdkRUd3B3T2tDRDFOMTVDd2NfRndsNUR5aWUwT2p6WUhGa015dG1OYzZKdGlKdG1Md0Q3aWQyel9CSkJUdmhaZTJnemtnU2c0WGdGWVNqLVlVVkw3RDFZSmQ4QWFRdlladWtHZlotQy1SOUlZSnMwU2J5SkhxcTFWUmFTS1hnNVRhZWN0NGNjZFNocWl1SGl3STR1ZXJRazl6RHNQdmRUT3NkclZmS3RPNlpaMTByUkRuMVdPNE5XZ3l3TDFveWJyeXFtZFpEYUtXcFpIMjN6YWxxUHVYeFQ0QzdaWHR6SENZaWVCWEcwdHpIc2w4WUhzdVJNWlh2cW9CRXpnX0lDU1AwT05sT2xYTTlhMVJqU1BIakd4YjVOM2UwbDBYRW41Z200UEtwYTY4aVNZQjN4Y25wYkRsbkpHd1dQandteW96b2ZMcXFYa2VVd0NBZmtNQmdmRU9hYmc2UHEwdTBkbWl5X1ppNF9MYXplTl82V3dRNTNJek9DS3I1dklqcElkUVpEQmptQUNXRkp2c3BsY0JGQmVNM3FDZzlfVmU5YUo4QkJDOVhhM190bkJYOWhzUkxTb3hBdkdNOGZJOWR6LWhKRkRsa2ZWSm5ZeFFvNnJlT3pPZC1ObWh0bmpUdHljLTgyTGZ5cXMwUnNIWUJ5c1FCZXZPUmJTM1pWVjc3NV9tVmtudC0tbXh2cTdTZ2k4V1RQTU5JLXp6TkZhZWdxMTZfTFh5T1F2ZlZHWVNDS2Z6M0lBclZFb21iRGluMndxczZ4VzlTc0U2VExuV0E3Q1FhLWZNUjgxTmxhSk1EVTN1WUNNVndLV2s3SUFFNkQzbFluZ0RGZWFQNmp0djczbVU4N1VqbkpLN1dUbDlURDJYdGhzcmxacjBpSmc4Qmx1blF4djk2LVZ1ZHE3MUJZb2JlaHFzLTQ?oc=5",
+   "source": "صحيفة المرصد",
+   "publishedAt": "2026-11-20T06:00:14.000Z",
+   "original": "أغلى من الذهب … بالفيديو: مختص يكشف عن أنواع من العود النادر تتجاوز أسعارها مليون ريال",
+   "lang": "ar",
+   "category": "culture",
+   "importance": 3,
+   "title": {
+    "ar": "مختص يكشف عن أنواع عود نادر تتجاوز أسعارها مليون ريال",
+    "en": "Specialist reveals rare types of oud exceeding one million Riyals"
+   },
+   "summary": {
+    "ar": "سلط خبراء الضوء على أنواع نادرة للغاية من أخشاب العود الطبيعي المعتق التي تُعد أغلى من الذهب وتصل قيمتها لمستويات استثنائية.",
+    "en": "Experts highlighted extremely rare types of aged natural oud wood that surpass gold in value and reach exceptional price points."
+   },
+   "note": {
+    "ar": "تحليل الخبير شاهين: قطاع العود النوادر يثبت يوماً بعد يوم أنه استثمار مالي وعطري حقيقي يعكس القيمة التاريخية والثقافية لهذه المادة العريقة.",
+    "en": "Shaheen's Expert Note: The rare oud sector proves daily to be a true financial and olfactory investment reflecting the deep heritage of this material."
+   }
+  },
+  {
+   "id": "nbcmxvd",
+   "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFB3ZFVfeUdKamFJZWpGaWhDbGtSUjRHYTUwZkhDRFNDX1U2U3dNNktvU1NWLTNRRkJxNDNhLVZLbTkzTmFWQkZJdm1jV19Dck5QbHJHTHExQnNZSUZCRl9XMW05cHNPN0k?oc=5",
+   "source": "الأيام البحرينية",
+   "publishedAt": "2026-11-19T22:49:29.000Z",
+   "original": "مستحضرات التجميل تدخل «العطور العربية» لأول مرة بمشاركة 70 علامة",
+   "lang": "ar",
+   "category": "market",
+   "importance": 3,
+   "title": {
+    "ar": "مستحضرات التجميل تدخل «العطور العربية» لأول مرة بمشاركة 70 علامة",
+    "en": "Cosmetics sector introduces 'Arabian Fragrances' for the first time with 70 brands"
+   },
+   "summary": {
+    "ar": "شهد قطاع المعارض والتجميل انطلاقة واسعة تدمج العطور العربية بمشاركة واسعة من 70 علامة تجارية متخصصة تعرض أحدث ابتكاراتها.",
+    "en": "The cosmetics and exhibition sector witnessed a wide launch integrating Arabian fragrances with the participation of 70 specialized brands showcasing innovations."
+   },
+   "note": {
+    "ar": "تحليل الخبير شاهين: هذا الحضور المكثف للعلامات العربية يعكس توسع نطاق انتشارها وقدرتها على منافسة الدور العالمية بجدارة واستحقاق.",
+    "en": "Shaheen's Expert Note: This dense presence of Arab brands reflects their expanding global reach and undeniable ability to compete with international houses."
+   }
+  },
+  {
+   "id": "nwk57ai",
+   "url": "https://cosmeticsbusiness.com/kayali-commits-250-000-to-make-a-wish-international",
    "source": "Cosmetics Business",
-   "publishedAt": "2026-11-04T11:12:00.000Z",
-   "original": "DSM-Firmenich sales top €2.3 billion in Q3 2026 due to volume-led growth",
+   "publishedAt": "2026-11-20T12:00:00.000Z",
+   "original": "Mona Kattan's Kayali commits $250,000 to Make-A-Wish International",
    "lang": "en",
    "category": "industry",
    "importance": 3,
    "title": {
-    "ar": "Symrise تعين أربعة صانعي عطور جُدد في مركزها الإبداعي بباريس",
-    "en": "Symrise Appoints Four New Perfumers to Its Paris Creative Hub"
+    "ar": "علامة Kayali تخصص 250 ألف دولار لأعمال الخير عبر ذراعها التنموي",
+    "en": "Mona Kattan's Kayali commits $250,000 to Make-A-Wish International"
    },
    "summary": {
-    "ar": "أعلنت شركة Symrise عن انضمام أربعة صانعي عطور جدد إلى فريقها الإبداعي في العاصمة الفرنسية باريس لتعزيز الابتكار.",
-    "en": "Symrise has announced the addition of four new perfumers to its creative team in Paris to drive fragrance innovation."
+    "ar": "أعلنت علامة العطور العالمية Kayali بقيادة مؤسستها منى قطان عن التبرع بمبلغ 250 ألف دولار لصالح منظمة Make-A-Wish الدولية من خلال ذراعها الخيري Kayali Cares.",
+    "en": "Kayali fragrance brand, founded by Mona Kattan, committed $250,000 to Make-A-Wish International through its philanthropic arm, Kayali Cares."
    },
    "note": {
-    "ar": "استثمار الشركات الكبرى في المواهب العطرية الجديدة ينعكس مباشرة على جودة وتنوع الإصدارات القادمة في السوق.",
-    "en": "Major corporate investments in new perfumery talent directly impact the quality and diversity of upcoming market releases."
+    "ar": "تحليل الخبير شاهين: المسؤولية المجتمعية لعلامات العطور الكبرى تعزز من ارتباط المستهلكين العاطفي بها وتؤكد دورها الإيجابي في المجتمع.",
+    "en": "Shaheen's Expert Note: Corporate social responsibility strengthens consumer emotional connection to fragrance brands and highlights their positive community footprint."
+   }
+  },
+  {
+   "id": "ntr3gd1",
+   "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxPU29OSjhiVV9rODFzZF93OGd1YmRNczlnSmtHb0p2ZThtWFZRRHZBZFZXWGlEQ3ZHckk0V3ZDSGFxVG1pWjNaUDZ0M29wLTZTNmhray1HRzROQ25ELVB1aVdPVnNCOFBmWkVKbVhOOGhCNFRyaXM3V3dsNGhNeTE1NA?oc=5",
+   "source": "BeautyMatter",
+   "publishedAt": "2026-11-20T01:27:07.000Z",
+   "original": "How Chinese Fragrance Brands Are Moving Beyond MBTI Marketing",
+   "lang": "en",
+   "category": "market",
+   "importance": 3,
+   "title": {
+    "ar": "العلامات العطرية الصينية تتجاوز التسويق بنمط الشخصيات MBTI",
+    "en": "How Chinese fragrance brands are moving beyond MBTI marketing"
+   },
+   "summary": {
+    "ar": "تتجه صانعات العطور في الصين نحو ابتكار استراتيجيات تسويقية جديدة أكثر عمقاً وأصالة بعد الاعتماد السابق على أنماط الشخصيات النفسية MBTI.",
+    "en": "Chinese fragrance brands are shifting towards deeper, more authentic marketing strategies after previously relying heavily on MBTI personality type promotions."
+   },
+   "note": {
+    "ar": "تحليل الخبير شاهين: النضج التسويقي في الأسواق الآسيوية يعتمد اليوم على تجربة العطر الفردية والقصة وراء النوتات بدلاً من القوالب النفسية الجاهزة.",
+    "en": "Shaheen's Expert Note: Marketing maturity in Asian markets now relies on individual scent experiences and storytelling rather than rigid psychological templates."
+   }
+  },
+  {
+   "id": "ncryui2",
+   "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxNVVk3Q1EzRk1ocWtNZkplVVpsaTU5MEVvVHRlbk5LRHdBakgzZmZPNjM4NlY0R1EzNDA2ZFNtZ2NRbDdDNWxpZmdJbi1MOHRJckpxZHZRMjZ5c2UxZkoyVFJLckhmcGdjbndsd18ybXpDdWRiWmg2UGVwdHNBQklPNjJHaVE1WGhSY3VJa1N3?oc=5",
+   "source": "Cosmetics Business",
+   "publishedAt": "2026-11-19T12:16:24.000Z",
+   "original": "How AI and digital technology is transforming fragrance creation and olfactory understanding",
+   "lang": "en",
+   "category": "industry",
+   "importance": 3,
+   "title": {
+    "ar": "دور الذكاء الاصطناعي والتكنولوجيا الرقمية في ابتكار العطور",
+    "en": "How AI and digital technology are transforming fragrance creation"
+   },
+   "summary": {
+    "ar": "تستعرض تقارير حديثة كيف تُسهم أدوات الذكاء الاصطناعي والتكنولوجيا الحديثة في تسريع فهم النفحات العطرية وابتكار تركيبات جديدة بالتعاون مع الخبراء.",
+    "en": "Recent reports explore how artificial intelligence and digital tech are transforming olfactory understanding and accelerating the creation of new fragrance formulas."
+   },
+   "note": {
+    "ar": "تحليل الخبير شاهين: التكنولوجيا الحديثة والذكاء الاصطناعي أدوات مساعدة قوية، لكن النفحة الإنسانية والذوق الرفيع يبقيان هما أساس النجاح العطري.",
+    "en": "Shaheen's Expert Note: Modern tech and AI are powerful auxiliary tools, but the human touch and refined taste remain the bedrock of true olfactory success."
+   }
+  },
+  {
+   "id": "n76kx43",
+   "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxOYXJPR0RjNnpYNnlRQVBMcGVWOV82dUY4anFWbWt4dWNkX2ZhSDRTak1jR1dqOWdsbGhQdlBSYXpMd0dDeTJDVlRQRWt1S2Z2UmNiZXZxcXp4OW1PVGRRQ2Q2M2NXYk1IS3lEQzhNN1BWcUxPZEt6aTZYNTNFR2I3NWlwSGNYZEl0UlE3d0syendBaXI5bXFPMl9PaDJ5SU5Zdk9UelVOcXBPcFNxWnBERjZOX192cklZYjRncnBSRlZ4azdSWmtqNmFVTnF4aHVJMlpNV1B5RzhtQ05n?oc=5",
+   "source": "Grazia",
+   "publishedAt": "2026-11-19T18:36:05.000Z",
+   "original": "Lancé en 1930, ce parfum Guerlain adoré de nos grands-mères est désormais un objet de collection",
+   "lang": "fr",
+   "category": "industry",
+   "importance": 2,
+   "title": {
+    "ar": "Lancé en 1930, ce parfum Guerlain adoré de nos grands-mères est désormais un objet de collection",
+    "en": "Lancé en 1930, ce parfum Guerlain adoré de nos grands-mères est désormais un objet de collection"
+   },
+   "summary": {
+    "ar": "خبر عن صناعة العطور من «Grazia»، منشور بالفرنساوي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Lancé en 1930, ce parfum Guerlain adoré de nos grands-mères est désormais un objet de collection"
+   }
+  },
+  {
+   "id": "nmvuunx",
+   "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxONEVLeWlWS3VObFoyUkxmX1Q4aHZrRmlSVGJKNTh6M3lvcWJpV0VnNDYxWmFEdTdTczJoVWdtTDdpS3ZnRl9jaUpjZ3B6RlU0WXRRd01GbkJITzA4dVFkV1VhNzBMeWc0QldoU3hITnhHdlJFWVJsQVhwdTQ2RGNKRnFDczZKR1R1YXZJQkJtQ2tIMXA5d0lnWVJjczNUX25MUUhiYXJHOEVYakdJLWppWWt4RzVnMExMdU1qUw?oc=5",
+   "source": "stupidDOPE",
+   "publishedAt": "2026-11-19T18:35:39.000Z",
+   "original": "Joe Jonas x Kenneth Cole Inspire Fragrance: Notes, Price and Where to Buy",
+   "lang": "en",
+   "category": "industry",
+   "importance": 2,
+   "title": {
+    "ar": "Joe Jonas x Kenneth Cole Inspire Fragrance: Notes, Price and Where to Buy",
+    "en": "Joe Jonas x Kenneth Cole Inspire Fragrance: Notes, Price and Where to Buy"
+   },
+   "summary": {
+    "ar": "خبر عن صناعة العطور من «stupidDOPE»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Joe Jonas x Kenneth Cole Inspire Fragrance: Notes, Price and Where to Buy"
+   }
+  },
+  {
+   "id": "n6urvcq",
+   "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNOE5ZUHhxbFhjWVVYNE9wT2lUUEVRTnJuMkNEbklCUGJJY090NlZRMGNLUjdpWW1rclJfTmtoWG1FNElrUXotamwzc2pGRFYxTTZhVDh1cUlmVXRaOGducjM5OHNQYnVzaGF2Xy1SUTRBOFZTZjF1SnlNeV90RjFYMFZOZGxmRjIzSXFQb3ZQTWE2X1JEaTc0ag?oc=5",
+   "source": "Millavois.com",
+   "publishedAt": "2026-11-19T17:38:36.000Z",
+   "original": "Millau : la parfumerie Adopt ouvrira ses portes le 10 décembre",
+   "lang": "fr",
+   "category": "industry",
+   "importance": 2,
+   "title": {
+    "ar": "Millau : la parfumerie Adopt ouvrira ses portes le 10 décembre",
+    "en": "Millau : la parfumerie Adopt ouvrira ses portes le 10 décembre"
+   },
+   "summary": {
+    "ar": "خبر عن صناعة العطور من «Millavois.com»، منشور بالفرنساوي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Millau : la parfumerie Adopt ouvrira ses portes le 10 décembre"
+   }
+  },
+  {
+   "id": "n1roknff",
+   "url": "https://nstperfume.com/2026/11/19/lush-christmas-eve-new-fragrance/",
+   "source": "Now Smell This",
+   "publishedAt": "2026-11-19T17:33:18.000Z",
+   "original": "Lush Christmas Eve ~ new fragrance",
+   "lang": "en",
+   "category": "launch",
+   "importance": 2,
+   "title": {
+    "ar": "Lush Christmas Eve ~ new fragrance",
+    "en": "Lush Christmas Eve ~ new fragrance"
+   },
+   "summary": {
+    "ar": "خبر عن إطلاق عطر جديد من «Now Smell This»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Lush has launched Christmas Eve, a new* fragrance in a limited edition \"Lush Club\" collection. Reissues in the same collection include perfumes in Super Milk , Milky Bath and Old Songs are Waiting; and body sprays in Silky Underwear, Ponche and Winter Garden..."
+   }
+  },
+  {
+   "id": "n14jcv22",
+   "url": "https://nstperfume.com/2026/11/19/paco-rabanne-fame-pink-new-perfume/",
+   "source": "Now Smell This",
+   "publishedAt": "2026-11-19T16:59:48.000Z",
+   "original": "Paco Rabanne Fame Pink ~ new perfume",
+   "lang": "en",
+   "category": "launch",
+   "importance": 2,
+   "title": {
+    "ar": "Paco Rabanne Fame Pink ~ new perfume",
+    "en": "Paco Rabanne Fame Pink ~ new perfume"
+   },
+   "summary": {
+    "ar": "خبر عن إطلاق عطر جديد من «Now Smell This»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Paco Rabanne will launch Fame Pink,* a new flanker to 2022's Fame ..."
+   }
+  },
+  {
+   "id": "nzoa8te",
+   "url": "https://nstperfume.com/2026/11/19/marc-jacobs-daisy-violet-x-4-new-fragrances/",
+   "source": "Now Smell This",
+   "publishedAt": "2026-11-19T16:36:22.000Z",
+   "original": "Marc Jacobs Daisy Violet x 4 ~ new fragrances",
+   "lang": "en",
+   "category": "launch",
+   "importance": 2,
+   "title": {
+    "ar": "Marc Jacobs Daisy Violet x 4 ~ new fragrances",
+    "en": "Marc Jacobs Daisy Violet x 4 ~ new fragrances"
+   },
+   "summary": {
+    "ar": "خبر عن إطلاق عطر جديد من «Now Smell This»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Marc Jacobs has launched Daisy Violet, Daisy Love Violet, Daisy Eau So Fresh Violet and Daisy Wild Violet, a new quartet of limited edition flankers for women..."
+   }
+  },
+  {
+   "id": "nfhx7x8",
+   "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQNHg5N2ZsWFE4NWJEWWZGYkhJMlZ0VE1Ua1dsellJcjVhYzV2QWtnRmw0LS1LcS0zNmRTODFUTHZzUHBJTDlGREFFQkRRdk41OGtUVXF5ZHFMSFFEM2ZZdDRKYlFLSTJ0cXlSNzloLXQ3c2FrTVkzaHUxWEpncV9uaE5NeDc4cGhKMXdvbVdWSWIxbl9xc0ZvcGpzemhlbzNaUkZLbV9KcGxMMnNLUmcydXd2bWo3UW9jamp2aVZIZmV5Zw?oc=5",
+   "source": "FashionNetwork - The World's Fashion Business News",
+   "publishedAt": "2026-11-19T16:02:11.000Z",
+   "original": "Interparfums raises its forecasts for 2026, anticipates strong growth in 2027",
+   "lang": "en",
+   "category": "industry",
+   "importance": 2,
+   "title": {
+    "ar": "Interparfums raises its forecasts for 2026, anticipates strong growth in 2027",
+    "en": "Interparfums raises its forecasts for 2026, anticipates strong growth in 2027"
+   },
+   "summary": {
+    "ar": "خبر عن صناعة العطور من «FashionNetwork - The World's Fashion Business News»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Interparfums raises its forecasts for 2026, anticipates strong growth in 2027"
+   }
+  },
+  {
+   "id": "n1794r2a",
+   "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOOVRfZGRuTHZlSXF3ZmtRenBEZFVVZ1dRZzlBa3lDZkxHTFM1SURiZTZKSTh2dUlfdElzMldMRkV5dVgxV0oyX1BWV3dXbC1YenN0eEYwMHdZT0ZVS18ybHZDVlhpdVg0Y3dnSGtZcUlxV2E0RFlhQnJ3ZGpvRWtmOHh3cXE3VEdmbzJLQnBsdUJvZlRBRGxVbXdybXRWUU1mTWI0?oc=5",
+   "source": "Yahoo Finance",
+   "publishedAt": "2026-11-19T15:40:00.000Z",
+   "original": "Interparfums Eyes 2027 Growth on Strong Fragrance Launch Pipeline",
+   "lang": "en",
+   "category": "launch",
+   "importance": 2,
+   "title": {
+    "ar": "Interparfums Eyes 2027 Growth on Strong Fragrance Launch Pipeline",
+    "en": "Interparfums Eyes 2027 Growth on Strong Fragrance Launch Pipeline"
+   },
+   "summary": {
+    "ar": "خبر عن إطلاق عطر جديد من «Yahoo Finance»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Interparfums Eyes 2027 Growth on Strong Fragrance Launch Pipeline"
+   }
+  },
+  {
+   "id": "nzk5329",
+   "url": "https://nstperfume.com/2026/11/19/thursday-scent-of-the-day-11-19-2/",
+   "source": "Now Smell This",
+   "publishedAt": "2026-11-19T15:21:19.000Z",
+   "original": "Thursday scent of the day 11/19",
+   "lang": "en",
+   "category": "industry",
+   "importance": 2,
+   "title": {
+    "ar": "Thursday scent of the day 11/19",
+    "en": "Thursday scent of the day 11/19"
+   },
+   "summary": {
+    "ar": "خبر عن صناعة العطور من «Now Smell This»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Happy Almost-Friday and happy International Men’s Day! What fragrance are you wearing? For the Sonia Delaunay coat, Hermès Ambre Narguile . Reminder: on 11/20 we're doing the Picture challenge, edition 12...focusing on the artist Sonia Delaunay (1885-1979)..."
+   }
+  },
+  {
+   "id": "n1vpvm47",
+   "url": "https://nstperfume.com/2026/11/19/let-love-last/",
+   "source": "Now Smell This",
+   "publishedAt": "2026-11-19T15:20:12.000Z",
+   "original": "Let love last",
+   "lang": "en",
+   "category": "industry",
+   "importance": 2,
+   "title": {
+    "ar": "Let love last",
+    "en": "Let love last"
+   },
+   "summary": {
+    "ar": "خبر عن صناعة العطور من «Now Smell This»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "A holiday weeper from The Perfume Shop."
+   }
+  },
+  {
+   "id": "n1lyyy4h",
+   "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxOMUEyZXFZa2s3MnN6OU54QnBzTWp4UHF2X2dEMzIzQ2tnbVNjT1NFaWN6RkkxSENyLTJxSS02anVsUEFnZ0RJNU5LdlJtRDg5Y1puT2k4ZFZSN3UyWHo3Q3l0S0thYTdNcFl2Qm05Q29hQUNBZkVmalNhWXM2b1pVSlVncGN1clYyQnJnT3BBRWQ?oc=5",
+   "source": "Mixte Magazine",
+   "publishedAt": "2026-11-19T15:05:33.000Z",
+   "original": "Notes de Bas de Paje et Tant d’Avenir signent “Filigrane”, un petit bijou de parfumerie",
+   "lang": "fr",
+   "category": "industry",
+   "importance": 2,
+   "title": {
+    "ar": "Notes de Bas de Paje et Tant d’Avenir signent “Filigrane”, un petit bijou de parfumerie",
+    "en": "Notes de Bas de Paje et Tant d’Avenir signent “Filigrane”, un petit bijou de parfumerie"
+   },
+   "summary": {
+    "ar": "خبر عن صناعة العطور من «Mixte Magazine»، منشور بالفرنساوي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Notes de Bas de Paje et Tant d’Avenir signent “Filigrane”, un petit bijou de parfumerie"
+   }
+  },
+  {
+   "id": "nsozqwf",
+   "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQNFdqMktnTzhEd2xQWFdmejVqTUt2ME5qSkVGdWR1Z1ZMVWRQLUhabG5WaWtMYUU1alZ5UnJKYXhkdDlfNVJCRGtzZzUteG1GY0FINFllcnRYZVVmRXhuQmlaZm9PU2hfOVhfY19uSHNjTTQwNURBdk84UDY4TEVLNGtaZVgtXy1tb29wN1JZOHpVczl1cHc?oc=5",
+   "source": "Cosmetics Business",
+   "publishedAt": "2026-11-19T12:21:24.000Z",
+   "original": "Kering Ventures investor Olivier Rivard Cohen named Perfumehead CEO",
+   "lang": "en",
+   "category": "market",
+   "importance": 2,
+   "title": {
+    "ar": "Kering Ventures investor Olivier Rivard Cohen named Perfumehead CEO",
+    "en": "Kering Ventures investor Olivier Rivard Cohen named Perfumehead CEO"
+   },
+   "summary": {
+    "ar": "خبر عن سوق العطور من «Cosmetics Business»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Kering Ventures investor Olivier Rivard Cohen named Perfumehead CEO"
+   }
+  },
+  {
+   "id": "n12ink30",
+   "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTFBmNDBQcjZ3UEg2eFZkWG9feUo3QXNDc09mREZfTzN3ZldmeG91dVhHZlBpbEc0X1ZraXFqakhVenFsa1QtZzZhZXBOZkZmMnRsNnRjNDJrTHJuNWdlc2VVZVh1N1B0MVpENllLSDhNcGxSSk96SkhZZA?oc=5",
+   "source": "Cosmetics Business",
+   "publishedAt": "2026-11-19T12:17:46.000Z",
+   "original": "IFF opens Brazil Forest Lab to find new fragrance and beauty ingredients",
+   "lang": "en",
+   "category": "launch",
+   "importance": 2,
+   "title": {
+    "ar": "IFF opens Brazil Forest Lab to find new fragrance and beauty ingredients",
+    "en": "IFF opens Brazil Forest Lab to find new fragrance and beauty ingredients"
+   },
+   "summary": {
+    "ar": "خبر عن إطلاق عطر جديد من «Cosmetics Business»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "IFF opens Brazil Forest Lab to find new fragrance and beauty ingredients"
+   }
+  },
+  {
+   "id": "n1nzfxb6",
+   "url": "https://news.google.com/rss/articles/CBMifkFVX3lxTE9qazB0N0VhNzhZeXljZDhvT3MxdlBZZm9KLWk5bEtaNlo0Z0xYYlYxLVdEUVh1M1JUem5JTFhIM1hkQmoybTVOMWZmQmF5X1JIUG9qcVFQcWtDTW5ORDh1MEkxaUR0LVNvS3UxVFFNSXhXX2pNc0otT3Ixajl0UQ?oc=5",
+   "source": "LBB - Little Black Book",
+   "publishedAt": "2026-11-19T11:29:49.000Z",
+   "original": "The Perfume Shop's Christmas Spot Celebrates the Lasting Power of Fragrance — LBB",
+   "lang": "en",
+   "category": "industry",
+   "importance": 2,
+   "title": {
+    "ar": "The Perfume Shop's Christmas Spot Celebrates the Lasting Power of Fragrance — LBB",
+    "en": "The Perfume Shop's Christmas Spot Celebrates the Lasting Power of Fragrance — LBB"
+   },
+   "summary": {
+    "ar": "خبر عن صناعة العطور من «LBB - Little Black Book»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "The Perfume Shop's Christmas Spot Celebrates the Lasting Power of Fragrance — LBB"
+   }
+  },
+  {
+   "id": "n3mbbkp",
+   "url": "https://news.google.com/rss/articles/CBMi3ANBVV95cUxPclFpWGNhQnN4ZGI5QkRyT0xtT0lQWnJlYUMtUnZfcV9SLUF5cm8wSUdyOFZzRDY0MFRLYVNyUFJWTWVxRjQyd3daMlB4c3VkeVFHa3gwTm05bWJyQ1pEOFMyLWM5SWc1ckNBMGR6WjhVNkd5VTQzZXZJLW5YeWZGQXloWWFhODZIcjlKNElWRU81OHBnREMwRHo3UDgzNDgzcnRXd2J3RENoVWRyUk5PRF9pcHY2SjFsYnMxaFdkZ2RzVmNFZWJQUGlnQ05qRjhheUQ3ekdaM2xqUDEyLThib291MWFDTE5HVnFtUFpaUV9pTlBZdFlFbTQyUXEwQzFjRjBjcjNSamQxSzN2R0JCWVZFNUJsVjVkRTlITnRzbFhfM2hnWFA0ZVZjSmh1WTN0dGV0TnpaRHVmc0dTY0tsS0FESkt6cGV5NW5abmkwQ2FnTTJEZG1sQW4wdUo4TGxSZk5WTzhTRDFZeEFUVUg4b1kyMFdWNWhLekt4Wi1fWHItMC1wZ2RmRnpsazhQcnczbERoaWxoS0d4V1Rtc0w3T0h1YWVWbUxRQWdFbE53M1ROckVvN2tMMGJzOVg0dG1wdmd3a3N2dER1UnBQdkU3ZGhJdzEzSVBiRlZaSg?oc=5",
+   "source": "مجلة لها",
+   "publishedAt": "2026-11-19T11:19:05.000Z",
+   "original": "ميو ميو تطلق عطر «ميوتيني إنتنس» بتوقيع يجمع القوة والأنوثة",
+   "lang": "ar",
+   "category": "industry",
+   "importance": 2,
+   "title": {
+    "ar": "ميو ميو تطلق عطر «ميوتيني إنتنس» بتوقيع يجمع القوة والأنوثة",
+    "en": "ميو ميو تطلق عطر «ميوتيني إنتنس» بتوقيع يجمع القوة والأنوثة"
+   },
+   "summary": {
+    "ar": "ميو ميو تطلق عطر «ميوتيني إنتنس» بتوقيع يجمع القوة والأنوثة",
+    "en": "ميو ميو تطلق عطر «ميوتيني إنتنس» بتوقيع يجمع القوة والأنوثة"
+   }
+  },
+  {
+   "id": "n1f98tzk",
+   "url": "https://cosmeticsbusiness.com/target-s-beauty-sales-grow-9-with-target-beauty",
+   "source": "Cosmetics Business",
+   "publishedAt": "2026-11-19T11:18:00.000Z",
+   "original": "Target’s beauty sales grow 9% with Target Beauty Studio debut",
+   "lang": "en",
+   "category": "launch",
+   "importance": 2,
+   "title": {
+    "ar": "Target’s beauty sales grow 9% with Target Beauty Studio debut",
+    "en": "Target’s beauty sales grow 9% with Target Beauty Studio debut"
+   },
+   "summary": {
+    "ar": "خبر عن إطلاق عطر جديد من «Cosmetics Business»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "US retailer Target is strengthening its ‘position as a leading beauty destination’ with the launch of Target Beauty Studios at more than 600 stores, offering 90 new brands across skin care, fragrance and hair care"
+   }
+  },
+  {
+   "id": "n1iv7qgn",
+   "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPRjFKcG9xRDQ5Y1BoTE9fQUxHNUtJcHJ0QzllZUVrTTlmYjZtbmVYWEdkVjZJUjRLMXBLdG1XTGFTdnE0R2hXSUVka240aS1rcXVZRDMxT2hiOHNnd01XaVFnbnhSdDFqNEVtWE04X2Z6OEljTXZkOGtXYnVtRUZSMDJRT3BidTNPbUt5UmlQS2tfV1ZHbmdYVWpGVjFoRkNKSW1xcW1aTDV1R2xBUm8wUEMyU3JCMjQ?oc=5",
+   "source": "IndexBox",
+   "publishedAt": "2026-11-19T11:16:04.000Z",
+   "original": "Woody Womens Perfume Market To 2035: Premiumization and Niche Demand Drive Growth - News and Statistics",
+   "lang": "en",
+   "category": "market",
+   "importance": 2,
+   "title": {
+    "ar": "Woody Womens Perfume Market To 2035: Premiumization and Niche Demand Drive Growth - News and Statistics",
+    "en": "Woody Womens Perfume Market To 2035: Premiumization and Niche Demand Drive Growth - News and Statistics"
+   },
+   "summary": {
+    "ar": "خبر عن سوق العطور من «IndexBox»، منشور بالإنجليزي. شاهين يقدر يشرحه لك بالعربي.",
+    "en": "Woody Womens Perfume Market To 2035: Premiumization and Niche Demand Drive Growth - News and Statistics"
+   }
+  },
+  {
+   "id": "n2ssr2t",
+   "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBKdVJqOHppLVZ0SGJZUjd6MUFEZVJMZWVRLUtkVG0zT25LTzV3VXBDczBYMXJxWkl4X3lFVmJlcXZYWktHejNuSHZCakVxeXRC0gFKQVVfeXFMUHBHNGJ6LWxxNzJwSERrRDlVZmdkWjhCT2tzNkxrT2ZVM2dqZVljSmt5WXVBRTc5WVNrUUlwVUNUY09BTk5SSGpIN0E?oc=5",
+   "source": "هذا اليوم",
+   "publishedAt": "2026-11-18T13:33:57.000Z",
+   "original": "فيديو | عالم البخور.. أصالة المكونات وفنون صناعة الخلطات العطرية",
+   "lang": "ar",
+   "category": "culture",
+   "importance": 2,
+   "title": {
+    "ar": "فيديو | عالم البخور.. أصالة المكونات وفنون صناعة الخلطات العطرية",
+    "en": "فيديو | عالم البخور.. أصالة المكونات وفنون صناعة الخلطات العطرية"
+   },
+   "summary": {
+    "ar": "فيديو | عالم البخور.. أصالة المكونات وفنون صناعة الخلطات العطرية",
+    "en": "فيديو | عالم البخور.. أصالة المكونات وفنون صناعة الخلطات العطرية"
    }
   }
  ]

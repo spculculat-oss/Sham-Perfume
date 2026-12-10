@@ -1,16 +1,16 @@
 {
  "version": 1,
- "updatedAt": "2026-11-05T08:06:55.053Z",
+ "updatedAt": "2026-11-18T14:52:48.779Z",
  "reliance": {
   "score": 100,
-  "covered": 1352,
-  "total": 1352,
-  "fromMemory": 1352,
+  "covered": 1388,
+  "total": 1388,
+  "fromMemory": 1388,
   "fromLibrary": 0,
   "byLang": {
    "ar": {
-    "covered": 1331,
-    "total": 1331
+    "covered": 1367,
+    "total": 1367
    },
    "en": {
     "covered": 21,
@@ -19,8 +19,56 @@
   }
  },
  "studiedTotal": 142,
- "selfTaughtTotal": 1085,
+ "selfTaughtTotal": 1122,
  "history": [
+  {
+   "at": "2026-11-18T14:52:48.779Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-11-18T14:42:35.838Z",
+   "score": 100,
+   "studied": 35,
+   "mode": "self"
+  },
+  {
+   "at": "2026-11-13T03:30:47.282Z",
+   "score": 100,
+   "studied": 1,
+   "mode": "self"
+  },
+  {
+   "at": "2026-11-12T08:30:09.951Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-11-11T18:46:48.569Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-11-05T09:54:05.055Z",
+   "score": 100,
+   "studied": 1,
+   "mode": "self"
+  },
+  {
+   "at": "2026-11-05T09:47:01.430Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-11-05T09:40:38.239Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
   {
    "at": "2026-11-05T08:06:55.053Z",
    "score": 100,
@@ -332,54 +380,6 @@
    "score": 100,
    "studied": 0,
    "mode": "self"
-  },
-  {
-   "at": "2026-11-03T13:55:42.695Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T13:16:17.822Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T12:38:49.118Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T11:36:46.613Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T10:41:11.910Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T09:37:15.217Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T07:57:21.800Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T07:23:45.601Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
   }
  ],
  "lastStudied": [
@@ -512,15 +512,15 @@
  },
  "localTaughtTotal": 85,
  "spelling": {
-  "at": "2026-11-05T08:06:55.053Z",
-  "tried": 744,
+  "at": "2026-11-18T14:52:48.779Z",
+  "tried": 745,
   "understood": 705,
   "score": 95,
   "misses": [
    "طبييه → طبيه (طبيعيه)",
    "اخطه → احطه (اخلطه)",
    "مثبات → ثبات (مثبتات)",
-   "لزججه → لزوجه (لزجاجه)"
+   "لزججه → لزججه (لزجاجه)"
   ],
   "questions": {
    "tried": 60,
@@ -528,9 +528,9 @@
   }
  },
  "practice": {
-  "at": "2026-11-05T08:06:55.053Z",
-  "total": 15,
-  "passed": 15,
+  "at": "2026-11-18T14:52:48.779Z",
+  "total": 20,
+  "passed": 20,
   "taught": 4,
   "items": [
    {
@@ -588,6 +588,36 @@
     "detail": "مثلث قاعدته 12 وارتفاعه 7: مساحته 42"
    },
    {
+    "id": "blocks-tool-discount",
+    "titleAr": "بناء وتشغيل أداة بلوكات: discount",
+    "ok": true,
+    "detail": "شُغّل تعريف الأداة فعلاً وطابقت المخرجات المثال المتوقع؛ ليس اعتماداً لكل المدخلات."
+   },
+   {
+    "id": "blocks-tool-dilution",
+    "titleAr": "بناء وتشغيل أداة بلوكات: dilution",
+    "ok": true,
+    "detail": "شُغّل تعريف الأداة فعلاً وطابقت المخرجات المثال المتوقع؛ ليس اعتماداً لكل المدخلات."
+   },
+   {
+    "id": "blocks-tool-text",
+    "titleAr": "بناء وتشغيل أداة بلوكات: text",
+    "ok": true,
+    "detail": "شُغّل تعريف الأداة فعلاً وطابقت المخرجات المثال المتوقع؛ ليس اعتماداً لكل المدخلات."
+   },
+   {
+    "id": "blocks-tool-list",
+    "titleAr": "بناء وتشغيل أداة بلوكات: list",
+    "ok": true,
+    "detail": "شُغّل تعريف الأداة فعلاً وطابقت المخرجات المثال المتوقع؛ ليس اعتماداً لكل المدخلات."
+   },
+   {
+    "id": "blocks-tool-condition",
+    "titleAr": "بناء وتشغيل أداة بلوكات: condition",
+    "ok": true,
+    "detail": "شُغّل تعريف الأداة فعلاً وطابقت المخرجات المثال المتوقع؛ ليس اعتماداً لكل المدخلات."
+   },
+   {
     "id": "design-citrus-summer-en",
     "titleAr": "تصميم: تركيبة صيفية حمضية (إنجليزي)",
     "ok": true,
@@ -621,7 +651,7 @@
     "id": "check-curriculum",
     "titleAr": "فحص: المنهج مكتمل بلا تكرار",
     "ok": true,
-    "detail": "فُحص فعلاً: 1040 زوج سؤال وجواب، وكل المعرفات فريدة"
+    "detail": "فُحص فعلاً: 1076 زوج سؤال وجواب، وكل المعرفات فريدة"
    }
   ]
  },
@@ -637,8 +667,8 @@
    "score": 100
   },
   "blocks": {
-   "covered": 12,
-   "total": 12,
+   "covered": 20,
+   "total": 20,
    "score": 100
   },
   "software": {
@@ -647,8 +677,8 @@
    "score": 100
   },
   "graphics": {
-   "covered": 27,
-   "total": 27,
+   "covered": 53,
+   "total": 53,
    "score": 100
   },
   "web_care": {
@@ -682,8 +712,8 @@
    "score": 100
   },
   "ai_tools": {
-   "covered": 42,
-   "total": 42,
+   "covered": 44,
+   "total": 44,
    "score": 100
   },
   "ai_projects": {
@@ -848,7 +878,7 @@
   }
  },
  "tools": {
-  "at": "2026-11-05T08:06:55.053Z",
+  "at": "2026-11-18T14:52:48.779Z",
   "items": [
    {
     "id": "finance_agent",
@@ -925,6 +955,14 @@
    {
     "id": "media",
     "field": "الوسائط",
+    "covered": 2,
+    "total": 2,
+    "score": 100,
+    "focus": "مجاله مكتمل — يُراجع بالتقرير القادم"
+   },
+   {
+    "id": "shaheen_workspace",
+    "field": "المساعد الشامل",
     "covered": 2,
     "total": 2,
     "score": 100,
@@ -1021,26 +1059,26 @@
   ]
  },
  "blocks": {
-  "at": "2026-11-05T08:06:55.053Z",
+  "at": "2026-11-18T14:52:48.779Z",
   "programs": 4,
   "scheduled": 4,
   "errors": 0,
   "nextRuns": [
    {
     "id": "school-day",
-    "next": "2026-11-05T14:06:55.053Z"
+    "next": "2026-11-18T20:52:48.779Z"
    },
    {
     "id": "site-care",
-    "next": "2026-11-06T08:00:00.000Z"
+    "next": "2026-11-19T08:00:00.000Z"
    },
    {
     "id": "tool-dev",
-    "next": "2026-11-09T09:00:00.000Z"
+    "next": "2026-11-23T09:00:00.000Z"
    },
    {
     "id": "ai-self",
-    "next": "2026-11-05T20:06:55.053Z"
+    "next": "2026-11-19T02:52:48.779Z"
    }
   ]
  }

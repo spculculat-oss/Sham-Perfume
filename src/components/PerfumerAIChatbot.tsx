@@ -1,5 +1,7 @@
+import { useSmoothText } from '../hooks/useSmoothText';
+import { ShaheenAgentPanel, ShaheenAgentReport } from './ShaheenAgentPanel';
 import { useChatPrices } from '../utils/storeCheckout';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   Send,
   Sparkles,
@@ -32,10 +34,15 @@ import { ShaheenToolLinks } from './ShaheenToolLinks';
 import { extractFormulaFromAIMessage, extractFormulasFromAIMessage, isFormulaTransferCommand, ExtractedAIPerfume } from '../utils/aiFormulaExtractor';
 import { exportChatTranscriptToFile } from '../utils/chatStorage';
 import { useShaheenChat } from '../hooks/useShaheenChat';
+import { ChatFileCard, ChatImageCard, ImageAttachButton, ImagePickPreview, attachmentForSend, useImagePick } from './ShaheenImagePicker';
 import { useShaheenModels } from '../hooks/useShaheenModels';
+import { useShaheenVoiceMode, type ShaheenVoiceTurn } from '../hooks/useShaheenVoiceMode';
+import { ShaheenVoiceModeButton } from './ShaheenVoiceModeButton';
+import { ShaheenVoiceStage } from './ShaheenVoiceStage';
 import { ShaheenServiceStatus, ShaheenModesPanel, busyNoteText, chatErrorText, shaheenWelcome } from './ShaheenServiceStatus';
 import { ShaheenMarkdown, stripFormulaBlock } from './ShaheenMarkdown';
 import { ShaheenMedia } from './ShaheenMedia';
+import { ShaheenDrawing } from './ShaheenDrawing';
 import { extractMediaRequest, stripMediaBlock } from '../utils/shaheenMedia';
 import { stripOpeningGreeting } from '../utils/shaheenText';
 import { ENGINE_BADGE, messageTime, modeBadge, visibleEngines, scrollChatToEnd } from './shaheenEngines';
@@ -43,11 +50,16 @@ import { AIDisclosureBadge } from './LegalDisclaimer';
 import type { ShaheenModelChoice } from '../utils/chatStore';
 import { SupportedLanguage } from '../types/i18n';
 import { isRTL } from '../لغات/localizedContent';
-import { LText, makeT, fmt, LOCALE_MAP } from '../لغات/localize';
+import { LText, makeT, fmt, pickArEn } from '../لغات/localize';
 import { isStaticHosting } from '../utils/api';
 import { copyChatText } from '../utils/clipboard';
 import { StaticHostingNotice } from './StaticHostingNotice';
 import { FloatingDock } from './FloatingDock';
+import { useReadAloud } from '../hooks/useReadAloud';
+import { askMessages } from '../utils/heardFix';
+import { ShareToCommunityButton } from './CommunityShareBar';
+import { chatDraft } from '../community/share';
+import { VoiceTranscribeButton } from './VoiceTranscribeButton';
 
 
 const S = {
@@ -832,6 +844,7 @@ interface PerfumerAIChatbotProps {
   onOpenTool?: (link: ToolLink) => void;
   /** On the Shaheen lab page the same chat is already on screen: hide the floating copy (state is kept). */
   hidden?: boolean;
+  compactLauncher?: boolean;
 }
 
 
@@ -844,6 +857,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
   onPrintSpecSheet,
   onOpenTool,
   hidden = false,
+  compactLauncher = false,
 }) => {
   const rtl = isRTL(currentLang);
   const L = makeT(currentLang, S);
@@ -860,16 +874,45 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
   ];
   const [isOpen, setIsOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
-  useEffect(() => { if (hidden) setIsOpen(false); }, [hidden]);
-
   const { messages, setMessages, daysRemaining, isLoading, busy, sendMessage, retryLast, clearHistory } = useShaheenChat();
+  const imagePick = useImagePick(currentLang);
+  const messageIds = React.useMemo(() => messages.map((x) => x.id), [messages]);
   const modelStatus = useShaheenModels();
   const selectedModel = modelStatus.selected;
   const setSelectedModel = modelStatus.setSelected;
 
   const [input, setInput] = useState('');
   const [compoundingStep, setCompoundingStep] = useState(0);
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const voiceSendRef = useRef<(text: string, turn?: ShaheenVoiceTurn) => Promise<boolean>>(async () => false);
+  // Spoken replies carry the prices the visitor sees (his country's currency), not the stored Egyptian ones.
+  const voiceMessages = useMemo(() => messages.map((message) => ({
+    id: message.id,
+    role: message.role,
+    text: message.role === 'assistant' ? prices.show(message.text) : message.text,
+    kind: message.kind,
+  })), [messages, prices.currency]);
+  const voice = useShaheenVoiceMode({
+    language: currentLang,
+    messages: voiceMessages,
+    isLoading,
+    disabled: hidden || isStaticHosting || !isOpen,
+    onSend: (text, turn) => voiceSendRef.current(text, turn),
+    onAsk: (heard, question) => setMessages((list) => [...list, ...askMessages(heard, question, currentLang)]),
+  });
+  const { isSpeaking, toggle: readReply, stop: stopReading } = useReadAloud({
+    language: currentLang, dialect: voice.dialect, onNoVoice: voice.reportNoVoice,
+  });
+  useEffect(() => { if (voice.active) stopReading(); }, [voice.active, stopReading]);
+  // «ثواني أشوفلك البيانات»: while he really looks the question up (store, prices, stock…), he says so.
+  const closeChat = useCallback(() => {
+    voice.stop();
+    stopReading();
+    setIsOpen(false);
+  }, [stopReading, voice.stop]);
+  useEffect(() => {
+    if (hidden) closeChat();
+    else if (!isOpen) { voice.stop(); stopReading(); }
+  }, [closeChat, hidden, isOpen, stopReading, voice.stop]);
 
   // Copy & Action tracking states
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -889,6 +932,10 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // A reply that has just arrived is written out once at reading pace (FreshReply); saved history is shown as it is.
+  const lastLoadingAt = useRef(0);
+  if (isLoading) lastLoadingAt.current = Date.now();
 
   const scrollToBottom = () => {
     scrollChatToEnd(messagesEndRef.current);
@@ -917,35 +964,50 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
 
   const handleSendMessage = async (
     textToSend?: string,
-    overrideModel?: ShaheenModelChoice
-  ) => {
+    overrideModel?: ShaheenModelChoice,
+    fromVoice = false,
+    voiceTurnInfo?: ShaheenVoiceTurn,
+  ): Promise<boolean> => {
     const text = (textToSend || input).trim();
-    if (!text || isLoading || isStaticHosting) return;
+    // «شاهين يقرا الصور»: the picture waiting above the box goes with the typed question (or alone).
+    const picture = !textToSend && !fromVoice ? imagePick.picked : null;
+    if ((!text && !picture) || isLoading || isStaticHosting) return false;
 
     const activeModelChoice = overrideModel || selectedModel;
 
     // A request for a new formula must never silently apply an earlier one.
-    if (isFormulaTransferCommand(text)) {
+    if (!picture && isFormulaTransferCommand(text)) {
       for (let i = messages.length - 1; i >= 0; i--) {
         if (messages[i].role === 'assistant' && messages[i].kind !== 'error') {
           const formula = extractFormulaFromAIMessage(messages[i].text);
           if (formula) {
             onApplyToConcentrationCalculator(formula);
             if (!textToSend) setInput('');
-            setIsOpen(false);
-            return;
+            closeChat();
+            return false;
           }
         }
       }
     }
 
-    if (text.length > 4000) return;
+    if (text.length > 4000) return false;
     // Only clear the box when its own text was sent; a calculator consult or
     // "compare" must not wipe what the visitor is typing.
     if (!textToSend) setInput('');
-    await sendMessage({ text, model: activeModelChoice, language: currentLang,
-      errorText: (error) => chatErrorText(currentLang, error) });
+    if (picture) imagePick.clear();
+    const voiceTurn = !fromVoice && voice.beginOutgoingTurn();
+    try {
+      const sent = await sendMessage({ text, model: activeModelChoice, language: currentLang,
+        errorText: (error) => chatErrorText(currentLang, error), ...(fromVoice ? { voice: voiceTurnInfo || {} } : {}),
+        ...attachmentForSend(picture) });
+      if (voiceTurn) voice.finishOutgoingTurn(sent !== false);
+      return sent !== false;
+    } catch {
+      if (voiceTurn) voice.finishOutgoingTurn(false);
+      return false;
+    }
   };
+  voiceSendRef.current = (text, turn) => handleSendMessage(text, undefined, true, turn);
 
   // Always use the current history/language/loading state when a calculator asks Shahin.
   useEffect(() => {
@@ -988,28 +1050,15 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
   };
 
   const handleClearHistory = () => {
+    stopReading(); voice.stop();
     clearHistory();
     setShowClearConfirm(false);
   };
 
-  useEffect(() => () => { window.speechSynthesis?.cancel(); }, []);
 
   const handleSpeech = (text: string) => {
-    if ('speechSynthesis' in window) {
-      if (isSpeaking) {
-        window.speechSynthesis.cancel();
-        setIsSpeaking(false);
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = LOCALE_MAP[currentLang] || 'ar-EG';
-      utterance.rate = 0.95;
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-      setIsSpeaking(true);
-      window.speechSynthesis.speak(utterance);
-    }
+    if (voice.active) voice.stop();
+    readReply(text);
   };
 
   return (
@@ -1017,7 +1066,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
       {/* Floating Trigger Button */}
       <FloatingDock id="shaheen" lang={currentLang} className={`fixed bottom-6 ${rtl ? 'right-6' : 'left-6'} z-40 no-print sham-floating flex items-center gap-3`}>
         <AnimatePresence>
-          {!isOpen && (
+          {!isOpen && !compactLauncher && (
             <motion.div
               initial={{ opacity: 0, x: rtl ? 20 : -20 }}
               animate={{ opacity: 1, x: 0 }}
@@ -1034,10 +1083,11 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
           onClick={() => setIsOpen(!isOpen)}
           className="relative group p-1 rounded-full bg-gradient-to-tr from-amber-900 via-stone-900 to-amber-700 shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer border border-amber-400/40"
           title={L('trigger_title')}
+          aria-label={L('trigger_title')}
         >
           <span className="absolute -inset-1 rounded-full bg-amber-500/20 blur-md group-hover:bg-amber-500/40 transition-all animate-pulse" />
           
-          <div className="relative w-14 h-14 rounded-full overflow-hidden border-2 border-amber-300/80">
+          <div className={`relative ${compactLauncher ? 'size-9' : 'size-14'} rounded-full overflow-hidden border-2 border-amber-300/80`}>
             <img loading="lazy" decoding="async"
               src={perfumerImg}
               alt={L('header_alt')}
@@ -1066,7 +1116,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
             className={`fixed z-50 bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden flex flex-col no-print transition-all ${
               isFullScreen
                 ? 'inset-3 sm:inset-6'
-                : `bottom-20 ${rtl ? 'right-3 sm:right-6' : 'left-3 sm:left-6'} w-[calc(100vw-1.5rem)] sm:w-[640px] lg:w-[780px] h-[86vh]`
+                : `bottom-4 sm:bottom-6 ${rtl ? 'right-3 sm:right-6' : 'left-3 sm:left-6'} w-[calc(100vw-1.5rem)] sm:w-[640px] lg:w-[780px] h-[86dvh] max-h-[calc(100dvh-5rem)]`
             }`}
           >
             {/* 1. Compact Slim Header with Expiry Info */}
@@ -1146,7 +1196,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                 </button>
 
                 <button
-                  onClick={() => setIsOpen(false)}
+                  onClick={closeChat}
                   className="p-1.5 text-stone-400 hover:text-white rounded-lg transition-colors cursor-pointer"
                   title={L('close')}
                 >
@@ -1157,6 +1207,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
 
             <AIDisclosureBadge lang={currentLang} />
             <StaticHostingNotice currentLang={currentLang} />
+            <ShaheenAgentPanel language={currentLang} />
             <ShaheenServiceStatus language={currentLang} models={modelStatus.models} failed={modelStatus.failed}
               enabled={modelStatus.enabled} selected={selectedModel} />
 
@@ -1242,6 +1293,9 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
               </div>
             )}
 
+            {/* The voice conversation lives here, on top of the chat, so the replies stay in view while he talks. */}
+            {voice.active && <ShaheenVoiceStage language={currentLang} voice={voice} />}
+
             {/* 2. Expanded Chat Board */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-stone-50/60">
               {messages.map((msg, msgIndex) => {
@@ -1324,21 +1378,25 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                       {msg.role === 'assistant' && !isError && msg.id !== 'welcome' && (
                         <div className="flex items-center gap-1 text-[9px] font-mono px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 w-fit">
                           <span>🤖</span>
-                          <span>{currentLang === 'ar' ? 'تم إنشاؤه بالذكاء الاصطناعي — راجع أخصائيًا للاستخدام الآمن' : 'AI-generated — verify with a specialist'}</span>
+                          <span>{pickArEn(currentLang, 'تم إنشاؤه بالذكاء الاصطناعي — راجع أخصائيًا للاستخدام الآمن', 'AI-generated — verify with a specialist')}</span>
                         </div>
                       )}
 
                       {/* Text Payload */}
                       {msg.role === 'assistant' && !isError ? (
                         <>
-                          <ShaheenMarkdown text={activeDisplayContent} className="font-sans" />
+                          <FreshReply text={activeDisplayContent} fresh={msgIndex === messages.length - 1 && msg.id !== 'welcome' && Date.now() - lastLoadingAt.current < 1500} onGrow={scrollToBottom} />
                           {mediaRequest && <ShaheenMedia request={mediaRequest} lang={currentLang} />}
+                          {msg.role === 'assistant' && !isError && msg.id !== 'welcome' && <ShaheenDrawing messageId={msg.id} text={msg.text} messageIds={messageIds} lang={currentLang} />}
                         </>
                       ) : (
                         <div className="whitespace-pre-line break-words font-sans space-y-2" dir="auto">
+                          {msg.image && <ChatImageCard image={msg.image} lang={currentLang} />}
+{msg.file && <ChatFileCard file={msg.file} lang={currentLang} />}
                           {activeDisplayContent}
                         </div>
                       )}
+                      <ShaheenAgentReport report={msg.toolReport} language={currentLang} />
 
                       {isError && isLastMessage && (
                         <button
@@ -1388,7 +1446,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                             <button
                               onClick={() => {
                                 onApplyToConcentrationCalculator(extractedFormula);
-                                setIsOpen(false);
+                                closeChat();
                               }}
                               className="p-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer"
                               title={L('apply_conc_tip')}
@@ -1400,7 +1458,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                             <button
                               onClick={() => {
                                 onApplyToPyramidCalculator(extractedFormula);
-                                setIsOpen(false);
+                                closeChat();
                               }}
                               className="p-2 bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 rounded-xl font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer"
                               title={L('apply_pyramid_tip')}
@@ -1434,7 +1492,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                             <button
                               onClick={() => {
                                 onCalculateCosting(extractedFormula);
-                                setIsOpen(false);
+                                closeChat();
                               }}
                               className="p-2 bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 rounded-xl font-semibold text-[11px] flex items-center justify-center gap-1.5 transition-all shadow-2xs cursor-pointer"
                               title={L('cost_tip')}
@@ -1449,7 +1507,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                             <button
                               onClick={() => {
                                 onPrintSpecSheet(extractedFormula);
-                                setIsOpen(false);
+                                closeChat();
                               }}
                               className="text-amber-900 font-bold hover:underline flex items-center gap-1 cursor-pointer"
                             >
@@ -1460,7 +1518,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                         </div>
                       )}
 
-                      {toolLinks.length > 0 && <ShaheenToolLinks links={toolLinks} lang={currentLang} onOpen={(link) => { onOpenTool?.(link); setIsOpen(false); }} />}
+                      {toolLinks.length > 0 && <ShaheenToolLinks links={toolLinks} lang={currentLang} onOpen={(link) => { onOpenTool?.(link); closeChat(); }} />}
 
                       {/* Bottom Action Strip (not on error notices) */}
                       {!isError && <div
@@ -1495,6 +1553,28 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                               </>
                             )}
                           </button>
+
+                          {/* «شارك في المجتمع»: the question and Shaheen's answer → a discussion (or a post / story) */}
+                          {msg.role === 'assistant' && msg.id !== 'welcome' && (
+                            <ShareToCommunityButton
+                              lang={currentLang}
+                              label={pickArEn(currentLang, 'شارك في المجتمع', 'Share to community')}
+                              className="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition-colors flex items-center gap-1 cursor-pointer font-medium text-[11px]"
+                              onShared={closeChat}
+                              getDraft={() => chatDraft(askedBefore[askedBefore.length - 1]?.text || '', stripFormulaBlock(activeDisplayContent), currentLang, extractedFormula ? {
+                                title: extractedFormula.title,
+                                data: {
+                                  formulation: {
+                                    bottleVolumeMl: extractedFormula.bottleVolumeMl, concentrationPercent: extractedFormula.concentrationPercent, concentrationType: extractedFormula.concentrationType,
+                                    alcoholPercentage: extractedFormula.alcoholPercentage, waterPercent: extractedFormula.waterPercent, fixativePercent: extractedFormula.fixativePercent,
+                                  },
+                                  pyramidNotes: extractedFormula.pyramidNotes.map(({ nameAr, nameEn, category, percentageOfOil }) => ({ nameAr, nameEn, category, percentageOfOil })),
+                                  macerationDays: extractedFormula.macerationDays,
+                                  notes: extractedFormula.summary,
+                                },
+                              } : undefined)}
+                            />
+                          )}
 
                           {msg.role === 'assistant' && (
                             <>
@@ -1573,7 +1653,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                       <span className="animate-spin text-base">🧪</span>
                       <span>{L('loading_title')}</span>
                     </div>
-                    <div className="text-[11px] text-amber-800 leading-relaxed">
+                    <div className="text-[11px] text-amber-800 leading-relaxed" aria-live="polite">
                       {compoundingMessages[compoundingStep]}
                     </div>
                     {busy && (
@@ -1619,27 +1699,39 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
             </div>
 
             {/* 4. Large Input Form */}
+            <ImagePickPreview pick={imagePick} />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSendMessage();
               }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={imagePick.onDrop}
               className="p-3 bg-white border-t border-stone-200 flex items-center gap-2 shrink-0"
             >
+              <ShaheenVoiceModeButton language={currentLang} voice={voice} disabled={isStaticHosting || hidden} />
+              {/* «اكتب بصوتك» من استوديو جوجل: التسجيل يتحوّل نص في نفس الخانة (POST /api/ai/transcribe). */}
+              <VoiceTranscribeButton
+                lang={currentLang}
+                compact
+                onTranscribed={(text) => setInput((prev) => (prev.trim() ? `${prev} ${text}` : text))}
+              />
+              <ImageAttachButton pick={imagePick} disabled={isStaticHosting || isLoading || modelStatus.isUnavailable(selectedModel)} />
               <input
                 ref={inputRef}
+                onPaste={imagePick.onPaste}
                 type="text"
             maxLength={4000}
                 placeholder={L('input_placeholder')}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 disabled={isStaticHosting || modelStatus.isUnavailable(selectedModel)}
-                className="flex-1 px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-amber-700 focus:bg-white transition-all shadow-inner"
+                className="flex-1 min-w-0 px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-amber-700 focus:bg-white transition-all shadow-inner"
               />
 
               <button
                 type="submit"
-                disabled={!input.trim() || input.length > 4000 || isLoading || modelStatus.isUnavailable(selectedModel)}
+                disabled={(!input.trim() && !imagePick.picked) || imagePick.busy || input.length > 4000 || isLoading || modelStatus.isUnavailable(selectedModel)}
                 className="p-2.5 px-4 bg-amber-800 hover:bg-amber-900 disabled:opacity-40 text-white rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center shrink-0 font-medium text-xs sm:text-sm gap-1"
                 title={L('send')}
               >
@@ -1653,3 +1745,12 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
     </div>
   );
 };
+
+/** The newest reply, written out once at a steady pace instead of dropping on the page as one block. */
+function FreshReply({ text, fresh, onGrow }: { text: string; fresh: boolean; onGrow: () => void }) {
+  const shown = useSmoothText(text, false, { fresh });
+  const grow = useRef(onGrow);
+  grow.current = onGrow;
+  useEffect(() => { if (shown.length < text.length) grow.current(); }, [shown.length, text.length]);
+  return <ShaheenMarkdown text={shown} className="font-sans" />;
+}
