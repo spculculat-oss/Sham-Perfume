@@ -26,6 +26,7 @@ import { TRANSLATIONS } from '../../src/لغات/i18n';
 import { guidanceBlock } from '../../src/utils/aiTools';
 import { configuredEngines, keyFingerprint, makeAsk, quotaBook } from '../doctor/agent';
 import { smartTranslate } from './smart';
+import { liveNewsUnits } from './live-news';
 import { auditLanguages, auditPhrases, findPhysicalDirection, glossaryFor, harvestInlineTexts, locatePhrases, type AiPackFile, type TextUnit } from './translator';
 import type { DesignSection, LanguageLiveReport, TranslationSection } from './audit';
 import {
@@ -145,8 +146,12 @@ async function main(): Promise<void> {
     }
   }
   for (const [en, { tier }] of inline) units.push({ pack: 'text', key: en, en, tier });
+  const newsUnits = liveNewsUnits(readJson<unknown>(join(LIVE_DIR, 'shaheen-news.json')));
+  units.push(...newsUnits);
+  const currentNews = new Set(newsUnits.map((u) => u.key));
   const storeOwn = new Map<string, Record<string, string>>();
   const own = (lang: string, u: TextUnit): string | undefined => {
+    if (u.pack === 'news') return undefined;
     if (u.pack === 'ui') return (TRANSLATIONS[lang as SupportedLanguage] as Record<string, string> | undefined)?.[u.key];
     if (u.pack === 'store') {
       if (!storeOwn.has(lang)) storeOwn.set(lang, Object.fromEntries(storeLanguageCoverage(lang as SupportedLanguage).map((r) => [r.key, r.text])));
@@ -155,7 +160,12 @@ async function main(): Promise<void> {
     return inline.get(u.key)?.langs?.has(lang) ? '·' : undefined;
   };
   const packPath = (lang: string) => join(AI_DIR, `${lang}.json`);
-  const readPack = (lang: string): AiPackFile => readJson<AiPackFile>(packPath(lang)) || {};
+  const readPack = (lang: string): AiPackFile => {
+    const pack = readJson<AiPackFile>(packPath(lang)) || {};
+    // Trim expired bulletins when this language is next written; never erase unrelated UI translations.
+    if (pack.news) pack.news = Object.fromEntries(Object.entries(pack.news).filter(([source]) => currentNews.has(source)));
+    return pack;
+  };
   const writePack = (lang: string, pack: AiPackFile) => { mkdirSync(AI_DIR, { recursive: true }); writeFileSync(packPath(lang), `${JSON.stringify(pack, null, 1)}\n`, 'utf8'); };
 
   const maxCalls = Number(env.LANG_AI_MAX_CALLS ?? 20);
@@ -175,7 +185,7 @@ async function main(): Promise<void> {
   const glossaryKeys = ['nav_calc', 'nav_news', 'nav_raw_materials', 'nav_pyramid', 'nav_alcohol', 'nav_costing', 'nav_library', 'nav_maceration', 'nav_ai_master', 'brand_name', 'nav_world_perfumes', 'nav_guide'];
   const translation: TranslationSection = await smartTranslate({
     languages: SUPPORTED_LANGUAGES, units, own, readPack, writePack, ask, review, engines, usedEngines: () => [...used],
-    priority, maxCalls, deadline: Date.now() + Number(env.LANG_AI_TIME_BUDGET_S ?? 900) * 1000, now: Date.now,
+    priority, maxCalls, maxNewsCalls: maxCalls === 1 ? 1 : Math.min(4, Math.floor(maxCalls / 2)), deadline: Date.now() + Number(env.LANG_AI_TIME_BUDGET_S ?? 900) * 1000, now: Date.now,
     previous: previous?.translation, guidance: guidanceBlock(supervisor?.tools?.language_agent?.guidance?.text),
     glossary: (lang) => glossaryFor(TRANSLATIONS[lang as SupportedLanguage] as Record<string, string> | undefined, enUi, glossaryKeys),
   });
@@ -213,7 +223,7 @@ async function main(): Promise<void> {
     list('تقليل صارم عربي/إنجليزي', report.languageClamps),
     '### المترجم الذكي',
     `- الحالة: **${translation.status}** · نداءات: ${translation.run.calls} · اتترجم: **${translation.run.translated}** · مرفوض: ${translation.run.rejected} (منهم ${translation.run.droppedByReview} رفضهم المراجع) · المحركات: ${translation.run.engines.join('، ') || '—'}`,
-    `- لسه بالإنجليزي: **${translation.remaining}** (واجهة ومتجر ${translation.remainingByTier[1] ?? 0} · شاشات ${translation.remainingByTier[2] ?? 0} · محتوى ${translation.remainingByTier[3] ?? 0}) · مغطّى بالذكاء الاصطناعي: ${translation.covered}`,
+    `- لسه بالإنجليزي: **${translation.remaining}** (أخبار متجددة ${translation.remainingByTier[0] ?? 0} · واجهة ومتجر ${translation.remainingByTier[1] ?? 0} · شاشات ${translation.remainingByTier[2] ?? 0} · محتوى ${translation.remainingByTier[3] ?? 0}) · مغطّى بالذكاء الاصطناعي: ${translation.covered}`,
     `- لغات النهارده: ${translation.run.languages.join('، ') || '—'}`,
     '### الربط مع قسم التصميم',
     `- لغات بالأولوية من تدقيق التصميم: ${design.priorityLanguages.join('، ') || '—'}`,

@@ -234,6 +234,7 @@ test('every committed AI translation passes the same checks (a bad pack can neve
     for (const [k, v] of Object.entries(pack.ui || {})) assert.equal(validateTranslation(lang, TRANSLATIONS.en[k] ?? '', v), TRANSLATIONS.en[k] ? undefined : 'not_text', `${file} ui.${k}`);
     for (const [k, v] of Object.entries(pack.store || {})) assert.equal(storeEn[k] ? validateTranslation(lang, storeEn[k], v) : 'unknown key', undefined, `${file} store.${k}`);
     for (const [k, v] of Object.entries(pack.text || {})) assert.equal(validateTranslation(lang, k, v), undefined, `${file} text «${k.slice(0, 40)}»`);
+    for (const [k, v] of Object.entries(pack.news || {})) assert.equal(validateTranslation(lang, k, v), undefined, `${file} news «${k.slice(0, 40)}»`);
   }
 });
 
