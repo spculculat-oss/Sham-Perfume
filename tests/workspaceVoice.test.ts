@@ -26,6 +26,19 @@ test('the workspace chat carries the same voice button and stage as the site cha
   assert.match(panel, /voice\.beginOutgoingTurn\(\)/, 'a typed message during the voice conversation is answered aloud too');
 });
 
+test('workspace conversation language follows the page by default and reaches text, voice chat and human read-aloud', () => {
+  const panel = readFileSync(new URL('../src/workspace/ChatPanel.tsx', import.meta.url), 'utf8');
+  assert.match(panel, /useState<SupportedLanguage>\(lang\)/, 'the page language initializes the reply language');
+  assert.match(panel, /useEffect\(\(\) => \{ setReplyLanguage\(lang\); \}, \[lang\]\)/, 'changing page language updates the default');
+  assert.match(panel, /data-testid="ws-reply-language"/, 'visitors can explicitly change the conversation language');
+  assert.match(panel, /askStream\(\{ messages, language: replyLanguage/);
+  assert.match(panel, /useShaheenVoiceMode\(\{\s*language: replyLanguage/);
+  assert.match(panel, /<ShaheenVoiceModeButton language=\{replyLanguage\}/);
+  assert.match(panel, /<ShaheenVoiceStage language=\{replyLanguage\}/);
+  assert.match(panel, /readAloud\(stripImageRequest\(text\), \{\s*language: replyLanguage/);
+  assert.match(panel, /onNoVoice: \(\) => say\(i, .*true\)/, 'voice failure is disclosed without hiding the written reply');
+});
+
 test('workspace composer stays in the visible flex column on short desktop viewports', () => {
   const panel = readFileSync(new URL('../src/workspace/ChatPanel.tsx', import.meta.url), 'utf8');
   assert.match(panel, /className="relative flex h-full min-h-0 flex-col"/, 'the chat column may shrink instead of clipping its bottom composer');

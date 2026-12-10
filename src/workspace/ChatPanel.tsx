@@ -6,11 +6,11 @@ import { MotionCard } from './MotionCard';
 import { wantsMotion, fitForUpload } from './motion';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown, ArrowUp, Brain, Check, Code2, Copy, Download, FileText, Globe,
+  ArrowDown, ArrowUp, Brain, Check, Code2, Copy, Download, FileText, Globe, Languages,
   Image as ImageIcon, Loader2, PanelRightOpen, Paperclip, Pencil, RotateCcw,
   Save, Square, Table2, Upload, Volume2, VolumeX, X,
 } from 'lucide-react';
-import type { SupportedLanguage } from '../types/i18n';
+import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { ShaheenMarkdown } from '../components/ShaheenMarkdown';
 import { readAloud } from '../utils/readAloud';
 import {
@@ -127,13 +127,16 @@ export function ChatPanel({
 }) {
   const w = (k: WsKey) => wsText(lang, k);
   const [input, setInput] = useState('');
+  // Replies follow the page language by default; the visitor can choose a different language for this workspace.
+  const [replyLanguage, setReplyLanguage] = useState<SupportedLanguage>(lang);
+  useEffect(() => { setReplyLanguage(lang); }, [lang]);
   const [web, setWeb] = useState(false);
   // «فكّر بعمق»: a private plan first and a check before sending (server/workspace.ts → src/utils/thinkingCraft.ts).
   const [deep, setDeep] = useState(() => { try { return localStorage.getItem('sham_workspace_deep_v1') === '1'; } catch { return false; } });
   useEffect(() => { try { localStorage.setItem('sham_workspace_deep_v1', deep ? '1' : '0'); } catch { /* blocked */ } }, [deep]);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<'thinking' | 'searching_web' | 'writing' | 'deep_thinking' | 'reviewing' | 'drawing'>('thinking');
-  const [flash, setFlash] = useState<{ i: number; text: string } | null>(null);
+  const [flash, setFlash] = useState<{ i: number; text: string; error?: boolean } | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [exportOpenIdx, setExportOpenIdx] = useState<number | null>(null);
   const [speaking, setSpeaking] = useState<number | null>(null);
@@ -202,7 +205,7 @@ export function ChatPanel({
     setShowJumpDown(distance > 220);
   }, []);
 
-  const say = (i: number, text: string) => { setFlash({ i, text }); setTimeout(() => setFlash(null), 1800); };
+  const say = (i: number, text: string, error = false) => { setFlash({ i, text, error }); setTimeout(() => setFlash(null), 3500); };
   const copyText = (i: number, text: string) => {
     void navigator.clipboard?.writeText(text).then(() => {
       setCopiedIdx(i);
@@ -214,12 +217,12 @@ export function ChatPanel({
   const voiceSendRef = useRef<(text: string) => Promise<boolean>>(async () => false);
   const voiceMessages = useMemo(() => voiceTurns(items), [items]);
   const voice = useShaheenVoiceMode({
-    language: lang,
+    language: replyLanguage,
     messages: voiceMessages,
     isLoading: busy,
     disabled: !serverReachable(),
     onSend: (text) => voiceSendRef.current(text),
-    onAsk: (heard, question) => setItems((list) => [...list, ...askMessages(heard, question, lang).map((m) => ({ id: m.id, role: m.role, text: m.text }))]),
+    onAsk: (heard, question) => setItems((list) => [...list, ...askMessages(heard, question, replyLanguage).map((m) => ({ id: m.id, role: m.role, text: m.text }))]),
   });
   useEffect(() => {
     if (voice.active) {
@@ -294,14 +297,14 @@ export function ChatPanel({
     const controller = new AbortController();
     abort.current = controller;
     try {
-      const blocksReply = !files.length && !useWeb ? blockBuilderReply(text, lang) : undefined;
+      const blocksReply = !files.length && !useWeb ? blockBuilderReply(text, replyLanguage) : undefined;
       if (blocksReply) { setItems((prev) => [...prev, { role: 'assistant', text: blocksReply }]); return; }
-      const photoReply = realPhotoReply(text, history, lang);
+      const photoReply = realPhotoReply(text, history, replyLanguage);
       if (photoReply) { setItems((prev) => [...prev, { role: 'assistant', text: photoReply }]); return; }
       // An explicit motion request about an existing image is local, with no extra AI quota.
       const previousImage = [...history].reverse().find((item) => item.image)?.image;
       if (previousImage && wantsMotion(text) && /(?:الصورة|الصوره)(?:\s+(?:دي|دى|ده|هذه|ديّه))?|\b(?:this|that|the|my)\s+(?:image|photo|picture)\b/i.test(text)) {
-        setItems((prev) => [...prev, { role: 'assistant', text: w('motion_ready'), image: previousImage }]);
+        setItems((prev) => [...prev, { role: 'assistant', text: wsText(replyLanguage, 'motion_ready'), image: previousImage }]);
         return;
       }
       const messages = next.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text })).slice(-24);
@@ -319,7 +322,7 @@ export function ChatPanel({
       setStage(useWeb ? 'searching_web' : deep ? 'deep_thinking' : 'thinking');
       let out: Awaited<ReturnType<typeof askStream>>;
       try {
-        out = await askStream({ messages, language: lang, context: files, ...(useWeb ? { search: true } : {}), ...(deep ? { deep: true } : {}) }, (event) => {
+        out = await askStream({ messages, language: replyLanguage, context: files, ...(useWeb ? { search: true } : {}), ...(deep ? { deep: true } : {}) }, (event) => {
           if (controller.signal.aborted) return;
           if (event.type === 'stage') setStage(event.stage === 'searching' ? 'searching_web' : event.stage === 'thinking' ? 'deep_thinking' : event.stage === 'reviewing' ? 'reviewing' : 'writing');
           else if (event.type === 'sources') { draftSources = event.sources; if (event.sources.length) draftBatch.schedule(); }
@@ -420,8 +423,9 @@ export function ChatPanel({
     setSpeaking(i);
     setListenChunk('');
     stopSpeech.current = readAloud(stripImageRequest(text), {
-      language: lang,
+      language: replyLanguage,
       onChunk: (chunk) => setListenChunk(chunk),
+      onNoVoice: () => say(i, pickArEn(lang, 'تعذّر تشغيل الصوت البشري من الخادم؛ الرد مكتوب هنا.', 'The server human voice could not play; the written reply remains here.'), true),
       onEnd: () => {
         setSpeaking((s) => (s === i ? null : s));
         setListenChunk('');
@@ -526,7 +530,20 @@ export function ChatPanel({
             <span>{w('deep_toggle')}</span>
           </button>
           <span className="flex-1" />
-          <div className="relative" data-testid="ws-voice"><ShaheenVoiceModeButton language={lang} voice={voice} disabled={!serverReachable()} /></div>
+          <label className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--ws-border)] px-2.5 text-[12px] text-[var(--ws-ink-soft)]" title={pickArEn(lang, 'لغة الردود والصوت', 'Reply and voice language')}>
+            <Languages className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="sr-only">{pickArEn(lang, 'لغة المحادثة', 'Conversation language')}</span>
+            <select
+              aria-label={pickArEn(lang, 'لغة المحادثة', 'Conversation language')}
+              data-testid="ws-reply-language"
+              value={replyLanguage}
+              onChange={(event) => setReplyLanguage(event.target.value as SupportedLanguage)}
+              className="max-w-28 bg-transparent text-[var(--ws-ink)] outline-none cursor-pointer"
+            >
+              {SUPPORTED_LANGUAGES.map((entry) => <option key={entry.code} value={entry.code}>{entry.nativeName}</option>)}
+            </select>
+          </label>
+          <div className="relative" data-testid="ws-voice"><ShaheenVoiceModeButton language={replyLanguage} voice={voice} disabled={!serverReachable()} /></div>
           {busy ? (
             <button
               type="button"
@@ -578,7 +595,7 @@ export function ChatPanel({
       {/* Live voice conversation stage + live visual information board */}
       {voice.active && (
         <div className="sticky top-0 z-30 mx-auto w-full max-w-3xl space-y-2.5 px-3 pt-3 sm:px-6">
-          <div className="overflow-hidden rounded-2xl shadow-lg" data-testid="ws-voice-stage"><ShaheenVoiceStage language={lang} voice={voice} /></div>
+          <div className="overflow-hidden rounded-2xl shadow-lg" data-testid="ws-voice-stage"><ShaheenVoiceStage language={replyLanguage} voice={voice} /></div>
           <VoiceLiveInfoBoard
             lang={lang}
             state={liveState}
@@ -794,7 +811,7 @@ export function ChatPanel({
                                     <span className="text-[11.5px]">{htmlBlock ? w('live_tab_canvas') : w('live_panel')}</span>
                                   </button>
                                 )}
-                                {flash?.i === i && <span className="ms-1 text-[11.5px] font-semibold text-emerald-500">{flash.text}</span>}
+                                {flash?.i === i && <span role={flash.error ? 'status' : undefined} className={`ms-1 text-[11.5px] font-semibold ${flash.error ? 'text-rose-600' : 'text-emerald-500'}`}>{flash.text}</span>}
                               </div>
                               {exportOpenIdx === i && (
                                 <div className="sham-ws-card-in pt-0.5">
