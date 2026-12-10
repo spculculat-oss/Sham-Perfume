@@ -342,7 +342,7 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
               <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
                 {txt(
                   'أمامك طلبات كبار العملاء: قطّر حتى 10 قطرات لمطابقة نسب القمة والقلب والقاعدة المطلوبة، مع مراعاة سقف نقاط التحدي قبل انتهاء المؤقت.',
-                  'Fulfill VIP house briefs by using up to 10 fragrance drops to match the Top / Heart / Base pyramid ratios while staying under the game's challenge-point ceiling.',
+                  'Fulfill VIP house briefs by using up to 10 fragrance drops to match the Top / Heart / Base pyramid ratios while staying under the challenge-point ceiling for this round.',
                 )}
               </p>
               <p className="max-w-lg rounded-xl bg-amber-100 px-3 py-2 text-[11px] leading-5 text-amber-900">
