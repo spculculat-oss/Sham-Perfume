@@ -104,8 +104,13 @@ jobs:
           git config user.name "Shaheen news bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # main moves often and other bots write some of the same files: scripts/ci/publish.mjs handles both.
+          before=$(git rev-parse HEAD)
           node scripts/ci/publish.mjs "نشرة شاهين: تحديث الأخبار وتدريب مساعد شام والمتجر $(date -u +%Y-%m-%dT%H:%MZ)" src/data/live \
             || { echo "::error::Could not push the news update"; exit 1; }
+          # Bot pushes do not trigger other workflows. Start the owner-gated language agent explicitly.
+          if [ "$(git rev-parse HEAD)" != "$before" ]; then
+            gh workflow run shaheen-languages.yml --ref main || echo "::warning::Language agent dispatch failed; scheduled runs will retry"
+          fi
 
   supervise:
     name: Shaheen supervises the AI tools

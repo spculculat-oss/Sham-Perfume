@@ -25,6 +25,7 @@ import {
 import { PERFUME_NEWS_DATA, type PerfumeNewsItem } from '../data/perfumeNews';
 import { loadLiveNews, relativeTime, type NewsFile, type NewsItem } from '../utils/liveNews';
 import { tx, type Lang, Card, Badge, Btn, Avatar } from './ui';
+import { localizedLiveNews } from '../لغات/liveNewsL10n';
 
 interface Props {
   lang: Lang;
@@ -68,7 +69,7 @@ export function GeneralNewsPeriodic({ lang, go, toast, compactTickerOnly }: Prop
     if (liveData?.items) {
       liveData.items.slice(0, 6).forEach((item) => {
         list.push({
-          title: isArabic ? item.title.ar : item.title.en,
+          title: localizedLiveNews(item.title, lang),
           category: item.category,
           source: typeof item.source === 'string' ? item.source : (item.source as any)?.name || 'محرر الأخبار',
           isHot: true,
@@ -84,7 +85,7 @@ export function GeneralNewsPeriodic({ lang, go, toast, compactTickerOnly }: Prop
       });
     });
     return list;
-  }, [liveData, isArabic]);
+  }, [liveData, isArabic, lang]);
 
   // Rolling periodic ticker animation
   useEffect(() => {

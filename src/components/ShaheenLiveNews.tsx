@@ -4,7 +4,7 @@ import type { SupportedLanguage } from '../types/i18n';
 import { fmt, LOCALE_MAP } from '../لغات/localize';
 import { makeNewsT } from '../لغات/newsL10n';
 import type { NewsTextKey } from '../لغات/newsKeys';
-import { storeLocalized } from '../لغات/storeL10n';
+import { localizedLiveNews } from '../لغات/liveNewsL10n';
 import { loadLiveNews, relativeTime, type NewsFile } from '../utils/liveNews';
 
 
@@ -53,7 +53,7 @@ export function ShaheenLiveNews({ currentLang = 'ar' }: { currentLang?: Supporte
           {news.editor === 'shaheen' && news.digest && (
             <div className="mt-4 rounded-2xl bg-stone-900 p-4 text-sm leading-relaxed text-amber-50">
               <p className="mb-1 text-xs font-extrabold text-amber-400">👑 {L('live_digest')}</p>
-              <p dir="auto">{storeLocalized(news.digest, currentLang)}</p>
+              <p dir="auto">{localizedLiveNews(news.digest, currentLang)}</p>
             </div>
           )}
           {news.editor === 'feeds' && <p className="mt-3 text-xs text-stone-500">{L('live_headlines')}</p>}
@@ -78,14 +78,14 @@ export function ShaheenLiveNews({ currentLang = 'ar' }: { currentLang?: Supporte
                     <span className="font-bold text-stone-700">{item.source}</span>
                     {item.publishedAt && <time dateTime={item.publishedAt}>{relativeTime(item.publishedAt, locale)}</time>}
                   </div>
-                  <h3 className="text-[15px] font-extrabold leading-snug text-stone-900" dir="auto">{storeLocalized(item.title, currentLang)}</h3>
-                  {storeLocalized(item.summary, currentLang) !== storeLocalized(item.title, currentLang) && (
-                    <p className="text-sm leading-relaxed text-stone-700" dir="auto">{storeLocalized(item.summary, currentLang)}</p>
+                  <h3 className="text-[15px] font-extrabold leading-snug text-stone-900" dir="auto">{localizedLiveNews(item.title, currentLang)}</h3>
+                  {localizedLiveNews(item.summary, currentLang) !== localizedLiveNews(item.title, currentLang) && (
+                    <p className="text-sm leading-relaxed text-stone-700" dir="auto">{localizedLiveNews(item.summary, currentLang)}</p>
                   )}
                   {item.note && (
                     <p className="flex gap-1.5 rounded-xl bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-950" dir="auto">
                       <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden />
-                      <span><b>{L('live_note')}</b> {storeLocalized(item.note, currentLang)}</span>
+                      <span><b>{L('live_note')}</b> {localizedLiveNews(item.note, currentLang)}</span>
                     </p>
                   )}
                 </div>
