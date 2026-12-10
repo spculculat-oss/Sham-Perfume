@@ -1240,6 +1240,7 @@ export default function App() {
             onNavigateToTab={(tab) => navigateToTab(tab)}
             onOpenEnvironmentModal={handleOpenEnvironmentModal}
             onOpenPrivacyModal={handleOpenPrivacyModal}
+            showPlatformPromos={activeTab !== 'home' && activeTab !== 'perfumes'}
           />
         )}
 

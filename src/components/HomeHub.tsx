@@ -61,6 +61,8 @@ import {
   ThumbsUp,
   X,
   MessageSquarePlus,
+  GraduationCap,
+  ClipboardList,
 } from 'lucide-react';
 // «جديد من جوجل استوديو»: حركة «motion/react» بمقاطع AnimatePresence واحترام تفضيل تقليل الحركة.
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
@@ -681,6 +683,58 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           metric: 'تأثير السيليدج',
           timestamp: 'كيمياء العطور',
           actionHint: 'استعراض الجزيئات الحديثة',
+        },
+      ],
+    },
+
+    // 4.b «مدرسة شام للعطور»: the learning curriculum sits with the references, not the calculators.
+    {
+      id: 'portal_academy',
+      targetTab: 'academy',
+      category: 'knowledge',
+      titleAr: 'مدرسة شام للعطور — منهج تعليمي وتدريبي',
+      titleEn: 'Sham Perfume School — a hands-on curriculum',
+      subtitleAr: 'منهج من ٦ وحدات و٣٤ درساً: الشم واللغة العطرية، بطاقة المادة، الخامات، الجزيئات، بناء التركيبة، والأمان والشراء',
+      accentColor: 'from-amber-700 to-stone-800 text-amber-400 bg-amber-500/10',
+      borderGlow: 'hover:border-amber-500/50 hover:shadow-amber-900/10',
+      icons: [GraduationCap, ClipboardList, BookOpen, Layers],
+      statsBadge: '٦ وحدات · ٣٤ درساً · ٣٤ تدريباً',
+      news: [
+        {
+          id: 'ac1',
+          badge: 'قراءة بطاقة المادة',
+          title: '١٤ حقل تحكم قرارك قبل أول قطرة: الاسم والمرادفات، العائلة، الوصف، القوة، الجرعة، الحد، الذوبان، التخزين',
+          description: 'تدريب على ثلاث بطاقات مواد مختلفة النوع، وتنبيه لكل فخ متكرر: تصنيف بالاستخدام بدل الرائحة، أو تطبيق حد المنتج النهائي على الزيت المركز.',
+          metric: 'بطاقة + ٣ تدريبات',
+          timestamp: 'الوحدة الثانية',
+          actionHint: 'افتح درس قراءة البطاقة',
+        },
+        {
+          id: 'ac2',
+          badge: 'لغة الوصف',
+          title: '١٧ عائلة عطرية و٤٦ واصفاً بمعانيها وأمثلتها — من «حلو» إلى وصف دقيق',
+          description: 'كل واصف له معنى وأمثلة من الخامات، مع تحذير للخطأ الشائع في كل عائلة، عشان التصنيف يبقى ثابت في دفترك.',
+          metric: '١٧ عائلة · ٤٦ واصفاً',
+          timestamp: 'الوحدة الأولى',
+          actionHint: 'استعرض العائلات والواصفات',
+        },
+        {
+          id: 'ac3',
+          badge: 'بناء التركيبة',
+          title: 'أكورد من ٥ أدوار: شخصية، ناشر، تثبيت، لمسة، وجسر — ثم حساب الأوزان والتعتيق والاختبار الأعمى',
+          description: 'الوحدة الخامسة تربط الحساب بالتنفيذ: تحويل النسب لأوزان، توزيع المراحل، الكحول والتعتيق، ثم تقييم بدرجات بدل الانطباع.',
+          metric: '٥ أدوار · ٧ دروس',
+          timestamp: 'الوحدة الخامسة',
+          actionHint: 'ابدأ بناء الأكورد',
+        },
+        {
+          id: 'ac4',
+          badge: 'الشراء والأمان',
+          title: 'الحدود والحساسية والأكسدة، ثم شهادات المورّد (SDS · CoA · TDS) وفحص ٥ نقاط قبل الاستخدام',
+          description: 'وخد بالك: المنهج تعليمي وليس بديلاً عن شهادة الدفعة أو وثائق السلامة، والأرقام المذكورة أمثلة شائعة للتدريب.',
+          metric: '١٠ أسئلة للمورّد',
+          timestamp: 'الوحدة السادسة',
+          actionHint: 'راجع وحدة الشراء',
         },
       ],
     },

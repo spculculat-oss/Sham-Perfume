@@ -59,6 +59,8 @@ interface TopPromoHubProps {
   onOpenEnvironmentModal?: () => void;
   onOpenPrivacyModal?: () => void;
   onSelectProduct?: (productId: number | string) => void;
+  /** Keep platform-page ads off the main hub, where the same destinations already have dedicated discovery sections. */
+  showPlatformPromos?: boolean;
 }
 
 interface CommercialScene {
@@ -140,24 +142,34 @@ export const TopPromoHub: React.FC<TopPromoHubProps> = ({
   onOpenEnvironmentModal,
   onOpenPrivacyModal,
   onSelectProduct,
+  showPlatformPromos = true,
 }) => {
   const rtl = isRTL(currentLang);
   const L = makeBannerT(currentLang);
   const platformPromos = useMemo(() => localizedPlatformPromos(currentLang), [currentLang]);
   const reelSlides = useMemo<ReelSlide[]>(() => [
     ...SCENES.map((scene) => ({ kind: 'fragrance' as const, id: scene.id, image: scene.image, scene })),
-    ...platformPromos.map((promo) => ({
+    ...(showPlatformPromos ? platformPromos.map((promo) => ({
       kind: 'platform' as const,
       id: promo.id,
       image: PLATFORM_PROMO_BACKDROPS[promo.visual],
       promo,
-    })),
-  ], [platformPromos]);
+    })) : []),
+  ], [platformPromos, showPlatformPromos]);
 
   const [expanded, setExpanded] = useState(true);
   const [reelIndex, setReelIndex] = useState(0);
   const [previousReelIndex, setPreviousReelIndex] = useState<number | null>(null);
   const reelFadeTimerRef = useRef<number | null>(null);
+  // The route can change while this shared banner stays mounted; reset its slide when the available reel changes.
+  useEffect(() => {
+    setReelIndex(0);
+    setPreviousReelIndex(null);
+    if (reelFadeTimerRef.current !== null) {
+      window.clearTimeout(reelFadeTimerRef.current);
+      reelFadeTimerRef.current = null;
+    }
+  }, [showPlatformPromos]);
   const [isPlaying, setIsPlaying] = useState(true);
   const [productSlideIndex, setProductSlideIndex] = useState(0);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
@@ -206,7 +218,7 @@ export const TopPromoHub: React.FC<TopPromoHubProps> = ({
   const photoOf = (p: StoreProduct): string | undefined => (p.images.length ? p.images : p.imageUrl ? [p.imageUrl] : []).find((u) => !failedImages[u]);
   const markFailed = (url: string) => setFailedImages((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
 
-  // The reel keeps the original fragrance commercials, then rotates through the complete page-promo set.
+  // The reel keeps the original fragrance campaigns; page ads are optional when a page already has its own discovery hub.
   const activeSlide = reelSlides[reelIndex] ?? reelSlides[0]!;
   const activeScene = activeSlide.kind === 'fragrance' ? activeSlide.scene : null;
   const activePromo = activeSlide.kind === 'platform' ? activeSlide.promo : null;

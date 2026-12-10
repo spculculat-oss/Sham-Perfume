@@ -18,6 +18,8 @@ export interface AiPack {
   ui?: Record<string, string>;
   store?: Record<string, string>;
   text?: Record<string, string>;
+  /** Live news, keyed by the exact English source so edited news never reuses a stale translation. */
+  news?: Record<string, string>;
 }
 
 const PACKS = new Map<string, AiPack>();
@@ -34,3 +36,6 @@ export const aiUi = (lang: string, key: string): string | undefined => PACKS.get
 export const aiStore = (lang: string, key: string): string | undefined => PACKS.get(lang)?.store?.[key] || undefined;
 export const aiText = (lang: string, english: string | undefined): string | undefined =>
   (english ? PACKS.get(lang)?.text?.[english] : undefined) || undefined;
+
+export const aiNews = (lang: string, english: string | undefined): string | undefined =>
+  (english ? PACKS.get(lang)?.news?.[english] : undefined) || undefined;
