@@ -399,7 +399,7 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
                 </div>
               </div>
 
-              {/* IFRA Safety & Flask Visual */}
+              {/* Training challenge points & flask visual */}
               <div className="lg:col-span-5 p-4 rounded-2xl bg-stone-900 text-white flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-1.5 font-bold text-amber-300">
