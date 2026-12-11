@@ -249,3 +249,67 @@ test('the IFRA certificate scan is one gate search with the formula’s material
     assert.deepEqual(out.sources.map((s) => s.url), ['https://ifraorg.org/cert']);
   } finally { globalThis.fetch = real; }
 });
+
+test('an Arabic trade name is also searched in Latin, so a name the encyclopedia does not index still answers', async () => {
+  const { latinGuess, researchQueries, RESEARCH_LIMITS } = await import('../src/utils/designers/research');
+  assert.equal(latinGuess('Yara Candy'), '', 'a Latin name needs no transliteration');
+  const latin = latinGuess('ياراكاندى');
+  assert.ok(/^[A-Za-z ]+$/.test(latin) && latin.length >= 5, `the Latin spelling is usable: ${latin}`);
+  assert.ok(latin.toLowerCase().startsWith('yara'), latin);
+  assert.ok(latinGuess('مسك أبيض').split(' ').length === 2, 'two Arabic words stay two Latin words');
+
+  const queries = researchQueries('ياراكاندى', 'ar');
+  assert.ok(queries.length >= 2 && queries.length <= RESEARCH_LIMITS.searches, 'a lookup spends at most two searches');
+  assert.ok(queries[0].includes('ياراكاندى'), 'the name as typed is asked first');
+  assert.ok(queries.some((q) => q.includes(latin)), 'then its Latin spelling');
+  assert.equal(researchQueries('Yara Candy', 'ar').length, 2, 'a Latin name is not transliterated again');
+  assert.deepEqual(researchQueries('   ', 'ar'), []);
+});
+
+test('when the gateway finds no page, Shaheen is asked to search himself and the answer is marked as expertise', async () => {
+  const real = globalThis.fetch;
+  const calls: { url: string; body?: string }[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, body: typeof init?.body === 'string' ? init.body : undefined });
+    const json = (data: unknown) => new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (url.includes('/api/workspace/search')) return json({ results: [], kind: 'encyclopedia' });
+    return json({ reply: '```json\n{"kind":"material","nameEn":"Yara Kandy","layer":"heart","families":["gourmand","sweet"],"note":"accord حلو فاكهي","confidence":"low"}\n```', sources: [] });
+  }) as typeof fetch;
+  try {
+    const { researchOnWeb } = await import('../src/utils/designers/researchApi');
+    const out = await researchOnWeb('ياراكاندى', 'ar');
+    assert.equal(out.ok, true, JSON.stringify(out));
+    if (!out.ok) return;
+    assert.equal(out.material.layer, 'heart');
+    assert.equal(out.material.via, 'model', 'no page behind it: expertise, not proof');
+    assert.deepEqual(out.material.sources, []);
+    assert.equal(out.material.ifra, undefined, 'a limit is never invented when nothing was found');
+    assert.ok(out.queries.length >= 2, 'both spellings were tried');
+    const searchCalls = calls.filter((c) => c.url.includes('/api/workspace/search'));
+    assert.equal(searchCalls.length, 2, 'the two queries, then it stops');
+    const askCall = calls[calls.length - 1];
+    assert.ok(askCall.url.includes('/api/workspace/ask'));
+    const askBody = JSON.parse(askCall.body || '{}');
+    assert.equal(askBody.search, true, 'Shaheen searches for himself instead of being refused');
+    assert.equal(askBody.context, undefined, 'there was nothing to carry as context');
+    assert.ok(String(askBody.messages[0].text).includes('دوّر إنت'), 'the prompt tells him to search');
+  } finally { globalThis.fetch = real; }
+
+  // With real pages the answer keeps them too, and the material is a web finding.
+  const withPages = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    const json = (data: unknown) => new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (url.includes('/api/workspace/search')) return json({ results: [{ title: 'Yara Candy notes', url: 'https://example.org/yara', snippet: 'sweet' }], kind: 'web' });
+    return json({ reply: '{"kind":"perfume","nameEn":"Yara Candy","layer":"heart","families":["gourmand"],"confidence":"high"}', sources: [{ title: 'Yara Candy', url: 'https://example.org/yara', snippet: '' }] });
+  }) as typeof fetch;
+  try {
+    const { researchOnWeb } = await import('../src/utils/designers/researchApi');
+    const out = await researchOnWeb('ياراكاندى', 'ar');
+    assert.equal(out.ok, true);
+    if (!out.ok) return;
+    assert.equal(out.material.via, 'web');
+    assert.deepEqual(out.material.sources.map((s) => s.url), ['https://example.org/yara']);
+  } finally { globalThis.fetch = withPages; }
+});

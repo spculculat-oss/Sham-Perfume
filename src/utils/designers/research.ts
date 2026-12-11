@@ -33,6 +33,8 @@ export const RESEARCH_LIMITS = {
   limitMin: 0, limitMax: 100,
   matches: 8,
   allergens: 12,
+  /** The most web queries one lookup may spend before it stops (each one can take seconds). */
+  searches: 2,
 } as const;
 
 const LAYERS: Layer[] = ['top', 'heart', 'base'];
@@ -40,8 +42,11 @@ const TAGS = Object.keys(TAG_LABEL) as ScentTag[];
 export type IfraStatus = 'none' | 'restricted' | 'phototoxic' | 'prohibited';
 const IFRA_STATUSES: IfraStatus[] = ['none', 'restricted', 'phototoxic', 'prohibited'];
 export type ResearchKind = 'material' | 'perfume' | 'unknown';
-/** `web`: found on «بوابة الإنترنت»; `bank`: a finished perfume the site's own library already knows. */
-export type ResearchVia = 'web' | 'bank';
+/**
+ * `web`: found on «بوابة الإنترنت» with real pages; `bank`: a finished perfume the site's own library already knows;
+ * `model`: no page was found and Shaheen answered from his perfumery expertise — always shown as unconfirmed.
+ */
+export type ResearchVia = 'web' | 'bank' | 'model';
 
 export interface ResearchSource { title: string; url: string }
 export interface ResearchedMaterial {
@@ -109,6 +114,40 @@ export const normalizeName = (text: string): string => text
 
 /** The key two spellings of one name share («يارا كاندي» = «ياراكاندي»): used to regroup and to replace the lines. */
 export const nameKey = (text: string): string => normalizeName(text).replace(/\s+/g, '');
+
+/**
+ * The Latin spelling of an Arabic name, best effort: «ياراكاندى» → «Yarakandy», «مسك أبيض» → «Misk Abyad».
+ * A supplier writes his material in Latin on the certificate, and the web answers far better to that spelling than to
+ * an Arabic trade name nothing indexes. Pure and deterministic — no model, no request.
+ */
+const AR_LATIN: Record<string, string> = {
+  ا: 'a', ب: 'b', ت: 't', ث: 'th', ج: 'j', ح: 'h', خ: 'kh', د: 'd', ذ: 'dh', ر: 'r', ز: 'z', س: 's', ش: 'sh',
+  ص: 's', ض: 'd', ط: 't', ظ: 'z', ع: 'a', غ: 'gh', ف: 'f', ق: 'q', ك: 'k', ل: 'l', م: 'm', ن: 'n', ه: 'h',
+  و: 'w', ي: 'y', ء: '',
+};
+
+export function latinGuess(text: string): string {
+  const clean = normalizeName(text);
+  if (!/[\p{Script=Arabic}]/u.test(clean)) return '';
+  const chars = [...clean];
+  let out = '';
+  chars.forEach((ch, i) => {
+    if (/\s/.test(ch)) { out += ' '; return; }
+    if (/[\p{Script=Latin}\p{N}]/u.test(ch)) { out += ch; return; }
+    // و inside a word is the long «ou» («روج» → «Rouj»), at its start it is a «w» («ورد» → «Ward»).
+    const medial = ch === 'و' && i > 0 && i + 1 < chars.length && !/\s/.test(chars[i - 1]) && !/\s/.test(chars[i + 1]) && !/[اويى]/.test(chars[i + 1]);
+    out += medial ? 'ou' : AR_LATIN[ch] ?? '';
+  });
+  const words = out.split(/\s+/).filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1));
+  // «ياراكاندى» is two words written together: a split after a long vowel («Yara|Kandy») is what the product is
+  // actually called, and the web answers to it. Only when both halves are real words' length, never for a short name.
+  if (words.length === 1) {
+    const word = words[0];
+    const at = [...word].findIndex((ch, i) => i >= 3 && word.length - i >= 3 && /[aeiouy]/i.test(word[i - 1]));
+    if (at > 0) words.splice(0, 1, word.slice(0, at), word.slice(at).charAt(0).toUpperCase() + word.slice(at).slice(1));
+  }
+  return words.join(' ').slice(0, 60);
+}
 
 const httpUrl = (raw: unknown): string | undefined => {
   if (typeof raw !== 'string') return undefined;
@@ -197,6 +236,20 @@ export function researchQuery(name: string, lang: SupportedLanguage): string {
     : `IFRA certificate fragrance material «${clean}» — use level in fine fragrance and allergens`;
 }
 
+/**
+ * The queries tried, short first: an Arabic trade name nothing indexes needs its Latin spelling («Yarakandy»), and a
+ * finished perfume needs the plain name far more than the long IFRA phrasing. The browser stops at the first query
+ * that really brings pages, so a name that is found costs one search.
+ */
+export function researchQueries(name: string, lang: SupportedLanguage): string[] {
+  const clean = clip(name, RESEARCH_LIMITS.nameChars);
+  if (!clean) return [];
+  const latin = latinGuess(clean);
+  const plain = lang === 'ar' ? `«${clean}» عطر أو مادة عطرية` : `"${clean}" perfume or fragrance material`;
+  const latinQ = latin && latin.toLowerCase() !== clean.toLowerCase() ? `${latin} fragrance accord or material IFRA` : '';
+  return [...new Set([plain, latinQ, researchQuery(clean, lang)].filter(Boolean))].slice(0, RESEARCH_LIMITS.searches);
+}
+
 /** The compact bank list the asker must map a finished perfume onto. */
 export function bankCatalogue(): string {
   return PERFUME_MATERIALS.map((m) => `${m.id} — ${m.name.en} — ${m.layer}`).join('\n');
@@ -206,8 +259,9 @@ export function bankCatalogue(): string {
  * The instruction Shaheen's workspace receives: use only what the gate found, answer in strict JSON, never invent a
  * number. The page parses it with parseResearched() below.
  */
-export function researchPrompt(name: string, lang: SupportedLanguage): string {
+export function researchPrompt(name: string, lang: SupportedLanguage, opts: { deep?: boolean } = {}): string {
   const clean = clip(name, RESEARCH_LIMITS.nameChars);
+  const deep = opts.deep === true;
   const tags = TAGS.join(', ');
   const shape = [
     '{',
@@ -224,7 +278,10 @@ export function researchPrompt(name: string, lang: SupportedLanguage): string {
   if (lang === 'ar') {
     return [
       `إنت شاهين، خبير العطور في شام بيرفيوم. مصمم كتب في معمل المصممين مادة اسمها «${clean}» وهي مش في بنك المعمل.`,
-      'تحت في المرفقات نتايج «بوابة الإنترنت». استخدمها هي بس. ماتخترعش رقم ولا اسم ولا رابط مش موجود فيها.',
+      deep
+        ? 'البحث على «بوابة الإنترنت» مارجعش صفحات للاسم ده، فدوّر إنت عليه دلوقتي (بحثك على الإنترنت شغال) قبل ما ترد.'
+        : 'تحت في المرفقات نتايج «بوابة الإنترنت». استخدمها هي بس. ماتخترعش رقم ولا اسم ولا رابط مش موجود فيها.',
+      deep ? 'لو دوّرت ولسه مش لاقي تفاصيل موثوقة: اكتب في note اللي تعرفه من خبرتك العطرية (الطبقة والعائلات) وصيت إنها غير مؤكدة، حط confidence = low، وسيب limitPct فاضي، وماتكتبش أي رابط من عندك.' : '',
       '- لو الاسم مادة خام (زيت، مطلق، جزيء، أكورد أو اسم تجاري لمادة) → kind = material.',
       '- لو الاسم عطر جاهز أو ماركة → kind = perfume، وفي matches حط ids المواد من بنك المعمل اللي بتشيل ريحته.',
       '- لو البحث مارجعش تفاصيل موثوقة → kind = unknown واكتب في note إن البحث مارجعش تفاصيل، وخلّي الأرقام فاضية.',
@@ -234,11 +291,14 @@ export function researchPrompt(name: string, lang: SupportedLanguage): string {
       'layer: top خفيف وسريع، heart متوسط، base ثقيل بيثبت. limitPct = أقصى % من المنتج النهائي للفئة 4 (لو مش معروف سيبها). fraction = نسبة المادة المسببة للحساسية جوه المادة (0.35 يعني 35%). lifeHours = ساعات على الجلد. strength من 1 (خفيف) لـ 50 (قوي جداً).',
       'بنك المعمل (id — الاسم — الطبقة):',
       bankCatalogue(),
-    ].join('\n');
+    ].filter(Boolean).join('\n');
   }
   return [
     `You are Shaheen, Sham Perfume's perfumery expert. A designer typed a material called «${clean}» in the designer lab and it is not in the lab's bank.`,
-    'Attached below are the results from the platform internet gateway. Use only those. Never invent a number, a name or a link that is not there.',
+    deep
+      ? 'The platform internet gateway returned no pages for this name, so search for it yourself now (your own web search is on) before answering.'
+      : 'Attached below are the results from the platform internet gateway. Use only those. Never invent a number, a name or a link that is not there.',
+    deep ? 'If you searched and still found nothing trustworthy: say in note what your perfumery knowledge says (the layer and the families) and that it is unconfirmed, set confidence = low, leave limitPct empty, and never write a link of your own.' : '',
     '- A raw material (oil, absolute, molecule, accord or a trade name for one) → kind = material.',
     '- A finished perfume or a brand → kind = perfume, and put in matches the bank material ids that carry its scent.',
     '- No trustworthy detail in the results → kind = unknown, say so in note, and leave the numbers empty.',
@@ -248,7 +308,7 @@ export function researchPrompt(name: string, lang: SupportedLanguage): string {
     'layer: top is light and fleeting, heart is the middle, base is heavy and lasting. limitPct = the maximum % of the finished Category 4 product (omit when unknown). fraction = the share of the allergen inside the material (0.35 = 35%). lifeHours = hours on skin. strength from 1 (faint) to 50 (very strong).',
     'The lab bank (id — name — layer):',
     bankCatalogue(),
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 /** Reads the JSON out of the workspace reply (a fenced block, or bare JSON between the first and last braces). */
@@ -268,7 +328,7 @@ const strArray = (v: unknown, max: number): string[] => Array.isArray(v) ? v.map
  * The parsed, sanitised research of one name. Numbers outside sane ranges are dropped (never shown as fact), text is
  * clipped, unknown families/layers fall back to safe values, and only the gate's own sources survive.
  */
-export function parseResearched(reply: string, name: string, sources: readonly { title?: unknown; url?: unknown }[] = [], at: string = new Date().toISOString()): ResearchedMaterial | undefined {
+export function parseResearched(reply: string, name: string, sources: readonly { title?: unknown; url?: unknown }[] = [], at: string = new Date().toISOString(), via: ResearchVia = 'web'): ResearchedMaterial | undefined {
   const raw = extractJson(reply);
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
@@ -303,7 +363,7 @@ export function parseResearched(reply: string, name: string, sources: readonly {
     strength: num(r.strength, RESEARCH_LIMITS.strengthMin, RESEARCH_LIMITS.strengthMax),
     density: num(r.density, RESEARCH_LIMITS.densityMin, RESEARCH_LIMITS.densityMax),
     matches, ...(note ? { note } : {}),
-    sources: cleanSources(sources), via: 'web', at,
+    sources: cleanSources(sources), via, at,
   };
 }
 
@@ -329,8 +389,12 @@ export function researchedMaterial(r: ResearchedMaterial): PerfumeMaterial {
       ? { kind: r.ifra.status, limit: r.ifra.status === 'prohibited' ? 0 : r.ifra.limitPct ?? 0, conservative: true, why: { ar: r.ifra.why || 'من بحث بوابة الإنترنت — راجع شهادة المورد', en: r.ifra.why || 'From the internet gateway search — check the supplier certificate' } }
       : undefined,
     note: {
-      ar: `بحث شاهين على الإنترنت${r.sources.length ? ` (${r.sources.length} مصدر)` : ''} — الحد النهائي هو شهادة المورد للوت.${r.note ? ` ${r.note}` : ''}`,
-      en: `Researched by Shaheen on the web${r.sources.length ? ` (${r.sources.length} sources)` : ''} — the supplier's certificate for the lot is what binds.${r.note ? ` ${r.note}` : ''}`,
+      ar: r.via === 'model'
+        ? `من خبرة شاهين العطرية، من غير صفحة مؤكدة على الإنترنت — إرشادي، والحد النهائي شهادة المورد للوت.${r.note ? ` ${r.note}` : ''}`
+        : `بحث شاهين على الإنترنت${r.sources.length ? ` (${r.sources.length} مصدر)` : ''} — الحد النهائي هو شهادة المورد للوت.${r.note ? ` ${r.note}` : ''}`,
+      en: r.via === 'model'
+        ? `From Shaheen's perfumery expertise, with no confirmed page online — a guide; the supplier's certificate for the lot binds.${r.note ? ` ${r.note}` : ''}`
+        : `Researched by Shaheen on the web${r.sources.length ? ` (${r.sources.length} sources)` : ''} — the supplier's certificate for the lot is what binds.${r.note ? ` ${r.note}` : ''}`,
     },
   };
 }
@@ -438,12 +502,12 @@ export function recordReviewPrompt(record: string, lang: SupportedLanguage): str
  * When the assistant answered in prose instead of the JSON asked for: what he said is still kept, with the gate's
  * own sources, as an unconfirmed finding — never dressed up as a number or a limit.
  */
-export function proseResearched(reply: string, name: string, sources: readonly { title?: unknown; url?: unknown }[] = [], at: string = new Date().toISOString()): ResearchedMaterial | undefined {
+export function proseResearched(reply: string, name: string, sources: readonly { title?: unknown; url?: unknown }[] = [], at: string = new Date().toISOString(), via: ResearchVia = 'web'): ResearchedMaterial | undefined {
   const note = clip(String(reply || '').replace(/```[\s\S]*?```/g, ' ').replace(/[{}"]/g, ' '), RESEARCH_LIMITS.noteChars);
   if (note.length < 12) return undefined;
   return {
     id: researchId(name), name: clip(name, RESEARCH_LIMITS.nameChars), kind: 'unknown', layer: 'heart', tags: [],
-    allergens: [], matches: [], note, sources: cleanSources(sources), via: 'web', at,
+    allergens: [], matches: [], note, sources: cleanSources(sources), via, at,
   };
 }
 

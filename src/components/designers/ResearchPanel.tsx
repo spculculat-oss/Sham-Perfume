@@ -17,8 +17,8 @@ import type { SupportedLanguage } from '../../types/i18n';
 import { fmt, loc } from '../../لغات/localize';
 import type { DesignersKey } from '../../لغات/designersL10n';
 import {
-  IFRA_CERT_CHECKLIST, IFRA_STATUS_LABEL, RESEARCH_KIND_LABEL, localDecomposition, recordReviewPrompt, researchSummary,
-  type ResearchSource, type ResearchedMaterial,
+  IFRA_CERT_CHECKLIST, IFRA_STATUS_LABEL, RESEARCH_KIND_LABEL, latinGuess, localDecomposition, recordReviewPrompt,
+  researchSummary, type ResearchSource, type ResearchedMaterial,
 } from '../../utils/designers/research';
 import { certificateScan, researchOnWeb, type CertificateScan, type ResearchFailure } from '../../utils/designers/researchApi';
 import { perfumeMaterial } from '../../utils/designers/perfumeMaterials';
@@ -27,7 +27,7 @@ export interface ResearchTarget { name: string; lines: { index: number; pct: num
 type Card =
   | { status: 'loading' }
   | { status: 'done'; material: ResearchedMaterial }
-  | { status: 'error'; reason: ResearchFailure; sources?: ResearchSource[] };
+  | { status: 'error'; reason: ResearchFailure; sources?: ResearchSource[]; queries?: string[] };
 
 interface Props {
   lang: SupportedLanguage;
@@ -70,14 +70,17 @@ export function ResearchPanel(p: Props) {
     ? { solid: 'bg-amber-700 border-amber-700', soft: 'bg-amber-50 border-amber-200', text: 'text-amber-900', chip: 'bg-amber-100 text-amber-900 border-amber-200' }
     : { solid: 'bg-rose-700 border-rose-700', soft: 'bg-rose-50 border-rose-200', text: 'text-rose-900', chip: 'bg-rose-100 text-rose-900 border-rose-200' };
 
-  const look = (name: string) => {
+  /** `key` is the card the answer belongs to: an Arabic name looked up again in Latin stays on the same card. */
+  const look = (name: string, key: string = name) => {
     const clean = name.trim();
     if (!clean) return;
-    setCards((c) => ({ ...c, [clean]: { status: 'loading' } }));
+    setCards((c) => ({ ...c, [key]: { status: 'loading' } }));
     void researchOnWeb(clean, lang).then((out) => {
       setCards((c) => ({
         ...c,
-        [clean]: out.ok ? { status: 'done', material: out.material } : { status: 'error', reason: out.reason, ...(out.sources ? { sources: out.sources } : {}) },
+        [key]: out.ok
+          ? { status: 'done', material: out.material }
+          : { status: 'error', reason: out.reason, ...(out.sources ? { sources: out.sources } : {}), queries: out.queries },
       }));
     });
   };
@@ -115,6 +118,7 @@ export function ResearchPanel(p: Props) {
         </div>
       )}
       {m.via === 'web' && <p className="text-[10px] text-stone-500 flex items-start gap-1"><ShieldCheck className="w-3 h-3 shrink-0 mt-0.5" /> {dt('researchUnconfirmed')}</p>}
+      {m.via === 'model' && <p className="text-[10px] text-stone-500 flex items-start gap-1"><ShieldCheck className="w-3 h-3 shrink-0 mt-0.5" /> {dt('researchExpertise')}</p>}
       {(p.onAccept || p.onDecompose) && (
         <div className="flex flex-wrap gap-1.5 pt-1">
           {p.onAccept && <SmallButton solid={tone.solid} onClick={() => p.onAccept!(m)} testId="research-accept"><Plus className="w-3.5 h-3.5" /> {dt('researchAccept')}</SmallButton>}
@@ -166,8 +170,16 @@ export function ResearchPanel(p: Props) {
               {card?.status === 'error' && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 space-y-1.5">
                   <p className="text-xs font-bold text-amber-900 flex items-start gap-1.5"><AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" /> {reasonText(card.reason)}</p>
+                  {card.queries?.length ? (
+                    <p className="text-[10px] text-stone-600 break-words" dir="auto"><b>{dt('researchSearched')}:</b> {card.queries.join(' · ')}</p>
+                  ) : null}
                   <div className="flex flex-wrap gap-1.5">
                     <SmallButton onClick={() => p.onAsk(fmt(dt('askResearch'), { name: target.name }))}><MessageCircle className="w-3.5 h-3.5" /> {dt('askShaheen')}</SmallButton>
+                    {latinGuess(target.name) && (
+                      <SmallButton onClick={() => look(latinGuess(target.name), target.name)} testId="research-latin">
+                        <Search className="w-3.5 h-3.5" /> {dt('researchTryLatin')} <span dir="ltr">{latinGuess(target.name)}</span>
+                      </SmallButton>
+                    )}
                     <SmallButton onClick={() => look(target.name)}><Search className="w-3.5 h-3.5" /> {dt('researchAgain')}</SmallButton>
                     {card.sources?.length ? card.sources.slice(0, 3).map((s) => (
                       <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-800 underline break-all"><ExternalLink className="w-3 h-3" /> {s.title}</a>
