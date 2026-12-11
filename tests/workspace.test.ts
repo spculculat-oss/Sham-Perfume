@@ -3,7 +3,7 @@ import test from 'node:test';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { strFromU8, unzipSync } from 'fflate';
-import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, readPage, ReadError, webSearch, workspaceInstruction } from '../server/workspace';
+import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, readPage, ReadError, webSearch, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
 import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
 import { codeBlocks, fileNameFor, imageRequest, previewDocument, segments, stripImageRequest } from '../src/workspace/codeBlocks';
 import { cellNumber, parseMarkdown, slidesOf, tablesOf } from '../src/workspace/markdownDoc';
@@ -94,9 +94,21 @@ test('workspace: Shaheen is a general assistant and never names an AI vendor', (
   assert.match(workspaceInstruction('en'), /Always reply in English, even if the visitor writes in another language/);
 });
 
-async function withServer(env: Record<string, string>, fetcher: typeof fetch, run: (base: string) => Promise<void>) {
+test('workspace writing and private planning follow the visitor-selected language for every supported locale', () => {
+  for (const language of SUPPORTED_LANGUAGES) {
+    const selected = language.nativeName;
+    const directive = workspaceLanguageDirective(language.code);
+    assert.ok(directive.includes(`Use ${selected} for all visitor-facing writing`), language.code);
+    assert.ok(directive.includes(`private planning and reasoning in ${selected}`), language.code);
+    assert.ok(workspaceInstruction(language.code, 'plan').endsWith(directive), `plan task: ${language.code}`);
+  }
+  assert.match(workspaceInstruction('en', 'site'), /"lang":"en"/);
+  assert.match(workspaceInstruction('ar', 'site'), /"lang":"ar"/);
+});
+
+async function withServer(env: Record<string, string>, fetcher: typeof fetch, run: (base: string) => Promise<void>, webGate?: WorkspaceWebGate) {
   const app = express();
-  app.use('/api/workspace', createWorkspaceRouter({ env, fetch: fetcher, lookup: publicLookup }));
+  app.use('/api/workspace', createWorkspaceRouter({ env, fetch: fetcher, lookup: publicLookup, webGate }));
   const server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   try { await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/workspace`); } finally { server.close(); }
@@ -156,6 +168,45 @@ test('workspace routes: the ask route answers with the engine and adds numbered 
   assert.ok(calls.some((u) => u.includes('openai')));
 });
 
+test('workspace chat, search and page reading all use the shared internet gateway', async () => {
+  const requests: Array<{ kind?: string; bot?: string; q?: string; url?: string; lang?: string; live?: boolean }> = [];
+  const gate: WorkspaceWebGate = {
+    async fetch(body) {
+      const request = body as { kind?: string; bot?: string; q?: string; url?: string; lang?: string; live?: boolean };
+      requests.push(request);
+      if (request.kind === 'read') return { kind: 'read', sources: [{ title: 'Incident report', url: request.url || 'https://report.example/incident', snippet: '' }], page: { url: request.url || 'https://report.example/incident', title: 'Incident report', text: 'Verified report text.', truncated: false }, via: 'page', cached: false, at: new Date().toISOString() };
+      return { kind: 'search', answer: 'Current reporting from the connected internet gateway.', sources: [{ title: 'Incident report', url: 'https://report.example/incident', snippet: 'Verified incident coverage.' }], via: 'web', cached: false, at: new Date().toISOString() };
+    },
+  };
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('openai')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      assert.match(body.messages?.at(-1)?.content || '', /\[1\] Incident report/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'ملابسات الحادث بحسب المصدر [1].' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Workspace bypassed the injected gateway: ${url}`);
+  }) as unknown as typeof fetch;
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789' }, fetcher, async (base) => {
+    const ask = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'ارجع للانترنت وهاتلي ملابسات الحادث كاملة' }], language: 'ar' });
+    assert.equal(ask.status, 200);
+    const answer = await ask.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.equal(answer.reply, 'ملابسات الحادث بحسب المصدر [1].');
+    assert.equal(answer.sources[0]?.url, 'https://report.example/incident');
+
+    const search = await post(`${base}/search`, { q: 'latest incident news', language: 'en' });
+    assert.equal(search.status, 200);
+    assert.equal((await search.json() as { kind: string }).kind, 'web');
+
+    const read = await post(`${base}/read`, { url: 'https://report.example/incident', language: 'en' });
+    assert.equal(read.status, 200);
+    assert.equal((await read.json() as { text: string }).text, 'Verified report text.');
+  }, gate);
+  assert.equal(requests.length, 3);
+  assert.ok(requests.every((request) => request.bot === 'shaheen_workspace'));
+  assert.ok(requests.some((request) => request.live && request.q?.includes('ملابسات الحادث كاملة')));
+  assert.ok(requests.some((request) => request.kind === 'read' && request.url === 'https://report.example/incident'));
+});
+
 test('workspace route: current news never falls back to a model trained on stale information when live search is unavailable', async () => {
   let modelWasCalled = false;
   const fetcher = (async (url: string) => {
@@ -173,6 +224,27 @@ test('workspace route: current news never falls back to a model trained on stale
     assert.deepEqual(result.sources, []);
     assert.equal(modelWasCalled, false, 'a general model must not answer a current-news question without live sources');
   });
+});
+
+test('Arabic Russia-Ukraine war news gets English and Arabic live-search equivalents', async () => {
+  const query = 'ايه آخر أخبار حرب روسيا وأوكرانيا؟';
+  const queries = multilingualSearchQueries(query, 'ar');
+  assert.deepEqual(queries, ['latest Russia Ukraine war news updates today', query]);
+  const prompt = multilingualSearchPrompt(query, 'ar');
+  assert.match(prompt, /latest Russia Ukraine war news updates today/);
+  assert.match(prompt, /ايه آخر أخبار حرب روسيا وأوكرانيا؟/);
+
+  const searched: string[] = [];
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    if (url.hostname !== 'api.search.brave.com') throw new Error(`Unexpected search service: ${url.href}`);
+    searched.push(url.searchParams.get('q') || '');
+    return new Response(JSON.stringify({ web: { results: [{ title: `Coverage ${searched.length}`, url: `https://news.example/${searched.length}` }] } }), { headers: { 'content-type': 'application/json' } });
+  }) as unknown as typeof fetch;
+  const result = await webSearch(query, 'ar', { env: { BRAVE_SEARCH_API_KEY: 'brave-test-key' }, fetch: fetcher, live: true });
+  assert.deepEqual(searched, queries);
+  assert.equal(result.results.length, 2);
+  assert.equal(result.kind, 'web');
 });
 
 test('workspace search expands multilingual intent and combines every configured search platform', async () => {

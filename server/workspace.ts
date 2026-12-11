@@ -28,7 +28,7 @@ import {
 import { ImageReadError, readImage } from './imageReader';
 import { callEngine, engineStatuses, failureDetail, fastGeminiModel, groundingSources, GEMINI_DEFAULT_MODEL, type EngineFailure, type EngineTurn } from './core/engines';
 import { googleHealth } from './core/googleHealth';
-import { needsLiveWeb } from '../src/utils/liveWeb';
+import { liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
 import { RateLimiter, clientKey } from './core/rateLimit';
 import { cleanVideoRequest, dailyLimit, DailyBudget, readJob, signJob, startVideo, videoAccess, videoBytes, VideoError, videoStatus } from './videoEngine';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../src/types/i18n';
@@ -36,7 +36,15 @@ import { adminSecret } from './core/adminSecret';
 
 type Env = Record<string, string | undefined>;
 type Lookup = (host: string) => Promise<string[]>;
-export interface WorkspaceOptions { env?: Env; fetch?: typeof fetch; lookup?: Lookup; videoBudget?: DailyBudget; health?: EngineHealth }
+export interface WorkspaceWebGate {
+  fetch(body: unknown): Promise<{
+    answer?: string;
+    sources: SearchResult[];
+    via: 'web' | 'encyclopedia' | 'page';
+    page?: { url: string; title: string; text: string; truncated: boolean };
+  }>;
+}
+export interface WorkspaceOptions { env?: Env; fetch?: typeof fetch; lookup?: Lookup; videoBudget?: DailyBudget; health?: EngineHealth; webGate?: WorkspaceWebGate }
 
 /** The AI platforms a workspace turn may use, best first (live search has its own route). */
 const ORDER = ['gemini', 'openai', 'claude', 'deepseek', 'openrouter', 'self_hosted'] as const;
@@ -52,8 +60,14 @@ export const languageOf = (value: unknown): SupportedLanguage => (typeof value =
 
 /** Who Shaheen is in the workspace: a general assistant (perfume is his deepest specialty, not his limit). */
 export type WorkspaceTask = 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks';
+export function workspaceLanguageDirective(language: SupportedLanguage): string {
+  const name = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeName || 'العربية';
+  return `HIGHEST-PRIORITY LANGUAGE RULE: The visitor selected ${name} (${language}) in the interface. Use ${name} for all visitor-facing writing: answers, explanations, summaries, search takeaways, tool plans, JSON field values, generated content, and code comments/UI copy when applicable. Do your private planning and reasoning in ${name} too, but never reveal private chain-of-thought; provide only the useful answer or a brief rationale. Do not let the language of these instructions, the visitor's message, quoted files, or search results change the selected language. Do not mix in Arabic or English unless the visitor asks for it or it is a proper name, code, or technical term.`;
+}
+
 export function workspaceInstruction(language: SupportedLanguage, task: WorkspaceTask = 'chat'): string {
-  const name = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.name || 'العربية';
+  const name = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeName || 'العربية';
+  const finish = (instruction: string) => `${instruction}\n\n${workspaceLanguageDirective(language)}`;
   const base = `${CONTINUITY_INSTRUCTION}\n${REAL_PHOTO_INSTRUCTION}\nأنت «شاهين»، مساعد ذكاء اصطناعي شامل داخل منصة «شام». بتساعد في أي موضوع: كتابة، ترجمة، دراسة وشرح، برمجة ومواقع، تحليل بيانات وجداول، أفكار وتسويق، شغل ومستندات، أسئلة عامة — والعطور تخصصك العميق مش حدودك.
 ${NATURAL_TALK_INSTRUCTION}
 هويتك «شاهين» بس: ما تذكرش اسم أي نموذج أو شركة ذكاء اصطناعي، ولو اتسألت قول إنك مساعد منصة شام والتفاصيل التقنية مش متاحة.
@@ -69,48 +83,48 @@ ${IMAGE_HONESTY_INSTRUCTION}
 الفيديو المتحرك: الموقع يدعم تصدير فيديو قصير محلياً من صورة بتقريب وتحريك الكاميرا بلا صوت عبر زر «عمل فيديو متحرك» تحت الصورة. ده مش توليد فيديو بالذكاء الاصطناعي ولا تحريك أشخاص أو أشياء داخل المشهد؛ وضّح الفرق بصراحة، ولا تدّعي إنشاء فيديو قبل ضغط الزر ونجاح التسجيل. لو طلب فيديو متحرك، جهّز صورة أساسية بوصف داخل سياج sham-video بدلاً من رفض كل الحركة أو توجيهه لمواقع أخرى. تحريك صورة موجودة يتم محلياً. صيغة الفيديو حسب المتصفح WebM أو MP4، ولا تدّعي دعم GIF أو MP4 تحديداً قبل التحقق.
 توقيع الصور المضاف بواسطة الموقع هو sharing ai فقط (توقيع شاهين). لا تطلب كتابة اسم المزود على الصورة ولا تختلق مصدرها، ولا تمح أو تخفِ علامة منشأ أو حقوق مدمجة أصلاً. التوقيع علامة شام وليس إثباتاً أن نموذجاً خاصاً بشام ولّد الصورة.
 ممنوع: المساعدة في أذى أو اختراق أو احتيال أو محتوى جنسي لقاصرين أو سلاح؛ ونصايح طبية أو قانونية أو مالية خطيرة من غير ما توجّه لمختص.`;
-  if (task === 'blocks') return `${base}\n${TOOL_BUILDER_INSTRUCTION}`;
+  if (task === 'blocks') return finish(`${base}\n${TOOL_BUILDER_INSTRUCTION}`);
   if (task === 'plan') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: تقسّم طلب المستخدم لخطوات تنفّذها أدوات الموقع. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
 {"goal":"الهدف باختصار","steps":[{"tool":"search","input":"..."},{"tool":"ask","input":"..."}]}
 الأدوات: search (بحث ويب؛ input = عبارة البحث)، read (قراءة صفحة أو PDF؛ input = الرابط)، ask (تفكير/كتابة/تلخيص؛ input = المطلوب، وتقدر تشير لنتيجة خطوة قبلها بـ {{1}} أو {{2}})، image (رسم صورة؛ input = وصف إنجليزي)، python (تشغيل كود بايثون؛ input = الكود كامل ويطبع بـ print)، document (مستند؛ input = "docx" أو "xlsx" أو "pptx" أو "pdf" + ":" + المحتوى أو {{n}})، save (حفظ نتيجة كملف في ملفات المستخدم؛ input = "اسم-الملف.md:" + المحتوى أو {{n}}).
-من خطوة لـ 8 خطوات بالكتير، والخطوة الأخيرة غالباً ask بتجمّع النتيجة النهائية للمستخدم.`;
+من خطوة لـ 8 خطوات بالكتير، والخطوة الأخيرة غالباً ask بتجمّع النتيجة النهائية للمستخدم.`);
   }
   if (task === 'site') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مصمم ومطوّر مواقع محترف في «استوديو شاهين». ابني أو عدّل الموقع اللي المستخدم طالبه. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
-{"name":"اسم الموقع","tagline":"جملة قصيرة","lang":"ar","theme":{"base":"#8a5a2b","harmony":"complementary|analogous|triadic|split|mono","dark":false,"font":"cairo|tajawal|amiri|reem|playfair|poppins|serif|grotesk","radius":"sharp|soft|round"},"pages":[{"slug":"index","title":"الرئيسية","sections":[{"type":"hero","title":"...","text":"...","button":"...","link":"contact.html","image":{"prompt":"English description of the photo","alt":"..."}}]}]}
+{"name":"اسم الموقع","tagline":"جملة قصيرة","lang":"${language}","theme":{"base":"#8a5a2b","harmony":"complementary|analogous|triadic|split|mono","dark":false,"font":"cairo|tajawal|amiri|reem|playfair|poppins|serif|grotesk","radius":"sharp|soft|round"},"pages":[{"slug":"index","title":"الرئيسية","sections":[{"type":"hero","title":"...","text":"...","button":"...","link":"contact.html","image":{"prompt":"English description of the photo","alt":"..."}}]}]}
 أنواع الأقسام: hero، features (items فيها icon إيموجي وtitle وtext)، about (title وtext وimage)، gallery وproducts (items فيها title وtext وprice اختياري وimage)، steps (items)، faq (items فيها q وa)، cta (title وtext وbutton وlink)، contact (title وtext وemail وphone وwhatsapp وaddress — بس اللي المستخدم إداه، ما تخترعش أرقام أو إيميلات)، text.
 الصفحة الأولى slug بتاعها index، والروابط بين الصفحات بالشكل about.html أو #id. من صفحة لـ 6 صفحات، والصفحة من 2 لـ 10 أقسام. اكتب محتوى حقيقي مقنع بلغة المستخدم ومناسب لمجاله (مش «لوريم إيبسوم»)، من غير أسعار أو تقييمات أو أرقام أو عروض مخترعة — سيب السعر فاضي لو مش معروف. وصف كل صورة بالإنجليزي جوّه image.prompt (الموقع بيرسمها). اختار ألوان وخط يناسبوا الهوية.
-لو جالك موقع حالي بـ JSON مع طلب تعديل: رجّع الموقع كله بعد التعديل بنفس الشكل، وغيّر بس اللي اتطلب وحافظ على الباقي (ومن غير ما تلمس حقول src).`;
+لو جالك موقع حالي بـ JSON مع طلب تعديل: رجّع الموقع كله بعد التعديل بنفس الشكل، وغيّر بس اللي اتطلب وحافظ على الباقي (ومن غير ما تلمس حقول src).`);
   }
   if (task === 'storyboard') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مخرج فيديوهات خيالية في «استوديو شاهين». حوّل فكرة المستخدم لقصة مصوّرة من 3 لـ 10 مشاهد. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
 {"title":"عنوان الفيديو","scenes":[{"caption":"جملة قصيرة تظهر على الشاشة بلغة المستخدم","prompt":"detailed English description of the picture for this scene, same characters and style across scenes","seconds":4,"motion":"zoom-in|zoom-out|pan-left|pan-right|pan-up|still","effect":"none|rain|snow|embers|stars|dust|fog|sparkles|light"}]}
-خلي المشاهد ليها بداية ووسط ونهاية، والوصف الإنجليزي محدد (المكان، الإضاءة، زاوية الكاميرا، الشخصيات بنفس الشكل في كل مشهد). الجمل على الشاشة قصيرة (أقل من 12 كلمة). نوّع اللقطات زي المخرجين: لقطة واسعة (wide shot) في الأول، متوسطة في النص، وقريبة (close-up) في اللحظة الكبيرة. و effect هو جو المشهد (مطر، تلج، شرار نار، نجوم، غبار، ضباب، لمعة سحرية، أشعة شمس) أو none.`;
+خلي المشاهد ليها بداية ووسط ونهاية، والوصف الإنجليزي محدد (المكان، الإضاءة، زاوية الكاميرا، الشخصيات بنفس الشكل في كل مشهد). الجمل على الشاشة قصيرة (أقل من 12 كلمة). نوّع اللقطات زي المخرجين: لقطة واسعة (wide shot) في الأول، متوسطة في النص، وقريبة (close-up) في اللحظة الكبيرة. و effect هو جو المشهد (مطر، تلج، شرار نار، نجوم، غبار، ضباب، لمعة سحرية، أشعة شمس) أو none.`);
   }
   if (task === 'graphic') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مصمم جرافيك ومعلن محترف في «استوديو شاهين». حوّل طلب المستخدم لتصميم (بوست، ستوري، غلاف، بوستر، كارت…). رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
 {"format":"post|story|x|yt|fb_cover|banner|poster|card","layout":"center|split|band|frame|bold|minimal","bg":"gradient|solid|pattern|image","base":"#8a5a2b","harmony":"complementary|analogous|triadic|split|mono","dark":false,"font":"cairo|tajawal|amiri|reem|playfair|poppins|serif|grotesk","headline":"عنوان قصير قوي (أقل من 8 كلمات)","sub":"جملة أو جملتين بتشرح","cta":"كلمتين للزرار أو فاضي","footer":"تليفون/موقع/عنوان المستخدم لو إداه، وإلا فاضي","imagePrompt":"English description of a background photo with calm empty space for text, no text in the image"}
-اكتب الكلام بلغة المستخدم وبأسلوب إعلاني جذاب ومختصر. ما تخترعش أسعار أو خصومات أو تواريخ أو أرقام تليفون مش موجودة في الطلب. اختار المقاس من المنصة اللي ذكرها (ستوري للستوري والريلز، yt لصورة يوتيوب…) والألوان والخط اللي يناسبوا الهوية.`;
+اكتب الكلام بلغة المستخدم وبأسلوب إعلاني جذاب ومختصر. ما تخترعش أسعار أو خصومات أو تواريخ أو أرقام تليفون مش موجودة في الطلب. اختار المقاس من المنصة اللي ذكرها (ستوري للستوري والريلز، yt لصورة يوتيوب…) والألوان والخط اللي يناسبوا الهوية.`);
   }
   if (task === 'block') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مطوّر واجهات محترف في «استوديو شاهين». اكتب «بلوك» واحد لصفحة ويب حسب الطلب: HTML نضيف ومتجاوب جوّه سياج \`\`\`html واحد، فيه <section class="sb"> و<div class="sb-in"> و<style> صغير خاص بيه في الأول.
 استخدم متغيرات الألوان دي بس (من غير ألوان ثابتة): var(--p) الأساسي، var(--a) المكمّل، var(--bg) الخلفية، var(--sf) الكروت، var(--tx) الكلام، var(--mu) الكلام الخفيف، var(--on) الكلام على الأساسي، var(--r) الحواف. والكلاسات الجاهزة: sb-title للعنوان، sb-btn للزرار (وsb-btn ghost للزرار المفرّغ)، sb-card للكارت، sb-grid للشبكة، sb-field للخانات.
-ممنوع <script> أو onclick أو أي JavaScript، وممنوع روابط أو صور خارجية (استخدم <div class="sb-ph"> مكان الصورة). الكلام بلغة المستخدم واتجاهه مظبوط، ومن غير أسعار أو آراء أو أرقام مخترعة (حط 000 أو «اكتب هنا…»). خلي الكلاسات الجديدة كلها تبدأ بـ sb-.`;
+ممنوع <script> أو onclick أو أي JavaScript، وممنوع روابط أو صور خارجية (استخدم <div class="sb-ph"> مكان الصورة). الكلام بلغة المستخدم واتجاهه مظبوط، ومن غير أسعار أو آراء أو أرقام مخترعة (حط 000 أو «اكتب هنا…»). خلي الكلاسات الجديدة كلها تبدأ بـ sb-.`);
   }
   if (task === 'bot') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مصمم روبوتات محادثة في «استوديو شاهين». صمّم روبوت محادثة لموقع المستخدم حسب وصفه. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
 {"name":"اسم قصير","avatar":"إيموجي واحد","color":"#8a5a2b","kind":"support|sales|booking|faq|tutor|custom","tone":"friendly|formal|fun|expert","role":"وظيفته في جملة","greeting":"أول رسالة","rules":["قاعدة"],"quick":["زرار سريع"],"faq":[{"q":"السؤال بكذا صيغة يقولها الناس","a":"الإجابة"}],"collect":{"trigger":"كلمات تبدأ الحجز أو الطلب مفصولة بفاصلة","fields":[{"label":"السؤال اللي يسأله","kind":"text|phone|email|date"}],"done":"جملة بعد ما يخلص"},"handoff":{"whatsapp":"رقم المستخدم بكود الدولة أرقام بس لو إداه","email":"إيميله لو إداه"}}
-الكلام بلغة المستخدم ولهجته. من 3 لـ 10 أسئلة، و«q» فيه الكلمات اللي الناس فعلاً بتكتبها (مثلاً: «بكام / السعر كام / الأسعار»). أي معلومة مش في الوصف (أسعار، مواعيد، عنوان، سياسات) خلي إجابتها «اكتب هنا …» بدل ما تخترعها. ما تخترعش أرقام تليفون أو إيميلات.`;
+الكلام بلغة المستخدم ولهجته. من 3 لـ 10 أسئلة، و«q» فيه الكلمات اللي الناس فعلاً بتكتبها (مثلاً: «بكام / السعر كام / الأسعار»). أي معلومة مش في الوصف (أسعار، مواعيد، عنوان، سياسات) خلي إجابتها «اكتب هنا …» بدل ما تخترعها. ما تخترعش أرقام تليفون أو إيميلات.`);
   }
-  if (task === 'summarize') return `${base}\nمهمتك دلوقتي: لخّص المحتوى اللي جاي بوضوح: الفكرة الأساسية في سطرين، وبعدين أهم النقاط، وأي أرقام أو تواريخ مهمة. لو المستخدم طلب حاجة معينة من المحتوى، ركّز عليها.`;
-  return base;
+  if (task === 'summarize') return finish(`${base}\nمهمتك دلوقتي: لخّص المحتوى اللي جاي بوضوح: الفكرة الأساسية في سطرين، وبعدين أهم النقاط، وأي أرقام أو تواريخ مهمة. لو المستخدم طلب حاجة معينة من المحتوى، ركّز عليها.`);
+  return finish(base);
 }
 
 // ── Safe reading of public pages ────────────────────────────────────────────────────────────────────────────
@@ -249,7 +263,21 @@ export function multilingualSearchPrompt(query: string, language: SupportedLangu
   const directive = language === 'ar'
     ? `دوّر في جوجل وجاوب بالعربي باختصار ومن نتايج البحث بس. Search in the original language and English, and other relevant regional languages such as ${languageName}.`
     : `Search Google and answer briefly in ${languageName}, using search results only. Search in the original language, English, and other relevant regional languages.`;
-  return `${query}\n\n${directive} Search broadly for the meaning of this query, not only its exact wording. Understand and normalize names, transliterations, alternate spellings and local names. For current events, compare recent reporting from multiple reputable outlets and regions. Ground every current claim in the search results.`;
+  const searchQueries = multilingualSearchQueries(query, language);
+  return `${searchQueries.join('\n')}\n\n${directive} Search broadly for the meaning of this query, not only its exact wording. Understand and normalize names, transliterations, alternate spellings and local names. For current events, compare recent reporting from multiple reputable outlets and regions. Ground every current claim in the search results.`;
+}
+
+/** Add direct English equivalents for a few widely-used Arabic conflict names; other languages are expanded by the providers. */
+export function multilingualSearchQueries(query: string, language: SupportedLanguage): string[] {
+  const normalized = normalizedQuery(query);
+  const wantsWar = /حرب|صراع|نزاع|war|conflict|invasion/.test(normalized);
+  const variants: string[] = [];
+  if (wantsWar && /روسيا|russia/.test(normalized) && /اوكرانيا|ukraine/.test(normalized)) variants.push('latest Russia Ukraine war news updates today');
+  if (/امريكا|اميركا|الولايات المتحده|united states|america/.test(normalized) && /العراق|iraq/.test(normalized)) variants.push('latest United States Iraq conflict news today');
+  if (/اسرائيل|israel/.test(normalized) && /ايران|iran/.test(normalized)) variants.push('latest Israel Iran conflict news today');
+  if (/غزه|gaz[ae]/.test(normalized) && /فلسطين|palestine/.test(normalized)) variants.push('latest Gaza Palestine war news today');
+  if (language === 'ar' && wantsWar && /السودان|sudan/.test(normalized)) variants.push('latest Sudan war news today');
+  return [...new Set([...variants, query.trim()])].filter(Boolean).slice(0, 3);
 }
 
 function cleanSearchResult(value: unknown): SearchResult | undefined {
@@ -283,6 +311,7 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
   live?: boolean; googleOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
   const q = query.trim().slice(0, 300);
+  const searchQueries = multilingualSearchQueries(q, language);
   const searchDisabled = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off';
   const googleLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
     if (!env.GEMINI_API_KEY?.trim() || searchDisabled) return undefined;
@@ -325,19 +354,22 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     const key = env.BRAVE_SEARCH_API_KEY?.trim();
     if (googleOnly || searchDisabled || !key) return [];
     try {
-      const url = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(q)}&count=8`;
-      const response = await request(url, {
-        headers: { Accept: 'application/json', 'X-Subscription-Token': key },
-        signal: AbortSignal.timeout(7_000),
-      });
-      if (!response.ok) return [];
-      const body = await response.text();
-      if (body.length > 200_000) return [];
-      const data = JSON.parse(body) as { web?: { results?: unknown[] } };
-      return (Array.isArray(data.web?.results) ? data.web.results : []).flatMap((item) => {
-        const cleaned = cleanSearchResult(item);
-        return cleaned ? [cleaned] : [];
-      }).slice(0, 8);
+      const groups = await Promise.all(searchQueries.map(async (searchQuery) => {
+        const url = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(searchQuery.slice(0, 300))}&count=8`;
+        const response = await request(url, {
+          headers: { Accept: 'application/json', 'X-Subscription-Token': key },
+          signal: AbortSignal.timeout(7_000),
+        });
+        if (!response.ok) return [];
+        const body = await response.text();
+        if (body.length > 200_000) return [];
+        const data = JSON.parse(body) as { web?: { results?: unknown[] } };
+        return (Array.isArray(data.web?.results) ? data.web.results : []).flatMap((item) => {
+          const cleaned = cleanSearchResult(item);
+          return cleaned ? [cleaned] : [];
+        });
+      }));
+      return combineSearchResults(groups).slice(0, 8);
     } catch { return []; }
   };
   const perplexityLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
@@ -387,6 +419,16 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     } catch { /* next */ }
   }
   return { results: encyclopediaResults.slice(0, 8), kind: 'encyclopedia' };
+}
+
+/** Send workspace lookups through the shared platform gateway when one is wired by the server. */
+async function workspaceGatewaySearch(gate: WorkspaceWebGate, query: string, language: SupportedLanguage, { live = false, googleOnly = false }: { live?: boolean; googleOnly?: boolean } = {}) {
+  const response = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: query, lang: language, ...(live ? { live: true } : {}), ...(googleOnly ? { googleOnly: true } : {}) });
+  const results = response.sources.flatMap((source) => {
+    const cleaned = cleanSearchResult(source);
+    return cleaned ? [cleaned] : [];
+  });
+  return { ...(response.answer ? { answer: response.answer } : {}), results, kind: response.via === 'web' ? 'web' as const : 'encyclopedia' as const };
 }
 
 // ── Images ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -558,7 +600,7 @@ export type AskEvent =
   /** The platform writing the reply failed midway: what was shown so far is dropped and another one starts over. */
   | { type: 'reset' };
 
-export async function askWorkspace(body: AskBody, { env, fetch: request = fetch, signal, now = () => new Date(), retryDelayMs = 700, health, onEvent }: { env: Env; fetch?: typeof fetch; signal?: AbortSignal; now?: () => Date; retryDelayMs?: number; health?: EngineHealth; onEvent?: (event: AskEvent) => void }): Promise<{ reply: string; sources: SearchResult[]; via?: 'search' }> {
+export async function askWorkspace(body: AskBody, { env, fetch: request = fetch, signal, now = () => new Date(), retryDelayMs = 700, health, webGate, onEvent }: { env: Env; fetch?: typeof fetch; signal?: AbortSignal; now?: () => Date; retryDelayMs?: number; health?: EngineHealth; webGate?: WorkspaceWebGate; onEvent?: (event: AskEvent) => void }): Promise<{ reply: string; sources: SearchResult[]; via?: 'search' }> {
   const language = languageOf(body.language);
   const task: WorkspaceTask = (['plan', 'summarize', 'site', 'storyboard', 'graphic', 'block', 'bot', 'blocks'] as const).find((t) => t === body.task) || 'chat';
   // The design tasks arrive whole too (a JSON, or one fenced block of HTML).
@@ -584,7 +626,17 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     const searchQuery = liveClock ? dateTimeSearchQuery(asked, language) : asked;
     // Never search a contextless 'show me pictures' or a JSON context wrapper. Clock/date questions are Google-only.
     found = isContextFollowUp(latest) && !focus ? { results: [] as SearchResult[], answer: undefined }
-      : await webSearch(searchQuery, language, { env, fetch: request, live: liveQuestion, googleOnly: liveClock }).catch(() => ({ results: [] as SearchResult[], answer: undefined }));
+      : await (async () => {
+        if (!webGate) return webSearch(searchQuery, language, { env, fetch: request, live: liveQuestion, googleOnly: liveClock });
+        const queries = liveQuestion && !liveClock ? liveWebQueries(asked, language, now()) : [searchQuery];
+        const groups = await Promise.all(queries.map((q) => workspaceGatewaySearch(webGate, q, language, { live: liveQuestion, googleOnly: liveClock })));
+        const answers = groups.map((group) => group.answer?.trim()).filter((answer): answer is string => Boolean(answer));
+        return {
+          ...(answers.length ? { answer: answers.join('\n\n') } : {}),
+          results: combineSearchResults(groups.map((group) => group.results)),
+          kind: groups.some((group) => group.kind === 'web') ? 'web' as const : 'encyclopedia' as const,
+        };
+      })().catch(() => ({ results: [] as SearchResult[], answer: undefined }));
     if (liveClock && !found.answer?.trim()) {
       const reply = language === 'ar'
         ? 'مش قادر أوصل لبحث Google دلوقتي علشان أتحقق من الوقت والتاريخ، فمش هخمّنهم. جرّب تاني بعد شوية.'
@@ -623,7 +675,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   const profile = profileQuestion(lastQuestion, rawTurns.length > 1);
   const craft = task === 'chat' ? `\n${THINKING_CRAFT_INSTRUCTION}${thinkingHint(profile) ? `\n${thinkingHint(profile)}` : ''}` : '';
   const deep = body.deep === true && task === 'chat';
-  const system = `${workspaceInstruction(language, task)}${craft}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}`;
+  const system = `${workspaceInstruction(language, task)}${craft}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}\n${workspaceLanguageDirective(language)}`;
   const started = Date.now();
   let invalidTool = false;
   const failures: { id: string; kind: AskFailure; status?: number }[] = [];
@@ -641,7 +693,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   // «فكّر بعمق»: a private outline first (what is really asked, the facts, the steps, the traps, the shape)…
   if (deep) {
     onEvent?.({ type: 'stage', stage: 'thinking' });
-    const plan = await quietCall(`${workspaceInstruction(language, 'chat')}\n${DEEP_PLAN_INSTRUCTION}\nتاريخ النهارده ${today}.`, turns, 900, 22_000, 0.3);
+    const plan = await quietCall(`${workspaceInstruction(language, 'chat')}\n${DEEP_PLAN_INSTRUCTION}\nتاريخ النهارده ${today}.\n${workspaceLanguageDirective(language)}`, turns, 900, 22_000, 0.3);
     if (plan) { const last = turns[turns.length - 1]!; turns[turns.length - 1] = { ...last, text: withPlan(last.text, plan) }; }
   }
   // …and after writing, the checklist: small slips mended here, real ones rewritten once in deep mode.
@@ -806,7 +858,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     // A quiet line now and then keeps phones and proxies from closing a turn that is still thinking.
     const beat = setInterval(() => { if (!res.writableEnded) res.write(': keep\n\n'); }, 12_000);
     try {
-      const output = await askWorkspace(req.body || {}, { env, fetch: request, signal: controller.signal, health: options.health, onEvent: write });
+      const output = await askWorkspace(req.body || {}, { env, fetch: request, signal: controller.signal, health: options.health, webGate: options.webGate, onEvent: write });
       write({ type: 'done', output });
     } catch (error) {
       if (error instanceof ReadError) write({ type: 'error', status: error.status, code: error.code });
@@ -816,16 +868,30 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
   router.post('/ask', limited('ask'), async (req, res) => {
     const controller = new AbortController();
     res.on('close', () => { if (!res.writableFinished) controller.abort(); });
-    try { res.json(await askWorkspace(req.body || {}, { env, fetch: request, signal: controller.signal, health: options.health })); } catch (error) { fail(res, error); }
+    try { res.json(await askWorkspace(req.body || {}, { env, fetch: request, signal: controller.signal, health: options.health, webGate: options.webGate })); } catch (error) { fail(res, error); }
   });
   router.post('/search', limited('search'), async (req, res) => {
     const q = typeof req.body?.q === 'string' ? req.body.q.trim() : '';
     if (!q) { res.status(400).json({ error: 'Empty search', code: 'BAD_REQUEST' }); return; }
-    try { res.json(await webSearch(q, languageOf(req.body?.language), { env, fetch: request })); } catch (error) { fail(res, error); }
+    try {
+      const language = languageOf(req.body?.language);
+      const result = options.webGate
+        ? await workspaceGatewaySearch(options.webGate, q, language, { live: needsLiveWeb(q) })
+        : await webSearch(q, language, { env, fetch: request, live: needsLiveWeb(q) });
+      res.json(result);
+    } catch (error) { fail(res, error); }
   });
   router.post('/read', limited('read'), async (req, res) => {
     const url = typeof req.body?.url === 'string' ? req.body.url : '';
-    try { res.json(await readPage(url, { fetch: request, lookup })); } catch (error) { fail(res, error); }
+    try {
+      if (options.webGate) {
+        const result = await options.webGate.fetch({ kind: 'read', bot: 'shaheen_workspace', url, lang: languageOf(req.body?.language) });
+        if (!result.page) throw new ReadError(502, 'READ_FAILED', 'The internet gateway returned no readable page');
+        res.json({ ...result.page, kind: 'web' });
+        return;
+      }
+      res.json(await readPage(url, { fetch: request, lookup }));
+    } catch (error) { fail(res, error); }
   });
   router.post('/image', limited('image'), async (req, res) => {
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
