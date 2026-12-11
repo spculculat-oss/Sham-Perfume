@@ -61,6 +61,18 @@ function strongEnglish(text: string): boolean {
   return english >= 3 && english / words >= 0.3;
 }
 
+/**
+ * Speech recognition often returns short, complete English requests with too few stop-words
+ * for strongEnglish (e.g. "I want oud" or "what is oud"). Accept these grammatical openings,
+ * but require a third word so fragments such as "what is" and "the mood" never flip the session.
+ */
+function clearEnglishVoicePhrase(text: string): boolean {
+  const normalized = text.trim().replace(/\s+/g, ' ');
+  const words = normalized.split(' ').filter((word) => /\p{L}/u.test(word));
+  if (words.length < 3 || writtenLanguage(normalized) !== 'en') return false;
+  return /^(?:i\s+(?:want|need|prefer|love|like|would\s+like)\b|what\s+(?:is|are|does|do|can|was|were)\s+\p{L}|how\s+(?:do|does|can|should|to)\s+\p{L}|can\s+you\s+\p{L}|could\s+you\s+\p{L}|please\s+\p{L}|tell\s+me\s+(?:about|what|which)\b)/iu.test(normalized);
+}
+
 /** Does everything around this visitor say he probably speaks Arabic (his Arab country or an Arabic device)? */
 export function arabicLikely(country?: string, deviceLanguages: readonly string[] = []): boolean {
   return Boolean(dialectForCountry(country)) || deviceLanguages.slice(0, 3).some((l) => /^ar\b/i.test(l));
@@ -115,7 +127,7 @@ export function languageAfterSentence({ heard, confidence, current, site, countr
   if (written === 'ar' && current !== 'ar' && !ARABIC_SCRIPT_LANGUAGES.has(current)) {
     return { switchTo: 'ar', askAgain: false };
   }
-  if (written === 'en' && current === 'ar' && strongEnglish(heard)) {
+  if (written === 'en' && current === 'ar' && (strongEnglish(heard) || clearEnglishVoicePhrase(heard))) {
     return { switchTo: 'en', askAgain: false };
   }
   if (understood >= 2) return { askAgain: false };
