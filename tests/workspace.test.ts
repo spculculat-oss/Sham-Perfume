@@ -247,6 +247,28 @@ test('live news search has a no-key public RSS fallback with source titles, snip
   assert.throws(() => parsePublicNewsRss('<!DOCTYPE rss><rss><channel/></rss>'), /DTD/);
 });
 
+test('SearXNG performs keyless web search only through the configured HTTPS instance', async () => {
+  const calls: string[] = [];
+  const fetcher = (async (input: string | URL, init?: RequestInit) => {
+    const url = new URL(String(input));
+    calls.push(url.href);
+    assert.equal(url.origin, 'https://searx.example');
+    assert.equal(url.pathname, '/search');
+    assert.equal(url.searchParams.get('format'), 'json');
+    assert.equal(url.searchParams.get('language'), 'en');
+    assert.equal(new Headers(init?.headers).get('authorization'), null);
+    return new Response(JSON.stringify({ results: [{ title: 'Open web result', url: 'https://publisher.example/report', content: 'A real snippet from the configured search instance.' }] }), { headers: { 'content-type': 'application/json' } });
+  }) as unknown as typeof fetch;
+  const result = await webSearch('public information', 'en', {
+    env: { SHAM_SEARXNG_URL: 'https://searx.example' }, fetch: fetcher,
+    lookup: async (host) => { assert.equal(host, 'searx.example'); return ['93.184.216.34']; },
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(new URL(calls[0]!).searchParams.get('q'), 'public information');
+  assert.equal(result.kind, 'web');
+  assert.deepEqual(result.results, [{ title: 'Open web result', url: 'https://publisher.example/report', snippet: 'A real snippet from the configured search instance.' }]);
+});
+
 test('Arabic Russia-Ukraine war news gets English and Arabic live-search equivalents', async () => {
   const query = 'ايه آخر أخبار حرب روسيا وأوكرانيا؟';
   const queries = multilingualSearchQueries(query, 'ar');

@@ -7,7 +7,7 @@ import { CONTINUITY_INSTRUCTION, contextualMessage, conversationFocus, isContext
  *   /api/workspace/status   what is open right now (no vendor names: visitors never see them)
  *   /api/workspace/ask      a conversation (chat, a multi-step plan, a summary), with the visitor's files as context
  *                           and, on request, live web results with their links
- *   /api/workspace/search   web search: all configured search providers in parallel, else the free encyclopedia API
+ *   /api/workspace/search   web search: configured providers (including self-hosted SearXNG), else the free encyclopedia API
  *   /api/workspace/read     a public page or PDF read as text (SSRF-guarded: public addresses only, size and time caps)
  *   /api/workspace/image    an image made or edited by the AI platform (503 NO_IMAGE_ENGINE → an honest unavailable message; no external generator fallback)
  *   /api/workspace/video/*  real moving footage from the professional video engine (off until the owner turns it on;
@@ -362,7 +362,36 @@ function publicNewsRssUrl(query: string, language: SupportedLanguage): string {
   return url.href;
 }
 
-export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch;
+/** Query an owner-configured SearXNG instance; never silently send visitor searches to a random public instance. */
+async function searxLookup(query: string, language: SupportedLanguage, options: { env: Env; fetch: typeof fetch; lookup: Lookup }): Promise<SearchResult[]> {
+  const configured = options.env.SHAM_SEARXNG_URL?.trim();
+  if (!configured) return [];
+  try {
+    const base = new URL(configured);
+    if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) return [];
+    base.pathname = `${base.pathname.replace(/\/+$/, '')}/search`;
+    const endpoint = new URL(base);
+    endpoint.searchParams.set('q', query.slice(0, 300));
+    endpoint.searchParams.set('format', 'json');
+    endpoint.searchParams.set('language', language);
+    const safeUrl = await checkUrl(endpoint.href, options.lookup);
+    const response = await options.fetch(safeUrl.href, {
+      redirect: 'error', signal: AbortSignal.timeout(7_000),
+      headers: { Accept: 'application/json', 'User-Agent': 'ShamShaheenSearch/1.0' },
+    });
+    if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
+    const body = new TextDecoder().decode(await readBody(response, 200_000));
+    const data = JSON.parse(body) as { results?: unknown[] };
+    return combineSearchResults([(Array.isArray(data.results) ? data.results : []).flatMap((item) => {
+      if (!item || typeof item !== 'object') return [];
+      const result = item as { title?: unknown; url?: unknown; content?: unknown; snippet?: unknown };
+      const cleaned = cleanSearchResult({ title: result.title, url: result.url, snippet: result.content || result.snippet });
+      return cleaned ? [cleaned] : [];
+    })]);
+  } catch { return []; }
+}
+
+export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
   live?: boolean; googleOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
   const q = query.trim().slice(0, 300);
@@ -444,14 +473,15 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     } catch { return undefined; }
   };
 
-  // Use every search service the owner has actually configured, in parallel; merge and deduplicate citations.
+  // Use each provider the owner configured; a self-hosted SearXNG needs no per-request API key.
   // Clock/date lookups deliberately stay Google-only so their verified answer has one auditable source path.
-  const [google, brave, perplexity] = await Promise.all([
+  const [google, brave, perplexity, searx] = await Promise.all([
     googleLookup(),
     braveLookup(),
     perplexityLookup(),
+    googleOnly || searchDisabled ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup }))).then(combineSearchResults),
   ]);
-  let results = combineSearchResults([google?.results || [], brave, perplexity?.results || []]);
+  let results = combineSearchResults([google?.results || [], brave, perplexity?.results || [], searx]);
   const answer = google?.answer || perplexity?.answer;
   // No-key last resort for live/current questions: a public Google News RSS feed, queried in the visitor's locale.
   // RSS returns article headlines, short descriptions and links; it is not presented as a full-web index.
@@ -670,7 +700,7 @@ export type AskEvent =
   /** The platform writing the reply failed midway: what was shown so far is dropped and another one starts over. */
   | { type: 'reset' };
 
-export async function askWorkspace(body: AskBody, { env, fetch: request = fetch, signal, now = () => new Date(), retryDelayMs = 700, health, webGate, onEvent }: { env: Env; fetch?: typeof fetch; signal?: AbortSignal; now?: () => Date; retryDelayMs?: number; health?: EngineHealth; webGate?: WorkspaceWebGate; onEvent?: (event: AskEvent) => void }): Promise<{ reply: string; sources: SearchResult[]; via?: 'search' }> {
+export async function askWorkspace(body: AskBody, { env, fetch: request = fetch, lookup = defaultLookup, signal, now = () => new Date(), retryDelayMs = 700, health, webGate, onEvent }: { env: Env; fetch?: typeof fetch; lookup?: Lookup; signal?: AbortSignal; now?: () => Date; retryDelayMs?: number; health?: EngineHealth; webGate?: WorkspaceWebGate; onEvent?: (event: AskEvent) => void }): Promise<{ reply: string; sources: SearchResult[]; via?: 'search' }> {
   const language = languageOf(body.language);
   const task: WorkspaceTask = (['plan', 'summarize', 'site', 'storyboard', 'graphic', 'block', 'bot', 'blocks'] as const).find((t) => t === body.task) || 'chat';
   // The design tasks arrive whole too (a JSON, or one fenced block of HTML).
@@ -697,7 +727,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     // Never search a contextless 'show me pictures' or a JSON context wrapper. Clock/date questions are Google-only.
     found = isContextFollowUp(latest) && !focus ? { results: [] as SearchResult[], answer: undefined }
       : await (async () => {
-        if (!webGate) return webSearch(searchQuery, language, { env, fetch: request, live: liveQuestion, googleOnly: liveClock });
+        if (!webGate) return webSearch(searchQuery, language, { env, fetch: request, lookup, live: liveQuestion, googleOnly: liveClock });
         const queries = liveQuestion && !liveClock ? liveWebQueries(asked, language, now()) : [searchQuery];
         const groups = await Promise.all(queries.map((q) => workspaceGatewaySearch(webGate, q, language, { live: liveQuestion, googleOnly: liveClock })));
         const answers = groups.map((group) => group.answer?.trim()).filter((answer): answer is string => Boolean(answer));
@@ -912,7 +942,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     const statuses = engineStatuses(env);
     res.json({
       ai: configuredEngines(env).length > 0,
-      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
+      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || env.SHAM_SEARXNG_URL?.trim() || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
       image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
@@ -928,7 +958,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     // A quiet line now and then keeps phones and proxies from closing a turn that is still thinking.
     const beat = setInterval(() => { if (!res.writableEnded) res.write(': keep\n\n'); }, 12_000);
     try {
-      const output = await askWorkspace(req.body || {}, { env, fetch: request, signal: controller.signal, health: options.health, webGate: options.webGate, onEvent: write });
+      const output = await askWorkspace(req.body || {}, { env, fetch: request, lookup, signal: controller.signal, health: options.health, webGate: options.webGate, onEvent: write });
       write({ type: 'done', output });
     } catch (error) {
       if (error instanceof ReadError) write({ type: 'error', status: error.status, code: error.code });
@@ -938,7 +968,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
   router.post('/ask', limited('ask'), async (req, res) => {
     const controller = new AbortController();
     res.on('close', () => { if (!res.writableFinished) controller.abort(); });
-    try { res.json(await askWorkspace(req.body || {}, { env, fetch: request, signal: controller.signal, health: options.health, webGate: options.webGate })); } catch (error) { fail(res, error); }
+    try { res.json(await askWorkspace(req.body || {}, { env, fetch: request, lookup, signal: controller.signal, health: options.health, webGate: options.webGate })); } catch (error) { fail(res, error); }
   });
   router.post('/search', limited('search'), async (req, res) => {
     const q = typeof req.body?.q === 'string' ? req.body.q.trim() : '';
@@ -947,7 +977,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
       const language = languageOf(req.body?.language);
       const result = options.webGate
         ? await workspaceGatewaySearch(options.webGate, q, language, { live: needsLiveWeb(q) })
-        : await webSearch(q, language, { env, fetch: request, live: needsLiveWeb(q) });
+        : await webSearch(q, language, { env, fetch: request, lookup, live: needsLiveWeb(q) });
       res.json(result);
     } catch (error) { fail(res, error); }
   });
