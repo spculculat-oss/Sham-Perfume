@@ -122,8 +122,9 @@ test('the gateway honours explicit live lookups, refuses encyclopedia fallback, 
   const gate = createNetGate({ env: { BRAVE_SEARCH_API_KEY: 'test-brave-key' }, fetch: web.request, lookup: publicLookup });
   const result = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: 'ملابسات الحادث كاملة', lang: 'ar', live: true });
   assert.equal(result.sources.length, 0, 'missing live results are not replaced by encyclopedia articles');
-  assert.equal(web.calls.length, 1, 'only the configured live search provider was queried');
-  assert.match(web.calls[0]!, /api\.search\.brave\.com/);
+  assert.equal(web.calls.length, 2, 'the configured live search provider and the keyless RSS fallback were queried');
+  assert.ok(web.calls.some((url) => url.includes('api.search.brave.com')));
+  assert.ok(web.calls.some((url) => url.includes('news.google.com/rss/search')));
   assert.equal(gate.stats().live, true, 'the status includes Brave, not only Google');
 });
 

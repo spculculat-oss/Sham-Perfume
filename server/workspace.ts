@@ -17,6 +17,7 @@ import { CONTINUITY_INSTRUCTION, contextualMessage, conversationFocus, isContext
  * nothing of the visitor's files is stored here.
  */
 import express from 'express';
+import { SaxesParser } from 'saxes';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
@@ -307,6 +308,60 @@ function combineSearchResults(groups: readonly SearchResult[][]): SearchResult[]
   return combined;
 }
 
+/** Parse a public RSS search feed: no credential, no page scraping, just titles, snippets and source links. */
+export function parsePublicNewsRss(xml: string): SearchResult[] {
+  const parser = new SaxesParser({ xmlns: false });
+  const results: SearchResult[] = [];
+  const fields = new Set(['title', 'link', 'description', 'source']);
+  let depth = 0;
+  let item: Record<string, string> | undefined;
+  let field: string | undefined;
+  let rootSeen = false;
+  parser.on('doctype', () => { throw new Error('News RSS must not contain a DTD'); });
+  parser.on('opentag', ({ name }) => {
+    depth += 1;
+    name = name.toLowerCase();
+    if (depth === 1) {
+      if (name !== 'rss') throw new Error('Expected RSS search results');
+      rootSeen = true;
+    }
+    if (depth === 3 && name === 'item') item = {};
+    if (item && depth === 4 && fields.has(name)) field = name;
+  });
+  const collect = (value: string) => {
+    if (item && field) item[field] = `${item[field] || ''}${value}`.slice(0, field === 'description' ? 2500 : 1000);
+  };
+  parser.on('text', collect);
+  parser.on('cdata', collect);
+  parser.on('closetag', ({ name }) => {
+    name = name.toLowerCase();
+    if (depth === 4) field = undefined;
+    if (depth === 3 && name === 'item' && item) {
+      const title = decode((item.title || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim();
+      const url = item.link?.trim() || '';
+      const snippet = decode((item.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim().slice(0, 700);
+      const cleaned = cleanSearchResult({ title, url, snippet });
+      if (cleaned) results.push(cleaned);
+      item = undefined;
+    }
+    depth -= 1;
+  });
+  parser.write(xml).close();
+  if (!rootSeen) throw new Error('Missing RSS root');
+  return combineSearchResults([results]);
+}
+
+function publicNewsRssUrl(query: string, language: SupportedLanguage): string {
+  const region: Partial<Record<SupportedLanguage, string>> = { ar: 'EG', en: 'US', fr: 'FR', es: 'ES', it: 'IT', de: 'DE', ru: 'RU', zh: 'CN', tr: 'TR', fa: 'IR', hi: 'IN', pt: 'BR', ja: 'JP', ko: 'KR', uk: 'UA', he: 'IL', ur: 'PK' };
+  const gl = region[language] || 'US';
+  const url = new URL('https://news.google.com/rss/search');
+  url.searchParams.set('q', query.slice(0, 300));
+  url.searchParams.set('hl', language === 'en' ? 'en-US' : language);
+  url.searchParams.set('gl', gl);
+  url.searchParams.set('ceid', `${gl}:${language}`);
+  return url.href;
+}
+
 export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
   live?: boolean; googleOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
@@ -396,8 +451,23 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     braveLookup(),
     perplexityLookup(),
   ]);
-  const results = combineSearchResults([google?.results || [], brave, perplexity?.results || []]);
+  let results = combineSearchResults([google?.results || [], brave, perplexity?.results || []]);
   const answer = google?.answer || perplexity?.answer;
+  // No-key last resort for live/current questions: a public Google News RSS feed, queried in the visitor's locale.
+  // RSS returns article headlines, short descriptions and links; it is not presented as a full-web index.
+  if (!results.length && live && !googleOnly && !searchDisabled) {
+    const feeds = await Promise.all(searchQueries.map(async (searchQuery) => {
+      try {
+        const response = await request(publicNewsRssUrl(searchQuery, language), {
+          redirect: 'error', signal: AbortSignal.timeout(6_000),
+          headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
+        });
+        if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
+        return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
+      } catch { return []; }
+    }));
+    results = combineSearchResults(feeds);
+  }
   if (googleOnly) return answer ? { answer, results: google?.results || [], kind: 'web' } : { results: [], kind: 'web' };
   if (answer && results.length) return { answer, results, kind: 'web' };
   if (results.length) return { results, kind: 'web' };

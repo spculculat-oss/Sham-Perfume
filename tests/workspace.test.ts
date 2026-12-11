@@ -3,7 +3,7 @@ import test from 'node:test';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { strFromU8, unzipSync } from 'fflate';
-import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, readPage, ReadError, webSearch, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
+import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, parsePublicNewsRss, readPage, ReadError, webSearch, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
 import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
 import { codeBlocks, fileNameFor, imageRequest, previewDocument, segments, stripImageRequest } from '../src/workspace/codeBlocks';
 import { cellNumber, parseMarkdown, slidesOf, tablesOf } from '../src/workspace/markdownDoc';
@@ -213,6 +213,7 @@ test('workspace route: current news never falls back to a model trained on stale
     if (String(url).includes('generativelanguage.googleapis.com')) {
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'No grounded result' }] } }] }), { headers: { 'content-type': 'application/json' } });
     }
+    if (String(url).includes('news.google.com/rss/search')) return new Response('<rss><channel/></rss>', { headers: { 'content-type': 'application/rss+xml' } });
     modelWasCalled = true;
     throw new Error(`Unexpected model request after live search failed: ${url}`);
   }) as unknown as typeof fetch;
@@ -224,6 +225,26 @@ test('workspace route: current news never falls back to a model trained on stale
     assert.deepEqual(result.sources, []);
     assert.equal(modelWasCalled, false, 'a general model must not answer a current-news question without live sources');
   });
+});
+
+test('live news search has a no-key public RSS fallback with source titles, snippets, and links', async () => {
+  const feeds: string[] = [];
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    feeds.push(url.href);
+    assert.equal(url.hostname, 'news.google.com');
+    assert.equal(url.pathname, '/rss/search');
+    assert.equal(url.searchParams.get('gl'), 'EG');
+    assert.equal(url.searchParams.get('ceid'), 'EG:ar');
+    return new Response(`<?xml version="1.0"?><rss version="2.0"><channel><item><title>تطورات الحادث اليوم - وكالة أخبار</title><link>https://news.google.com/rss/articles/example-story</link><description>تقرير محدث عن <b>ملابسات الحادث</b> والتحقيقات.</description><source url="https://publisher.example">وكالة أخبار</source></item></channel></rss>`, { headers: { 'content-type': 'application/rss+xml' } });
+  }) as unknown as typeof fetch;
+  const result = await webSearch('ملابسات الحادث كاملة اليوم', 'ar', { env: {}, fetch: fetcher, live: true });
+  assert.equal(feeds.length, 1);
+  assert.equal(result.kind, 'web');
+  assert.equal(result.results[0]?.url, 'https://news.google.com/rss/articles/example-story');
+  assert.match(result.results[0]?.title || '', /تطورات الحادث/);
+  assert.match(result.results[0]?.snippet || '', /ملابسات الحادث والتحقيقات/);
+  assert.throws(() => parsePublicNewsRss('<!DOCTYPE rss><rss><channel/></rss>'), /DTD/);
 });
 
 test('Arabic Russia-Ukraine war news gets English and Arabic live-search equivalents', async () => {
