@@ -11,7 +11,7 @@ import type { GateAnswer } from '../src/utils/netGate';
 const TODAY = new Date('2026-11-16T12:00:00Z');
 
 test('a question about today (news, a live price, «روح للنت») is recognised; perfume, store and calculator questions are not', () => {
-  for (const q of ['روح للانترنت وحللى الاخبار انهاردة', 'ايه اخبار النهارده', 'أهم الأخبار', 'اخبار غزة ايه', 'الدولار بكام النهارده', 'سعر الدهب كام',
+  for (const q of ['روح للانترنت وحللى الاخبار انهاردة', 'ارجع للانترنت وهاتلي ملابسات الحادث كاملة', 'ايه اخبار النهارده', 'أهم الأخبار', 'اخبار غزة ايه', 'الدولار بكام النهارده', 'سعر الدهب كام',
     'دور على النت عن عطر سوفاج', 'ابحث في جوجل عن ديور', 'الجو عامل ايه النهارده', 'حصل ايه انهارده', 'قولي اخر اخبار العطور',
     'what is the news today', 'search the web for oud prices', 'gold price today']) assert.equal(needsLiveWeb(q), true, q);
   for (const q of ['ايه احسن عطر للجو الحار', 'طلبي وصل فين', 'فيه خصم النهارده؟', 'احسبلي تركيبة عود', 'العطر بيثبت ازاي', 'عايز عطر للشغل اليوم',
@@ -26,6 +26,7 @@ test('the searches: today\'s top news when no topic is named, the topic (dated t
   assert.match(general[0]!, /أهم الأخبار اليوم .*16 نوفمبر 2026.*مصر/);
   assert.match(general[1]!, /العالمية/);
   assert.deepEqual(liveWebQueries('اخبار غزة ايه', 'ar', TODAY), ['أخبار غزة (الاثنين، 16 نوفمبر 2026)']);
+  assert.deepEqual(liveWebQueries('ارجع للانترنت وهاتلي ملابسات الحادث كاملة', 'ar', TODAY), ['ملابسات الحادث كاملة (الاثنين، 16 نوفمبر 2026)']);
   assert.deepEqual(liveWebQueries('search the web for oud prices', 'en', TODAY), ['oud prices (Monday, November 16, 2026)']);
   assert.match(liveWebQueries('what is the news today', 'en', TODAY)[0]!, /top news headlines today 2026-11-16/);
 });

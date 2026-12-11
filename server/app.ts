@@ -7,6 +7,7 @@ import { createMediaRouter } from './media';
 import { createStoreRouter } from './store';
 import { createCheckoutRouter } from './checkout';
 import { createShamCore } from './core/http';
+import { sharedNetGate } from './core/netGate';
 import { createSeoRootRouter, createSeoRouter } from './seo/router';
 import { callEngine, engineStatuses } from './core/engines';
 import { liveNews, supervisorGuidance } from './core/liveData';
@@ -93,7 +94,7 @@ app.use('/api', createShaheenRouter({ repo: shamCore.repo, runtime: shamCore.run
 app.use('/api/specialists', createSpecialistsRouter({ repo: shamCore.repo, runtime: shamCore.runtime, memory: shamCore.memory }));
 app.use('/api', createMediaRouter());
 // «مساحة شاهين»: Shaheen as a general assistant (any subject) — search, reading pages and PDFs, images, the owner's Notion/Slack.
-app.use('/api/workspace', createWorkspaceRouter({ health: shamCore.runtime.health }));
+app.use('/api/workspace', createWorkspaceRouter({ health: shamCore.runtime.health, webGate: sharedNetGate(process.env) }));
 app.use('/api/calculator', createCalculatorTutorRouter({ health: shamCore.runtime.health }));
 // «نشرة شاهين — شاهين يشرحلك الخبر»: POST /api/news/explain (server/newsExplain.ts).
 app.use('/api/news', createNewsRouter());

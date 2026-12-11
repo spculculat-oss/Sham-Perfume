@@ -69,6 +69,8 @@ test('a request is checked before anything goes out', () => {
   assert.ok(!empty.ok && empty.code === 'BAD_REQUEST');
   const ok = checkGateRequest({ kind: 'ask', bot: BOTS[0]!.id, q: '  عطور   الشتا ', lang: 'en' });
   assert.ok(ok.ok && ok.req.q === 'عطور الشتا' && ok.req.lang === 'en');
+  const live = checkGateRequest({ kind: 'search', bot: 'shaheen_workspace', q: 'ملابسات الحادث', lang: 'ar', live: true });
+  assert.ok(live.ok && live.req.live === true, 'explicit current-event intent reaches the search provider');
 });
 
 test('search, read and ask through the server gate — remembered, counted, limited', async () => {
@@ -113,6 +115,16 @@ test('search, read and ask through the server gate — remembered, counted, limi
   const tomorrow = await gate.fetch({ kind: 'search', bot, q: 'سؤال زيادة' });
   assert.equal(tomorrow.cached, false);
   assert.equal(gate.stats().total.search, 1);
+});
+
+test('the gateway honours explicit live lookups, refuses encyclopedia fallback, and recognizes Brave as live', async () => {
+  const web = fakeWeb();
+  const gate = createNetGate({ env: { BRAVE_SEARCH_API_KEY: 'test-brave-key' }, fetch: web.request, lookup: publicLookup });
+  const result = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: 'ملابسات الحادث كاملة', lang: 'ar', live: true });
+  assert.equal(result.sources.length, 0, 'missing live results are not replaced by encyclopedia articles');
+  assert.equal(web.calls.length, 1, 'only the configured live search provider was queried');
+  assert.match(web.calls[0]!, /api\.search\.brave\.com/);
+  assert.equal(gate.stats().live, true, 'the status includes Brave, not only Google');
 });
 
 test('Google-only clock searches use the gate quota and expire quickly instead of serving stale time', async () => {
