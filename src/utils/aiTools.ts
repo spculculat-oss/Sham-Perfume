@@ -83,7 +83,7 @@ export const AI_TOOLS: AiToolDef[] = [
   {
     id: 'shaheen_workspace', nameAr: 'مساحة شاهين — المساعد الشامل', nameEn: 'Shaheen Workspace — general assistant',
     descriptionAr: 'شاهين كمساعد في أي موضوع (مش العطور بس): محادثة بالسياق والملفات، بحث ويب بمصادره، قراءة وتلخيص الصفحات والـ PDF بأمان (عناوين عامة بس)، خطط مهام متعددة الخطوات، ورسم الصور، ومصنع بلوكات يركّب أمثلة محلية ويصمم تعريفات أدوات جديدة اختيارياً عبر المحرك المهيأ؛ كل تعريف يُفحص ويجرب محلياً بلا صلاحية نشر أو شبكة أو ملفات. الكود والملفات والمستندات وتعديل الصور والقراءة بالصوت وتحريك تقريب/كاميرا من صورة لتصدير فيديو صامت بتوقيع sharing ai بتحصل في متصفح الزائر؛ التحريك ليس توليد فيديو للمشهد، وملفاته مش بتتخزن على السيرفر.',
-    sources: ['server/workspace.ts', 'server/videoEngine.ts', 'src/utils/shaheenToolBuilder.ts', 'src/workspace/BlocksPanel.tsx'], routes: ['/api/workspace/status', '/api/workspace/ask', '/api/workspace/ask/stream', '/api/workspace/search', '/api/workspace/read', '/api/workspace/image', '/api/workspace/video/start'], acceptsGuidance: false,
+    sources: ['server/workspace.ts', 'server/videoEngine.ts', 'src/utils/shaheenToolBuilder.ts', 'src/workspace/BlocksPanel.tsx', 'src/utils/designers/research.ts', 'src/utils/designers/researchApi.ts', 'src/components/designers/ResearchPanel.tsx'], routes: ['/api/workspace/status', '/api/workspace/ask', '/api/workspace/ask/stream', '/api/workspace/search', '/api/workspace/read', '/api/workspace/image', '/api/workspace/video/start'], acceptsGuidance: false,
   },
   {
     id: 'store_advisor', nameAr: 'مستشار التسوق «اسأل شاهين» في المتجر', nameEn: 'Store shopping advisor',

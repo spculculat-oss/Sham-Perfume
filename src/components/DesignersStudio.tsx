@@ -10,7 +10,7 @@ import { fmt, loc, type LText } from '../لغات/localize';
 import { formatLocalizedNumber } from '../لغات/numerals';
 import { designersText, type DesignersKey } from '../لغات/designersL10n';
 import { COSMETIC_PHASE_TEXT, COSMETIC_PRODUCT_TEXT } from '../لغات/cosmeticsL10n';
-import { LAYER_LABEL, PERFUME_MATERIALS, TAG_LABEL, findPerfumeMaterial, perfumeMaterial } from '../utils/designers/perfumeMaterials';
+import { LAYER_LABEL, PERFUME_MATERIALS, TAG_LABEL, findPerfumeMaterial, perfumeMaterial, registerPerfumeMaterials, registeredPerfumeMaterials } from '../utils/designers/perfumeMaterials';
 import {
   PERFUME_STARTERS, PERFUME_TYPES, TYPE_LABEL, TYPE_RANGE, balancePyramid, boostLongevity, convertType, emptyPerfumeDesign, fixCompliance,
   inspire, lineFor, scaleTo100, simulatePerfume, starterDesign, type PerfumeDesign, type PerfumeSimulation, type PerfumeType, type Status,
@@ -34,6 +34,11 @@ import { useShareable } from './CommunityShareBar';
 import {
   compareLines, deleteEntry, journalExport, journalImport, rateVersion, readJournal, saveVersion, type DesignerKind, type JournalEntry,
 } from '../utils/designers/journal';
+import { ResearchPanel } from './designers/ResearchPanel';
+import {
+  formulaRecord, nameKey, researchedMaterial, unknownNames, type ResearchedMaterial,
+} from '../utils/designers/research';
+import { readResearched, restoreResearched, saveResearched } from '../utils/designers/researchedBank';
 
 interface Props { kind: DesignerKind; currentLang: SupportedLanguage; onNavigate: (tab: string) => void }
 type ResultTab = 'result' | 'resemble' | 'compliance' | 'lab' | 'journal';
@@ -269,7 +274,11 @@ function PerfumeStudio({ lang, dt, num, onNavigate }: Inner) {
   const [seed, setSeed] = useState(1);
   const [shared, setShared] = useState<'idle' | 'shared' | 'failed'>('idle');
   const [current, setCurrent] = useState<string | undefined>();
+  const [researched, setResearched] = useState<ResearchedMaterial[]>([]);
+  const [bankTick, setBankTick] = useState(0);
   const { done, copy } = useCopy();
+  // «مواد بحثها شاهين»: what the designer accepted before comes back into the lab's bank on every visit.
+  useEffect(() => { setResearched(restoreResearched()); setBankTick((v) => v + 1); }, []);
   useEffect(() => { try { localStorage.setItem(PERFUME_DRAFT, JSON.stringify(d)); } catch { /* private mode */ } }, [d]);
   useEffect(() => {
     let alive = true;
@@ -277,7 +286,7 @@ function PerfumeStudio({ lang, dt, num, onNavigate }: Inner) {
     return () => { alive = false; };
   }, []);
   const sim = useMemo(() => simulatePerfume(d, { world: WORLD, store }), [d, store]);
-  const options = useMemo<Option[]>(() => PERFUME_MATERIALS.map((m) => ({ id: m.id, label: loc(lang, m.name), sub: `${loc(lang, LAYER_LABEL[m.layer])} · ${m.tags.map((t) => loc(lang, TAG_LABEL[t])).join(dt('listSep'))}`, flag: m.ifra?.kind === 'prohibited' })), [lang]);
+  const options = useMemo<Option[]>(() => [...PERFUME_MATERIALS, ...registeredPerfumeMaterials()].map((m) => ({ id: m.id, label: loc(lang, m.name), sub: `${loc(lang, LAYER_LABEL[m.layer])} · ${m.tags.map((t) => loc(lang, TAG_LABEL[t])).join(dt('listSep'))}`, flag: m.ifra?.kind === 'prohibited' })), [lang, bankTick]);
   const nameOf = (l: PerfumeDesign['lines'][number]) => { const m = l.materialId ? perfumeMaterial(l.materialId) : undefined; return m ? loc(lang, m.name) : l.label; };
   const setLine = (i: number, patch: Partial<PerfumeDesign['lines'][number]>) => h.set((x) => ({ ...x, lines: x.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
   const formulaText = () => `${d.title || '—'} · ${loc(lang, TYPE_LABEL[d.type])} ${num(d.concentration)}%\n${d.lines.map((l) => `${nameOf(l)}: ${num(l.pct)}%`).join('\n')}`;
@@ -298,6 +307,49 @@ function PerfumeStudio({ lang, dt, num, onNavigate }: Inner) {
     body: `${formulaText()}\n\n${verdictText} — ${loc(lang, sim.character)}`,
     recipe: { title: d.title || loc(lang, TYPE_LABEL[d.type]), data: labData() },
   } : null);
+
+  // ── «بحث المواد» و«تدوين التركيبة» ──
+  const missing = useMemo(() => unknownNames(d), [d]);
+  const record = useMemo(() => formulaRecord({ design: d, lang, sim, researched, missing: missing.map((m) => m.name) }), [d, lang, sim, researched, missing]);
+  const registry = (m: ResearchedMaterial) => {
+    registerPerfumeMaterials([researchedMaterial(m)]);
+    saveResearched(m);
+    setResearched(readResearched());
+    setBankTick((v) => v + 1);
+  };
+  const sameName = (line: { label: string }, name: string) => nameKey(line.label) === nameKey(name);
+  /** The accepted material replaces the typed lines of the same name, so the simulation stops guessing. */
+  const acceptResearch = (m: ResearchedMaterial) => {
+    registry(m);
+    h.set((x) => ({ ...x, lines: x.lines.map((l) => (sameName(l, m.name) ? { ...l, materialId: m.id, label: m.nameEn || m.name } : l)) }));
+  };
+  /** A finished perfume: its share is spread over the bank materials that carry its scent (the total stays the same). */
+  const decomposeResearch = (m: ResearchedMaterial, name: string) => {
+    registry(m);
+    h.set((x) => {
+      const idx = x.lines.findIndex((l) => sameName(l, name));
+      if (idx < 0) return x;
+      const line = x.lines[idx];
+      const ids = m.matches.filter((id) => perfumeMaterial(id)).slice(0, 6);
+      if (ids.length < 2) return { ...x, lines: x.lines.map((l, i) => (i === idx ? { ...l, materialId: m.id, label: m.nameEn || m.name } : l)) };
+      const share = Math.round((line.pct / ids.length) * 100) / 100;
+      const split = ids.map((id, i) => ({
+        materialId: id, label: perfumeMaterial(id)!.name.en,
+        pct: i === ids.length - 1 ? Math.round((line.pct - share * (ids.length - 1)) * 100) / 100 : share,
+      }));
+      const lines = [...x.lines];
+      lines.splice(idx, 1, ...split);
+      return { ...x, lines };
+    });
+  };
+  /** «احفظه في الدفتر»: the record text is kept with the journal version (the design snapshot stays loadable). */
+  const recordFormula = (text: string) => {
+    const id = saveVersion<PerfumeDesign>('perfume', {
+      id: current, title: d.title || loc(lang, TYPE_LABEL[d.type]), design: d,
+      summary: { verdict: sim.verdict, score: sim.longevityHours }, record: text,
+    });
+    setCurrent(id);
+  };
 
   return (
     <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-start">
@@ -372,6 +424,10 @@ function PerfumeStudio({ lang, dt, num, onNavigate }: Inner) {
         <DesignerAdvisor<PerfumeDesign> lang={lang} dt={dt} num={num} accent="amber" hasLines={d.lines.length > 0} design={d} suggestions={suggestions} consult={consult}
           plan={(g) => perfumeGoal(g, d, WORLD)} goalPlaceholder={dt('goalPhPerfume')} formula={formulaLine} onApply={(x) => h.set(x)} onUndo={h.undo} onAsk={askText}
           changeName={(c) => { const m = c.id ? perfumeMaterial(c.id) : undefined; return m ? loc(lang, m.name) : c.label; }} />
+        <ResearchPanel lang={lang} dt={dt} num={num} accent="amber" missing={missing} record={record} researched={researched}
+          certificateNames={d.lines.map((l) => (l.materialId ? perfumeMaterial(l.materialId)?.name.en : undefined) || l.label)}
+          onAccept={acceptResearch} onDecompose={decomposeResearch} onRecord={recordFormula}
+          onAsk={askText} onOpenWorkspace={() => onNavigate('workspace')} />
         <nav className="flex gap-1.5 overflow-x-auto pb-1">
           {TABS.map(({ id, key, icon: Icon }) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} data-testid={`designer-tab-${id}`}
@@ -523,6 +579,18 @@ function CosmeticStudio({ lang, dt, num, onNavigate }: Inner) {
   const consult = useMemo(() => consultCosmetic(d, sim), [d, sim]);
   const formulaLine = () => `${loc(lang, KIND_LABEL[sim.kind])} — ${d.lines.map((l) => `${nameOf(l)} ${num(l.pct)}%`).join(dt('listSep')) || '—'}`;
   const ask = () => window.dispatchEvent(new CustomEvent('open-sham-assistant', { detail: fmt(dt('askCosmetic'), { formula: d.lines.map((l) => `${nameOf(l)} ${num(l.pct)}%`).join(dt('listSep')), verdict: verdictText }) }));
+  // الأسماء اللي مش في بنك مكونات المعمل: تتبحث على الإنترنت بنفس بوابة المصممين (المادة تُضاف للعطور؛ هنا مرجع ومصادر).
+  const missing = useMemo(() => {
+    const groups = new Map<string, { name: string; lines: { index: number; pct: number }[] }>();
+    d.lines.forEach((l, index) => {
+      const known = l.ingredientId ? Boolean(labIngredient(l.ingredientId)) : Boolean(findLabIngredient(l.label));
+      if (known || !l.label.trim()) return;
+      const key = nameKey(l.label) || l.label;
+      const found = groups.get(key);
+      if (found) found.lines.push({ index, pct: l.pct }); else groups.set(key, { name: l.label.trim(), lines: [{ index, pct: l.pct }] });
+    });
+    return [...groups.values()];
+  }, [d]);
   const formulaText = () => `${d.title || '—'} · ${loc(lang, KIND_LABEL[sim.kind])} · ${num(d.batch, 0)} ${dt('grams')}\n${sim.lines.map((x) => `${loc(lang, COSMETIC_PHASE_TEXT[x.phase]).split(':')[0]} · ${nameOf(x.line)}: ${num(x.pct)}% = ${num(x.grams)} ${dt('grams')}`).join('\n')}`;
   useShareable('cosmetic_designers', d.lines.length ? {
     source: 'cosmetic_designers', kind: 'creation', title: d.title || loc(lang, KIND_LABEL[sim.kind]), body: `${formulaText()}\n\n${verdictText}`,
@@ -592,6 +660,8 @@ function CosmeticStudio({ lang, dt, num, onNavigate }: Inner) {
         <DesignerAdvisor<CosmeticDesign> lang={lang} dt={dt} num={num} accent="rose" hasLines={d.lines.length > 0} design={d} suggestions={suggestions} consult={consult}
           plan={(g) => cosmeticGoal(g, d)} goalPlaceholder={dt('goalPhCosmetic')} formula={formulaLine} onApply={(x) => h.set(x)} onUndo={h.undo} onAsk={askText}
           changeName={(c) => { const i = c.id ? labIngredient(c.id) : undefined; return i ? loc(lang, i.name) : c.label; }} />
+        <ResearchPanel lang={lang} dt={dt} num={num} accent="rose" missing={missing}
+          certificateNames={sim.lines.map((x) => x.ing?.inci || x.line.label)} onAsk={askText} onOpenWorkspace={() => onNavigate('workspace')} />
         <nav className="flex gap-1.5 overflow-x-auto pb-1">
           {TABS.map(({ id, key, icon: Icon }) => (
             <button key={id} type="button" onClick={() => setTab(id)} aria-pressed={tab === id} data-testid={`designer-tab-${id}`}
