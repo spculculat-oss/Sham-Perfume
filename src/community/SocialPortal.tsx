@@ -138,7 +138,7 @@ export function SocialFeed({ lang, session, go, toast, onOpenMessenger, initialS
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[260px_minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_320px]">
       {/* Left Column (Desktop Shortcuts & Navigation) */}
-      <aside className="hidden xl:block space-y-4">
+      <aside className="hidden space-y-4 xl:block sham-community-feed-sidebar">
         {/* User Card */}
         {me && (
           <Card className="p-4 space-y-3">
@@ -416,7 +416,7 @@ export function SocialFeed({ lang, session, go, toast, onOpenMessenger, initialS
       </div>
 
       {/* Right Column: Online Contacts, Friend Requests, Trending Salon */}
-      <aside className="space-y-4">
+      <aside className="space-y-4 sham-community-feed-sidebar">
         <PeoplePanel
           lang={lang}
           go={go}
