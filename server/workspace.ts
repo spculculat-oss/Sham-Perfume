@@ -310,16 +310,16 @@ function combineSearchResults(groups: readonly SearchResult[][]): SearchResult[]
 
 /** Public, keyless search fallbacks. These run on the server, never from the visitor's browser. */
 const SEARCH_USER_AGENT = 'Mozilla/5.0 (compatible; ShamPerfumeSearch/1.0; +https://spculculat-oss.github.io/Sham-Perfume/)';
-const NEWS_QUERY = /(?:\\bnews\\b|\\bheadlines?\\b|\\bbreaking\\b|أخبار|الاخبار|الأخبار|خبر|عاجل)/iu;
+const NEWS_QUERY = /(?:\bnews\b|\bheadlines?\b|\bbreaking\b|أخبار|الاخبار|الأخبار|خبر|عاجل)/iu;
 
 function plainSearchText(value: string, limit = 700): string {
-  return decode(value.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim()).slice(0, limit);
+  return decode(value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, limit);
 }
 
 function duckDuckGoResults(html: string): SearchResult[] {
   try {
     const document = parseDocument(html);
-    const hasClass = (classes: string | undefined, name: string) => classes?.split(/\\s+/).includes(name) ?? false;
+    const hasClass = (classes: string | undefined, name: string) => classes?.split(/\s+/).includes(name) ?? false;
     const links = DomUtils.findAll((node) => node.name === 'a' && hasClass(node.attribs.class, 'result__a') && Boolean(node.attribs.href), document);
     const snippets = DomUtils.findAll((node) => hasClass(node.attribs?.class, 'result__snippet'), document);
     return links.flatMap((node, index) => {
