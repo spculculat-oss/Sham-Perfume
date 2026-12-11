@@ -1,3 +1,4 @@
+import { DomUtils, parseDocument } from 'htmlparser2';
 import { blockBuilderReply, parseToolSpec, runTool, TOOL_BUILDER_INSTRUCTION } from '../src/utils/shaheenToolBuilder';
 import { REAL_PHOTO_INSTRUCTION, realPhotoReply, wantsRealPhoto } from '../src/utils/realPhotos';
 import { IMAGE_CRAFT_INSTRUCTION, IMAGE_HONESTY_INSTRUCTION, craftEditPrompt, craftImagePrompt, isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
@@ -307,6 +308,102 @@ function combineSearchResults(groups: readonly SearchResult[][]): SearchResult[]
   return combined;
 }
 
+/** Public, keyless search fallbacks. These run on the server, never from the visitor's browser. */
+const SEARCH_USER_AGENT = 'Mozilla/5.0 (compatible; ShamPerfumeSearch/1.0; +https://spculculat-oss.github.io/Sham-Perfume/)';
+const NEWS_QUERY = /(?:\\bnews\\b|\\bheadlines?\\b|\\bbreaking\\b|أخبار|الاخبار|الأخبار|خبر|عاجل)/iu;
+
+function plainSearchText(value: string, limit = 700): string {
+  return decode(value.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim()).slice(0, limit);
+}
+
+function duckDuckGoResults(html: string): SearchResult[] {
+  try {
+    const document = parseDocument(html);
+    const hasClass = (classes: string | undefined, name: string) => classes?.split(/\\s+/).includes(name) ?? false;
+    const links = DomUtils.findAll((node) => node.name === 'a' && hasClass(node.attribs.class, 'result__a') && Boolean(node.attribs.href), document);
+    const snippets = DomUtils.findAll((node) => hasClass(node.attribs?.class, 'result__snippet'), document);
+    return links.flatMap((node, index) => {
+      try {
+        const href = new URL(node.attribs.href, 'https://html.duckduckgo.com/');
+        let destination = href;
+        if (href.hostname.endsWith('duckduckgo.com') && href.pathname === '/l/') {
+          const target = href.searchParams.get('uddg');
+          if (!target) return [];
+          destination = new URL(target);
+        }
+        if (destination.hostname.endsWith('duckduckgo.com')) return [];
+        const clean = cleanSearchResult({
+          title: plainSearchText(DomUtils.textContent(node), 200),
+          url: destination.href,
+          snippet: snippets[index] ? plainSearchText(DomUtils.textContent(snippets[index]), 700) : '',
+        });
+        return clean ? [clean] : [];
+      } catch { return []; }
+    });
+  } catch { return []; }
+}
+
+function googleNewsResults(xml: string): SearchResult[] {
+  try {
+    const document = parseDocument(xml, { xmlMode: true });
+    const items = DomUtils.findAll((node) => node.name === 'item', document);
+    const field = (item: typeof items[number], name: string) => {
+      const node = DomUtils.findOne((candidate) => candidate.name === name, item.children, false);
+      return node ? DomUtils.textContent(node).trim() : '';
+    };
+    return items.slice(0, 8).flatMap((item) => {
+      const title = plainSearchText(field(item, 'title'), 200);
+      const link = field(item, 'link');
+      const description = plainSearchText(field(item, 'description'), 450);
+      const source = plainSearchText(field(item, 'source'), 120);
+      const published = field(item, 'pubDate');
+      const date = Number.isFinite(Date.parse(published))
+        ? new Date(published).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
+        : plainSearchText(published, 80);
+      const snippet = [source ? 'المصدر: ' + source : '', date ? 'النشر: ' + date : '', description].filter(Boolean).join(' — ');
+      const clean = cleanSearchResult({ title, url: link, snippet });
+      return clean ? [clean] : [];
+    });
+  } catch { return []; }
+}
+
+async function duckDuckGoLookup(searchQueries: string[], request: typeof fetch): Promise<SearchResult[]> {
+  const groups = await Promise.all(searchQueries.slice(0, 3).map(async (searchQuery) => {
+    try {
+      const url = new URL('https://html.duckduckgo.com/html/');
+      url.searchParams.set('q', searchQuery.slice(0, 300));
+      const response = await request(url.href, {
+        headers: { Accept: 'text/html,application/xhtml+xml', 'User-Agent': SEARCH_USER_AGENT },
+        signal: AbortSignal.timeout(7_000),
+      });
+      if (!response.ok) return [];
+      const html = await response.text();
+      return html.length <= 350_000 ? duckDuckGoResults(html) : [];
+    } catch { return []; }
+  }));
+  return combineSearchResults(groups);
+}
+
+async function googleNewsLookup(query: string, language: SupportedLanguage, live: boolean, request: typeof fetch): Promise<SearchResult[]> {
+  if (!NEWS_QUERY.test(query)) return [];
+  const region: Record<string, [string, string]> = {
+    ar: ['ar', 'EG'], en: ['en', 'US'], fr: ['fr', 'FR'], es: ['es', 'ES'], de: ['de', 'DE'],
+    it: ['it', 'IT'], ru: ['ru', 'RU'], zh: ['zh-CN', 'US'], tr: ['tr', 'TR'], fa: ['fa', 'IR'],
+  };
+  const [hl, gl] = region[language] || ['en', 'US'];
+  const params = new URLSearchParams({ q: live ? query.slice(0, 240) + ' when:1d' : query.slice(0, 240), hl, gl, ceid: gl + ':' + hl });
+  try {
+    const response = await request('https://news.google.com/rss/search?' + params.toString(), {
+      headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': SEARCH_USER_AGENT },
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) return [];
+    const xml = await response.text();
+    return xml.length <= 350_000 ? googleNewsResults(xml) : [];
+  } catch { return []; }
+}
+
+
 export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
   live?: boolean; googleOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
@@ -389,8 +486,7 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     } catch { return undefined; }
   };
 
-  // Use every search service the owner has actually configured, in parallel; merge and deduplicate citations.
-  // Clock/date lookups deliberately stay Google-only so their verified answer has one auditable source path.
+  // Use configured providers first. Clock/date lookups deliberately stay Google-only.
   const [google, brave, perplexity] = await Promise.all([
     googleLookup(),
     braveLookup(),
@@ -401,6 +497,17 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
   if (googleOnly) return answer ? { answer, results: google?.results || [], kind: 'web' } : { results: [], kind: 'web' };
   if (answer && results.length) return { answer, results, kind: 'web' };
   if (results.length) return { results, kind: 'web' };
+
+  // No provider key is required for these fallbacks. Google News RSS adds dates to news results;
+  // DuckDuckGo HTML covers general web topics and live questions. Never use Wikipedia for "today".
+  if (!searchDisabled) {
+    const [news, duck] = await Promise.all([
+      googleNewsLookup(q, language, live, request),
+      duckDuckGoLookup(searchQueries, request),
+    ]);
+    const freeResults = combineSearchResults([news, duck]);
+    if (freeResults.length) return { results: freeResults, kind: 'web' };
+  }
   // Current facts must not be replaced with an encyclopedia result that may be years out of date.
   if (live) return { results: [], kind: 'encyclopedia' };
 
@@ -842,7 +949,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     const statuses = engineStatuses(env);
     res.json({
       ai: configuredEngines(env).length > 0,
-      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
+      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? 'encyclopedia' : 'web',
       image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
