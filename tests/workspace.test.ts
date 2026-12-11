@@ -256,19 +256,19 @@ test('Shaheen live web search works without search API keys', async () => {
       assert.equal(url.pathname, '/rss/search');
       assert.match(url.searchParams.get('q') || '', /when:1d/);
       assert.equal(url.searchParams.get('hl'), 'ar');
-      return new Response(\`<?xml version="1.0"?><rss><channel><item>
+      return new Response(`<?xml version="1.0"?><rss><channel><item>
         <title>تطور جديد في مصر</title>
         <link>https://news.google.com/rss/articles/example-story</link>
         <description>ملخص الخبر من المصدر الأصلي.</description>
         <pubDate>Sat, 12 Dec 2026 00:00:00 GMT</pubDate>
         <source url="https://source.example">وكالة الأخبار</source>
-      </item></channel></rss>\`, { headers: { 'content-type': 'application/rss+xml' } });
+      </item></channel></rss>`, { headers: { 'content-type': 'application/rss+xml' } });
     }
     if (url.hostname === 'html.duckduckgo.com') {
-      return new Response(\`<html><body><div class="result">
+      return new Response(`<html><body><div class="result">
         <a class="result__a" href="https://research.example/live-report">تقرير مباشر</a>
         <span class="result__snippet">تفاصيل من صفحة المصدر.</span>
-      </div></body></html>\`, { headers: { 'content-type': 'text/html' } });
+      </div></body></html>`, { headers: { 'content-type': 'text/html' } });
     }
     throw new Error('Unexpected search host: ' + url.hostname);
   }) as typeof fetch;
@@ -290,8 +290,8 @@ test('keyless general search is available when no AI or search providers are con
   const fetcher = (async (input: string | URL) => {
     const url = new URL(String(input));
     if (url.hostname === 'html.duckduckgo.com') {
-      return new Response(\`<a class="result__a" href="https://perfume.example/oud">Oud guide</a>
-        <a class="result__snippet">A guide to agarwood and oud.</a>\`, { headers: { 'content-type': 'text/html' } });
+      return new Response(`<a class="result__a" href="https://perfume.example/oud">Oud guide</a>
+        <a class="result__snippet">A guide to agarwood and oud.</a>`, { headers: { 'content-type': 'text/html' } });
     }
     throw new Error('Unexpected search host: ' + url.hostname);
   }) as typeof fetch;
