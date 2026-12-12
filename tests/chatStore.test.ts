@@ -343,6 +343,20 @@ test('opt-in agent uses its separate endpoint and preserves a validated tool rep
   assert.equal(memory.get(CHAT_STORAGE_KEY)?.includes('attachment-private-123'), false);
 });
 
+test('current research questions automatically use the agent without the opt-in panel', async () => {
+  let endpoint = ''; let body: any;
+  const store = createChatStore((async (url, init) => {
+    endpoint = url; body = JSON.parse(String(init?.body));
+    return { reply: 'ده ملخص بحثي بالمصادر.', toolReport: { steps: [{ tool: 'web_search', status: 'completed' }], artifacts: [] },
+      sources: [{ title: 'Public source', url: 'https://example.com/source' }] };
+  }) as typeof requestApi);
+  await store.send({ ...options, text: 'ابحث على الإنترنت عن أحدث أخبار العطور اليوم' });
+  assert.equal(endpoint, '/api/agent/chat');
+  assert.equal(body.webSearch, true);
+  assert.deepEqual(store.getSnapshot().messages.at(-1)?.sources, [{ title: 'Public source', url: 'https://example.com/source' }]);
+  assert.equal(store.getSnapshot().messages.at(-1)?.toolReport?.steps[0].tool, 'web_search');
+});
+
 test('agent failure is not retried as normal chat or answered from offline memory', async () => {
   let calls = 0;
   const store = createChatStore((async () => { calls++; throw new ApiError(503, 'PROVIDER_RATE_LIMITED'); }) as typeof requestApi);
