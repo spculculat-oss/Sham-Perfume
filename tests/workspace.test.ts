@@ -168,6 +168,39 @@ test('workspace routes: the ask route answers with the engine and adds numbered 
   assert.ok(calls.some((u) => u.includes('openai')));
 });
 
+test('workspace research reads actual result pages before writing the answer, without a search API key', async () => {
+  let readPageCalled = false;
+  const fetcher = (async (url: string | URL, init?: RequestInit) => {
+    const target = String(url);
+    if (target.startsWith('https://html.duckduckgo.com/html/')) {
+      return new Response('<a class="result__a" href="https://93.184.216.34/report">Primary report</a><span class="result__snippet">A short search snippet.</span>', {
+        headers: { 'content-type': 'text/html' },
+      });
+    }
+    if (target === 'https://93.184.216.34/report') {
+      readPageCalled = true;
+      return page('<html><head><title>Primary report page</title></head><body><main><h1>Verified evidence</h1><p>Full source details that are not present in the search snippet.</p></main></body></html>');
+    }
+    if (target.includes('api.openai.com')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      const last = body.messages?.at(-1)?.content || '';
+      assert.match(last, /محتوى صفحات المصادر المقروءة فعلياً/);
+      assert.match(last, /Full source details that are not present in the search snippet/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'التحليل مبني على قراءة التقرير الأصلي [1].' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error('Unexpected request in workspace research flow: ' + target);
+  }) as unknown as typeof fetch;
+
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'قارن المعلومات واكتب تقريراً بالمصادر' }], language: 'ar', search: true });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.match(result.reply, /قراءة التقرير الأصلي/);
+    assert.equal(result.sources[0]?.url, 'https://93.184.216.34/report');
+    assert.equal(readPageCalled, true);
+  });
+});
+
 test('workspace chat, search and page reading all use the shared internet gateway', async () => {
   const requests: Array<{ kind?: string; bot?: string; q?: string; url?: string; lang?: string; live?: boolean }> = [];
   const gate: WorkspaceWebGate = {
