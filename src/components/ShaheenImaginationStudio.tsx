@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Download, WandSparkles, Layers3, RefreshCw, Sparkles, X, Upload, Save, FolderOpen, Expand, Eraser, Loader2 } from 'lucide-react';
+import { ImagePlus, Download, WandSparkles, Layers3, RefreshCw, Sparkles, X, Upload, Save, FolderOpen, Eraser, Loader2 } from 'lucide-react';
 import { requestApi } from '../utils/api';
 import { IMAGE_ASPECTS, IMAGE_STYLES, type ImageAspect, type ImageStyleId } from '../utils/imageCraft';
 import {
