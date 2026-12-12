@@ -33,7 +33,7 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
       <label className="flex gap-2 items-center"><input type="checkbox" checked={agent} disabled={isStaticHosting || isLoading || reading}
         onChange={(event) => update({ agent: event.target.checked })} />
         {ar ? 'تفعيل تنفيذ الأدوات (حتى 5 طلبات ذكاء اصطناعي للمهمة)' : 'Enable tools (up to 5 AI requests per task)'}</label>
-      <p>{ar ? 'شاهين يختار الأدوات تلقائياً عند الحاجة: بحث ويب، قراءة المصادر، تحليل ومقارنة، حسابات، ملفات، ومواد خام. لا ينفّذ أوامر نظام ولا يغيّر حسابات أو مستودعات.'
+      <p>{ar ? 'شاهين يختار الأدوات تلقائياً عند الحاجة: بحث ويب، قراءة المصادر، تحليل ومقارنة، حسابات، ملفات، ومواد خام. لا ينفّذ كوداً أو أوامر نظام ولا يغيّر حسابات أو مستودعات.'
         : 'Shaheen chooses tools automatically when needed: web research, source reading, analysis, comparisons, calculations, files and material lookup. No shell commands, account access or repository edits.'}</p>
       <p>{ar ? 'شاهين يقدر ينشئ صورة أو يعدل صورة مرفقة من نفس المحادثة، ويعرض الناتج هنا. تظل الصور المولدة مؤقتة في الجلسة ولا تُحفظ في سجل المتصفح.' : 'Shaheen can generate or edit an attached image in this chat. Generated image bytes stay in the current session and are not saved into browser chat history.'}</p>
       <p>{ar ? 'المرفقات تُرسل لسيرفر الموقع ولمزوّد الذكاء الاصطناعي عند قراءتها. لا ترفع مفاتيح أو بيانات سرية؛ المرفقات نفسها لا تُحفظ تلقائياً، لكن مقتطفاتها في الردود والتقارير قد تُحفظ مع المحادثة.'
@@ -87,7 +87,8 @@ export function ShaheenAgentReport({ report, language }: { report?: AgentReport;
       <ol>{report.steps.map((step, index) => <li key={index}>{step.status === 'completed' ? '✓' : '✕'} {step.tool} — {step.status}</li>)}</ol>
     </details>
     {report.images?.map((image, index) => <figure key={index} className="max-w-xl overflow-hidden rounded-2xl border border-stone-200 bg-white p-3 shadow-sm">
-      <Suspense fallback={<div className="flex min-h-40 items-center justify-center gap-2 text-xs text-stone-500"><Loader2 className="h-4 w-4 animate-spin" />{ar ? 'تجهيز الصورة…' : 'Preparing image…'}</div>}>
+      <img src={image.dataUrl} alt={image.prompt} loading="lazy" decoding="async" className="mb-2 block max-h-64 w-full rounded-xl bg-stone-50 object-contain" />
+      <Suspense fallback={<div className="flex min-h-32 items-center justify-center gap-2 text-xs text-stone-500"><Loader2 className="h-4 w-4 animate-spin" />{ar ? 'تجهيز أدوات الصورة…' : 'Preparing image tools…'}</div>}>
         <MotionCard src={image.dataUrl} lang={language} />
       </Suspense>
       <figcaption className="px-1 pt-2 text-xs text-stone-600">
