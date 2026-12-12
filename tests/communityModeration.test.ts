@@ -130,7 +130,7 @@ test('a rejected appeal confirms the moderation case without restoring the remov
 });
 
 
-test('schema v16 upgrades an existing v15 database with the additive appeals table', async () => {
+test('schema v17 upgrades an existing v15 database with appeals and formula snapshots', async () => {
   const sql: Sql = await connectPglite();
   try {
     await migrate(sql);
@@ -140,6 +140,6 @@ test('schema v16 upgrades an existing v15 database with the additive appeals tab
     const [table] = await sql.query(`SELECT to_regclass('moderation_appeals') AS name`);
     const [version] = await sql.query(`SELECT value FROM community_meta WHERE key = 'schema'`);
     assert.equal(table.name, 'moderation_appeals');
-    assert.equal(Number(version.value), 16);
+    assert.equal(Number(version.value), 17);
   } finally { await sql.close(); }
 });

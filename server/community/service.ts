@@ -1261,10 +1261,16 @@ export async function saveRecipe(ctx: Ctx, userId: string, input: { id?: unknown
   const visibility = VISIBILITY.includes(String(input.visibility)) ? String(input.visibility) : 'private';
   const id = typeof input.id === 'string' && /^r_[\w-]{8,40}$/.test(input.id) ? input.id : '';
   if (id) {
-    const rows = await ctx.sql.query(
-      `UPDATE recipes SET title = $1, data = $2::jsonb, notes = $3, visibility = $4, updated_at = now() WHERE id = $5 AND user_id = $6 RETURNING id`,
-      [title, data, clean(input.notes, 3000), visibility, id, userId]);
-    if (!rows.length) fail(404, 'NOT_FOUND');
+    await ctx.sql.tx(async (tx) => {
+      const rows = await tx.query(
+        `UPDATE recipes SET title = $1, data = $2::jsonb, notes = $3, visibility = $4, updated_at = now() WHERE id = $5 AND user_id = $6 RETURNING id`,
+        [title, data, clean(input.notes, 3000), visibility, id, userId]);
+      if (!rows.length) fail(404, 'NOT_FOUND');
+      // The post's formula data remains immutable, but its captured access rule follows later library visibility changes.
+      await tx.query(
+        `UPDATE posts SET formula_snapshot = jsonb_set(formula_snapshot, '{visibility}', to_jsonb($1::text), true)
+         WHERE recipe_id = $2 AND formula_snapshot IS NOT NULL`, [visibility, id]);
+    });
     return getRecipe(ctx, userId, id);
   }
   const [{ n }] = await ctx.sql.query(`SELECT count(*)::int AS n FROM recipes WHERE user_id = $1`, [userId]);
