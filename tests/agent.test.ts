@@ -33,6 +33,7 @@ test('agent observes actual tool output then produces a report with user-control
   assert.equal(result.agent.artifacts[0].name, 'report.md');
   assert.equal(result.engine.provider, 'gemini');
   assert.ok(validAgentReport(result.agent));
+  assert.deepEqual(result.agent.images, []);
 });
 
 for (const provider of ['gemini', 'deepseek', 'openai', 'claude'] as Provider[]) {
