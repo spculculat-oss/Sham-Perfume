@@ -1,5 +1,6 @@
 import { useSmoothText } from '../hooks/useSmoothText';
 import { ShaheenAgentPanel, ShaheenAgentReport } from './ShaheenAgentPanel';
+import { ShaheenImaginationStudio } from './ShaheenImaginationStudio';
 import { useChatPrices } from '../utils/storeCheckout';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
@@ -1225,6 +1226,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
             <AIDisclosureBadge lang={currentLang} />
             <StaticHostingNotice currentLang={currentLang} />
             <ShaheenAgentPanel language={currentLang} />
+            <ShaheenImaginationStudio language={currentLang} />
             <ShaheenServiceStatus language={currentLang} models={modelStatus.models} failed={modelStatus.failed}
               enabled={modelStatus.enabled} selected={selectedModel} />
 
