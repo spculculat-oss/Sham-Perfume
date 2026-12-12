@@ -397,3 +397,40 @@ test('a designer’s question goes to the master perfumer (Shaheen), not to the 
   // A question, not a task: otherwise the agent loop runs and answers «الوكيل لم يكمل المهمة».
   assert.ok(source.includes('{ text, plain: true }'), 'the handoff is marked as a plain question');
 });
+
+test('the analysis of a material is a discussion: gaps are named, each has its own question, and answers merge', async () => {
+  const { materialGaps, mergeResearched, researchHandoff, RESEARCH_LIMITS } = await import('../src/utils/designers/research');
+  const empty: ResearchedMaterial = {
+    id: 'research:yara', name: 'ياراكاندى', kind: 'unknown', layer: 'heart', tags: [], allergens: [], matches: [],
+    sources: [], via: 'model', at: '2026-01-01T00:00:00.000Z',
+  };
+  assert.deepEqual(materialGaps(empty), ['families', 'ifra', 'allergens'], 'nothing settled yet — a raw material needs no breakdown');
+
+  const complete: ResearchedMaterial = { ...empty, kind: 'material', tags: ['sweet'], ifra: { status: 'restricted', limitPct: 4, why: 'x' }, allergens: [{ inci: 'Limonene', fraction: 0.3 }] };
+  assert.deepEqual(materialGaps(complete), [], 'a material with a real limit and a real fraction has no gaps');
+  assert.deepEqual(materialGaps({ ...empty, ifra: { status: 'restricted', why: 'no number' } }).includes('ifra'), true, 'a restriction with no number is still a gap');
+  assert.deepEqual(materialGaps({ ...empty, kind: 'perfume' }), ['families', 'ifra', 'allergens', 'matches'], 'a finished perfume also needs its bank materials');
+
+  // The follow-up asks one thing only, stays short, and still ends with the JSON the page reads.
+  const design: PerfumeDesign = { ...emptyPerfumeDesign(), lines: [{ label: 'ياراكاندى', pct: 43 }, { label: 'مسك أبيض', pct: 57 }] };
+  for (const focus of ['ifra', 'allergens', 'families', 'matches'] as const) {
+    const question = researchHandoff({ design, name: 'ياراكاندى', lang: 'ar', material: empty, focus });
+    assert.ok(question.includes('ياراكاندى'), `${focus}: names the material`);
+    assert.ok(question.includes('"kind"'), `${focus}: still asks for the JSON`);
+    assert.ok(question.length <= RESEARCH_LIMITS.handoff, `${focus}: fits the chat box`);
+    assert.ok(!question.includes('بنك المعمل (id'), `${focus}: a follow-up does not repeat the whole bank`);
+  }
+  assert.ok(researchHandoff({ design, name: 'x', lang: 'ar', focus: 'ifra' }).includes('IFRA'));
+
+  // Merging: the newer answer fills what was missing, the older one keeps what it had.
+  const merged = mergeResearched(
+    { ...empty, layer: 'base', tags: ['gourmand'], allergens: [{ inci: 'Limonene', fraction: 0.35 }], note: 'أول تحليل' },
+    { ...empty, kind: 'material', layer: 'heart', tags: [], ifra: { status: 'restricted', limitPct: 4, why: 'Category 4' }, allergens: [{ inci: 'Coumarin', fraction: 0.1 }], note: 'تحليل تاني', sources: [{ title: 'IFRA', url: 'https://ifraorg.org/' }] },
+  );
+  assert.equal(merged.layer, 'base', 'a follow-up with no layer never throws the known layer away');
+  assert.deepEqual(merged.tags, ['gourmand']);
+  assert.equal(merged.ifra?.limitPct, 4, 'the limit the follow-up brought is kept');
+  assert.deepEqual(merged.allergens.map((a) => a.inci), ['Limonene', 'Coumarin'], 'allergens from both answers are kept');
+  assert.equal(merged.via, 'web', 'one real page behind it makes it a web finding');
+  assert.ok(merged.note?.includes('أول تحليل') && merged.note?.includes('تحليل تاني'));
+});

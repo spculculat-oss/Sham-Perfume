@@ -35,9 +35,8 @@ import {
   compareLines, deleteEntry, journalExport, journalImport, rateVersion, readJournal, saveVersion, type DesignerKind, type JournalEntry,
 } from '../utils/designers/journal';
 import { ResearchPanel } from './designers/ResearchPanel';
-import { researchHandoff } from '../utils/designers/research';
 import {
-  formulaRecord, nameKey, researchedMaterial, unknownNames, type ResearchedMaterial,
+  IFRA_STATUS_LABEL, formulaRecord, nameKey, researchedMaterial, researchHandoff, unknownNames, type ResearchedMaterial,
 } from '../utils/designers/research';
 import { readResearched, restoreResearched, saveResearched } from '../utils/designers/researchedBank';
 
@@ -476,6 +475,24 @@ function PerfumeStudio({ lang, dt, num, onNavigate }: Inner) {
                     <table className="w-full text-xs"><tbody>
                       {sim.allergens.map((a) => <tr key={a.inci} className="border-t border-stone-100"><td className="py-1 font-semibold" dir="ltr">{a.inci}</td><td>{num(a.pct, 4)}%</td><td className={a.label ? 'text-amber-700 font-bold' : 'text-stone-400'}>{dt(a.label ? 'mustLabel' : 'belowLabel')}</td></tr>)}
                     </tbody></table>
+                  </div>
+                )}
+                {/* «معايير IFRA للمواد المعتمدة»: every researched material as a standard the maths already applies. */}
+                {researched.length > 0 && (
+                  <div data-testid="designer-ifra-standards">
+                    <h3 className="text-sm font-black text-stone-800 mb-2">{dt('ifraStandards')}</h3>
+                    <div className="overflow-x-auto"><table className="w-full text-xs">
+                      <thead><tr className="text-stone-500"><th className="text-start py-1">{dt('colMaterial')}</th><th className="text-start">{dt('colLayer')}</th><th className="text-start">{dt('ifraStatus')}</th><th className="text-start">{dt('colAllergens')}</th></tr></thead>
+                      <tbody>{researched.map((r) => (
+                        <tr key={r.id} className="border-t border-stone-100">
+                          <td className="py-1 font-semibold">{r.nameEn || r.name}</td>
+                          <td>{loc(lang, LAYER_LABEL[r.layer])}</td>
+                          <td>{r.ifra ? `${loc(lang, IFRA_STATUS_LABEL[r.ifra.status])}${r.ifra.limitPct !== undefined ? ` · ${num(r.ifra.limitPct)}%` : ''}` : (r.via === 'model' ? dt('ifraNoLimit') : '—')}</td>
+                          <td dir="ltr" className="text-[11px]">{r.allergens.map((a) => a.inci).join(', ') || '—'}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table></div>
+                    <p className="text-[10px] text-stone-500 mt-1">{dt('ifraStandardsNote')}</p>
                   </div>
                 )}
                 <p className="text-[11px] text-stone-500 flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> {dt('checkSupplier')}</p>

@@ -17,8 +17,9 @@ import type { SupportedLanguage } from '../../types/i18n';
 import { fmt, loc } from '../../لغات/localize';
 import type { DesignersKey } from '../../لغات/designersL10n';
 import {
-  IFRA_CERT_CHECKLIST, IFRA_STATUS_LABEL, RESEARCH_KIND_LABEL, latinGuess, localDecomposition, parseResearched,
-  proseResearched, recordReviewPrompt, researchSummary, type ResearchSource, type ResearchedMaterial,
+  IFRA_CERT_CHECKLIST, IFRA_STATUS_LABEL, RESEARCH_FOCUS_LABEL, RESEARCH_KIND_LABEL, latinGuess, localDecomposition,
+  materialGaps, mergeResearched, parseResearched, proseResearched, recordReviewPrompt, researchSummary,
+  type ResearchFocus, type ResearchSource, type ResearchedMaterial,
 } from '../../utils/designers/research';
 import { certificateScan, researchOnWeb, type CertificateScan, type ResearchFailure } from '../../utils/designers/researchApi';
 import { perfumeMaterial } from '../../utils/designers/perfumeMaterials';
@@ -48,7 +49,7 @@ interface Props {
    * The message that hands one material to Shaheen in the chat (src/utils/designers/research.ts → researchHandoff):
    * the formula, its share, what was searched, and the JSON he must end with — so the reply can come back here.
    */
-  handoff?: (name: string, extra?: { queries?: string[]; material?: ResearchedMaterial }) => string;
+  handoff?: (name: string, extra?: { queries?: string[]; material?: ResearchedMaterial; focus?: ResearchFocus }) => string;
   onDecompose?: (m: ResearchedMaterial, name: string) => void;
   onRecord?: (text: string) => void;
   onAsk: (text: string) => void;
@@ -101,11 +102,11 @@ export function ResearchPanel(p: Props) {
   };
 
   /** «خلّي شاهين يفهمها»: the handoff message when the studio can write one, the short one otherwise. */
-  const askMaterial = (name: string) => {
+  const askMaterial = (name: string, focus?: ResearchFocus) => {
     pending.current = name;
     setHanded((h) => ({ ...h, [name]: true }));
     const card = cards[name];
-    const extra = { queries: card?.status === 'error' ? card.queries : undefined, material: card?.status === 'done' ? card.material : undefined };
+    const extra = { queries: card?.status === 'error' ? card.queries : undefined, material: card?.status === 'done' ? card.material : undefined, ...(focus ? { focus } : {}) };
     p.onAsk(p.handoff ? p.handoff(name, extra) : fmt(dt('askResearch'), { name }));
   };
 
@@ -135,7 +136,12 @@ export function ResearchPanel(p: Props) {
       const material = parseResearched(text, target, [], new Date().toISOString(), 'model');
       if (!material || (!material.tags.length && !material.ifra && !material.matches.length)) return;
       pending.current = '';
-      setCards((c) => ({ ...c, [target]: { status: 'done', material } }));
+      // «كمّل التحليل»: each answer adds to the analysis, it never wipes what an earlier answer already settled.
+      setCards((c) => {
+        const before = c[target];
+        const merged = before?.status === 'done' ? mergeResearched(before.material, material) : material;
+        return { ...c, [target]: { status: 'done', material: merged } };
+      });
     };
     window.addEventListener('shaheen-answer', onAnswer);
     return () => window.removeEventListener('shaheen-answer', onAnswer);
@@ -148,6 +154,42 @@ export function ResearchPanel(p: Props) {
 
   const manualCard = manual.trim() ? cards[manual.trim()] : undefined;
   const reasonText = (reason: ResearchFailure) => dt(reason === 'offline' ? 'researchOffline' : reason === 'rate_limited' ? 'researchRateLimited' : reason === 'empty' ? 'researchNoResult' : 'researchFailed');
+
+  /**
+   * «تحليل المادة»: what the analysis has settled and what is still open. Every open piece has its own short question
+   * to Shaheen, so the discussion fills the analysis one item at a time and the material ends up standing as an IFRA
+   * criterion — layer, families, a usable limit and the allergens with their fractions.
+   */
+  const analysisFor = (m: ResearchedMaterial, name?: string) => {
+    const gaps = materialGaps(m);
+    const items: ResearchFocus[] = ['families', 'ifra', 'allergens', 'matches'];
+    return (
+      <div className="rounded-lg border border-stone-200 bg-stone-50 p-2 space-y-1" data-testid="research-analysis">
+        <p className="text-[10px] font-bold text-stone-500">
+          {dt('researchAnalysis')} — {num(items.length - gaps.length, 0)}/{num(items.length, 0)}
+        </p>
+        <div className="flex flex-wrap gap-1">
+          {items.map((key) => {
+            const open = gaps.includes(key);
+            return (
+              <span key={key} data-testid={`research-gap-${key}`} className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${open ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}`}>
+                {open ? <AlertTriangle className="w-2.5 h-2.5" /> : <Check className="w-2.5 h-2.5" />} {loc(lang, RESEARCH_FOCUS_LABEL[key])}
+              </span>
+            );
+          })}
+        </div>
+        {gaps.length > 0 && p.handoff && (
+          <div className="flex flex-wrap gap-1">
+            {gaps.map((key) => (
+              <SmallButton key={key} onClick={() => askMaterial(name || m.name, key)} testId={`research-ask-${key}`}>
+                <MessageCircle className="w-3 h-3" /> {dt('researchAskGap')}
+              </SmallButton>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const result = (m: ResearchedMaterial, name?: string) => (
     <div className="rounded-xl border border-stone-200 bg-white p-3 space-y-2" data-testid="research-result">
@@ -175,6 +217,7 @@ export function ResearchPanel(p: Props) {
       )}
       {m.via === 'web' && <p className="text-[10px] text-stone-500 flex items-start gap-1"><ShieldCheck className="w-3 h-3 shrink-0 mt-0.5" /> {dt('researchUnconfirmed')}</p>}
       {m.via === 'model' && <p className="text-[10px] text-stone-500 flex items-start gap-1"><ShieldCheck className="w-3 h-3 shrink-0 mt-0.5" /> {dt('researchExpertise')}</p>}
+      {analysisFor(m, name)}
       {(p.onAccept || p.onDecompose) && (
         <div className="flex flex-wrap gap-1.5 pt-1">
           {/* A card with nothing in it is not added to the lab: that would be the blind guess this whole section ends. */}
