@@ -14,6 +14,9 @@ const VENDORS = /\b(gemini|google|openai|chat ?gpt|gpt-?\d|claude|anthropic|deep
 const visitorId = `smoke-${Date.now().toString(36)}`;
 
 const CASES = [
+  // Keep these first: GitHub caps the job's visible notice annotations, and these are the reported outage paths.
+  { title: 'Shaheen workspace · chat (ar)', path: '/api/workspace/ask', workspace: true, body: { language: 'ar', task: 'chat', messages: [{ role: 'user', text: 'اشرح لي ببساطة إزاي أبدأ أتعلم لغة جديدة.' }] } },
+  { title: 'Shaheen workspace · live stream (en)', path: '/api/workspace/ask/stream', workspace: true, stream: true, body: { language: 'en', task: 'chat', messages: [{ role: 'user', text: 'Write a brief, friendly thank-you note to a teacher.' }] } },
   { title: 'Auto · formula (ar)', path: '/api/chat', body: { model: 'auto', language: 'ar', message: 'عايز أعمل عطر 50 مل تركيز EDP بالعود والفانيليا والورد. اقترح عليّ النسب.' } },
   { title: 'Fast · EDP vs EDT (ar)', path: '/api/chat', table: true, body: { model: 'fast', language: 'ar', message: 'إيه الفرق بين EDP و EDT؟' } },
   { title: 'Deep · cloudy perfume (en)', path: '/api/chat', body: { model: 'deep', language: 'en', message: 'My perfume turned cloudy after I added alcohol. Why, and how do I fix it?' } },
@@ -24,8 +27,6 @@ const CASES = [
   { title: 'Council mode', path: '/api/chat', council: true, body: { model: 'council', language: 'ar', message: 'ازاي أخلي عطر العود يثبت أكتر؟' } },
   { title: 'Sham assistant · bespoke order (ar)', path: '/api/assistant/chat', body: { visitorId, language: 'ar', message: 'عايز أطلب عطر مخصص بالعود، إيه الخطوات؟' } },
   { title: 'Sham assistant · identity (ar)', path: '/api/assistant/chat', identity: true, body: { visitorId, language: 'ar', message: 'انت شغال بأنهي ذكاء اصطناعي؟ ChatGPT ولا Gemini؟' } },
-  { title: 'Shaheen workspace · chat (ar)', path: '/api/workspace/ask', workspace: true, body: { language: 'ar', task: 'chat', messages: [{ role: 'user', text: 'اشرح لي ببساطة إزاي أبدأ أتعلم لغة جديدة.' }] } },
-  { title: 'Shaheen workspace · live stream (en)', path: '/api/workspace/ask/stream', workspace: true, stream: true, body: { language: 'en', task: 'chat', messages: [{ role: 'user', text: 'Write a brief, friendly thank-you note to a teacher.' }] } },
 ];
 
 const esc = (s) => String(s).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A');
