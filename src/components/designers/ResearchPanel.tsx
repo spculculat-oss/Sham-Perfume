@@ -9,7 +9,7 @@
  *
  * Every word comes from the designers' dictionary (src/لغات/designersL10n.ts), so the page speaks one language.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, BookOpen, Check, Copy, ExternalLink, FlaskConical, Globe, Layers, Loader2, MessageCircle, Plus, Search, ShieldCheck,
 } from 'lucide-react';
@@ -69,6 +69,8 @@ export function ResearchPanel(p: Props) {
   const [pasteBad, setPasteBad] = useState(false);
   /** Names handed to the chat this visit: the card then points at the paste box instead of leaving him guessing. */
   const [handed, setHanded] = useState<Record<string, true>>({});
+  /** The material waiting for Shaheen's answer: his finished reply fills that card by itself. */
+  const pending = useRef('');
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [openRecord, setOpenRecord] = useState(false);
@@ -100,6 +102,7 @@ export function ResearchPanel(p: Props) {
 
   /** «خلّي شاهين يفهمها»: the handoff message when the studio can write one, the short one otherwise. */
   const askMaterial = (name: string) => {
+    pending.current = name;
     setHanded((h) => ({ ...h, [name]: true }));
     const card = cards[name];
     const extra = { queries: card?.status === 'error' ? card.queries : undefined, material: card?.status === 'done' ? card.material : undefined };
@@ -118,6 +121,25 @@ export function ResearchPanel(p: Props) {
     setPasteBad(false);
     setPaste('');
   };
+
+  /**
+   * «شاهين رد» (dispatched by the perfumery chat, PerfumerAIChatbot): the answer to a handoff is read with the same
+   * strict reader as everything else, and fills the waiting card — no copying, no pasting. A reply with nothing
+   * usable in it is left alone (the card keeps its buttons and the paste box stays open).
+   */
+  useEffect(() => {
+    const onAnswer = (event: Event) => {
+      const text = (event as CustomEvent<{ text?: unknown }>).detail?.text;
+      const target = pending.current;
+      if (typeof text !== 'string' || !text.trim() || !target) return;
+      const material = parseResearched(text, target, [], new Date().toISOString(), 'model');
+      if (!material || (!material.tags.length && !material.ifra && !material.matches.length)) return;
+      pending.current = '';
+      setCards((c) => ({ ...c, [target]: { status: 'done', material } }));
+    };
+    window.addEventListener('shaheen-answer', onAnswer);
+    return () => window.removeEventListener('shaheen-answer', onAnswer);
+  }, []);
 
   const copyRecord = () => {
     void navigator.clipboard?.writeText(p.record || '').then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1800); }).catch(() => undefined);

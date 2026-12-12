@@ -350,3 +350,40 @@ test('handing the material to Shaheen carries the formula, the share, what was s
   assert.equal(pasted?.via, 'model');
   assert.deepEqual(pasted?.sources, [], 'a pasted reply never carries links of its own');
 });
+
+test('a researched material carries its constituents, so the IFRA and allergen maths really sees them', async () => {
+  const { researchedMaterial } = await import('../src/utils/designers/research');
+  const { ALLERGEN_INCI } = await import('../src/utils/designers/perfumeMaterials');
+  const researched: ResearchedMaterial = {
+    id: 'research:yara-candy-ifra', name: 'Yara Candy', nameEn: 'Yara Candy', kind: 'perfume', layer: 'heart', tags: ['sweet', 'gourmand'],
+    // A restriction with no number must not become a zero limit; the allergens with fractions must be carried.
+    ifra: { status: 'restricted', why: 'limited by its citral content' },
+    allergens: [{ inci: 'Limonene', fraction: 0.35 }, { inci: 'limited', fraction: 0.4 }, { inci: 'Coumarin' }, { inci: ALLERGEN_INCI.citral, fraction: 0.02 }],
+    matches: [], sources: [], via: 'model', at: '2026-01-01T00:00:00.000Z',
+  };
+  const bank = researchedMaterial(researched);
+  assert.deepEqual(bank.has, { limonene: 0.35, citral: 0.02 }, 'only real allergens with a real fraction are carried');
+  assert.equal(bank.ifra, undefined, 'a restriction with no number is never turned into a 0 % limit');
+
+  const banned = researchedMaterial({ ...researched, ifra: { status: 'prohibited', why: 'not allowed' } });
+  assert.equal(banned.ifra?.limit, 0, 'a prohibited material is a 0 % limit');
+  const limited = researchedMaterial({ ...researched, ifra: { status: 'restricted', limitPct: 4, why: 'Category 4' } });
+  assert.equal(limited.ifra?.limit, 4);
+  assert.equal(limited.ifra?.conservative, true);
+
+  registerPerfumeMaterials([bank]);
+  const design: PerfumeDesign = { ...emptyPerfumeDesign(), concentration: 20, lines: [{ materialId: researched.id, label: 'Yara Candy', pct: 50 }, { materialId: 'musk', label: 'White musk', pct: 50 }] };
+  const sim = simulatePerfume(design);
+  const citral = sim.allergens.find((a) => a.inci === ALLERGEN_INCI.citral);
+  assert.ok(citral, `the constituent reaches the finished product: ${JSON.stringify(sim.allergens)}`);
+  assert.ok(citral!.pct > 0, 'and it is counted, not dropped');
+  assert.equal(citral!.label, true, 'above the labelling threshold, so the label check sees it');
+});
+
+test('a designer’s question goes to the master perfumer (Shaheen), not to the services assistant', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const source = readFileSync(fileURLToPath(new URL('../src/components/DesignersStudio.tsx', import.meta.url)), 'utf8');
+  assert.ok(source.includes("CustomEvent('open-ai-chat-with-prompt'"), 'the perfumery chat is the one that opens');
+  assert.ok(!source.includes("CustomEvent('open-sham-assistant'"), 'the store/services assistant is never the one asked');
+});
