@@ -1,8 +1,9 @@
 import type { FormulationState, PyramidNote, SavedFormula } from '../types/perfume';
-import type { FragranceProject, IngredientRole, ProjectFormula, ProjectIngredient } from '../types/fragranceProject';
+import type { AlcoholDilutionSettings, FragranceProject, IngredientRole, ProjectFormula, ProjectIngredient, ProjectMacerationPlan } from '../types/fragranceProject';
 import { calculateComposition } from './calculationContract';
 import { validateProjectCostLedger } from './projectCostLedger';
 import { validateProjectExperimentInput } from './projectJournal';
+import { isValidAlcoholDilutionSettings, isValidMacerationPlan } from './labSettings';
 
 export const PROJECTS_STORAGE_KEY = 'sham_perfume_projects_v1';
 export const ACTIVE_PROJECT_STORAGE_KEY = 'sham_perfume_active_project_v1';
@@ -30,11 +31,15 @@ export function createFragranceProject(input: {
   description?: string;
   family?: string;
   targetProductType?: string;
+  macerationPlan?: ProjectMacerationPlan;
+  alcoholDilution?: AlcoholDilutionSettings;
   now?: string;
   idFactory?: ProjectIdFactory;
 }): FragranceProject {
   const timestamp = input.now ?? nowIso();
   const id = (input.idFactory ?? makeId)();
+  if (input.macerationPlan && !isValidMacerationPlan(input.macerationPlan)) throw new Error('Invalid project maceration plan.');
+  if (input.alcoholDilution && !isValidAlcoholDilutionSettings(input.alcoholDilution)) throw new Error('Invalid alcohol dilution settings.');
   return {
     schemaVersion: 1,
     id,
@@ -49,6 +54,8 @@ export function createFragranceProject(input: {
     formula: makeProjectFormula(input.formulation),
     pyramid: structuredClone(input.pyramid ?? []),
     favoriteMaterialIds: [],
+    ...(input.macerationPlan ? { macerationPlan: structuredClone(input.macerationPlan) } : {}),
+    ...(input.alcoholDilution ? { alcoholDilution: structuredClone(input.alcoholDilution) } : {}),
     experiments: [],
     versions: [],
   };
@@ -131,6 +138,8 @@ export function updateProjectWorkbench(project: FragranceProject, update: {
   pyramid?: PyramidNote[];
   name?: string;
   description?: string;
+  macerationPlan?: ProjectMacerationPlan;
+  alcoholDilution?: AlcoholDilutionSettings;
 }, updatedAt = nowIso()): FragranceProject {
   const formulation = update.formulation ?? project.formula.formulation;
   const next = structuredClone(project);
@@ -138,6 +147,14 @@ export function updateProjectWorkbench(project: FragranceProject, update: {
   next.description = update.description ?? project.description;
   next.formula = makeProjectFormula(formulation, project.formula.ingredientLines);
   next.pyramid = structuredClone(update.pyramid ?? project.pyramid);
+  if (update.macerationPlan !== undefined) {
+    if (!isValidMacerationPlan(update.macerationPlan)) throw new Error('Invalid project maceration plan.');
+    next.macerationPlan = structuredClone(update.macerationPlan);
+  }
+  if (update.alcoholDilution !== undefined) {
+    if (!isValidAlcoholDilutionSettings(update.alcoholDilution)) throw new Error('Invalid alcohol dilution settings.');
+    next.alcoholDilution = structuredClone(update.alcoholDilution);
+  }
   next.updatedAt = updatedAt;
   return next;
 }
@@ -154,6 +171,8 @@ export function snapshotProject(project: FragranceProject, note: string, idFacto
     experiments: structuredClone(project.experiments),
     ...(project.costing ? { costing: structuredClone(project.costing) } : {}),
     ...(project.costLedger ? { costLedger: structuredClone(project.costLedger) } : {}),
+    ...(project.macerationPlan ? { macerationPlan: structuredClone(project.macerationPlan) } : {}),
+    ...(project.alcoholDilution ? { alcoholDilution: structuredClone(project.alcoholDilution) } : {}),
   };
   const version = { id: idFactory(), createdAt, note: note.trim() || 'Saved version', snapshot };
   return { ...structuredClone(project), versions: [...project.versions, version], currentVersionId: version.id, updatedAt: createdAt };
@@ -179,6 +198,10 @@ export function restoreProjectVersion(project: FragranceProject, versionId: stri
   else delete restored.costing;
   if (version.snapshot.costLedger) restored.costLedger = structuredClone(version.snapshot.costLedger);
   else delete restored.costLedger;
+  if (version.snapshot.macerationPlan) restored.macerationPlan = structuredClone(version.snapshot.macerationPlan);
+  else delete restored.macerationPlan;
+  if (version.snapshot.alcoholDilution) restored.alcoholDilution = structuredClone(version.snapshot.alcoholDilution);
+  else delete restored.alcoholDilution;
   return restored;
 }
 
@@ -315,8 +338,12 @@ export function isFragranceProject(value: unknown): value is FragranceProject {
       && Array.isArray(version.snapshot.pyramid) && version.snapshot.pyramid.every(isValidPyramidNote)))
     && (project.costing === undefined || isValidCosting(project.costing))
     && (project.costLedger === undefined || validateProjectCostLedger(project.costLedger))
+    && (project.macerationPlan === undefined || isValidMacerationPlan(project.macerationPlan))
+    && (project.alcoholDilution === undefined || isValidAlcoholDilutionSettings(project.alcoholDilution))
     && project.versions.every((version) => (version.snapshot.costing === undefined || isValidCosting(version.snapshot.costing))
-      && (version.snapshot.costLedger === undefined || validateProjectCostLedger(version.snapshot.costLedger)))
+      && (version.snapshot.costLedger === undefined || validateProjectCostLedger(version.snapshot.costLedger))
+      && (version.snapshot.macerationPlan === undefined || isValidMacerationPlan(version.snapshot.macerationPlan))
+      && (version.snapshot.alcoholDilution === undefined || isValidAlcoholDilutionSettings(version.snapshot.alcoholDilution)))
     && (project.currentVersionId === undefined || (typeof project.currentVersionId === 'string' && project.versions.some((version) => version.id === project.currentVersionId)))
     && (project.legacyFormula === undefined || (typeof project.legacyFormula.id === 'string'
       && typeof project.legacyFormula.title === 'string' && isValidFormulation(project.legacyFormula.formulation)

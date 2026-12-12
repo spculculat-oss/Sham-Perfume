@@ -174,6 +174,7 @@ export const Header: React.FC<HeaderProps> = ({
       icon: FlaskConical,
       iconColor: 'text-amber-600',
       items: [
+        { id: 'studio', label: pickArEn(currentLang, 'معمل العطور', 'Perfume lab'), fullLabel: pickArEn(currentLang, 'معمل تصميم العطور ومشاريعك المحفوظة', 'Perfume creation lab and saved projects'), icon: FlaskConical, isNew: true },
         { id: 'concentration', label: t('nav_calc_short', currentLang, t('nav_calc', currentLang)), fullLabel: t('nav_calc', currentLang), icon: FlaskConical },
         { id: 'library', label: uiLabel('user_formulations', currentLang), fullLabel: uiLabel('user_formulations', currentLang), icon: Bookmark },
         { id: 'molecule_studio', label: uiLabel('molecule_studio', currentLang), fullLabel: uiLabel('molecule_studio', currentLang), icon: Atom, isNew: true },

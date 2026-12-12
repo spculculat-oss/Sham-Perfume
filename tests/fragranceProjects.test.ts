@@ -13,6 +13,7 @@ import {
   exportProjectCollection,
   importLegacyFormulas,
   importProjectExport,
+  isFragranceProject,
   loadProjects,
   mergeImportedProjects,
   persistProjects,
@@ -169,6 +170,35 @@ test('immutable project snapshots can be restored without mutating later state',
   assert.equal(restored.currentVersionId, 'v1');
   assert.equal(restored.costing, undefined, 'restoring a version without project costing clears later costing');
   assert.throws(() => restoreProjectVersion(project, 'missing'));
+});
+
+test('project-scoped dilution and maceration inputs persist across workbench navigation and version restore', () => {
+  const initialPlan = { startDate: '2026-02-10', durationDays: 42, vessel: 'amber_glass' as const };
+  const initialDilution = { sourceStrengthPercent: 96, targetStrengthPercent: 80, finalVolumeMl: 1000 };
+  const project = createFragranceProject({
+    name: 'Linked lab settings', formulation, idFactory: ids('lab'),
+    macerationPlan: initialPlan, alcoholDilution: initialDilution,
+  });
+  assert.equal(isFragranceProject(project), true);
+  const savedVersion = snapshotProject(project, 'Before edits', ids('lab-version'), '2026-02-11T00:00:00Z');
+  const changed = updateProjectWorkbench(savedVersion, {
+    macerationPlan: { startDate: '2026-02-12', durationDays: 55, vessel: 'dark_cupboard' },
+    alcoholDilution: { sourceStrengthPercent: 99.9, targetStrengthPercent: 85, finalVolumeMl: 500 },
+  });
+  const restored = restoreProjectVersion(changed, 'lab-version', '2026-02-13T00:00:00Z');
+  assert.deepEqual(restored.macerationPlan, initialPlan);
+  assert.deepEqual(restored.alcoholDilution, initialDilution);
+
+  const storage = fakeStorage();
+  assert.equal(persistProjects(storage, [restored]), true);
+  assert.deepEqual(loadProjects(storage)[0].macerationPlan, initialPlan);
+  assert.deepEqual(loadProjects(storage)[0].alcoholDilution, initialDilution);
+  assert.throws(() => updateProjectWorkbench(project, {
+    alcoholDilution: { sourceStrengthPercent: 70, targetStrengthPercent: 80, finalVolumeMl: 500 },
+  }));
+  assert.throws(() => updateProjectWorkbench(project, {
+    macerationPlan: { startDate: '2026-02-31', durationDays: 30, vessel: 'amber_glass' },
+  }));
 });
 
 test('pre-metadata project versions remain readable and restore without dropping current metadata', () => {

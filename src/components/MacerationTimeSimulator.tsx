@@ -25,17 +25,20 @@ import {
 } from 'lucide-react';
 import { SupportedLanguage } from '../types/i18n';
 import { isRTL } from '../لغات/localizedContent';
-import { LText, loc, makeT, fmt, localeDate } from '../لغات/localize';
+import { LText, loc, makeT, fmt, localeDate, pickArEn } from '../لغات/localize';
+import type { MacerationVessel } from '../types/fragranceProject';
 
 interface MacerationTimeSimulatorProps {
   currentLang?: SupportedLanguage;
   initialStartDate?: string;
   initialMacerationDays?: number;
+  initialVessel?: MacerationVessel;
   formulaTitle?: string;
   batchCode?: string;
   onOpenConsultation?: (prompt: string) => void;
   onMacerationDaysChange?: (days: number) => void;
   onStartDateChange?: (date: string) => void;
+  onVesselChange?: (vessel: MacerationVessel) => void;
   onNavigateToTab?: (tab: string) => void;
 }
 
@@ -1187,11 +1190,13 @@ export const MacerationTimeSimulator: React.FC<MacerationTimeSimulatorProps> = (
   currentLang = 'ar',
   initialStartDate,
   initialMacerationDays = 30,
+  initialVessel = 'amber_glass',
   formulaTitle,
   batchCode = 'BATCH-SHAM-2026',
   onOpenConsultation,
   onMacerationDaysChange,
   onStartDateChange,
+  onVesselChange,
   onNavigateToTab,
 }) => {
   const rtl = isRTL(currentLang);
@@ -1208,7 +1213,7 @@ export const MacerationTimeSimulator: React.FC<MacerationTimeSimulatorProps> = (
   const [startDate, setStartDate] = useState<string>(initialStartDate || todayIso);
   const [macerationDays, setMacerationDays] = useState<number>(initialMacerationDays);
   const [activePresetId, setActivePresetId] = useState<string>('floral_fruity');
-  const [storageType, setStorageType] = useState<'amber_glass' | 'dark_cupboard' | 'aluminum_flacon'>('amber_glass');
+  const [storageType, setStorageType] = useState<MacerationVessel>(initialVessel);
   const [isCopiedTag, setIsCopiedTag] = useState(false);
 
   // Sync internal state if props change from outside
@@ -1224,6 +1229,10 @@ export const MacerationTimeSimulator: React.FC<MacerationTimeSimulatorProps> = (
     }
   }, [initialStartDate]);
 
+  useEffect(() => {
+    if (initialVessel !== storageType) setStorageType(initialVessel);
+  }, [initialVessel]);
+
   const updateDays = (days: number) => {
     const safeDays = Math.max(1, Math.min(365, days));
     setMacerationDays(safeDays);
@@ -1231,8 +1240,15 @@ export const MacerationTimeSimulator: React.FC<MacerationTimeSimulatorProps> = (
   };
 
   const updateStartDate = (d: string) => {
+    const parsed = new Date(`${d}T00:00:00.000Z`);
+    if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== d) return;
     setStartDate(d);
     onStartDateChange?.(d);
+  };
+
+  const updateVessel = (vessel: MacerationVessel) => {
+    setStorageType(vessel);
+    onVesselChange?.(vessel);
   };
 
   // Calculations
@@ -1418,6 +1434,11 @@ ${calculation.isFinished ? L('tag_status_done') : fmt(L('tag_status_progress_tpl
         </button>
       </div>
 
+      <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-5 text-sky-950" role="note">
+        <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
+        <p>{pickArEn(currentLang, 'هذه أداة تعليمية لتخطيط المدة والتاريخ فقط؛ التاريخ ناتج حسابي من القيم التي أدخلتها، وليس تنبؤًا كيميائيًا أو ضمانًا لنضج العطر. دوّن ملاحظاتك وقيّم العينة عمليًا.', 'Educational planning only: the date is calculated from your chosen duration, not a chemical prediction or a guarantee of maturation. Record observations and assess the sample in practice.')}</p>
+      </div>
+
       {/* Main Grid: Inputs vs. Live Forecast Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
@@ -1574,7 +1595,7 @@ ${calculation.isFinished ? L('tag_status_done') : fmt(L('tag_status_progress_tpl
             <div className="inline-flex p-1 bg-white rounded-lg border border-stone-300 text-[11px] font-semibold shrink-0">
               <button
                 type="button"
-                onClick={() => setStorageType('amber_glass')}
+                onClick={() => updateVessel('amber_glass')}
                 className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
                   storageType === 'amber_glass' ? 'bg-amber-900 text-white font-bold' : 'text-stone-600 hover:text-stone-900'
                 }`}
@@ -1583,7 +1604,7 @@ ${calculation.isFinished ? L('tag_status_done') : fmt(L('tag_status_progress_tpl
               </button>
               <button
                 type="button"
-                onClick={() => setStorageType('dark_cupboard')}
+                onClick={() => updateVessel('dark_cupboard')}
                 className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
                   storageType === 'dark_cupboard' ? 'bg-amber-900 text-white font-bold' : 'text-stone-600 hover:text-stone-900'
                 }`}
@@ -1592,7 +1613,7 @@ ${calculation.isFinished ? L('tag_status_done') : fmt(L('tag_status_progress_tpl
               </button>
               <button
                 type="button"
-                onClick={() => setStorageType('aluminum_flacon')}
+                onClick={() => updateVessel('aluminum_flacon')}
                 className={`px-2.5 py-1 rounded transition-colors cursor-pointer ${
                   storageType === 'aluminum_flacon' ? 'bg-amber-900 text-white font-bold' : 'text-stone-600 hover:text-stone-900'
                 }`}
