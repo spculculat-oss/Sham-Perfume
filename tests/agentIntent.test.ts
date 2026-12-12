@@ -24,6 +24,8 @@ test('live facts, explicit web research and multi-step analysis use the autonomo
 test('image creation is routed to the real image tool, not just a text answer', () => {
   for (const message of [
     'عايزك تعمل صورة إعلانية احترافية لزجاجة عطر',
+    'عايز صورة احترافية لبراند عطور',
+    'عايزك تصمم صورة دعائية للمنتج',
     'ارسملي بوستر فاخر للعطور',
     'صمم لي شعار شام للعطور',
     'Generate me a cinematic perfume product image',
@@ -36,6 +38,7 @@ test('image creation is routed to the real image tool, not just a text answer', 
 
 test('real photographs stay on the verified media-search path and image edits require an attachment reference', () => {
   assert.equal(needsImageGeneration('عايز صورة حقيقية لبرج القاهرة'), false);
+  assert.equal(needsImageGeneration('عايز صورة فوتوغرافية أصلية لبرج القاهرة'), false);
   assert.equal(needsImageGeneration('Find a real photograph of the Eiffel Tower'), false);
   assert.equal(needsImageEdit('عدّل الصورة المرفقة وشيل الخلفية'), true);
   assert.equal(needsImageEdit('Edit this uploaded photo and remove the background'), true);
