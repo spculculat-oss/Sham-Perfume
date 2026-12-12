@@ -370,8 +370,9 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       const history = chatHistory(current.messages);
       // «شاهين يقرا الصور»: the picture is read first (the platform's eyes, then his own on this device), and what was
       // read is kept under his message — the picture itself is not kept anywhere.
-      let reading: ImageReading | undefined = picture?.reading;
-      if (picture && !reading && picture.dataUrl) {
+      let reading: ImageReading | undefined = imageEditTask ? undefined : picture?.reading;
+      // An explicit edit uses the attached pixels as an input to the image generator, not as a document to OCR first.
+      if (picture && !imageEditTask && !reading && picture.dataUrl) {
         reading = await readPictureText(picture.dataUrl, options.language, { request, device: deviceReader, signal });
         if (generation !== token) return false;
       }
@@ -393,7 +394,7 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
         publish({ ...getSnapshot(), messages: getSnapshot().messages.map((m) => (m.id === userId && m.file ? { ...m, file: { ...m.file,
           text: kept.text.slice(0, IMAGE_READ.keptChars), source: kept.source } } : m)) });
       }
-      if (picture) {
+      if (picture && !imageEditTask) {
         const words = imageWords(options.language);
         const shaheenSays = (say: string) => {
           publish({ ...getSnapshot(), isLoading: false, busy: false, messages: [...getSnapshot().messages, { id: id('bot'), role: 'assistant', text: say, timestamp: timestamp(),
