@@ -3,8 +3,9 @@ import { ImagePlus, Download, WandSparkles, Layers3, RefreshCw, Sparkles, X, Upl
 import { requestApi } from '../utils/api';
 import { IMAGE_ASPECTS, IMAGE_STYLES, type ImageAspect, type ImageStyleId } from '../utils/imageCraft';
 import {
-  composeImaginationPrompt, downloadGeneratedImage, loadImaginationProjects, readImageFile,
-  saveImaginationProject, MAX_REFERENCE_IMAGES, type ImaginationOperation, type ImaginationProject,
+  composeImaginationPrompt, createImaginationMaskSurface, downloadGeneratedImage, exportImaginationBinaryMask,
+  loadImaginationProjects, readImageFile, saveImaginationProject, MAX_REFERENCE_IMAGES,
+  type ImaginationOperation, type ImaginationProject,
   type ImaginationResolution,
 } from '../utils/shaheenImagination';
 import type { SupportedLanguage } from '../types/i18n';
@@ -53,6 +54,11 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
   const [variationCount, setVariationCount] = useState(2);
   const [baseImage, setBaseImage] = useState('');
   const [references, setReferences] = useState<string[]>([]);
+  const [maskMode, setMaskMode] = useState(false);
+  const [maskSurface, setMaskSurface] = useState<{ baseImage: string; width: number; height: number } | null>(null);
+  const [brushSize, setBrushSize] = useState(52);
+  const maskCanvasRef = useRef<HTMLCanvasElement>(null);
+  const drawingMask = useRef(false);
   const [results, setResults] = useState<StudioImage[]>([]);
   const [projects, setProjects] = useState<ImaginationProject[]>([]);
   const [busy, setBusy] = useState(false);
@@ -76,6 +82,8 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
     setVisualBible('');
     setBaseImage('');
     setReferences([]);
+    setMaskMode(false);
+    setMaskSurface(null);
     setResults([]);
     setOperation('generate');
     setTransparent(false);
@@ -86,10 +94,12 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
     if (!file) return;
     try {
       setBaseImage(await readImageFile(file));
+      setMaskMode(false);
+      setMaskSurface(null);
       setOperation('edit');
       setError('');
     } catch {
-      setError(ar ? 'الصورة يجب أن تكون PNG أو JPG أو WebP وأقل من 1.5 ميجابايت.' : 'Use a PNG, JPG or WebP image under 1.5 MB.');
+      setError(ar ? 'الصورة يجب أن تكون PNG أو JPG أو WebP وأقل من 900 كيلوبايت.' : 'Use a PNG, JPG or WebP image under 900 KB.');
     }
   };
 
@@ -100,8 +110,50 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
       setReferences((previous) => [...previous, ...next]);
       setError('');
     } catch {
-      setError(ar ? 'يمكن إضافة حتى 4 صور مرجعية، كل صورة أقل من 1.5 ميجابايت.' : 'Add up to 4 reference images, each under 1.5 MB.');
+      setError(ar ? 'يمكن إضافة حتى 4 صور مرجعية، كل صورة أقل من 900 كيلوبايت.' : 'Add up to 4 reference images, each under 900 KB.');
     }
+  };
+
+  const enableMaskEditor = async () => {
+    if (!baseImage || !capabilities.nanoBanana3 || busy) return;
+    try {
+      const surface = await createImaginationMaskSurface(baseImage, 2048);
+      setMaskSurface(surface);
+      setMaskMode(true);
+      setOperation('edit');
+      setError('');
+    } catch {
+      setError(ar ? 'لم أستطع تجهيز طبقة التحديد لهذه الصورة.' : 'Could not prepare a mask layer for this image.');
+    }
+  };
+
+  const paintMask = (event: React.PointerEvent<HTMLCanvasElement>, start: boolean) => {
+    if (!maskSurface) return;
+    const canvas = event.currentTarget;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    const bounds = canvas.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) * (canvas.width / bounds.width);
+    const y = (event.clientY - bounds.top) * (canvas.height / bounds.height);
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.strokeStyle = '#fff';
+    context.lineWidth = Math.max(8, brushSize * (canvas.width / Math.max(1, bounds.width)));
+    if (start) {
+      context.beginPath();
+      context.moveTo(x, y);
+    } else {
+      context.lineTo(x, y);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(x, y);
+    }
+  };
+
+  const clearMask = () => {
+    const canvas = maskCanvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
   };
 
   const run = async () => {
@@ -115,6 +167,17 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
       return;
     }
     if (busy) return;
+    const mask = maskMode && operation === 'edit' && maskCanvasRef.current
+      ? exportImaginationBinaryMask(maskCanvasRef.current) : undefined;
+    if (maskMode && !mask) {
+      setError(ar ? 'لوّن المنطقة التي تريد تغييرها بالأبيض أولاً.' : 'Paint the area you want to change in white first.');
+      return;
+    }
+    if (maskMode && !capabilities.nanoBanana3) {
+      setError(ar ? 'التحديد الدقيق بالقناع يحتاج Nano Banana 3.' : 'Precise mask editing requires Nano Banana 3.');
+      return;
+    }
+    const imageForRequest = maskMode && maskSurface ? maskSurface.baseImage : baseImage;
     setBusy(true);
     setError('');
     const plannedPrompt = operation === 'upscale'
@@ -131,8 +194,9 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             prompt: variantPrompt,
-            ...(baseImage ? { image: baseImage } : {}),
+            ...(imageForRequest ? { image: imageForRequest } : {}),
             ...(references.length ? { references } : {}),
+            ...(mask ? { mask } : {}),
             operation,
             style,
             aspect,
@@ -142,10 +206,11 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
         }, 120_000);
         if (!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(result.image)) throw new Error('INVALID_IMAGE_RESULT');
         nextImages.push({ id: makeId(), src: result.image, prompt: variantPrompt, model: result.model || 'Shaheen image engine', createdAt: Date.now() });
-        setResults((previous) => [...previous, nextImages[nextImages.length - 1]].slice(-8));
+        setResults((previous) => [...previous, nextImages[nextImages.length - 1]].slice(-6));
       }
       setOperation('edit');
-      if (!baseImage && nextImages[0]) setBaseImage(nextImages[0].src);
+      if ((!baseImage || mask) && nextImages[0]) setBaseImage(nextImages[0].src);
+      if (mask) { setMaskMode(false); setMaskSurface(null); }
     } catch (caught) {
       const code = caught && typeof caught === 'object' && 'code' in caught ? String(caught.code) : '';
       const status = caught && typeof caught === 'object' && 'status' in caught ? Number(caught.status) : 0;
@@ -182,6 +247,8 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
     setOperation('generate');
     setBaseImage('');
     setReferences([]);
+    setMaskMode(false);
+    setMaskSurface(null);
     setError('');
   };
 
@@ -286,6 +353,10 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
             <Upload className="h-3.5 w-3.5" />{ar ? `صور مرجعية (${references.length}/4)` : `References (${references.length}/4)`}
           </button>
           {baseImage && <button type="button" onClick={() => setBaseImage('')} className="rounded-lg border border-stone-300 bg-white px-2 py-2 text-stone-500">{ar ? 'إزالة الأساس' : 'Remove base'}</button>}
+          {baseImage && capabilities.nanoBanana3 && operation === 'edit' && <button type="button" onClick={() => { void enableMaskEditor(); }}
+            disabled={busy} className={`rounded-lg border px-3 py-2 disabled:opacity-50 ${maskMode ? 'border-violet-400 bg-violet-50 text-violet-800' : 'border-stone-300 bg-white hover:bg-stone-100'}`}>
+            {maskMode ? (ar ? 'محرر التحديد مفتوح' : 'Mask editor open') : (ar ? 'حدد جزءاً للتعديل' : 'Select an edit region')}
+          </button>}
         </div>
 
         {(baseImage || references.length > 0) && <div className="flex flex-wrap gap-2">
@@ -298,6 +369,37 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
             <button type="button" onClick={() => setReferences((previous) => previous.filter((_, i) => i !== index))}
               className="absolute end-1 top-1 rounded-full bg-black/65 p-0.5 text-white" aria-label="Remove reference"><X className="h-3 w-3" /></button>
           </div>)}
+        </div>}
+
+        {maskMode && maskSurface && operation === 'edit' && <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-semibold text-violet-950">{ar ? 'حدد المنطقة التي تريد تغييرها' : 'Paint the area you want to change'}</p>
+              <p className="text-[10px] text-violet-800">{ar ? 'الأبيض = منطقة التعديل. الأسود = احتفظ بها كما هي. الصورة تُجهّز كـ PNG معتم وبحد أقصى 2K.' : 'White = edit here. Black = preserve. The base is normalized to an opaque PNG up to 2K.'}</p>
+            </div>
+            <button type="button" onClick={clearMask} disabled={busy}
+              className="rounded-lg border border-violet-200 bg-white px-2 py-1.5 text-violet-800">{ar ? 'مسح التحديد' : 'Clear selection'}</button>
+          </div>
+          <div className="relative mx-auto w-full max-w-xl overflow-hidden rounded-lg border border-violet-300 bg-white">
+            <img src={maskSurface.baseImage} alt="Mask editing base" className="block h-auto w-full" />
+            <canvas ref={maskCanvasRef} width={maskSurface.width} height={maskSurface.height}
+              className="absolute inset-0 h-full w-full touch-none cursor-crosshair opacity-55"
+              onPointerDown={(event) => {
+                if (busy) return;
+                drawingMask.current = true;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                paintMask(event, true);
+              }}
+              onPointerMove={(event) => { if (drawingMask.current) paintMask(event, false); }}
+              onPointerUp={(event) => { drawingMask.current = false; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
+              onPointerCancel={() => { drawingMask.current = false; }} />
+          </div>
+          <label className="flex items-center gap-2 text-[11px] text-violet-950">
+            <span>{ar ? 'حجم الفرشاة' : 'Brush size'}</span>
+            <input type="range" min="12" max="110" step="2" value={brushSize}
+              onChange={(event) => setBrushSize(Number(event.target.value))} className="min-w-0 flex-1" />
+            <span className="tabular-nums">{brushSize}</span>
+          </label>
         </div>}
 
         <div className="grid grid-cols-3 gap-2">
