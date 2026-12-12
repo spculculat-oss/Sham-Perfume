@@ -497,7 +497,7 @@ async function searxLookup(query: string, language: SupportedLanguage, options: 
   } catch { return []; }
 }
 
-export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
+export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false, keylessOnly = false }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
   live?: boolean; googleOnly?: boolean; keylessOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
   const q = query.trim().slice(0, 300);
