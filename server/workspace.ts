@@ -404,9 +404,11 @@ async function googleNewsLookup(query: string, language: SupportedLanguage, live
 }
 
 
-export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch;
+export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, live = false, googleOnly = false, keylessOnly = false }: { env: Env; fetch?: typeof fetch;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
-  live?: boolean; googleOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
+  live?: boolean; googleOnly?: boolean;
+  /** Use only public, keyless search feeds even if paid provider credentials exist on the server. */
+  keylessOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
   const q = query.trim().slice(0, 300);
   const searchQueries = multilingualSearchQueries(q, language);
   const searchDisabled = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off';
@@ -469,6 +471,16 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
       return combineSearchResults(groups).slice(0, 8);
     } catch { return []; }
   };
+  if (keylessOnly) {
+    if (searchDisabled) return { results: [], kind: 'encyclopedia' };
+    const [news, duck] = await Promise.all([
+      googleNewsLookup(q, language, live, request),
+      duckDuckGoLookup(searchQueries, request),
+    ]);
+    const results = combineSearchResults([news, duck]);
+    return results.length ? { results, kind: 'web' } : { results: [], kind: 'encyclopedia' };
+  }
+
   const perplexityLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
     if (googleOnly || searchDisabled || !engineStatuses(env).find((status) => status.id === 'perplexity')?.configured) return undefined;
     try {
