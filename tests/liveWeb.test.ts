@@ -90,6 +90,28 @@ test('the reported short Russia/Ukraine question takes the live-search path befo
   assert.ok(result.sources?.length);
 });
 
+test('a live fast-mode question uses the gate results instead of launching a second Gemini Google search', async () => {
+  const asked: any[] = [];
+  const bodies: Record<string, any>[] = [];
+  const webGate = { fetch: async (body: any) => { asked.push(body); return news; } };
+  const fetch = (async (_url: string | URL, init?: RequestInit) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return Response.json({ candidates: [{ content: { parts: [{ text: 'أبرز التغطيات المتاحة عن الحرب.' }] } }] });
+  }) as typeof globalThis.fetch;
+  const question = 'اخبار حرب روسيا واوكرانيا اية';
+  const answer = await executeChat(validateChatRequest({ message: question, model: 'fast', language: 'ar', conversationHistory: [] }), {
+    env: { GEMINI_API_KEY: 'test', SHAM_LIVE_DATA: 'off' }, fetch, webGate, now: () => TODAY,
+  });
+
+  assert.equal(asked.length, 1, 'the Internet Gate searches the live question once');
+  assert.equal(bodies.length, 1, 'Gemini answers once from the gate results');
+  assert.equal(bodies[0].tools, undefined, 'do not spend the same live deadline on a second Google Search');
+  assert.match(JSON.stringify(bodies[0]), /94 دولار/);
+  assert.equal(answer.mode, 'fast');
+  assert.deepEqual(answer.sources?.map((source) => source.url), news.sources.map((source) => source.url));
+  assert.match(answer.reply, /المصادر:/);
+});
+
 test('the gate failing: the engine is told to say so honestly (no invented news, no «I have no internet»)', async () => {
   const webGate = { fetch: async () => { throw new Error('quota'); } };
   const engine = engineScript(['البحث على الإنترنت ماردّش دلوقتي، جرّب كمان شوية.']);

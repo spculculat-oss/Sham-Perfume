@@ -504,8 +504,9 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
     const addSources = (found: readonly ExternalSearchSource[]) => { for (const s of found) if (s?.url && !sources.some((x) => x.url === s.url)) sources.push(s); };
     const fullInstruction = instructionFor(provider);
     const webTalk = webTalkFor(provider);
-    // «بحث جوجل»: Gemini searches Google itself whenever the answer needs it (not for the store's own questions).
-    const googleSearch = provider === 'gemini' && Boolean(options.webGate) && !shopping;
+    // «بحث جوجل»: for a regular question Gemini may search itself. A live question was already searched
+    // on «بوابة الإنترنت» above; asking Gemini to launch a second Google search here spends the same deadline twice.
+    const googleSearch = provider === 'gemini' && Boolean(options.webGate) && !shopping && !liveAsk;
     let searched = false;
     try {
       const first = await callEngine(provider, fullInstruction, turns, {

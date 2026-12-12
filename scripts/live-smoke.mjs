@@ -23,12 +23,13 @@ const LONG_LIVE_HISTORY = Array.from({ length: 16 }, (_, index) => ({ role: inde
 
 const CASES = [
   // Keep these first: GitHub caps the job's visible notice annotations, and these are the reported outage paths.
-  // A prior turn forces the real live-search + model path instead of reusing the opening-answer cache.
-  { title: 'Live war news · Russia/Ukraine (ar, auto, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('auto') },
+  // A prior turn bypasses the opening-answer cache. The Internet Gate may still reuse its cross-visitor, 30-minute
+  // search cache, so these checks verify the visitor path/results — not a fresh upstream search per request.
+  { title: 'Live war news · Russia/Ukraine (ar, auto, prior turn)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('auto') },
   { title: 'Live war news · Russia/Ukraine (ar, auto, 16k history)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true,
     body: { ...liveWarBody('auto'), conversationHistory: LONG_LIVE_HISTORY } },
-  { title: 'Live war news · Russia/Ukraine (ar, fast, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('fast') },
-  { title: 'Live war news · Russia/Ukraine (ar, deep, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('deep') },
+  { title: 'Live war news · Russia/Ukraine (ar, fast, prior turn)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('fast') },
+  { title: 'Live war news · Russia/Ukraine (ar, deep, prior turn)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('deep') },
   { title: 'Shaheen workspace · chat (ar)', path: '/api/workspace/ask', workspace: true, body: { language: 'ar', task: 'chat', messages: [{ role: 'user', text: 'اشرح لي ببساطة إزاي أبدأ أتعلم لغة جديدة.' }] } },
   { title: 'Shaheen workspace · live stream (en)', path: '/api/workspace/ask/stream', workspace: true, stream: true, body: { language: 'en', task: 'chat', messages: [{ role: 'user', text: 'Write a brief, friendly thank-you note to a teacher.' }] } },
   { title: 'Auto · formula (ar)', path: '/api/chat', body: { model: 'auto', language: 'ar', message: 'عايز أعمل عطر 50 مل تركيز EDP بالعود والفانيليا والورد. اقترح عليّ النسب.' } },
