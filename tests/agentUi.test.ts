@@ -40,6 +40,17 @@ test('tool reports render actual step status and download controls, not active c
   assert.equal(unsafe, '');
 });
 
+test('agent report displays generated images with a user-controlled download link', () => {
+  const markup = renderToStaticMarkup(createElement(ShaheenAgentReport, { language: 'ar', report: {
+    steps: [{ tool: 'generate_image', status: 'completed' }], artifacts: [],
+    images: [{ prompt: 'زجاجة عطر فاخرة', dataUrl: 'data:image/png;base64,aGVsbG8=', mode: 'new', style: 'cinematic', aspect: '3:4' }],
+  } }));
+  assert.match(markup, /صورة أنشأها شاهين/);
+  assert.match(markup, /data:image\/png;base64,aGVsbG8=/);
+  assert.match(markup, /download="sham-shaheen-image-1\.png"/);
+  assert.match(markup, /تنزيل الصورة/);
+});
+
 test('quota and auth failures produce distinct useful messages instead of the old generic notice', () => {
   const quota = chatErrorText('ar', new ApiError(503, 'PROVIDER_RATE_LIMITED'));
   assert.match(quota, /الحصة/);
