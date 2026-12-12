@@ -186,9 +186,9 @@ export async function runTool(name: string, value: unknown, context: {
       };
     }
     case 'generate_image': {
-      if (context.env.GEMINI_API_KEY?.trim() === undefined || !context.env.GEMINI_API_KEY.trim() ||
-          context.env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off') {
-        throw new ToolInputError('The Sham image engine is not configured.');
+      const imageKey = context.env.GEMINI_API_KEY?.trim();
+      if (!imageKey || platformsOff(context.env) || context.env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off') {
+        throw new ToolInputError('The Sham image engine is not configured or is disabled by the site owner.');
       }
       const images = context.images ?? [];
       if (images.length >= 1) throw new ToolInputError('Only one generated image is allowed per agent task. Ask for another variation in a new turn.');
