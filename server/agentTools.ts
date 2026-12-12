@@ -38,15 +38,22 @@ export function validateDocuments(value: unknown): AgentDocument[] {
     return { name, text: content };
   });
 }
+function agentImageIsReady(env: Record<string, string | undefined>): boolean {
+  const provider = env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase();
+  const ready = provider === 'nano-banana-3' ? hasNanoBanana3Credentials(env)
+    : provider === 'legacy' ? Boolean(env.GEMINI_API_KEY?.trim())
+      : Boolean(env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(env));
+  return ready && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off';
+}
 export function agentCapabilities(env: Record<string, string | undefined> = process.env) {
   return {
     version: 1, maxSteps: 5, maxDocuments: 3, maxDocumentCharacters: 12000,
     tools: ['calculate', 'perfume_batch', 'alcohol_dilution', 'batch_cost', 'search_materials', 'read_document', 'validate_formula', 'create_file',
       ...(!platformsOff(env) && env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? ['web_search', 'read_url'] : []),
-      ...(!platformsOff(env) && (env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(env)) && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? ['generate_image'] : [])],
+      ...(!platformsOff(env) && agentImageIsReady(env) ? ['generate_image'] : [])],
     unavailable: ['shell_execution', 'repository_write', 'arbitrary_url_fetch', 'account_connectors', 'image_generation', 'audio_generation',
       ...(platformsOff(env) || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? ['web_search', 'read_url'] : []),
-      ...(platformsOff(env) || (!env.GEMINI_API_KEY?.trim() && !hasNanoBanana3Credentials(env)) || env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off' ? ['generate_image'] : [])],
+      ...(!agentImageIsReady(env) || platformsOff(env) ? ['generate_image'] : [])],
   };
 }
 export const toolInstructions = `Available tools (one at a time; strict numeric input; never invent arguments):
@@ -226,7 +233,10 @@ export async function runTool(name: string, value: unknown, context: {
       };
     }
     case 'generate_image': {
-      const imageConfigured = Boolean(context.env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(context.env));
+      const provider = context.env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase();
+      const imageConfigured = provider === 'nano-banana-3' ? hasNanoBanana3Credentials(context.env)
+        : provider === 'legacy' ? Boolean(context.env.GEMINI_API_KEY?.trim())
+          : Boolean(context.env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(context.env));
       if (!imageConfigured || platformsOff(context.env) || context.env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off') {
         throw new ToolInputError('The Sham image engine is not configured or is disabled by the site owner.');
       }
