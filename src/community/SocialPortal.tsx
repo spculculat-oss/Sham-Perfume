@@ -46,7 +46,7 @@ import { Avatar, Btn, Card, Empty, Sheet, Spinner, errorText, inputClass, timeAg
 import { StoriesBar } from './StoriesBar';
 import { feedCursor, mergeFeed, type FeedScope } from './feed';
 import { categoryLabel } from './DiscussionsPage';
-import { CommunityText } from './CommunityText';
+import { CommunityMarkdown } from './CommunityMarkdown';
 import { openFormulaInLab } from './sync';
 import { GeneralNewsPeriodic } from './GeneralNewsPeriodic';
 
@@ -1189,9 +1189,7 @@ export function PostCard({
           </div>
         ) : (
           cleanBody && (
-            <p className="whitespace-pre-wrap break-words text-[14px] leading-relaxed text-stone-800">
-              <CommunityText text={cleanBody} hashtags />
-            </p>
+            <CommunityMarkdown text={cleanBody} hashtags className="text-[14px] leading-relaxed text-stone-800" />
           )
         )}
       </div>
@@ -1462,9 +1460,7 @@ function Comments({
                 >
                   {c.author.name}
                 </button>
-                <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-stone-800 mt-0.5">
-                  <CommunityText text={c.body} />
-                </p>
+                <CommunityMarkdown text={c.body} className="mt-0.5 text-xs leading-relaxed text-stone-800" />
               </div>
               <div className="mt-1 flex items-center gap-3 px-2 text-[10px] text-stone-400">
                 <span>{timeAgo(c.createdAt, lang)}</span>
