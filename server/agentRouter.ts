@@ -41,7 +41,7 @@ export function createToolAgentRouter(options: { repo: Repository; runtime?: Sha
       let image: string | undefined;
       if (req.body.image !== undefined) {
         if (typeof req.body.image !== 'string' || req.body.image.length > 3_000_000 ||
-          !/^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(req.body.image)) {
+          !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(req.body.image)) {
           throw new ChatError(400, 'INVALID_AGENT_REQUEST', 'Image attachment is invalid or exceeds the upload limit');
         }
         image = req.body.image;
