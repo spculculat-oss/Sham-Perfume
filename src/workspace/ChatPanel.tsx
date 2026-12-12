@@ -41,6 +41,7 @@ import {
 } from './LiveInfoPanel';
 import { extractLiveInfo } from './liveInfo';
 import { createStreamBatch } from './streamBatch';
+import { asksForSources, hideUnrequestedSources, isSourcesFollowUp, requestedSourcesReply } from '../utils/chatSources';
 
 /**
  * «صوت شاهين في المساحة»: the same voice conversation as the site chat sees the workspace chat as finished turns
@@ -54,6 +55,8 @@ export interface ChatItem {
   role: 'user' | 'assistant';
   text: string;
   sources?: WsSource[];
+  /** Research links are presented only when the visitor explicitly asks for them. */
+  showSources?: boolean;
   image?: string;
   files?: string[];
   error?: boolean;
@@ -156,7 +159,7 @@ export function ChatPanel({
     if (item.error) return null;
     const cached = liveInfoCache.current.get(item);
     if (cached) return cached;
-    const info = extractLiveInfo(item.text, item.sources, item.image);
+    const info = extractLiveInfo(item.showSources ? item.text : hideUnrequestedSources(item.text), item.showSources ? item.sources : undefined, item.image);
     liveInfoCache.current.set(item, info);
     return info;
   };
@@ -258,8 +261,8 @@ export function ChatPanel({
   const liveState = useMemo<LiveDisplayState>(() => {
     const target = activeLiveIdx >= 0 ? items[activeLiveIdx] : undefined;
     return {
-      text: target?.text || '',
-      sources: target?.sources || [],
+      text: target?.showSources ? target.text || '' : hideUnrequestedSources(target?.text || ''),
+      sources: target?.showSources ? target.sources || [] : [],
       image: target?.image,
       streaming: Boolean(target?.streaming) || busy,
       stage: busy ? wsText(lang, stage) : '',
@@ -293,6 +296,15 @@ export function ChatPanel({
       setAttachments([]);
     }
     setExportOpenIdx(null);
+    const showSources = asksForSources(text);
+    // Keep research references in the turn's metadata, but don't display them unless requested.
+    // A short follow-up is answered from the previous answer's saved links, without another search.
+    if (isSourcesFollowUp(text) && !files.length) {
+      const previous = [...history].reverse().find((item) => item.role === 'assistant');
+      const sources = previous?.sources || [];
+      setItems([...next, { role: 'assistant', text: requestedSourcesReply(sources, replyLanguage), sources, showSources: true }]);
+      return;
+    }
     setBusy(true);
     const controller = new AbortController();
     abort.current = controller;
@@ -308,12 +320,13 @@ export function ChatPanel({
         return;
       }
       const messages = next.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text })).slice(-24);
-      // Written live: both sources and words appear on screen the instant each event arrives.
+      // Keep source metadata attached to the draft; render links only for an explicit source request.
       const draftId = `draft-${Date.now()}`;
       let draft = '';
       let draftSources: WsSource[] | undefined;
+      const visibleDraft = () => showSources ? draft : hideUnrequestedSources(draft);
       const flushDraft = () => setItems((prev) => {
-        const item: ChatItem = { role: 'assistant', text: draft, streaming: true, id: draftId, ...(draftSources?.length ? { sources: draftSources } : {}) };
+        const item: ChatItem = { role: 'assistant', text: visibleDraft(), streaming: true, id: draftId, showSources, ...(draftSources?.length ? { sources: draftSources } : {}) };
         return prev.some((m) => m.id === draftId) ? prev.map((m) => (m.id === draftId ? item : m)) : [...prev, item];
       });
       // Bound expensive markdown/live-info parsing and rendering to ~20 updates per second.
@@ -333,7 +346,7 @@ export function ChatPanel({
         // Stopped by the visitor: what was written so far stays as the reply.
         if (controller.signal.aborted && draft.trim()) {
           draftBatch.cancel();
-          const partial: ChatItem = { role: 'assistant', text: draft.trim(), id: draftId, ...(draftSources?.length ? { sources: draftSources } : {}) };
+          const partial: ChatItem = { role: 'assistant', text: showSources ? draft.trim() : hideUnrequestedSources(draft.trim()), id: draftId, showSources, ...(draftSources?.length ? { sources: draftSources } : {}) };
           setItems((prev) => prev.some((m) => m.id === draftId)
             ? prev.map((m) => (m.id === draftId ? partial : m))
             : [...prev, partial]);
@@ -348,7 +361,7 @@ export function ChatPanel({
       draftBatch.cancel();
       // Only generate when the assistant supplies an explicit image request; do not override refusals.
       const wanted = imageRequest(out.reply);
-      const reply: ChatItem = { role: 'assistant', text: out.reply, id: draftId, ...(out.sources.length ? { sources: out.sources } : {}) };
+      const reply: ChatItem = { role: 'assistant', text: showSources ? out.reply : hideUnrequestedSources(out.reply), id: draftId, showSources, ...(out.sources.length ? { sources: out.sources } : {}) };
       setItems((prev) => (prev.some((m) => m.id === draftId) ? prev.map((m) => (m.id === draftId ? reply : m)) : [...prev, reply]));
       if (wanted) {
         setStage('drawing');
@@ -705,7 +718,7 @@ export function ChatPanel({
                       ) : (
                         <>
                           {/* Live source pills appear immediately (even before streaming finishes) */}
-                          {m.sources?.length ? (
+                          {m.showSources && m.sources?.length ? (
                             <SourcePills
                               sources={m.sources}
                               lang={lang}
@@ -715,10 +728,10 @@ export function ChatPanel({
 
                           {/* Streamed message body with workspace typography, tables, code cards & spoken glow */}
                           <LiveReply
-                            text={m.text}
+                            text={m.showSources ? m.text : hideUnrequestedSources(m.text)}
                             streaming={Boolean(m.streaming)}
                             lang={lang}
-                            sources={m.sources}
+                            sources={m.showSources ? m.sources : undefined}
                             spokenText={msgSpokenChunk}
                             onOpenEditor={onOpenEditor}
                             onOpenCanvas={onOpenLivePanel ? (block) => { setInspectedIdx(i); onOpenLivePanel('canvas', block, i); } : undefined}
@@ -728,7 +741,7 @@ export function ChatPanel({
 
                           {/* Live stage shimmer when sources arrived and Shaheen is composing the text */}
                           {m.streaming && !stripImageRequest(m.text).trim() && busy && (
-                            <LiveStageIndicator stage={w(stage)} sourceCount={m.sources?.length || 0} lang={lang} />
+                            <LiveStageIndicator stage={w(stage)} sourceCount={m.showSources ? m.sources?.length || 0 : 0} lang={lang} />
                           )}
 
                           {/* Interactive block tool hand-off */}

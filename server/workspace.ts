@@ -30,6 +30,7 @@ import { ImageReadError, readImage } from './imageReader';
 import { callEngine, engineStatuses, failureDetail, fastGeminiModel, groundingSources, GEMINI_DEFAULT_MODEL, type EngineFailure, type EngineTurn } from './core/engines';
 import { googleHealth } from './core/googleHealth';
 import { liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
+import { asksForSources, hideUnrequestedSources } from '../src/utils/chatSources';
 import { RateLimiter, clientKey } from './core/rateLimit';
 import { cleanVideoRequest, dailyLimit, DailyBudget, readJob, signJob, startVideo, videoAccess, videoBytes, VideoError, videoStatus } from './videoEngine';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../src/types/i18n';
@@ -278,6 +279,7 @@ export function multilingualSearchQueries(query: string, language: SupportedLang
   const wantsWar = /حرب|صراع|نزاع|war|conflict|invasion/.test(normalized);
   const variants: string[] = [];
   if (wantsWar && /روسيا|russia/.test(normalized) && /اوكرانيا|ukraine/.test(normalized)) variants.push('latest Russia Ukraine war news updates today');
+  if (wantsWar && /امريكا|اميركا|الولايات المتحده|united states|america|\bus\b/.test(normalized) && /ايران|iran/.test(normalized)) variants.push('latest United States Iran war news today');
   if (/امريكا|اميركا|الولايات المتحده|united states|america/.test(normalized) && /العراق|iraq/.test(normalized)) variants.push('latest United States Iraq conflict news today');
   if (/اسرائيل|israel/.test(normalized) && /ايران|iran/.test(normalized)) variants.push('latest Israel Iran conflict news today');
   if (/غزه|gaz[ae]/.test(normalized) && /فلسطين|palestine/.test(normalized)) variants.push('latest Gaza Palestine war news today');
@@ -720,6 +722,8 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   let sources: SearchResult[] = [];
   let found: { results: SearchResult[]; answer?: string } = { results: [] };
   const lastQuestion = rawTurns[rawTurns.length - 1]!.text;
+  const wantsSources = task === 'chat' && asksForSources(lastQuestion);
+  const visibleReply = (reply: string) => wantsSources ? reply : hideUnrequestedSources(reply);
   const liveClock = task === 'chat' && asksCurrentDateTime(lastQuestion);
   const liveQuestion = task === 'chat' && (wantsLiveInfo(lastQuestion) || needsLiveWeb(lastQuestion));
   if (liveClock || body.search === true || (body.search !== false && liveQuestion)) {
@@ -764,12 +768,18 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     }
   }
   if (sources.length) onEvent?.({ type: 'sources', sources });
-  if (liveClock && found.answer?.trim()) return { reply: found.answer.trim().slice(0, 6000), sources, via: 'search' };
+  if (liveClock && found.answer?.trim()) return { reply: visibleReply(found.answer.trim().slice(0, 6000)), sources, via: 'search' };
   // What a live search already answered is never thrown away because the writing platforms are down.
   const fromSearch = (): { reply: string; sources: SearchResult[]; via: 'search' } | undefined => {
-    if (found.answer?.trim() && (sources.length || liveClock)) return { reply: found.answer.trim().slice(0, 6000), sources, via: 'search' };
-    // No written summary, but real pages were found: show them as they are rather than an error.
-    if (sources.length) return { reply: sources.slice(0, 5).map((r, i) => `**[${i + 1}] ${r.title}**\n${r.snippet}`.trim()).join('\n\n'), sources, via: 'search' };
+    if (found.answer?.trim() && (sources.length || liveClock)) return { reply: visibleReply(found.answer.trim().slice(0, 6000)), sources, via: 'search' };
+    // If a writing engine is unavailable, don't turn the source list itself into the answer unless asked.
+    if (sources.length) {
+      const reply = wantsSources
+        ? sources.slice(0, 5).map((r, i) => `**[${i + 1}] ${r.title}**\n${r.snippet}`.trim()).join('\n\n')
+        : sources.slice(0, 5).map((r) => r.snippet.trim()).filter(Boolean).join('\n\n')
+          || (language === 'ar' ? 'لقيت صفحات مرتبطة بسؤالك، لكن ملخصها مش متاح دلوقتي.' : 'I found pages related to your question, but their summaries are unavailable right now.');
+      return { reply: visibleReply(reply), sources, via: 'search' };
+    }
     return undefined;
   };
   // The shared health record (the one the admin panel shows): platforms known to be down are tried last.
@@ -779,8 +789,13 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   // «عقل شاهين»: the habits of a careful expert, and the shape this kind of question needs (src/utils/thinkingCraft.ts).
   const profile = profileQuestion(lastQuestion, rawTurns.length > 1);
   const craft = task === 'chat' ? `\n${THINKING_CRAFT_INSTRUCTION}${thinkingHint(profile) ? `\n${thinkingHint(profile)}` : ''}` : '';
+  const sourceDirective = task === 'chat'
+    ? wantsSources
+      ? 'The visitor explicitly asked for sources: include only the relevant source links in the answer.'
+      : 'Do not show or name the sources you used: no outlet names, citations, reference lists, or URLs in the visitor-facing answer. Keep source links as hidden metadata and answer naturally from the findings.'
+    : '';
   const deep = body.deep === true && task === 'chat';
-  const system = `${workspaceInstruction(language, task)}${craft}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}\n${workspaceLanguageDirective(language)}`;
+  const system = `${workspaceInstruction(language, task)}${sourceDirective}${craft}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}\n${workspaceLanguageDirective(language)}`;
   const started = Date.now();
   let invalidTool = false;
   const failures: { id: string; kind: AskFailure; status?: number }[] = [];
@@ -806,7 +821,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     if (task !== 'chat') return reply;
     const notes = reviewReply(lastQuestion, reply, profile);
     const mended = fixReply(reply);
-    if (!deep || !needsRevision(notes) || signal?.aborted || Date.now() - started > 40_000) return mended;
+    if (!deep || !needsRevision(notes) || signal?.aborted || Date.now() - started > 40_000) return visibleReply(mended);
     onEvent?.({ type: 'stage', stage: 'reviewing' });
     const rewritten = await quietCall(system, [{ role: 'user', text: revisionRequest(lastQuestion, reply, notes) }], 6000, 30_000, 0.4);
     if (!rewritten) return mended;
@@ -814,7 +829,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     const left = reviewReply(lastQuestion, better, profile).filter((n) => n.severity === 'revise').length;
     if (left >= notes.filter((n) => n.severity === 'revise').length) return mended;
     if (live) { onEvent?.({ type: 'reset' }); onEvent?.({ type: 'stage', stage: 'writing' }); onEvent?.({ type: 'delta', text: better }); }
-    return better;
+    return visibleReply(better);
   };
   // Chat and summaries are written live, letter by letter; the JSON tasks arrive whole (half a JSON is no use).
   const live = Boolean(onEvent) && !json;

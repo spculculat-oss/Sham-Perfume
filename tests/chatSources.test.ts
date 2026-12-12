@@ -9,7 +9,12 @@ test('distinguishes explicit citation requests from questions about a topic', ()
   assert.equal(isSourcesFollowUp('فين لقيت المعلومة؟'), true);
   assert.equal(isSourcesFollowUp('ممكن أعرف مصادرك؟'), true);
   assert.equal(asksForSources('What sources did you use?'), true);
+  assert.equal(asksForSources('عايز المصادر'), true);
+  assert.equal(asksForSources('مصادرك ايه؟'), true);
+  assert.equal(asksForSources('Summarize this with sources'), true);
+  assert.equal(asksForSources('لخصلي مع المصادر'), true);
   assert.equal(asksForSources('هات مصادر عن البخور'), true);
+  assert.equal(isSourcesFollowUp('هات مصادر عن البخور'), false, 'a new research request is not a source-only follow-up');
   assert.equal(asksForSources('ما مصادر الطاقة المتجددة؟'), false);
   assert.equal(asksForSources('What are the sources of renewable energy?'), false);
 });

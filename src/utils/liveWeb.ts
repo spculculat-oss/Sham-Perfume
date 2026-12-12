@@ -67,7 +67,16 @@ export function dateLabel(now: Date, lang: string): string {
  */
 export function liveWebQueries(message: string, lang: string, now: Date = new Date()): string[] {
   const day = dateLabel(now, lang);
-  const topic = message.replace(/[؟?!.,،:؛"«»()\[\]]/g, ' ').split(/\s+/).filter((w) => w && !isFiller(w)).join(' ').trim();
+  const intent = message.normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase();
+  const mentionsIran = /ايران|iran/.test(intent);
+  const mentionsUnitedStates = /امريكا|اميركا|الولايات المتحده|usa|united states|america|\bus\b/.test(intent);
+  const warTopic = /حرب|صراع|نزاع|war|conflict/.test(intent);
+  if (mentionsIran && mentionsUnitedStates && warTopic) {
+    return lang === 'ar'
+      ? [`آخر أخبار حرب إيران والولايات المتحدة اليوم ${day}`, `latest United States Iran war news today ${now.toISOString().slice(0, 10)}`]
+      : [`latest United States Iran war news today ${now.toISOString().slice(0, 10)}`, `Iran United States conflict news today ${now.toISOString().slice(0, 10)}`];
+  }
+  const topic = message.replace(/[؟?!.,،:؛\"«»()\[\]]/g, ' ').split(/\s+/).filter((w) => w && !isFiller(w)).join(' ').trim();
   const news = NEWS.test(message) || NEWS_EN.test(message);
   const generalNews = (news || ASKS_INTERNET.test(message) || /(?:حصل|يحصل|بيحصل|جرى|happen)/iu.test(message)) && topic.replace(/\s+/g, '').length < 3;
   if (generalNews) {
