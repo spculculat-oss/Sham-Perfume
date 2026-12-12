@@ -42,6 +42,8 @@ if (trustProxy) app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustPr
 app.use('/api', corsMiddleware(process.env.SHAM_CORS_ORIGINS));
 // «مجتمع شام» carries pictures and voice notes: a larger body limit only on its routes (parsed once).
 app.use(['/api/community', '/api/admin/community'], express.json({ limit: '3mb' }));
+// «وكيل شاهين»: one compressed image can accompany an autonomous image-editing request.
+app.use('/api/agent', express.json({ limit: '4mb' }));
 // «جديد من جوجل استوديو»: وكيل شاهين الذكي يستقبل صورًا ومرفقات مع السؤال (server/shaheenAgent.ts).
 app.use('/api/shaheen/agent', express.json({ limit: '5mb' }));
 // «مساحة شاهين»: the visitor's files and pages travel with his question (an image to edit too).
