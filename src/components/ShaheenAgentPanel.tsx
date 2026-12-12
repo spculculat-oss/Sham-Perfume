@@ -1,4 +1,5 @@
 import { formatLocalizedNumber } from '../لغات/numerals';
+import { Download } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import type { SupportedLanguage } from '../types/i18n';
 import type { AgentReport } from '../types/agent';
@@ -53,18 +54,19 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
         {documents.map((doc, index) => <div key={`${index}-${doc.name}`} className="flex items-center gap-2 break-all">
           <span>{doc.name} ({formatLocalizedNumber(language, doc.text.length)})</span><button type="button" disabled={isLoading || reading} onClick={() => update({ documents: documents.filter((_, i) => i !== index) })}
             aria-label={ar ? `إزالة ${doc.name}` : `Remove ${doc.name}`}>×</button></div>)}
-        <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-[11px] text-emerald-900">
-          {searchAvailable
-            ? (ar ? 'البحث المباشر وقراءة صفحات الويب متاحان تلقائياً عند الحاجة، بدون مفتاح بحث إضافي. عبارات البحث تُرسل إلى مصادر بحث عامة.' : 'Live web search and page reading are used automatically when needed, with no extra search API key. Search terms are sent to public search sources.')
-            : (ar ? 'البحث المباشر غير متاح من الخادم حالياً.' : 'Live web search is currently unavailable from the server.')}
-        </p>
-        <div className="rounded-lg border border-stone-200 bg-white p-2 text-[11px] text-stone-700 space-y-1">
-          <p>{searchAvailable
-            ? (ar ? 'البحث المباشر وقراءة صفحات الويب متاحان تلقائياً عند الحاجة، بدون مفتاح بحث إضافي.' : 'Live web search and page reading are available automatically, without an extra search key.')
-            : (ar ? 'البحث المباشر غير متاح من الخادم حالياً.' : 'Live web search is currently unavailable from the server.')}</p>
-          <p>{imageAvailable
-            ? (ar ? 'إنشاء الصور وتعديل المرفقات متاحان من محرّك الصور المهيأ.' : 'Image generation and attachment editing are available from the configured image engine.')
-            : (ar ? 'إنشاء الصور بالوكيل يتطلب تهيئة محرّك الصور على الخادم.' : 'Agent image generation requires the image engine to be configured on the server.')}</p>
+        <div className="rounded-xl border border-stone-200 bg-white p-3 text-[11px] text-stone-700 space-y-2">
+          <p className="flex items-center gap-2">
+            <span className={searchAvailable ? 'h-2 w-2 rounded-full bg-emerald-500' : 'h-2 w-2 rounded-full bg-stone-300'} />
+            {searchAvailable
+              ? (ar ? 'البحث المباشر وقراءة صفحات الويب متاحان تلقائياً، بدون مفتاح بحث إضافي.' : 'Live web search and page reading are available automatically, without an extra search key.')
+              : (ar ? 'البحث المباشر غير متاح من الخادم حالياً.' : 'Live web search is currently unavailable from the server.')}
+          </p>
+          <p className="flex items-center gap-2">
+            <span className={imageAvailable ? 'h-2 w-2 rounded-full bg-emerald-500' : 'h-2 w-2 rounded-full bg-stone-300'} />
+            {imageAvailable
+              ? (ar ? 'إنشاء الصور وتعديل الصور المرفقة متاحان.' : 'Image generation and attached-image editing are available.')
+              : (ar ? 'إنشاء الصور يحتاج تهيئة محرّك الصور على الخادم.' : 'Image generation needs the server image engine configured.')}
+          </p>
         </div>
       </>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
@@ -87,7 +89,7 @@ export function ShaheenAgentReport({ report, language }: { report?: AgentReport;
       <figcaption className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs text-stone-600">
         <span className="min-w-0 flex-1">{ar ? 'صورة أنشأها شاهين' : 'Image created by Shaheen'}{image.mode === 'edit' ? (ar ? ' · تعديل' : ' · edited') : ''}</span>
         <a href={image.dataUrl} download={`sham-shaheen-image-${index + 1}.png`} className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 px-3 py-2 font-semibold text-stone-800 hover:bg-stone-50">
-          <icon name="download" />{ar ? 'تنزيل الصورة' : 'Download image'}
+          <Download className="h-3.5 w-3.5" />{ar ? 'تنزيل الصورة' : 'Download image'}
         </a>
       </figcaption>
     </figure>)}
