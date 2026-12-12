@@ -28,7 +28,7 @@ export interface ImaginationRequest {
 export const IMAGINATION_PROJECT_KEY = 'sham_shaheen_imagination_projects_v1';
 export const MAX_IMAGINATION_PROJECTS = 12;
 export const MAX_REFERENCE_IMAGES = 4;
-export const MAX_REFERENCE_BYTES = 1_500_000;
+export const MAX_REFERENCE_BYTES = 900_000;
 
 const styles: readonly ImageStyleId[] = ['auto', 'photo', 'cinematic', 'fantasy', 'anime', 'cartoon3d', 'watercolor', 'oil', 'sketch'];
 const aspects: readonly ImageAspect[] = ['1:1', '3:4', '4:3', '9:16', '16:9'];
