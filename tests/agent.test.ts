@@ -181,7 +181,7 @@ test('agent image generation uses the configured Sham image engine and returns a
   assert.ok(!agentCapabilities({ GEMINI_API_KEY: 'test-image-key', SHAM_AI_PLATFORMS: 'off' }).tools.includes('generate_image'));
   assert.ok(!agentCapabilities({ SHAM_WORKSPACE_IMAGES: 'off', GEMINI_API_KEY: 'test-image-key' }).tools.includes('generate_image'));
   const result = await runTool('generate_image', { prompt: 'A premium oud perfume bottle, cinematic studio lighting', style: 'cinematic', aspect: '3:4' }, ctx);
-  assert.equal(result?.imageGenerated, true);
+  assert.equal((result as { imageGenerated?: boolean } | undefined)?.imageGenerated, true);
   assert.equal(images.length, 1);
   assert.equal(images[0].dataUrl, 'data:image/png;base64,aGVsbG8=');
   assert.equal(images[0].mode, 'new');
@@ -201,7 +201,7 @@ test('agent image editing requires a supplied image and sends it to the real edi
     }) as typeof fetch,
   };
   const result = await runTool('generate_image', { prompt: 'Remove the background and preserve the bottle', mode: 'edit' }, ctx);
-  assert.equal(result?.mode, 'edit');
+  assert.equal((result as { mode?: string } | undefined)?.mode, 'edit');
   assert.equal(images[0].dataUrl, 'data:image/webp;base64,ZWRpdGVk');
   await assert.rejects(runTool('generate_image', { prompt: 'Edit it', mode: 'edit' }, { ...ctx, image: undefined, images: [] }));
 });
