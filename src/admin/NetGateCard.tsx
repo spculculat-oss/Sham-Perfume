@@ -3,6 +3,12 @@ import { Globe2, Loader2 } from 'lucide-react';
 import { T, TP } from './adminL10n';
 import { adminRequest } from './adminApi';
 import { GATE_LIMITS, gateSummary, type GateStats } from '../utils/netGate';
+import { SEARXNG_INSTANCE } from '../data/searxngInstance';
+
+const referenceKinds: Record<string, string> = {
+  search: 'واجهة البحث', code: 'مصدر الشيفرة', support: 'الدعم',
+  'tls-audit': 'فحص TLS', 'security-audit': 'فحص أمني', 'certificate-transparency': 'سجل الشهادات',
+};
 
 /**
  * «بوابة الإنترنت» in the owner's suite: how much of today's allowance the robots used, and who asked most.
@@ -21,6 +27,20 @@ export default function NetGateCard() {
     <div className="rounded-2xl border border-sky-900 bg-stone-900/70 p-4 text-xs text-stone-300" data-testid="net-gate-card">
       <h3 className="mb-1 flex items-center gap-2 text-sm font-bold text-sky-200"><Globe2 className="h-4 w-4" />{T('بوابة الإنترنت')}</h3>
       <p className="mb-2 text-[11px] leading-relaxed text-stone-400">{T('الباب الوحيد بين الروبوتات والإنترنت: أي روبوت محتاج معلومة بيطلبها منها، وهي بتدوّر وتقرا المواقع العامة بس، وبتشيل أي بيانات حساسة قبل ما تخرج، وبتفتكر النتايج علشان الحصة المجانية ماتخلصش.')}</p>
+      <details className="mb-2 rounded-xl border border-stone-800 px-3 py-2">
+        <summary className="cursor-pointer font-semibold text-sky-200">{T('مصادر ربط SearXNG')}</summary>
+        <p className="mt-2 text-[11px] leading-relaxed text-amber-200">{T('واجهة البحث وحدها تُستخدم للبحث؛ بقية الروابط معلومات مرجعية أو دعم أو فحوصات وليست محركات بحث.')}</p>
+        <p className="my-1 break-all text-[10px] text-stone-400" dir="ltr">{SEARXNG_INSTANCE.listingExcerpt}</p>
+        <ul className="space-y-1">
+          {SEARXNG_INSTANCE.references.map((reference) => (
+            <li key={reference.role} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <a href={reference.url} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline underline-offset-2">{T(reference.label)}</a>
+              <span className="text-[10px] text-stone-500">{T(referenceKinds[reference.role] || 'Reference')}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[10px] text-stone-500">{T('المعلومات والتقييمات أعلاه كما أرسلها المالك، ولم نتحقق من حداثتها أو من توافر النسخة مباشرة.')}</p>
+      </details>
       {!stats && !failed && <div className="flex items-center gap-2 text-stone-500"><Loader2 className="h-3.5 w-3.5 animate-spin" />{T('بجيب أرقام النهارده…')}</div>}
       {failed && <p className="text-stone-500">{T('الأرقام مش متاحة دلوقتي (السيرفر مش واصل أو محتاج الكود السري).')}</p>}
       {stats && summary && (

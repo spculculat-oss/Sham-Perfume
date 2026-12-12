@@ -42,7 +42,7 @@ export function createNetGate({ env, fetch: request = fetch, lookup, now = Date.
 
   const search = async (r: GateRequest): Promise<GateAnswer> => {
     // Live questions must not fall back to stale encyclopedia results; explicit clock lookups are Google-only.
-    const found = await webSearch(r.q!, languageOf(r.lang), { env, fetch: request, live: Boolean(r.live || needsLiveWeb(r.q!)), googleOnly: r.googleOnly });
+    const found = await webSearch(r.q!, languageOf(r.lang), { env, fetch: request, ...(lookup ? { lookup } : {}), live: Boolean(r.live || needsLiveWeb(r.q!)), googleOnly: r.googleOnly });
     return { kind: 'search', ...(found.answer ? { answer: found.answer.slice(0, 6000) } : {}), sources: found.results.slice(0, 8), via: found.kind, cached: false, at: new Date(now()).toISOString() };
   };
   const read = async (url: string) => {
@@ -103,7 +103,7 @@ export function createNetGate({ env, fetch: request = fetch, lookup, now = Date.
     stats(): GateStats {
       roll();
       const live = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off'
-        && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || engineStatuses(env).find((status) => status.id === 'perplexity')?.configured);
+        && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || (env.SHAM_SEARXNG_URL?.trim().toLowerCase() !== 'off' && Boolean(env.SHAM_SEARXNG_URL?.trim() || env.NODE_ENV === 'production')) || engineStatuses(env).find((status) => status.id === 'perplexity')?.configured);
       return { day, total: { ...total }, bots: Object.fromEntries(Object.entries(bots).map(([k, v]) => [k, { ...v }])), cacheEntries: cache.size, live, google: googleHealth.snapshot() };
     },
   };
