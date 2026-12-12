@@ -155,7 +155,7 @@ test('autonomous web search is available without API keys and returns safe sourc
     fetch: (async (url) => {
       calls++;
       assert.match(String(url), /^https:\/\/html\.duckduckgo\.com\/html\?/);
-      return new Response('<a class="result__a" href="https://example.com/article">Source</a><span class="result__snippet">A useful public source.</span>', {
+      return new Response('<a class="result__a" href="https://www.perfume.com/oud">Oud guide</a><a class="result__snippet">A guide to agarwood and oud.</a>', {
         headers: { 'content-type': 'text/html' },
       });
     }) as typeof fetch,
