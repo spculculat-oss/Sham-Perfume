@@ -161,7 +161,7 @@ test('autonomous web search is available without API keys and returns safe sourc
     }) as typeof fetch,
     callModel: (async (request) => {
       calls++;
-      if (calls === 1) return { reply: JSON.stringify({ type: 'tool', tool: 'web_search', arguments: { query: 'private' } }), engine };
+      if (calls === 1) return { reply: JSON.stringify({ type: 'tool', tool: 'web_search', arguments: { query: 'معلومات عن العود' } }), engine };
       assert.match(request.message, /Oud guide/);
       assert.match(request.message, /https:\/\/perfume\.example\/oud/);
       return { reply: JSON.stringify(final), engine };
