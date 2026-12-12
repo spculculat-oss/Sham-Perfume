@@ -12,15 +12,19 @@ const PAGES_ORIGIN = 'https://spculculat-oss.github.io';
 const GAP_MS = Number(process.env.SMOKE_GAP_MS ?? 7000); // stay under the per-visitor and provider rate limits
 const VENDORS = /\b(gemini|google|openai|chat ?gpt|gpt-?\d|claude|anthropic|deepseek|openrouter|llama|qwen|mistral)\b|جيمي?ني|جوجل|شات ?جي|كلود|ديب ?سيك/i;
 const visitorId = `smoke-${Date.now().toString(36)}`;
+const LIVE_WAR_HISTORY = [
+  { role: 'user', text: 'ما آخر تطورات الحرب بين روسيا وأوكرانيا؟' },
+  { role: 'assistant', text: 'سأتحقق من أحدث التطورات من مصادر مباشرة.' },
+];
+const liveWarBody = (model) => ({ model, language: 'ar', message: 'اخبار حرب روسيا واوكرانيا اية', country: 'EG', currency: 'EGP', countryManual: false,
+  dialect: 'auto', conversationHistory: LIVE_WAR_HISTORY });
 
 const CASES = [
   // Keep these first: GitHub caps the job's visible notice annotations, and these are the reported outage paths.
   // A prior turn forces the real live-search + model path instead of reusing the opening-answer cache.
-  { title: 'Live war news · Russia/Ukraine (ar, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true,
-    body: { model: 'auto', language: 'ar', message: 'اخبار حرب روسيا واوكرانيا اية', country: 'EG', currency: 'EGP', countryManual: false, dialect: 'auto', conversationHistory: [
-      { role: 'user', text: 'ما آخر تطورات الحرب بين روسيا وأوكرانيا؟' },
-      { role: 'assistant', text: 'سأتحقق من أحدث التطورات من مصادر مباشرة.' },
-    ] } },
+  { title: 'Live war news · Russia/Ukraine (ar, auto, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('auto') },
+  { title: 'Live war news · Russia/Ukraine (ar, fast, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('fast') },
+  { title: 'Live war news · Russia/Ukraine (ar, deep, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('deep') },
   { title: 'Shaheen workspace · chat (ar)', path: '/api/workspace/ask', workspace: true, body: { language: 'ar', task: 'chat', messages: [{ role: 'user', text: 'اشرح لي ببساطة إزاي أبدأ أتعلم لغة جديدة.' }] } },
   { title: 'Shaheen workspace · live stream (en)', path: '/api/workspace/ask/stream', workspace: true, stream: true, body: { language: 'en', task: 'chat', messages: [{ role: 'user', text: 'Write a brief, friendly thank-you note to a teacher.' }] } },
   { title: 'Auto · formula (ar)', path: '/api/chat', body: { model: 'auto', language: 'ar', message: 'عايز أعمل عطر 50 مل تركيز EDP بالعود والفانيليا والورد. اقترح عليّ النسب.' } },
