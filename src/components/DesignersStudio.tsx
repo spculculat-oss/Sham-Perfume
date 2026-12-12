@@ -261,8 +261,12 @@ function JournalPanel<D extends { title: string; lines: { label: string; pct: nu
 
 // ── Perfume ────────────────────────────────────────────────────────────────────────────────────────────────────────
 const WORLD: WorldReference[] = WORLD_PERFUMES.map((w) => ({ id: w.id, name: { ar: w.nameAr, en: w.nameEn }, notes: w.pyramidNotes.map((n) => ({ name: `${n.nameAr} ${n.nameEn}`, pct: n.percentageOfOil })) }));
-/** Hands a question to the site's assistant (it uses the AI platforms when they work, its own brain otherwise). */
-const askText = (text: string) => window.dispatchEvent(new CustomEvent('open-sham-assistant', { detail: text }));
+/**
+ * Hands a question to «الخبير شاهين» himself — the perfumery chat (PerfumerAIChatbot), not the services assistant
+ * (ShamAssistant, «مساعد شاهين»). A designer asks about a material, a layer, an IFRA limit or a formula: that is the
+ * master perfumer's ground, and he is the one who can name an unknown material and its constituents.
+ */
+const askText = (text: string) => window.dispatchEvent(new CustomEvent('open-ai-chat-with-prompt', { detail: text }));
 const PERFUME_DRAFT = 'sham_designer_draft_perfume';
 const COSMETIC_DRAFT = 'sham_designer_draft_cosmetic';
 const readDraft = <D,>(key: string, fallback: D): D => { try { const raw = localStorage.getItem(key); return raw ? { ...fallback, ...(JSON.parse(raw) as D) } : fallback; } catch { return fallback; } };
@@ -295,7 +299,7 @@ function PerfumeStudio({ lang, dt, num, onNavigate }: Inner) {
   const suggestions = useMemo(() => perfumeSuggestions(d, sim), [d, sim]);
   const consult = useMemo(() => consultPerfume(d, sim), [d, sim]);
   const formulaLine = () => `${loc(lang, TYPE_LABEL[d.type])} ${num(d.concentration)}% — ${d.lines.map((l) => `${nameOf(l)} ${num(l.pct)}%`).join(dt('listSep')) || '—'}`;
-  const ask = () => window.dispatchEvent(new CustomEvent('open-sham-assistant', { detail: fmt(dt('askPerfume'), { formula: d.lines.map((l) => `${nameOf(l)} ${num(l.pct)}%`).join(dt('listSep')), verdict: verdictText }) }));
+  const ask = () => askText(fmt(dt('askPerfume'), { formula: d.lines.map((l) => `${nameOf(l)} ${num(l.pct)}%`).join(dt('listSep')), verdict: verdictText }));
   const labData = () => ({
     notes: loc(lang, sim.character), macerationDays: sim.macerationDays,
     formulation: { concentrationPercent: d.concentration, concentrationType: d.type === 'oil' ? 'oil_pure' : d.type, bottleVolumeMl: d.bottleMl, batchCount: d.bottles, waterPercent: d.water, fixativePercent: d.fixative, alcoholPercentage: d.type === 'oil' ? 0 : Math.max(0, 100 - d.concentration - d.water - d.fixative) },
@@ -580,7 +584,7 @@ function CosmeticStudio({ lang, dt, num, onNavigate }: Inner) {
   const suggestions = useMemo(() => cosmeticSuggestions(d, sim), [d, sim]);
   const consult = useMemo(() => consultCosmetic(d, sim), [d, sim]);
   const formulaLine = () => `${loc(lang, KIND_LABEL[sim.kind])} — ${d.lines.map((l) => `${nameOf(l)} ${num(l.pct)}%`).join(dt('listSep')) || '—'}`;
-  const ask = () => window.dispatchEvent(new CustomEvent('open-sham-assistant', { detail: fmt(dt('askCosmetic'), { formula: d.lines.map((l) => `${nameOf(l)} ${num(l.pct)}%`).join(dt('listSep')), verdict: verdictText }) }));
+  const ask = () => askText(fmt(dt('askCosmetic'), { formula: d.lines.map((l) => `${nameOf(l)} ${num(l.pct)}%`).join(dt('listSep')), verdict: verdictText }));
   // الأسماء اللي مش في بنك مكونات المعمل: تتبحث على الإنترنت بنفس بوابة المصممين (المادة تُضاف للعطور؛ هنا مرجع ومصادر).
   const missing = useMemo(() => {
     const groups = new Map<string, { name: string; lines: { index: number; pct: number }[] }>();

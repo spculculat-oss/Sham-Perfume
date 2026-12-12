@@ -1012,6 +1012,20 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
   };
   voiceSendRef.current = (text, turn) => handleSendMessage(text, undefined, true, turn);
 
+  /**
+   * «شاهين رد» — the finished answer is announced on the page, so a surface that asked him a question (the designers'
+   * material panel) can read the answer back by itself instead of asking the merchant to copy and paste it.
+   * One event per finished message, never for a welcome line or an error.
+   */
+  const announced = useRef('');
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (!last || last.role !== 'assistant' || isLoading || last.id === 'welcome' || last.kind === 'error') return;
+    if (announced.current === last.id || !String(last.text || '').trim()) return;
+    announced.current = last.id;
+    window.dispatchEvent(new CustomEvent('shaheen-answer', { detail: { text: last.text } }));
+  }, [messages, isLoading]);
+
   // Always use the current history/language/loading state when a calculator asks Shahin.
   useEffect(() => {
     const consult = (event: Event) => {

@@ -17,7 +17,8 @@ import { loc, type LText } from '../../لغات/localize';
 import { formatLocalizedNumber } from '../../لغات/numerals';
 import { WORLD_PERFUMES } from '../../data/worldPerfumes';
 import {
-  LAYER_LABEL, PERFUME_MATERIALS, TAG_LABEL, findPerfumeMaterial, perfumeMaterial, type Layer, type PerfumeMaterial, type ScentTag,
+  ALLERGEN_INCI, LAYER_LABEL, PERFUME_MATERIALS, TAG_LABEL, findPerfumeMaterial, perfumeMaterial,
+  type Allergen, type Layer, type PerfumeMaterial, type ScentTag,
 } from './perfumeMaterials';
 import { TYPE_LABEL, type DesignLine, type PerfumeDesign, type PerfumeSimulation } from './perfumeLab';
 
@@ -289,6 +290,7 @@ export function researchPrompt(name: string, lang: SupportedLanguage, opts: { de
       deep ? 'لو دوّرت ولسه مش لاقي تفاصيل موثوقة: اكتب في note اللي تعرفه من خبرتك العطرية (الطبقة والعائلات) وصيت إنها غير مؤكدة، حط confidence = low، وسيب limitPct فاضي، وماتكتبش أي رابط من عندك.' : '',
       '- لو الاسم مادة خام (زيت، مطلق، جزيء، أكورد أو اسم تجاري لمادة) → kind = material.',
       '- لو الاسم عطر جاهز أو ماركة → kind = perfume، وفي matches حط ids المواد من بنك المعمل اللي بتشيل ريحته.',
+      '- لكل مسبب حساسية حطه بالكسر اللي جوه المادة (fraction 0.35 = 35%) — الكسر ده هو اللي بيدخل حسابات IFRA والملصق.',
       '- لو البحث مارجعش تفاصيل موثوقة → kind = unknown واكتب في note إن البحث مارجعش تفاصيل، وخلّي الأرقام فاضية.',
       'ردك يبقى JSON لوحده، بدون أي كلام قبله أو بعده، بالشكل ده:',
       shape,
@@ -306,6 +308,7 @@ export function researchPrompt(name: string, lang: SupportedLanguage, opts: { de
     deep ? 'If you searched and still found nothing trustworthy: say in note what your perfumery knowledge says (the layer and the families) and that it is unconfirmed, set confidence = low, leave limitPct empty, and never write a link of your own.' : '',
     '- A raw material (oil, absolute, molecule, accord or a trade name for one) → kind = material.',
     '- A finished perfume or a brand → kind = perfume, and put in matches the bank material ids that carry its scent.',
+    '- Give every allergen with its fraction inside the material (fraction 0.35 = 35 %) — that fraction is what the IFRA and label maths uses.',
     '- No trustworthy detail in the results → kind = unknown, say so in note, and leave the numbers empty.',
     'Answer with JSON only, with nothing before or after it, in this shape:',
     shape,
@@ -361,7 +364,7 @@ export function researchHandoff({ name, lang, design, lines = [], queries = [], 
       '**محتاج منك بالترتيب**',
       `1) المادة دي عبارة عن إيه بالظبط: زيت أو مطلق أو جزيء أو أكورد (اسمها العلمي/INCI)، ولا اسم تجاري لمادة، ولا عطر جاهز أو ماركة؟`,
       '2) طبقتها في الهرم: قمة ولا قلب ولا قاعدة؟ وعائلاتها العطرية.',
-      '3) حد IFRA للفئة 4 بالـ % لو معروف، ومسببات الحساسية اللي تتكتب على العلبة.',
+      '3) حد IFRA للفئة 4 بالـ % لو معروف، ومسببات الحساسية اللي جوه المادة نفسها **وكسر كل واحد فيها**: مثال Limonene 0.35 يعني 35% من المادة — الأرقام دي هي اللي بتدخل حسابات IFRA والملصق.',
       '4) لو هي عطر جاهز أو أكورد تجاري: قولّي إيه المواد من بنك المعمل اللي بتشيل ريحته، وده يخلّيني «أفكّكها» على مواد البنك.',
       '5) لو مش متأكد من رقم، اكتب «مش متأكد» وسيبه فاضي — ماتخترعش أرقام ولا لينكات.',
       '',
@@ -388,7 +391,7 @@ export function researchHandoff({ name, lang, design, lines = [], queries = [], 
     '**What I need, in order**',
     '1) What this material actually is: an oil, an absolute, a molecule or an accord (its scientific/INCI name), a trade name for one, or a finished perfume or brand?',
     '2) Its layer in the pyramid (top/heart/base) and its scent families.',
-    '3) The IFRA Category 4 limit in % when known, and the allergens that must be declared.',
+    '3) The IFRA Category 4 limit in % when known, and the allergens inside the material itself **with each one’s fraction**: Limonene 0.35 means 35 % of the material — those numbers are what the IFRA and label maths uses.',
     '4) If it is a finished perfume or a trade accord: which lab-bank materials carry its scent — so I can break it onto the bank.',
     '5) When you are not sure of a number, write “not sure” and leave it empty — never invent a number or a link.',
     '',
@@ -461,10 +464,25 @@ export function parseResearched(reply: string, name: string, sources: readonly {
  * power instead of treating it as an average heart note. Every researched limit is marked conservative — it is a
  * guide found on the web, and the supplier's certificate for the lot is what binds.
  */
+/** The bank's own allergen keys, so the researched fractions land in the IFRA and labelling maths. */
+const ALLERGEN_BY_INCI = new Map<string, Allergen>(
+  (Object.entries(ALLERGEN_INCI) as [Allergen, string][]).map(([key, inci]) => [inci.toLowerCase(), key]),
+);
+
 export function researchedMaterial(r: ResearchedMaterial): PerfumeMaterial {
   const en = r.nameEn || r.name;
   const ar = r.nameAr || r.name;
   const patterns = [...new Set([en, ar, r.name].map((s) => s.trim()).filter(Boolean))].slice(0, 3).map(escRe).join('|');
+  // The constituents he told us about, as fractions of the material — without them the lab cannot add up the
+  // allergens of the finished product nor apply the IFRA limit of a restricted constituent inside it.
+  const has: Partial<Record<Allergen, number>> = {};
+  for (const a of r.allergens) {
+    const key = ALLERGEN_BY_INCI.get(a.inci.trim().toLowerCase());
+    if (key && a.fraction !== undefined && a.fraction > 0 && a.fraction <= 1) has[key] = a.fraction;
+  }
+  // A restriction with no number is kept as a reason, never as a zero limit: 0 % would fail every formula silently.
+  const banned = r.ifra?.status === 'prohibited';
+  const limited = r.ifra && (banned || (r.ifra.status !== 'none' && r.ifra.limitPct !== undefined));
   return {
     id: r.id,
     name: { ar, en },
@@ -474,16 +492,17 @@ export function researchedMaterial(r: ResearchedMaterial): PerfumeMaterial {
     life: r.life ?? 4,
     strength: r.strength ?? 3,
     density: r.density ?? 0.95,
-    ifra: r.ifra && r.ifra.status !== 'none'
-      ? { kind: r.ifra.status, limit: r.ifra.status === 'prohibited' ? 0 : r.ifra.limitPct ?? 0, conservative: true, why: { ar: r.ifra.why || 'من بحث بوابة الإنترنت — راجع شهادة المورد', en: r.ifra.why || 'From the internet gateway search — check the supplier certificate' } }
+    ...(Object.keys(has).length ? { has } : {}),
+    ifra: limited
+      ? { kind: banned ? 'prohibited' : (r.ifra!.status as 'restricted' | 'phototoxic'), limit: banned ? 0 : r.ifra!.limitPct!, conservative: true, why: { ar: r.ifra!.why || 'من بحث شاهين — راجع شهادة المورد', en: r.ifra!.why || 'Researched by Shaheen — check the supplier certificate' } }
       : undefined,
     note: {
       ar: r.via === 'model'
-        ? `من خبرة شاهين العطرية، من غير صفحة مؤكدة على الإنترنت — إرشادي، والحد النهائي شهادة المورد للوت.${r.note ? ` ${r.note}` : ''}`
-        : `بحث شاهين على الإنترنت${r.sources.length ? ` (${r.sources.length} مصدر)` : ''} — الحد النهائي هو شهادة المورد للوت.${r.note ? ` ${r.note}` : ''}`,
+        ? `من خبرة شاهين العطرية، من غير صفحة مؤكدة على الإنترنت — إرشادي، والحد النهائي شهادة المورد للوت.${r.ifra && !limited && r.ifra.status !== 'none' ? ' فيه تقييد مذكور من غير رقم، فاسأل المورد عن الحد بالظبط.' : ''}${Object.keys(has).length ? ' المكونات اللي بتتحدد قياساً (مسببات الحساسية) داخلة في حسابات IFRA.' : ''}${r.note ? ` ${r.note}` : ''}`
+        : `بحث شاهين على الإنترنت${r.sources.length ? ` (${r.sources.length} مصدر)` : ''} — الحد النهائي هو شهادة المورد للوت.${Object.keys(has).length ? ' المكونات اللي بتتحدد قياساً (مسببات الحساسية) داخلة في حسابات IFRA.' : ''}${r.note ? ` ${r.note}` : ''}`,
       en: r.via === 'model'
-        ? `From Shaheen's perfumery expertise, with no confirmed page online — a guide; the supplier's certificate for the lot binds.${r.note ? ` ${r.note}` : ''}`
-        : `Researched by Shaheen on the web${r.sources.length ? ` (${r.sources.length} sources)` : ''} — the supplier's certificate for the lot is what binds.${r.note ? ` ${r.note}` : ''}`,
+        ? `From Shaheen's perfumery expertise, with no confirmed page online — a guide; the supplier's certificate for the lot binds.${r.ifra && !limited && r.ifra.status !== 'none' ? ' A restriction is named without a number, so ask the supplier for the exact limit.' : ''}${Object.keys(has).length ? ' The measured constituents (allergens) feed the IFRA maths.' : ''}${r.note ? ` ${r.note}` : ''}`
+        : `Researched by Shaheen on the web${r.sources.length ? ` (${r.sources.length} sources)` : ''} — the supplier's certificate for the lot is what binds.${Object.keys(has).length ? ' The measured constituents (allergens) feed the IFRA maths.' : ''}${r.note ? ` ${r.note}` : ''}`,
     },
   };
 }
