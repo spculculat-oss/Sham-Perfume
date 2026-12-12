@@ -327,7 +327,7 @@ export function LiveInfoPanel({ lang, state, tab, onTab, onClose, onOpenEditor }
   const tabs: Array<{ id: LivePanelTab; label: string; Icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
     { id: 'brief', label: w('live_tab_brief'), Icon: ListChecks },
     { id: 'canvas', label: w('live_tab_canvas'), Icon: info.codeBlocks.length ? Code2 : FileText, badge: info.codeBlocks.length || undefined },
-    { id: 'sources', label: w('sources'), Icon: BookOpen, badge: info.sources.length || undefined },
+    ...(state.sources.length ? [{ id: 'sources' as const, label: w('sources'), Icon: BookOpen, badge: info.sources.length || undefined }] : []),
   ];
 
   const empty = !state.text.trim() && !info.sources.length && !state.interimSpeech.trim() && !state.stage;

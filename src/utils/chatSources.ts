@@ -4,9 +4,10 @@ const SOURCE_TERM = '(?:المصادر|مصادر|المصدر|مصدر|المر
 const SOURCE_FOLLOW_UP = new RegExp(
   `^(?:(?:ممكن|لو\\s+سمحت|من\\s+فضلك|هات(?:لي)?|ابعت(?:لي)?|ابعث(?:لي)?|ارسل(?:ي)?|أرسل(?:ي)?|وريني|اعرض|اذكر|فين|اين|أين|ايه|إيه|ما|please|can\\s+you|show(?:\\s+me)?|give\\s+me|where\\s+(?:is|are)|what\\s+(?:is|are)(?:\\s+your)?|what(?:'s|\\s+is)\\s+your)\\s+)*(?:تجيب|تبعت|تبعث|ترسل|تذكر|توريني|تقولي|تديني|تكتب|تحط|provide|send|cite|list)?\\s*(?:لي\\s+|لنا\\s+|your\\s+|the\\s+)?${SOURCE_TERM}(?:\\s+(?:من\\s+فضلك|لو\\s+سمحت|please))?[؟?!.،,؛:]*$`, 'iu',
 );
-const SOURCE_ACTION = /(?:هات(?:لي)?|ابعت(?:لي)?|ابعث(?:لي)?|ارسل(?:ي)?|أرسل(?:ي)?|وريني|اعرض|اذكر|تجيب|تبعت|تبعث|ترسل|تذكر|توريني|تقولي|تديني|تكتب|تحط|show(?:\s+me)?|give\s+me|list|provide|send|cite|link|share)\s*(?:لي\s+|لنا\s+|me\s+|the\s+)?(?:المصادر|مصادر|المصدر|مصدر|المراجع|مراجع|المرجع|مرجع|الروابط|روابط|الرابط|رابط|اللينكات|لينكات|لينك|sources?|references?|citations?|links?)/iu;
-const SOURCE_QUESTION = /^(?:(?:ممكن\s+)?(?:اعرف|أعرف)\s+|(?:(?:ما|ايه|إيه)\s+(?:(?:هي|هو)\s+)?)?)?(?:المصادر|مصادر|المصدر|مصدر|المراجع|مراجع|المرجع|مرجع|المصادر(?:ك|كم|نا)?|مصادر(?:ك|كم|نا)?|المصدر(?:ك|كم|نا)?|مصدر(?:ك|كم|نا)?)(?:\s+(?:للرد|للإجابة|للاجابة|الجواب|اللي\s+استخدمتها|that\s+answer))?[؟?!.]*$/iu;
+const SOURCE_ACTION = /(?:هات(?:لي)?|ابعت(?:لي)?|ابعث(?:لي)?|ارسل(?:ي)?|أرسل(?:ي)?|وريني|اعرض|اذكر|عايز(?:ة)?|عاوز(?:ة)?|محتاج(?:ة)?|تجيب|تبعت|تبعث|ترسل|تذكر|توريني|تقولي|تديني|تكتب|تحط|show(?:\s+me)?|give\s+me|list|provide|send|cite|link|share)\s*(?:لي\s+|لنا\s+|me\s+|the\s+)?(?:المصادر|مصادر|المصدر|مصدر|المراجع|مراجع|المرجع|مرجع|الروابط|روابط|الرابط|رابط|اللينكات|لينكات|لينك|sources?|references?|citations?|links?)/iu;
+const SOURCE_QUESTION = /^(?:(?:ممكن\s+)?(?:اعرف|أعرف)\s+|(?:(?:ما|ايه|إيه)\s+(?:(?:هي|هو)\s+)?)?)?(?:المصادر|مصادر|المصدر|مصدر|المراجع|مراجع|المرجع|مرجع|المصادر(?:ك|كم|نا)?|مصادر(?:ك|كم|نا)?|المصدر(?:ك|كم|نا)?|مصدر(?:ك|كم|نا)?)(?:\s+(?:ايه|إيه|ما|هي|هو|للرد|للإجابة|للاجابة|الجواب|الكلام\s+(?:ده|دا)|المعلومة|اللي\s+استخدمتها|that\s+answer))?[؟?!.]*$/iu;
 const SOURCE_USAGE = /^(?:what|which)\s+(?:(?:are|were)\s+)?(?:the\s+)?(?:sources?|references?|citations?)\s+(?:did\s+you\s+use|were\s+used|support(?:s|ed)?\s+that)(?:\s+answer)?[?!.]*$/iu;
+const SOURCE_WITH = /(?:\bwith\s+(?:the\s+)?(?:sources?|references?|citations?)\b|(?:مع|ب)\s*(?:ال)?(?:مصادر|مراجع|روابط)|(?:اذكر|مع\s+ذكر)\s+(?:ال)?(?:مصادر|مراجع|روابط))/iu;
 const WHERE_FROM = /^(?:منين\s+جبت|من\s+اين\s+جبت|أين\s+وجدت|فين\s+لقيت|where\s+did\s+you\s+get|where\s+did\s+that\s+come\s+from|how\s+do\s+you\s+know)(?:\s+(?:المعلومة|الكلام|ده|ذلك|this|that|it))?[؟?!.]*$/iu;
 
 export function isSourcesFollowUp(text: string): boolean {
@@ -16,7 +17,7 @@ export function isSourcesFollowUp(text: string): boolean {
 
 /** An explicit request for citations, not a topic question such as «what are sources of energy?». */
 export function asksForSources(text: string): boolean {
-  return isSourcesFollowUp(text) || SOURCE_ACTION.test(text.trim());
+  return isSourcesFollowUp(text) || SOURCE_ACTION.test(text.trim()) || SOURCE_WITH.test(text.trim());
 }
 
 /** Keep only safe, public HTTPS links before source metadata crosses a client/server boundary. */

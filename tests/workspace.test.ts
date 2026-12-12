@@ -6,6 +6,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, parsePublicNewsRss, readPage, ReadError, webSearch, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
 import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
 import { SEARXNG_INSTANCE } from '../src/data/searxngInstance';
+import { dateLabel } from '../src/utils/liveWeb';
 import { codeBlocks, fileNameFor, imageRequest, previewDocument, segments, stripImageRequest } from '../src/workspace/codeBlocks';
 import { cellNumber, parseMarkdown, slidesOf, tablesOf } from '../src/workspace/markdownDoc';
 import { printHtml, safeFileName, xlsxBytes } from '../src/workspace/officeWriters';
@@ -144,7 +145,7 @@ test('workspace routes: status names no vendor; empty input is 400; no engine is
   });
 });
 
-test('workspace routes: the ask route answers with the engine and adds numbered web sources on request', async () => {
+test('workspace routes: web references stay hidden unless the visitor asks for them', async () => {
   const calls: string[] = [];
   const fetcher = (async (url: string, init?: RequestInit) => {
     calls.push(String(url));
@@ -161,8 +162,13 @@ test('workspace routes: the ask route answers with the engine and adds numbered 
     const out = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'what is oud' }], language: 'en', search: true });
     assert.equal(out.status, 200);
     const data = await out.json() as { reply: string; sources: Array<{ url: string }> };
-    assert.equal(data.reply, 'Oud comes from agarwood [1].');
-    assert.equal(data.sources[0]!.url, 'https://en.wikipedia.org/wiki/Agarwood');
+    assert.equal(data.reply, 'Oud comes from agarwood.');
+    assert.doesNotMatch(data.reply, /\[1\]|https?:\/\//);
+    assert.equal(data.sources[0]!.url, 'https://en.wikipedia.org/wiki/Agarwood', 'links stay in metadata for a later request');
+
+    const requested = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'what is oud with sources' }], language: 'en', search: true });
+    assert.equal(requested.status, 200);
+    assert.match((await requested.json() as { reply: string }).reply, /\[1\]/);
     const limited = await Promise.all(Array.from({ length: 32 }, () => post(`${base}/ask`, { messages: [] })));
     assert.ok(limited.some((r) => r.status === 429), 'the ask route is rate limited');
   });
@@ -191,7 +197,8 @@ test('workspace chat, search and page reading all use the shared internet gatewa
     const ask = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'ارجع للانترنت وهاتلي ملابسات الحادث كاملة' }], language: 'ar' });
     assert.equal(ask.status, 200);
     const answer = await ask.json() as { reply: string; sources: Array<{ url: string }> };
-    assert.equal(answer.reply, 'ملابسات الحادث بحسب المصدر [1].');
+    assert.equal(answer.reply, 'ملابسات الحادث بحسب المصدر.');
+    assert.doesNotMatch(answer.reply, /\[1\]|https?:\/\//);
     assert.equal(answer.sources[0]?.url, 'https://report.example/incident');
 
     const search = await post(`${base}/search`, { q: 'latest incident news', language: 'en' });
@@ -206,6 +213,39 @@ test('workspace chat, search and page reading all use the shared internet gatewa
   assert.ok(requests.every((request) => request.bot === 'shaheen_workspace'));
   assert.ok(requests.some((request) => request.live && request.q?.includes('ملابسات الحادث كاملة')));
   assert.ok(requests.some((request) => request.kind === 'read' && request.url === 'https://report.example/incident'));
+});
+
+test('workspace sends the colloquial United States-Iran live-news question as clean Arabic and English searches', async () => {
+  const query = 'قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية';
+  const requests: string[] = [];
+  const gate: WorkspaceWebGate = {
+    async fetch(body) {
+      const input = body as { q?: string; live?: boolean };
+      requests.push(input.q || '');
+      assert.equal(input.live, true);
+      const n = requests.length;
+      return { answer: 'تغطية حديثة من البحث.', sources: [{ title: `Report ${n}`, url: `https://news.example/iran-${n}`, snippet: 'خبر تجريبي للتحقق من مسار البحث.' }], via: 'web', cached: false, at: new Date().toISOString() };
+    },
+  };
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('openai')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      assert.match(body.messages?.at(-1)?.content || '', /تغطية حديثة من البحث/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'دي خلاصة البحث المباشر عن التطورات.' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  }) as unknown as typeof fetch;
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, { messages: [{ role: 'user', text: query }], language: 'ar' });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.equal(result.reply, 'دي خلاصة البحث المباشر عن التطورات.');
+    assert.deepEqual(result.sources.map((source) => source.url), ['https://news.example/iran-1', 'https://news.example/iran-2']);
+  }, gate);
+  assert.deepEqual(requests, [
+    `آخر أخبار حرب إيران والولايات المتحدة اليوم ${dateLabel(new Date(), 'ar')}`,
+    `latest United States Iran war news today ${new Date().toISOString().slice(0, 10)}`,
+  ]);
 });
 
 test('workspace route: current news never falls back to a model trained on stale information when live search is unavailable', async () => {
@@ -301,6 +341,10 @@ test('Arabic Russia-Ukraine war news gets English and Arabic live-search equival
   assert.match(prompt, /latest Russia Ukraine war news updates today/);
   assert.match(prompt, /ايه آخر أخبار حرب روسيا وأوكرانيا؟/);
 
+  const iranQuery = 'قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية';
+  assert.deepEqual(multilingualSearchQueries(iranQuery, 'ar'), ['latest United States Iran war news today', iranQuery]);
+  assert.match(multilingualSearchPrompt(iranQuery, 'ar'), /latest United States Iran war news today/);
+
   const searched: string[] = [];
   const fetcher = (async (input: string | URL) => {
     const url = new URL(String(input));
@@ -350,7 +394,7 @@ test('workspace search expands multilingual intent and combines every configured
   assert.equal(result.answer, 'تغطية إخبارية موثقة من بحث Google.');
 });
 
-test('workspace route: the reported Arabic Iraq news query is live-searched with Brave and answered with citations', async () => {
+test('workspace route: the reported Arabic Iraq news query is live-searched while source links stay hidden', async () => {
   const seenSearches: string[] = [];
   const fetcher = (async (url: string, init?: RequestInit) => {
     if (String(url).includes('api.search.brave.com')) {

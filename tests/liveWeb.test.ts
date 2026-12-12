@@ -13,7 +13,7 @@ const TODAY = new Date('2026-11-16T12:00:00Z');
 test('a question about today (news, a live price, «روح للنت») is recognised; perfume, store and calculator questions are not', () => {
   for (const q of ['روح للانترنت وحللى الاخبار انهاردة', 'ارجع للانترنت وهاتلي ملابسات الحادث كاملة', 'ايه اخبار النهارده', 'أهم الأخبار', 'اخبار غزة ايه', 'الدولار بكام النهارده', 'سعر الدهب كام',
     'دور على النت عن عطر سوفاج', 'ابحث في جوجل عن ديور', 'الجو عامل ايه النهارده', 'حصل ايه انهارده', 'قولي اخر اخبار العطور',
-    'what is the news today', 'search the web for oud prices', 'gold price today']) assert.equal(needsLiveWeb(q), true, q);
+    'what is the news today', 'search the web for oud prices', 'gold price today', 'قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية']) assert.equal(needsLiveWeb(q), true, q);
   for (const q of ['ايه احسن عطر للجو الحار', 'طلبي وصل فين', 'فيه خصم النهارده؟', 'احسبلي تركيبة عود', 'العطر بيثبت ازاي', 'عايز عطر للشغل اليوم',
     'شوف لنتيجة التركيبة', 'مرحبا', 'نسبة الزيت للكحول كام', 'best perfume for summer']) assert.equal(needsLiveWeb(q), false, q);
   assert.equal(isLiveWebTalk('حللها اكتر', [{ role: 'user', text: 'اخبار النهارده' }, { role: 'assistant', text: '…' }]), true, 'a follow-up of the news');
@@ -28,6 +28,10 @@ test('the searches: today\'s top news when no topic is named, the topic (dated t
   assert.deepEqual(liveWebQueries('اخبار غزة ايه', 'ar', TODAY), ['أخبار غزة (الاثنين، 16 نوفمبر 2026)']);
   assert.deepEqual(liveWebQueries('ارجع للانترنت وهاتلي ملابسات الحادث كاملة', 'ar', TODAY), ['ملابسات الحادث كاملة (الاثنين، 16 نوفمبر 2026)']);
   assert.deepEqual(liveWebQueries('search the web for oud prices', 'en', TODAY), ['oud prices (Monday, November 16, 2026)']);
+  assert.deepEqual(liveWebQueries('قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية', 'ar', TODAY), [
+    'آخر أخبار حرب إيران والولايات المتحدة اليوم الاثنين، 16 نوفمبر 2026',
+    'latest United States Iran war news today 2026-11-16',
+  ]);
   assert.match(liveWebQueries('what is the news today', 'en', TODAY)[0]!, /top news headlines today 2026-11-16/);
 });
 
