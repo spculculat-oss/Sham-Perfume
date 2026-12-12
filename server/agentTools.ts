@@ -1,4 +1,3 @@
-import { platformsOff } from './core/selfReliance';
 import { readPage, webSearch } from './workspace';
 import { needsLiveWeb } from '../src/utils/liveWeb';
 import type { SupportedLanguage } from '../src/types/i18n';
