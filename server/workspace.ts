@@ -353,7 +353,7 @@ function filterFuelIncidentResults(query: string, results: SearchResult[]): Sear
 
 /** Public, keyless web results used by Shaheen's autonomous agent. */
 function plainSearchText(value: string, limit = 700): string {
-  return decode(value.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim()).slice(0, limit);
+  return decode(value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, limit);
 }
 
 function duckDuckGoResults(html: string): SearchResult[] {
@@ -377,7 +377,7 @@ function duckDuckGoResults(html: string): SearchResult[] {
   };
   try {
     const document = parseDocument(html);
-    const hasClass = (classes: string | undefined, name: string) => classes?.split(/\\s+/).includes(name) ?? false;
+    const hasClass = (classes: string | undefined, name: string) => classes?.split(/\s+/).includes(name) ?? false;
     const links = DomUtils.findAll((node) => node.name === 'a' && hasClass(node.attribs?.class, 'result__a') && Boolean(node.attribs?.href), document);
     const snippets = DomUtils.findAll((node) => hasClass(node.attribs?.class, 'result__snippet'), document);
     const parsed = links.flatMap((node, index) => normalizeResult(
@@ -388,14 +388,14 @@ function duckDuckGoResults(html: string): SearchResult[] {
   } catch { /* use the bounded fallback parser below */ }
 
   // HTML parser fallback for lightweight or nonstandard result pages.
-  const snippets = [...html.matchAll(/<([a-z][\\w:-]*)\\b([^>]*)>([\\s\\S]*?)<\\/\\1>/gi)]
-    .filter((match) => /\\bclass\\s*=\\s*["'][^"']*\\bresult__snippet\\b[^"']*["']/i.test(match[2] || ''))
+  const snippets = [...html.matchAll(/<([a-z][\w:-]*)\b([^>]*)>([\s\S]*?)<\/\1>/gi)]
+    .filter((match) => /\bclass\s*=\s*["'][^"']*\bresult__snippet\b[^"']*["']/i.test(match[2] || ''))
     .map((match) => match[3] || '');
   const results: SearchResult[] = [];
-  for (const match of html.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi)) {
+  for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
     const attrs = match[1] || '';
-    if (!/\\bclass\\s*=\\s*["'][^"']*\\bresult__a\\b[^"']*["']/i.test(attrs)) continue;
-    const url = /\\bhref\\s*=\\s*["']([^"']+)["']/i.exec(attrs)?.[1];
+    if (!/\bclass\s*=\s*["'][^"']*\bresult__a\b[^"']*["']/i.test(attrs)) continue;
+    const url = /\bhref\s*=\s*["']([^"']+)["']/i.exec(attrs)?.[1];
     if (!url) continue;
     results.push(...normalizeResult(match[2] || '', url, snippets[results.length] || ''));
     if (results.length >= 8) break;
