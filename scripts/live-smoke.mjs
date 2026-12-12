@@ -18,11 +18,15 @@ const LIVE_WAR_HISTORY = [
 ];
 const liveWarBody = (model) => ({ model, language: 'ar', message: 'اخبار حرب روسيا واوكرانيا اية', country: 'EG', currency: 'EGP', countryManual: false,
   dialect: 'auto', conversationHistory: LIVE_WAR_HISTORY });
+const longTurn = 'سياق سابق عن تاريخ العطور واستخلاصها، لا يغيّر السؤال الحالي. '.repeat(24).slice(0, 1000);
+const LONG_LIVE_HISTORY = Array.from({ length: 16 }, (_, index) => ({ role: index % 2 ? 'assistant' : 'user', text: longTurn }));
 
 const CASES = [
   // Keep these first: GitHub caps the job's visible notice annotations, and these are the reported outage paths.
   // A prior turn forces the real live-search + model path instead of reusing the opening-answer cache.
   { title: 'Live war news · Russia/Ukraine (ar, auto, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('auto') },
+  { title: 'Live war news · Russia/Ukraine (ar, auto, 16k history)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true,
+    body: { ...liveWarBody('auto'), conversationHistory: LONG_LIVE_HISTORY } },
   { title: 'Live war news · Russia/Ukraine (ar, fast, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('fast') },
   { title: 'Live war news · Russia/Ukraine (ar, deep, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('deep') },
   { title: 'Shaheen workspace · chat (ar)', path: '/api/workspace/ask', workspace: true, body: { language: 'ar', task: 'chat', messages: [{ role: 'user', text: 'اشرح لي ببساطة إزاي أبدأ أتعلم لغة جديدة.' }] } },
