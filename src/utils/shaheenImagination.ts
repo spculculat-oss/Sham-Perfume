@@ -101,7 +101,7 @@ export interface ImaginationMaskSurface {
 
 /** Make a fully opaque PNG no larger than 2K so a binary mask can match its pixels exactly. */
 export function createImaginationMaskSurface(dataUrl: string, maxDimension = 2048): Promise<ImaginationMaskSurface> {
-  if (!/^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
+  if (!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
     return Promise.reject(new Error('INVALID_BASE_IMAGE'));
   }
   return new Promise((resolve, reject) => {
