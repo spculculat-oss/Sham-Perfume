@@ -179,7 +179,7 @@ export async function drawWithNanoBanana3(prompt: string, options: NanoOptions):
     };
     const candidate = body.candidates?.[0];
     const output = candidate?.content?.parts?.find((part) => !part.thought && part.inlineData?.data)?.inlineData;
-    if (output?.data && /^image\\/(?:png|jpeg|webp)$/.test(output.mimeType || 'image/png')) {
+    if (output?.data && /^image\/(?:png|jpeg|webp)$/.test(output.mimeType || 'image/png')) {
       if (output.data.length > 7_500_000) return { failure: 'rejected', status: 413, detail: 'Image output exceeded the safe inline delivery size' };
       return { image: `data:${output.mimeType || 'image/png'};base64,${output.data}`, model: MODEL };
     }
