@@ -1,12 +1,14 @@
 import { formatLocalizedNumber } from '../لغات/numerals';
-import { Download } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { SupportedLanguage } from '../types/i18n';
 import type { AgentReport } from '../types/agent';
 import { validAgentReport } from '../types/agent';
 import { useShaheenAgent } from '../hooks/useShaheenAgent';
 import { useShaheenChat } from '../hooks/useShaheenChat';
 import { isStaticHosting, requestApi } from '../utils/api';
+
+const MotionCard = lazy(() => import('../workspace/MotionCard').then((module) => ({ default: module.MotionCard })));
 
 export function ShaheenAgentPanel({ language }: { language: SupportedLanguage }) {
   const ar = language === 'ar';
@@ -84,13 +86,12 @@ export function ShaheenAgentReport({ report, language }: { report?: AgentReport;
       {report.steps.length === 0 && <p>{ar ? 'رد بدون استدعاء أدوات' : 'Answered without tool calls'}</p>}
       <ol>{report.steps.map((step, index) => <li key={index}>{step.status === 'completed' ? '✓' : '✕'} {step.tool} — {step.status}</li>)}</ol>
     </details>
-    {report.images?.map((image, index) => <figure key={index} className="max-w-xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
-      <img src={image.dataUrl} alt={image.prompt} loading="lazy" decoding="async" className="block max-h-[560px] w-full object-contain bg-stone-50" />
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs text-stone-600">
-        <span className="min-w-0 flex-1">{ar ? 'صورة أنشأها شاهين' : 'Image created by Shaheen'}{image.mode === 'edit' ? (ar ? ' · تعديل' : ' · edited') : ''}</span>
-        <a href={image.dataUrl} download={`sham-shaheen-image-${index + 1}.png`} className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 px-3 py-2 font-semibold text-stone-800 hover:bg-stone-50">
-          <Download className="h-3.5 w-3.5" />{ar ? 'تنزيل الصورة' : 'Download image'}
-        </a>
+    {report.images?.map((image, index) => <figure key={index} className="max-w-xl overflow-hidden rounded-2xl border border-stone-200 bg-white p-3 shadow-sm">
+      <Suspense fallback={<div className="flex min-h-40 items-center justify-center gap-2 text-xs text-stone-500"><Loader2 className="h-4 w-4 animate-spin" />{ar ? 'تجهيز الصورة…' : 'Preparing image…'}</div>}>
+        <MotionCard src={image.dataUrl} lang={language} />
+      </Suspense>
+      <figcaption className="px-1 pt-2 text-xs text-stone-600">
+        {ar ? 'صورة أنشأها شاهين' : 'Image created by Shaheen'}{image.mode === 'edit' ? (ar ? ' · تعديل' : ' · edited') : ''} — {image.prompt}
       </figcaption>
     </figure>)}
     {report.artifacts.map((artifact) => <button key={artifact.name} type="button" className="block rounded-lg border border-amber-400 bg-amber-50 px-3 py-2" onClick={() => {
