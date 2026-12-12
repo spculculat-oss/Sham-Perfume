@@ -40,6 +40,7 @@ import {
   type LiveDisplayState, type LivePanelTab,
 } from './LiveInfoPanel';
 import { extractLiveInfo } from './liveInfo';
+import { shouldUseAutonomousAgent } from '../utils/agentIntent';
 import { createStreamBatch } from './streamBatch';
 
 /**
@@ -283,7 +284,7 @@ export function ChatPanel({
   voiceSendRef.current = (text) => send(text, true);
 
   const ask = async (text: string, opts?: { forceWeb?: boolean; baseItems?: ChatItem[] }) => {
-    const useWeb = opts?.forceWeb ?? web;
+    const useWeb = opts?.forceWeb ?? (web || shouldUseAutonomousAgent(text));
     const history = opts?.baseItems ?? items;
     const files = opts?.baseItems ? [] : attachments;
     const next: ChatItem[] = [...history, { role: 'user', text, ...(files.length ? { files: files.map((f) => f.name) } : {}) }];
