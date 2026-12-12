@@ -63,7 +63,7 @@ For current facts, news, prices, laws, products, people or recent developments, 
 For research/comparison/report tasks, search, read sources, compare publication dates and conflicting claims, and cite only URLs actually returned by tools. Retry once with better terms if results are thin.`;
 
 export async function runTool(name: string, value: unknown, context: {
-  documents: AgentDocument[]; artifacts: AgentArtifact[]; images: AgentImage[]; image?: string; signal: AbortSignal;
+  documents: AgentDocument[]; artifacts: AgentArtifact[]; images?: AgentImage[]; image?: string; signal: AbortSignal;
   env: Record<string, string | undefined>; fetch: typeof fetch; language?: SupportedLanguage;
 }) {
   context.signal.throwIfAborted();
@@ -189,7 +189,8 @@ export async function runTool(name: string, value: unknown, context: {
           context.env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off') {
         throw new ToolInputError('The Sham image engine is not configured.');
       }
-      if (context.images.length >= 1) throw new ToolInputError('Only one generated image is allowed per agent task. Ask for another variation in a new turn.');
+      const images = context.images ?? [];
+      if (images.length >= 1) throw new ToolInputError('Only one generated image is allowed per agent task. Ask for another variation in a new turn.');
       const prompt = text(args, 'prompt', 1200);
       const mode = args.mode === undefined ? 'new' : args.mode;
       if (mode !== 'new' && mode !== 'edit') throw new ToolInputError('Image mode must be new or edit.');
@@ -216,7 +217,7 @@ export async function runTool(name: string, value: unknown, context: {
       }
       const image: AgentImage = { prompt, dataUrl: result.image, mode, ...(style ? { style } : {}), ...(aspect ? { aspect } : {}) };
       if (!validAgentImage(image)) throw new ToolInputError('The generated image exceeded the safe response size.');
-      context.images.push(image);
+      images.push(image);
       return { imageGenerated: true, mode, prompt, ...(style ? { style } : {}), ...(aspect ? { aspect } : {}), model: result.model };
     }
     case 'read_url': {
