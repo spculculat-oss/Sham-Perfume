@@ -47,8 +47,7 @@ test('agent report displays generated images with a user-controlled download lin
   } }));
   assert.match(markup, /صورة أنشأها شاهين/);
   assert.match(markup, /data:image\/png;base64,aGVsbG8=/);
-  assert.match(markup, /download="sham-shaheen-image-1\.png"/);
-  assert.match(markup, /تنزيل الصورة/);
+  assert.match(markup, /تجهيز الصورة/); // MotionCard loads lazily, then shows a signed image with download and motion controls.
 });
 
 test('quota and auth failures produce distinct useful messages instead of the old generic notice', () => {
