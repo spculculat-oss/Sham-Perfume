@@ -77,6 +77,9 @@ for (const [i, c] of CASES.entries()) {
   const reply = typeof data.reply === 'string' ? data.reply : '';
   const question = c.body.message || c.body.messages?.at(-1)?.text || '';
   const engine = data.engine ? (typeof data.engine === 'string' ? data.engine : data.engine.id) : '';
+  const sourceHosts = c.liveNews && Array.isArray(data.sources) ? data.sources.map((source) => {
+    try { return new URL(source.url).hostname; } catch { return 'invalid-url'; }
+  }).join(',') : '';
   const problems = [];
   if (c.council && !ready.council) {
     // A saved answer from «ذاكرة شاهين» needs no engine, so it may still answer while the council is off — and with
@@ -87,7 +90,8 @@ for (const [i, c] of CASES.entries()) {
     if (status !== 200) problems.push(`HTTP ${status} ${data.code || data.error || ''}`);
     if (status === 200 && !reply.trim()) problems.push('empty reply');
   }
-  if (VENDORS.test(reply)) problems.push(`vendor name in reply: «${reply.match(VENDORS)[0]}»`);
+  const answerText = c.liveNews ? reply.split(/\n\n(?:المصادر|Sources):/i, 1)[0] : reply;
+  if (VENDORS.test(answerText)) problems.push(`vendor name in reply: «${answerText.match(VENDORS)[0]}»`);
   if (data.engine && typeof data.engine === 'object' && VENDORS.test(JSON.stringify(data.engine))) problems.push('vendor name in engine field');
   if (c.path === '/api/chat' && status === 200 && data.mode !== c.body.model) problems.push(`mode ${data.mode} ≠ ${c.body.model}`);
   if ((c.workspace || c.pages) && status === 200 && allowOrigin !== PAGES_ORIGIN) problems.push(`CORS allow-origin ${allowOrigin || 'missing'} ≠ ${PAGES_ORIGIN}`);
@@ -104,7 +108,7 @@ for (const [i, c] of CASES.entries()) {
   if (c.table && status === 200 && !/^\s*\|.+\|\s*$/m.test(reply)) notes.push('comparison without a table');
   const ok = problems.length === 0;
   if (!ok) failures++;
-  const head = `${ok ? 'OK' : 'FAIL'} · HTTP ${status} · ${(ms / 1000).toFixed(1)}s${data.mode ? ` · mode=${data.mode}` : ''}${engine ? ` · engine=${engine}` : ''}${c.stream ? ` · SSE=${streamTypes.join(',') || 'none'}` : ''}${c.liveNews ? ` · sources=${Array.isArray(data.sources) ? data.sources.length : 0}` : ''}`;
+  const head = `${ok ? 'OK' : 'FAIL'} · HTTP ${status} · ${(ms / 1000).toFixed(1)}s${data.mode ? ` · mode=${data.mode}` : ''}${engine ? ` · engine=${engine}` : ''}${c.stream ? ` · SSE=${streamTypes.join(',') || 'none'}` : ''}${c.liveNews ? ` · sources=${Array.isArray(data.sources) ? data.sources.length : 0}${sourceHosts ? ` (${sourceHosts})` : ''}${data.code ? ` · code=${data.code}` : ''}` : ''}`;
   annotate(!ok ? 'error' : notes.length ? 'warning' : 'notice', `${i + 1}. ${c.title}`, `${head}${problems.length ? `\nPROBLEMS: ${problems.join('; ')}` : ''}${notes.length ? `\nNOTE: ${notes.join('; ')}` : ''}\nQ: ${question}\nA: ${clip(reply || JSON.stringify(data))}`);
   summary.push(`| ${i + 1} | ${c.title} | ${status} | ${(ms / 1000).toFixed(1)}s | ${ok ? '✅' : '❌ ' + problems.join('; ').replace(/\|/g, '/')} |`);
   details.push(`### ${i + 1}. ${c.title}\n**Q:** ${question}\n\n${reply ? reply : '`' + JSON.stringify(data) + '`'}\n`);
