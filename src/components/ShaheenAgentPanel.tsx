@@ -25,9 +25,9 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
       .catch(() => { /* Search stays disabled if capabilities cannot be verified. */ });
     return () => controller.abort();
   }, []);
-  return <details className="shrink-0 rounded-xl border border-amber-200 bg-amber-50 p-2 text-xs text-stone-900">
-    <summary className="cursor-pointer font-bold">{ar ? 'أدوات شاهين · وضع الوكيل' : 'Shahin tools · Agent mode'}{agent ? ' ●' : ''}</summary>
-    <div className="mt-2 max-h-52 overflow-y-auto space-y-2">
+  return <details className="shrink-0 border-b border-stone-200 bg-white px-3 py-2 text-xs text-stone-800">
+    <summary className="cursor-pointer font-semibold text-stone-700 marker:text-stone-400">{ar ? 'أدوات شاهين · وضع الوكيل' : 'Shahin tools · Agent mode'}{agent ? ' ●' : ''}</summary>
+    <div className="mt-2 max-h-56 overflow-y-auto space-y-2.5 rounded-xl bg-stone-50 p-3">
       <label className="flex gap-2 items-center"><input type="checkbox" checked={agent} disabled={isStaticHosting || isLoading || reading}
         onChange={(event) => update({ agent: event.target.checked })} />
         {ar ? 'تفعيل تنفيذ الأدوات (حتى 5 طلبات ذكاء اصطناعي للمهمة)' : 'Enable tools (up to 5 AI requests per task)'}</label>
