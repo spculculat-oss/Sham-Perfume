@@ -28,6 +28,7 @@ test('image creation is routed to the real image tool, not just a text answer', 
     'عايزك تصمم صورة دعائية للمنتج',
     'ارسملي بوستر فاخر للعطور',
     'صمم لي شعار شام للعطور',
+    'صمم لي صورة إعلانية لزجاجة عطر',
     'Generate me a cinematic perfume product image',
     'Create an illustration of an oud perfume bottle',
   ]) {
