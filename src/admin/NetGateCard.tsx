@@ -35,7 +35,7 @@ export default function NetGateCard() {
           {SEARXNG_INSTANCE.references.map((reference) => (
             <li key={reference.role} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <a href={reference.url} target="_blank" rel="noopener noreferrer" className="text-sky-300 underline underline-offset-2">{T(reference.label)}</a>
-              <span className="text-[10px] text-stone-500">{T(referenceKinds[reference.role] || 'مرجع')}</span>
+              <span className="text-[10px] text-stone-500">{T(referenceKinds[reference.role] || 'Reference')}</span>
             </li>
           ))}
         </ul>
