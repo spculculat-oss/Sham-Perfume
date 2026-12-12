@@ -85,7 +85,8 @@ export function liveWebQueries(message: string, lang: string, now: Date = new Da
       : [`fuel tanker crash fire ring road ${warraq ? 'Warraq' : 'Cairo'} Egypt latest news ${date}`, `gasoline truck accident Cairo Egypt recent news`];
   }
   const mentionsUkraine = /اوكرانيا|ukraine/.test(intent);
-  if (warTopic && mentionsUkraine) {
+  const mentionsRussia = /روسيا|russia/.test(intent);
+  if (warTopic && mentionsUkraine && !mentionsRussia) {
     const date = now.toISOString().slice(0, 10);
     return lang === 'ar'
       ? [`آخر أخبار حرب أوكرانيا اليوم ${day}`, `latest Ukraine war news updates today ${date}`, `latest Russia Ukraine war news today ${date}`]

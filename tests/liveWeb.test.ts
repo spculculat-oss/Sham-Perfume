@@ -26,6 +26,7 @@ test('the searches: today\'s top news when no topic is named, the topic (dated t
   assert.match(general[0]!, /أهم الأخبار اليوم .*16 نوفمبر 2026.*مصر/);
   assert.match(general[1]!, /العالمية/);
   assert.deepEqual(liveWebQueries('اخبار غزة ايه', 'ar', TODAY), ['أخبار غزة (الاثنين، 16 نوفمبر 2026)']);
+  assert.deepEqual(liveWebQueries('اخبار حرب روسيا واوكرانيا اية', 'ar', TODAY), ['أخبار حرب روسيا واوكرانيا اية (الاثنين، 16 نوفمبر 2026)']);
   assert.deepEqual(liveWebQueries('ارجع للانترنت وهاتلي ملابسات الحادث كاملة', 'ar', TODAY), ['ملابسات الحادث كاملة (الاثنين، 16 نوفمبر 2026)']);
   assert.deepEqual(liveWebQueries('search the web for oud prices', 'en', TODAY), ['oud prices (Monday, November 16, 2026)']);
   assert.deepEqual(liveWebQueries('قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية', 'ar', TODAY), [
