@@ -35,6 +35,7 @@ import {
   compareLines, deleteEntry, journalExport, journalImport, rateVersion, readJournal, saveVersion, type DesignerKind, type JournalEntry,
 } from '../utils/designers/journal';
 import { ResearchPanel } from './designers/ResearchPanel';
+import { researchHandoff } from '../utils/designers/research';
 import {
   formulaRecord, nameKey, researchedMaterial, unknownNames, type ResearchedMaterial,
 } from '../utils/designers/research';
@@ -427,6 +428,7 @@ function PerfumeStudio({ lang, dt, num, onNavigate }: Inner) {
         <ResearchPanel lang={lang} dt={dt} num={num} accent="amber" missing={missing} record={record} researched={researched}
           certificateNames={d.lines.map((l) => (l.materialId ? perfumeMaterial(l.materialId)?.name.en : undefined) || l.label)}
           onAccept={acceptResearch} onDecompose={decomposeResearch} onRecord={recordFormula}
+          handoff={(name, extra) => researchHandoff({ design: d, name, lang, lines: d.lines.map((l) => nameOf(l)), ...(extra || {}) })}
           onAsk={askText} onOpenWorkspace={() => onNavigate('workspace')} />
         <nav className="flex gap-1.5 overflow-x-auto pb-1">
           {TABS.map(({ id, key, icon: Icon }) => (

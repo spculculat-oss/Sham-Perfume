@@ -17,8 +17,8 @@ import type { SupportedLanguage } from '../../types/i18n';
 import { fmt, loc } from '../../لغات/localize';
 import type { DesignersKey } from '../../لغات/designersL10n';
 import {
-  IFRA_CERT_CHECKLIST, IFRA_STATUS_LABEL, RESEARCH_KIND_LABEL, latinGuess, localDecomposition, recordReviewPrompt,
-  researchSummary, type ResearchSource, type ResearchedMaterial,
+  IFRA_CERT_CHECKLIST, IFRA_STATUS_LABEL, RESEARCH_KIND_LABEL, latinGuess, localDecomposition, parseResearched,
+  proseResearched, recordReviewPrompt, researchSummary, type ResearchSource, type ResearchedMaterial,
 } from '../../utils/designers/research';
 import { certificateScan, researchOnWeb, type CertificateScan, type ResearchFailure } from '../../utils/designers/researchApi';
 import { perfumeMaterial } from '../../utils/designers/perfumeMaterials';
@@ -44,11 +44,19 @@ interface Props {
   certificateNames?: string[];
   /** Accepting into the lab: only where the studio can really register the material (perfume). */
   onAccept?: (m: ResearchedMaterial) => void;
+  /**
+   * The message that hands one material to Shaheen in the chat (src/utils/designers/research.ts → researchHandoff):
+   * the formula, its share, what was searched, and the JSON he must end with — so the reply can come back here.
+   */
+  handoff?: (name: string, extra?: { queries?: string[]; material?: ResearchedMaterial }) => string;
   onDecompose?: (m: ResearchedMaterial, name: string) => void;
   onRecord?: (text: string) => void;
   onAsk: (text: string) => void;
   onOpenWorkspace?: () => void;
 }
+
+/** A finding with nothing usable in it: no families, no limit, no arena to map it onto. It is never accepted as is. */
+const nothingIn = (m: ResearchedMaterial) => m.kind === 'unknown' && !m.tags.length && !m.ifra && !m.matches.length;
 
 export function ResearchPanel(p: Props) {
   const { lang, dt, num } = p;
@@ -56,6 +64,11 @@ export function ResearchPanel(p: Props) {
   const [cards, setCards] = useState<Record<string, Card>>({});
   const [cert, setCert] = useState<CertificateScan | 'loading' | undefined>(undefined);
   const [manual, setManual] = useState('');
+  const [pasteFor, setPasteFor] = useState('');
+  const [paste, setPaste] = useState('');
+  const [pasteBad, setPasteBad] = useState(false);
+  /** Names handed to the chat this visit: the card then points at the paste box instead of leaving him guessing. */
+  const [handed, setHanded] = useState<Record<string, true>>({});
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [openRecord, setOpenRecord] = useState(false);
@@ -83,6 +96,27 @@ export function ResearchPanel(p: Props) {
           : { status: 'error', reason: out.reason, ...(out.sources ? { sources: out.sources } : {}), queries: out.queries },
       }));
     });
+  };
+
+  /** «خلّي شاهين يفهمها»: the handoff message when the studio can write one, the short one otherwise. */
+  const askMaterial = (name: string) => {
+    setHanded((h) => ({ ...h, [name]: true }));
+    const card = cards[name];
+    const extra = { queries: card?.status === 'error' ? card.queries : undefined, material: card?.status === 'done' ? card.material : undefined };
+    p.onAsk(p.handoff ? p.handoff(name, extra) : fmt(dt('askResearch'), { name }));
+  };
+
+  /** «الصق رد شاهين»: the same strict reader as the gateway's answer, so the lab gets the same checks. */
+  const applyPaste = () => {
+    const target = (pasteFor || p.missing[0]?.name || '').trim();
+    const text = paste.trim();
+    if (!target || !text) return;
+    const at = new Date().toISOString();
+    const material = parseResearched(text, target, [], at, 'model') || proseResearched(text, target, [], at, 'model');
+    if (!material) { setPasteBad(true); return; }
+    setCards((c) => ({ ...c, [target]: { status: 'done', material } }));
+    setPasteBad(false);
+    setPaste('');
   };
 
   const copyRecord = () => {
@@ -121,7 +155,14 @@ export function ResearchPanel(p: Props) {
       {m.via === 'model' && <p className="text-[10px] text-stone-500 flex items-start gap-1"><ShieldCheck className="w-3 h-3 shrink-0 mt-0.5" /> {dt('researchExpertise')}</p>}
       {(p.onAccept || p.onDecompose) && (
         <div className="flex flex-wrap gap-1.5 pt-1">
-          {p.onAccept && <SmallButton solid={tone.solid} onClick={() => p.onAccept!(m)} testId="research-accept"><Plus className="w-3.5 h-3.5" /> {dt('researchAccept')}</SmallButton>}
+          {/* A card with nothing in it is not added to the lab: that would be the blind guess this whole section ends. */}
+          {p.onAccept && !nothingIn(m) && <SmallButton solid={tone.solid} onClick={() => p.onAccept!(m)} testId="research-accept"><Plus className="w-3.5 h-3.5" /> {dt('researchAccept')}</SmallButton>}
+          {m.kind === 'unknown' && (
+            <SmallButton onClick={() => askMaterial(name || m.name)} testId="research-ask-material"><MessageCircle className="w-3.5 h-3.5" /> {dt('researchAskKnow')}</SmallButton>
+          )}
+          {handed[name || m.name] && m.kind === 'unknown' && (
+            <p className="w-full text-[11px] leading-relaxed text-stone-600">{dt('researchHanded')}</p>
+          )}
           {m.kind === 'perfume' && m.matches.length > 1 && p.onDecompose && (
             <SmallButton onClick={() => p.onDecompose!(m, name || m.name)} testId="research-decompose"><Layers className="w-3.5 h-3.5" /> {dt('researchDecompose')}</SmallButton>
           )}
@@ -174,17 +215,22 @@ export function ResearchPanel(p: Props) {
                     <p className="text-[10px] text-stone-600 break-words" dir="auto"><b>{dt('researchSearched')}:</b> {card.queries.join(' · ')}</p>
                   ) : null}
                   <div className="flex flex-wrap gap-1.5">
-                    <SmallButton onClick={() => p.onAsk(fmt(dt('askResearch'), { name: target.name }))}><MessageCircle className="w-3.5 h-3.5" /> {dt('askShaheen')}</SmallButton>
+                    <SmallButton onClick={() => askMaterial(target.name)} testId="research-ask-shaheen"><MessageCircle className="w-3.5 h-3.5" /> {dt('askShaheen')}</SmallButton>
                     {latinGuess(target.name) && (
                       <SmallButton onClick={() => look(latinGuess(target.name), target.name)} testId="research-latin">
                         <Search className="w-3.5 h-3.5" /> {dt('researchTryLatin')} <span dir="ltr">{latinGuess(target.name)}</span>
                       </SmallButton>
                     )}
                     <SmallButton onClick={() => look(target.name)}><Search className="w-3.5 h-3.5" /> {dt('researchAgain')}</SmallButton>
-                    {card.sources?.length ? card.sources.slice(0, 3).map((s) => (
-                      <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-800 underline break-all"><ExternalLink className="w-3 h-3" /> {s.title}</a>
-                    )) : null}
                   </div>
+                  {handed[target.name] && p.onAccept && <p className="text-[11px] leading-relaxed text-stone-700">{dt('researchHanded')}</p>}
+                  {card.sources?.length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {card.sources.slice(0, 3).map((s) => (
+                        <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-800 underline break-all"><ExternalLink className="w-3 h-3" /> {s.title}</a>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               )}
             </li>
@@ -208,6 +254,27 @@ export function ResearchPanel(p: Props) {
         </button>
       </form>
       {manualCard?.status === 'done' && result(manualCard.material, manualCard.material.name)}
+
+      {/* «الصق رد شاهين»: he answers in the chat with the JSON the page asks for; it comes back through the same reader. */}
+      {p.onAccept && p.missing.length > 0 && (
+        <details className="rounded-xl border border-stone-200 bg-white p-3" data-testid="research-paste">
+          <summary className="text-xs font-black text-stone-800 cursor-pointer">{dt('researchPasteTitle')}</summary>
+          <p className="text-[11px] text-stone-600 mt-1.5 leading-relaxed">{dt('researchPasteNote')}</p>
+          <div className="mt-1.5 space-y-1.5">
+            {p.missing.length > 1 && (
+              <select value={pasteFor || p.missing[0].name} onChange={(e) => setPasteFor(e.target.value)} aria-label={dt('researchPasteTitle')}
+                className="w-full rounded-lg border border-stone-200 bg-white px-2 py-1.5 text-xs">
+                {p.missing.map((m) => <option key={m.name} value={m.name}>{m.name}</option>)}
+              </select>
+            )}
+            <textarea value={paste} onChange={(e) => { setPaste(e.target.value.slice(0, 4000)); setPasteBad(false); }} rows={4} dir="auto"
+              placeholder={dt('researchPastePh')} aria-label={dt('researchPasteTitle')} data-testid="research-paste-text"
+              className="w-full rounded-lg border border-stone-200 bg-stone-50 p-2 text-[11px] leading-relaxed" />
+            <SmallButton solid={tone.solid} onClick={applyPaste} testId="research-paste-apply"><Check className="w-3.5 h-3.5" /> {dt('researchPasteApply')}</SmallButton>
+            {pasteBad && <p className="text-[11px] font-bold text-amber-900">{dt('researchPasteBad')}</p>}
+          </div>
+        </details>
+      )}
 
       <details className="rounded-xl border border-stone-200 bg-white p-3">
         <summary className="text-xs font-black text-stone-800 cursor-pointer flex items-center gap-1.5"><ShieldCheck className="w-4 h-4" /> {dt('researchIfraTitle')}</summary>
