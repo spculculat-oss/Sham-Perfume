@@ -337,11 +337,79 @@ export interface HandoffInput {
   queries?: readonly string[];
   /** The unconfirmed finding, if the page got one: he is asked to confirm or correct it. */
   material?: ResearchedMaterial;
+  /** A follow-up on one missing piece of the analysis instead of the whole question («حد IFRA كام؟»). */
+  focus?: ResearchFocus;
 }
 
-export function researchHandoff({ name, lang, design, lines = [], queries = [], material }: HandoffInput): string {
+/** The pieces an analysis has to have before the material can stand as an IFRA criterion. */
+export type ResearchFocus = 'families' | 'ifra' | 'allergens' | 'matches';
+export const RESEARCH_FOCUS_LABEL: Record<ResearchFocus, LText> = {
+  families: { ar: 'العائلات العطرية', en: 'Scent families' },
+  ifra: { ar: 'حد IFRA للفئة 4', en: 'IFRA Category 4 limit' },
+  allergens: { ar: 'مسببات الحساسية ونسبها', en: 'Allergens and their fractions' },
+  matches: { ar: 'مكوناته من بنك المعمل', en: 'Its bank materials' },
+};
+
+/**
+ * What is still missing from the analysis of one material — the gap the next question to Shaheen fills. A material
+ * whose limit is a restriction with no number still has an `ifra` record but no usable limit, so that counts as a gap.
+ */
+export function materialGaps(m: ResearchedMaterial): ResearchFocus[] {
+  const gaps: ResearchFocus[] = [];
+  if (!m.tags.length) gaps.push('families');
+  if (!(m.ifra && (m.ifra.status === 'prohibited' || (m.ifra.status !== 'none' && m.ifra.limitPct !== undefined)))) gaps.push('ifra');
+  if (!m.allergens.some((a) => a.fraction !== undefined)) gaps.push('allergens');
+  // Only a finished perfume or an accord needs breaking down onto the bank; a raw material does not.
+  if (m.kind === 'perfume' && !m.matches.length) gaps.push('matches');
+  return gaps;
+}
+
+/**
+ * Two answers about the same material, put together: the newer one wins where it says something, and nothing already
+ * known is thrown away. This is what makes a discussion with Shaheen accumulate an analysis instead of overwriting it.
+ */
+export function mergeResearched(older: ResearchedMaterial, newer: ResearchedMaterial): ResearchedMaterial {
+  const pick = <T,>(a: T | undefined, b: T | undefined): T | undefined => (b !== undefined && b !== '' ? b : a);
+  const allergens = new Map<string, { inci: string; fraction?: number }>();
+  for (const a of [...older.allergens, ...newer.allergens]) {
+    const key = a.inci.trim().toLowerCase();
+    const kept = allergens.get(key);
+    const fraction = a.fraction ?? kept?.fraction;
+    allergens.set(key, { inci: kept?.inci || a.inci, ...(fraction !== undefined ? { fraction } : {}) });
+  }
+  const sources = [...older.sources, ...newer.sources].filter((s, i, all) => all.findIndex((x) => x.url === s.url) === i).slice(0, RESEARCH_LIMITS.sources);
+  const notes = [older.note, newer.note].filter((n): n is string => Boolean(n)).filter((n, i, all) => all.indexOf(n) === i);
+  const note = notes.join(' — ').slice(0, RESEARCH_LIMITS.noteChars);
+  const ifraStatus = newer.ifra?.status && newer.ifra.status !== 'none' ? newer.ifra.status : older.ifra?.status;
+  const limitPct = newer.ifra?.limitPct ?? older.ifra?.limitPct;
+  const why = newer.ifra?.why || older.ifra?.why;
+  return {
+    id: newer.id || older.id,
+    name: newer.name || older.name,
+    ...(older.nameAr || newer.nameAr ? { nameAr: newer.nameAr || older.nameAr } : {}),
+    ...(older.nameEn || newer.nameEn ? { nameEn: newer.nameEn || older.nameEn } : {}),
+    kind: newer.kind !== 'unknown' ? newer.kind : older.kind,
+    // The parser defaults a missing layer to «heart», so a follow-up that says nothing about the layer never
+    // overwrites a layer an earlier answer actually named.
+    layer: newer.tags.length ? newer.layer : older.layer,
+    tags: newer.tags.length ? newer.tags : older.tags,
+    ...(ifraStatus && ifraStatus !== 'none' ? { ifra: { status: ifraStatus, ...(limitPct !== undefined ? { limitPct } : {}), why: why || '' } } : {}),
+    allergens: [...allergens.values()].slice(0, RESEARCH_LIMITS.allergens),
+    life: pick(older.life, newer.life),
+    strength: pick(older.strength, newer.strength),
+    density: pick(older.density, newer.density),
+    matches: [...new Set([...newer.matches, ...older.matches])].slice(0, RESEARCH_LIMITS.matches),
+    ...(note ? { note } : {}),
+    sources,
+    via: sources.length ? 'web' : 'model',
+    at: newer.at || older.at,
+  };
+}
+
+export function researchHandoff({ name, lang, design, lines = [], queries = [], material, focus }: HandoffInput): string {
   const clean = clip(name, RESEARCH_LIMITS.nameChars);
   const latin = latinGuess(clean);
+  if (focus) return researchFollowUp({ name: clean, latin, lang, focus, material, share: design.lines.filter((l) => nameKey(l.label) === nameKey(clean)).map((l) => l.pct) });
   /** A query already carries «» around the name: it is quoted again in the message, so the inner ones go. */
   const asked = queries.map((q) => clip(q, 90).replace(/[«»"]/g, '').trim()).filter(Boolean).slice(0, 3);
   const recipe = design.lines.slice(0, 12)
@@ -413,6 +481,55 @@ export function researchHandoff({ name, lang, design, lines = [], queries = [], 
   let text = build(true, true);
   if (text.length > RESEARCH_LIMITS.handoff) text = build(true, false); // the long lists go first, the bank stays
   if (text.length > RESEARCH_LIMITS.handoff) text = build(false, false); // then the bank, never the JSON at the end
+  return text.slice(0, RESEARCH_LIMITS.handoff);
+}
+
+/**
+ * «كمّل التحليل»: one short question about the single piece still missing (the limit, the allergens, the families, the
+ * bank materials). Short on purpose — the chat box drops anything long — and it still ends with the JSON shape so the
+ * answer merges into the same card instead of starting over.
+ */
+function researchFollowUp({ name, latin, lang, focus, material, share }: {
+  name: string; latin: string; lang: SupportedLanguage; focus: ResearchFocus; material?: ResearchedMaterial; share: number[];
+}): string {
+  const known = [
+    material?.layer ? (lang === 'ar' ? `الطبقة: ${loc(lang, LAYER_LABEL[material.layer])}` : `Layer: ${loc(lang, LAYER_LABEL[material.layer])}`) : '',
+    material?.tags.length ? (lang === 'ar' ? `العائلات: ${material.tags.map((t) => loc(lang, TAG_LABEL[t])).join('، ')}` : `Families: ${material.tags.map((t) => loc(lang, TAG_LABEL[t])).join(', ')}`) : '',
+    material?.ifra ? (lang === 'ar' ? `IFRA: ${loc(lang, IFRA_STATUS_LABEL[material.ifra.status])}${material.ifra.limitPct !== undefined ? ` ${formatLocalizedNumber(lang, material.ifra.limitPct)}%` : ''}` : `IFRA: ${loc(lang, IFRA_STATUS_LABEL[material.ifra.status])}${material.ifra.limitPct !== undefined ? ` ${formatLocalizedNumber(lang, material.ifra.limitPct)}%` : ''}`) : '',
+    material?.allergens.length ? (lang === 'ar' ? `مسببات الحساسية: ${material.allergens.map((a) => a.inci).join('، ')}` : `Allergens: ${material.allergens.map((a) => a.inci).join(', ')}`) : '',
+  ].filter(Boolean);
+  const asks: Record<ResearchFocus, { ar: string; en: string }> = {
+    ifra: {
+      ar: `هي مادة مقيدة في IFRA (الفئة 4)؟ لو آه: الحد الأقصى كام % من المنتج النهائي؟ ولو ممنوعة قول كده صريح. ولو مش مقيدة اكتب status = none.`,
+      en: `Is it restricted by IFRA (Category 4)? If so, what is the maximum % of the finished product? If it is prohibited, say so plainly. If it is not restricted, write status = none.`,
+    },
+    allergens: {
+      ar: `إيه مسببات الحساسية اللي جوه المادة دي نفسها، **ونسبة كل واحد فيها** (Limonene 0.35 = 35%)؟ دي اللي بتدخل حسابات IFRA والملصق.`,
+      en: `Which allergens does the material itself carry, **and each one’s fraction** (Limonene 0.35 = 35 %)? Those are what the IFRA and label maths uses.`,
+    },
+    families: {
+      ar: `إيه عائلاتها العطرية، وطبقتها في الهرم (قمة/قلب/قاعدة)؟`,
+      en: `What are its scent families, and its layer in the pyramid (top/heart/base)?`,
+    },
+    matches: {
+      ar: `لو هي عطر جاهز أو أكورد: إيه مواد بنك المعمل اللي بتشيل ريحتها؟ اكتبها بالـ id علشان أفكّكها عليها.`,
+      en: `If it is a finished perfume or an accord: which lab-bank materials carry its scent? Give their ids so I can break it down.`,
+    },
+  };
+  const head = lang === 'ar'
+    ? [
+      `شاهين، كمّل تحليل المادة «${name}»${latin ? ` (${latin})` : ''} — سؤال عطر، مش مهمة.${share.length ? ` نسبتها في التركيبة ${share.map((p) => `${formatLocalizedNumber(lang, p)}%`).join(' + ')}.` : ''}`,
+      known.length ? `اللي عارفينه لحد دلوقتي: ${known.join(' · ')}.` : '',
+      `المطلوب دلوقتي: ${asks[focus].ar}`,
+      'وفي آخر ردك اكتب بلوك JSON لوحده بالشكل ده، وحط فيه اللي انت متأكد منه بس:',
+    ]
+    : [
+      `Shaheen, complete the analysis of «${name}»${latin ? ` (${latin})` : ''} — a perfumery question, not a task.${share.length ? ` Its share in the formula is ${share.map((p) => `${formatLocalizedNumber(lang, p)}%`).join(' + ')}.` : ''}`,
+      known.length ? `What we know so far: ${known.join(' · ')}.` : '',
+      `What I need now: ${asks[focus].en}`,
+      'End your reply with one JSON block in this shape, and put in it only what you are sure about:',
+    ];
+  const text = [...head, researchedShape()].filter(Boolean).join('\n');
   return text.slice(0, RESEARCH_LIMITS.handoff);
 }
 
