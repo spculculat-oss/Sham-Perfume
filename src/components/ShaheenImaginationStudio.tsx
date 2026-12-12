@@ -352,7 +352,7 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
             className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 hover:bg-stone-100 disabled:opacity-50">
             <Upload className="h-3.5 w-3.5" />{ar ? `صور مرجعية (${references.length}/4)` : `References (${references.length}/4)`}
           </button>
-          {baseImage && <button type="button" onClick={() => setBaseImage('')} className="rounded-lg border border-stone-300 bg-white px-2 py-2 text-stone-500">{ar ? 'إزالة الأساس' : 'Remove base'}</button>}
+          {baseImage && <button type="button" onClick={() => { setBaseImage(''); setMaskMode(false); setMaskSurface(null); }} className="rounded-lg border border-stone-300 bg-white px-2 py-2 text-stone-500">{ar ? 'إزالة الأساس' : 'Remove base'}</button>}
           {baseImage && capabilities.nanoBanana3 && operation === 'edit' && <button type="button" onClick={() => { void enableMaskEditor(); }}
             disabled={busy} className={`rounded-lg border px-3 py-2 disabled:opacity-50 ${maskMode ? 'border-violet-400 bg-violet-50 text-violet-800' : 'border-stone-300 bg-white hover:bg-stone-100'}`}>
             {maskMode ? (ar ? 'محرر التحديد مفتوح' : 'Mask editor open') : (ar ? 'حدد جزءاً للتعديل' : 'Select an edit region')}
@@ -403,15 +403,15 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
         </div>}
 
         <div className="grid grid-cols-3 gap-2">
-          <button type="button" onClick={() => setOperation('generate')} disabled={busy}
+          <button type="button" onClick={() => { setOperation('generate'); setMaskMode(false); setMaskSurface(null); }} disabled={busy}
             className={`rounded-lg border px-2 py-2 ${operation === 'generate' ? 'border-violet-500 bg-violet-50 text-violet-800' : 'border-stone-300 bg-white'}`}>
             {ar ? 'تخيل جديد' : 'Imagine'}
           </button>
-          <button type="button" onClick={() => { setOperation('edit'); if (!baseImage && results[0]) setBaseImage(results[0].src); }} disabled={busy}
+          <button type="button" onClick={() => { setOperation('edit'); if (!baseImage && results[0]) { setBaseImage(results[0].src); setMaskMode(false); setMaskSurface(null); } }} disabled={busy}
             className={`rounded-lg border px-2 py-2 ${operation === 'edit' ? 'border-violet-500 bg-violet-50 text-violet-800' : 'border-stone-300 bg-white'}`}>
             {ar ? 'تعديل' : 'Edit'}
           </button>
-          <button type="button" onClick={() => { setOperation('upscale'); if (!baseImage && results[0]) setBaseImage(results[0].src); }} disabled={busy || !capabilities.nanoBanana3}
+          <button type="button" onClick={() => { setOperation('upscale'); setMaskMode(false); setMaskSurface(null); if (!baseImage && results[0]) setBaseImage(results[0].src); }} disabled={busy || !capabilities.nanoBanana3}
             className={`rounded-lg border px-2 py-2 ${operation === 'upscale' ? 'border-violet-500 bg-violet-50 text-violet-800' : 'border-stone-300 bg-white'} disabled:opacity-50`}>
             {ar ? 'تكبير وتحسين' : 'Upscale'}
           </button>
