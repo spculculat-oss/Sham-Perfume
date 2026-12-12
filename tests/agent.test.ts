@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { executeAgent } from '../server/agent';
 import { agentCapabilities, runTool, validateDocuments } from '../server/agentTools';
 import { validateChatRequest, type Provider } from '../server/shaheen';
-import { validAgentReport } from '../src/types/agent';
+import { validAgentImage, validAgentReport } from '../src/types/agent';
 import { isChatMessage } from '../src/utils/chatStorage';
 
 const input = validateChatRequest({ message: 'احسب ثم جهز تقريراً', model: 'gemini' });
@@ -33,6 +33,7 @@ test('agent observes actual tool output then produces a report with user-control
   assert.equal(result.agent.artifacts[0].name, 'report.md');
   assert.equal(result.engine.provider, 'gemini');
   assert.ok(validAgentReport(result.agent));
+  assert.deepEqual(result.agent.images, []);
 });
 
 for (const provider of ['gemini', 'deepseek', 'openai', 'claude'] as Provider[]) {
@@ -108,6 +109,8 @@ test('tools validate mathematical ranges and do not evaluate code', async () => 
   assert.equal((await runTool('alcohol_dilution', { initialPercent: 96, targetPercent: 80, targetVolumeMl: 120 }, context()))!.initialAlcoholMl, 100);
   const cost = await runTool('batch_cost', { items: [{ quantity: 20, unitCost: 5 }], bottles: 10, markupPercent: 50 }, context());
   assert.equal(cost!.suggestedPrice, 15);
+  assert.equal(cost!.items[0].totalCost, 100);
+  assert.equal(cost!.grossMarginPercent, (5 / 15) * 100);
   for (const [name, args] of [
     ['calculate', { operation: 'eval', values: [1, 2] }], ['calculate', { operation: 'divide', values: [1, 0] }],
     ['calculate', { operation: 'power', values: [9, 99999] }], ['calculate', { operation: 'add', values: ['process.env', 2] }],
@@ -119,9 +122,12 @@ test('tools validate mathematical ranges and do not evaluate code', async () => 
 });
 
 test('material lookup is labeled local and does not propagate unverified safety claims', async () => {
-  const result = await runTool('search_materials', { query: '78-70-6' }, context());
+  const result = await runTool('search_materials', { query: '78-70-6', limit: 2 }, context());
   assert.equal(result!.matches!.length, 1);
+  assert.equal(result!.matches![0].cas, '78-70-6');
+  assert.ok(result!.matches![0].recommendedUsage);
   assert.match(JSON.stringify(result), /local reference/);
+  await assert.rejects(runTool('search_materials', { query: 'linalool', limit: 1.5 }, context()));
   assert.equal((result!.matches![0] as any).ifraLimitPercent, undefined);
   const invalid = await runTool('validate_formula', { formula: { title: 'incomplete' } }, context());
   assert.equal(invalid!.valid, false);
@@ -149,15 +155,61 @@ test('autonomous web search is available without API keys and returns safe sourc
     fetch: (async (url) => {
       calls++;
       assert.match(String(url), /^https:\/\/html\.duckduckgo\.com\/html\?/);
-      return new Response('<a class="result__a" href="https://example.com/article">Source</a><span class="result__snippet">A useful public source.</span>', {
+      return new Response('<html><body><div class="result"><a class="result__a" href="https://perfume.example/oud">Oud guide</a><span class="result__snippet">A guide to agarwood and oud.</span></div></body></html>', {
         headers: { 'content-type': 'text/html' },
       });
     }) as typeof fetch,
-    callModel: scripted([{ type: 'tool', tool: 'web_search', arguments: { query: 'private' } }, final]),
+    callModel: (async (request) => {
+      calls++;
+      if (calls === 1) return { reply: JSON.stringify({ type: 'tool', tool: 'web_search', arguments: { query: 'private' } }), engine };
+      assert.match(request.message, /Oud guide/);
+      assert.match(request.message, /https:\/\/perfume\.example\/oud/);
+      return { reply: JSON.stringify(final), engine };
+    }) as AgentModelCall,
   });
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
   assert.equal(result.agent.steps[0].status, 'completed');
-  assert.deepEqual(result.sources, [{ title: 'Source', url: 'https://example.com/article' }]);
+  assert.deepEqual(result.sources, [{ title: 'Oud guide', url: 'https://perfume.example/oud' }]);
+});
+
+test('agent image generation uses the configured Sham image engine and returns a validated session image', async () => {
+  const images: any[] = [];
+  const ctx = {
+    ...context(), images, env: { GEMINI_API_KEY: 'test-image-key' },
+    fetch: (async (url: string | URL, init?: RequestInit) => {
+      assert.match(String(url), /generativelanguage\.googleapis\.com\/v1beta\/models\/.*:generateContent/);
+      const request = JSON.parse(String(init?.body || '{}'));
+      assert.deepEqual(request.generationConfig.responseModalities, ['TEXT', 'IMAGE']);
+      return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: 'aGVsbG8=' } }] } }] });
+    }) as typeof fetch,
+  };
+  assert.ok(agentCapabilities({ GEMINI_API_KEY: 'test-image-key' }).tools.includes('generate_image'));
+  assert.ok(!agentCapabilities({ GEMINI_API_KEY: 'test-image-key', SHAM_AI_PLATFORMS: 'off' }).tools.includes('generate_image'));
+  assert.ok(!agentCapabilities({ SHAM_WORKSPACE_IMAGES: 'off', GEMINI_API_KEY: 'test-image-key' }).tools.includes('generate_image'));
+  const result = await runTool('generate_image', { prompt: 'A premium oud perfume bottle, cinematic studio lighting', style: 'cinematic', aspect: '3:4' }, ctx);
+  assert.equal((result as { imageGenerated?: boolean } | undefined)?.imageGenerated, true);
+  assert.equal(images.length, 1);
+  assert.equal(images[0].dataUrl, 'data:image/png;base64,aGVsbG8=');
+  assert.equal(images[0].mode, 'new');
+  assert.equal(validAgentImage(images[0]), true);
+  await assert.rejects(runTool('generate_image', { prompt: 'Another variation' }, ctx));
+});
+
+test('agent image editing requires a supplied image and sends it to the real edit pipeline', async () => {
+  const original = 'data:image/png;base64,aGVsbG8=';
+  const images: any[] = [];
+  const ctx = {
+    ...context(), images, image: original, env: { GEMINI_API_KEY: 'test-image-key' },
+    fetch: (async (url: string | URL, init?: RequestInit) => {
+      const request = JSON.parse(String(init?.body || '{}'));
+      assert.equal(request.contents[0].parts[1].inlineData.data, 'aGVsbG8=');
+      return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/webp', data: 'ZWRpdGVk' } }] } }] });
+    }) as typeof fetch,
+  };
+  const result = await runTool('generate_image', { prompt: 'Remove the background and preserve the bottle', mode: 'edit' }, ctx);
+  assert.equal((result as { mode?: string } | undefined)?.mode, 'edit');
+  assert.equal(images[0].dataUrl, 'data:image/webp;base64,ZWRpdGVk');
+  await assert.rejects(runTool('generate_image', { prompt: 'Edit it', mode: 'edit' }, { ...ctx, image: undefined, images: [] }));
 });
 
 test('the autonomous agent can read a public source page but refuses a private address', async () => {

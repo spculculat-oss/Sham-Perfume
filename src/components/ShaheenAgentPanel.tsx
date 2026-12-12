@@ -1,11 +1,14 @@
 import { formatLocalizedNumber } from '../لغات/numerals';
-import React, { useEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { SupportedLanguage } from '../types/i18n';
 import type { AgentReport } from '../types/agent';
 import { validAgentReport } from '../types/agent';
 import { useShaheenAgent } from '../hooks/useShaheenAgent';
 import { useShaheenChat } from '../hooks/useShaheenChat';
 import { isStaticHosting, requestApi } from '../utils/api';
+
+const MotionCard = lazy(() => import('../workspace/MotionCard').then((module) => ({ default: module.MotionCard })));
 
 export function ShaheenAgentPanel({ language }: { language: SupportedLanguage }) {
   const ar = language === 'ar';
@@ -14,23 +17,25 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
   const [searchAvailable, setSearchAvailable] = useState(false);
+  const [imageAvailable, setImageAvailable] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (isStaticHosting) return;
     const controller = new AbortController();
     requestApi<{ tools: string[] }>('/api/agent/capabilities', { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setSearchAvailable(Array.isArray(data.tools) && data.tools.includes('web_search')); })
+      .then((data) => { if (!controller.signal.aborted) { setSearchAvailable(Array.isArray(data.tools) && data.tools.includes('web_search')); setImageAvailable(Array.isArray(data.tools) && data.tools.includes('generate_image')); } })
       .catch(() => { /* Search stays disabled if capabilities cannot be verified. */ });
     return () => controller.abort();
   }, []);
-  return <details className="shrink-0 rounded-xl border border-amber-200 bg-amber-50 p-2 text-xs text-stone-900">
-    <summary className="cursor-pointer font-bold">{ar ? 'أدوات شاهين · وضع الوكيل' : 'Shahin tools · Agent mode'}{agent ? ' ●' : ''}</summary>
-    <div className="mt-2 max-h-52 overflow-y-auto space-y-2">
+  return <details className="shrink-0 border-b border-stone-200 bg-white px-3 py-2 text-xs text-stone-800">
+    <summary className="cursor-pointer font-semibold text-stone-700 marker:text-stone-400">{ar ? 'أدوات شاهين · وضع الوكيل' : 'Shahin tools · Agent mode'}{agent ? ' ●' : ''}</summary>
+    <div className="mt-2 max-h-56 overflow-y-auto space-y-2.5 rounded-xl bg-stone-50 p-3">
       <label className="flex gap-2 items-center"><input type="checkbox" checked={agent} disabled={isStaticHosting || isLoading || reading}
         onChange={(event) => update({ agent: event.target.checked })} />
         {ar ? 'تفعيل تنفيذ الأدوات (حتى 5 طلبات ذكاء اصطناعي للمهمة)' : 'Enable tools (up to 5 AI requests per task)'}</label>
-      <p>{ar ? 'شاهين يختار الأدوات تلقائياً عند الحاجة: بحث ويب، قراءة المصادر، تحليل ومقارنة، حسابات، ملفات، ومواد خام. لا ينفّذ أوامر نظام ولا يغيّر حسابات أو مستودعات.'
+      <p>{ar ? 'شاهين يختار الأدوات تلقائياً عند الحاجة: بحث ويب، قراءة المصادر، تحليل ومقارنة، حسابات، ملفات، ومواد خام. لا ينفّذ كوداً أو أوامر نظام ولا يغيّر حسابات أو مستودعات.'
         : 'Shaheen chooses tools automatically when needed: web research, source reading, analysis, comparisons, calculations, files and material lookup. No shell commands, account access or repository edits.'}</p>
+      <p>{ar ? 'شاهين يقدر ينشئ صورة أو يعدل صورة مرفقة من نفس المحادثة، ويعرض الناتج هنا. تظل الصور المولدة مؤقتة في الجلسة ولا تُحفظ في سجل المتصفح.' : 'Shaheen can generate or edit an attached image in this chat. Generated image bytes stay in the current session and are not saved into browser chat history.'}</p>
       <p>{ar ? 'المرفقات تُرسل لسيرفر الموقع ولمزوّد الذكاء الاصطناعي عند قراءتها. لا ترفع مفاتيح أو بيانات سرية؛ المرفقات نفسها لا تُحفظ تلقائياً، لكن مقتطفاتها في الردود والتقارير قد تُحفظ مع المحادثة.'
         : 'Attachments go to this server and, when read, the AI provider. Do not upload secrets. Attachments are not automatically stored, but excerpts in replies and reports may be saved in chat history.'}</p>
       {agent && <>
@@ -51,11 +56,20 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
         {documents.map((doc, index) => <div key={`${index}-${doc.name}`} className="flex items-center gap-2 break-all">
           <span>{doc.name} ({formatLocalizedNumber(language, doc.text.length)})</span><button type="button" disabled={isLoading || reading} onClick={() => update({ documents: documents.filter((_, i) => i !== index) })}
             aria-label={ar ? `إزالة ${doc.name}` : `Remove ${doc.name}`}>×</button></div>)}
-        <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-[11px] text-emerald-900">
-          {searchAvailable
-            ? (ar ? 'البحث المباشر وقراءة صفحات الويب متاحان تلقائياً عند الحاجة، بدون مفتاح بحث إضافي. عبارات البحث تُرسل إلى مصادر بحث عامة.' : 'Live web search and page reading are used automatically when needed, with no extra search API key. Search terms are sent to public search sources.')
-            : (ar ? 'البحث المباشر غير متاح من الخادم حالياً.' : 'Live web search is currently unavailable from the server.')}
-        </p>
+        <div className="rounded-xl border border-stone-200 bg-white p-3 text-[11px] text-stone-700 space-y-2">
+          <p className="flex items-center gap-2">
+            <span className={searchAvailable ? 'h-2 w-2 rounded-full bg-emerald-500' : 'h-2 w-2 rounded-full bg-stone-300'} />
+            {searchAvailable
+              ? (ar ? 'البحث المباشر وقراءة صفحات الويب متاحان تلقائياً، بدون مفتاح بحث إضافي.' : 'Live web search and page reading are available automatically, without an extra search key.')
+              : (ar ? 'البحث المباشر غير متاح من الخادم حالياً.' : 'Live web search is currently unavailable from the server.')}
+          </p>
+          <p className="flex items-center gap-2">
+            <span className={imageAvailable ? 'h-2 w-2 rounded-full bg-emerald-500' : 'h-2 w-2 rounded-full bg-stone-300'} />
+            {imageAvailable
+              ? (ar ? 'إنشاء الصور وتعديل الصور المرفقة متاحان.' : 'Image generation and attached-image editing are available.')
+              : (ar ? 'إنشاء الصور يحتاج تهيئة محرّك الصور على الخادم.' : 'Image generation needs the server image engine configured.')}
+          </p>
+        </div>
       </>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {isLoading && <button type="button" onClick={cancelRequest} className="rounded-lg border border-red-600 px-2 py-1 text-red-800">{ar ? 'إيقاف الطلب' : 'Stop request'}</button>}
@@ -72,6 +86,15 @@ export function ShaheenAgentReport({ report, language }: { report?: AgentReport;
       {report.steps.length === 0 && <p>{ar ? 'رد بدون استدعاء أدوات' : 'Answered without tool calls'}</p>}
       <ol>{report.steps.map((step, index) => <li key={index}>{step.status === 'completed' ? '✓' : '✕'} {step.tool} — {step.status}</li>)}</ol>
     </details>
+    {report.images?.map((image, index) => <figure key={index} className="max-w-xl overflow-hidden rounded-2xl border border-stone-200 bg-white p-3 shadow-sm">
+      <img src={image.dataUrl} alt={image.prompt} loading="lazy" decoding="async" className="mb-2 block max-h-64 w-full rounded-xl bg-stone-50 object-contain" />
+      <Suspense fallback={<div className="flex min-h-32 items-center justify-center gap-2 text-xs text-stone-500"><Loader2 className="h-4 w-4 animate-spin" />{ar ? 'تجهيز أدوات الصورة…' : 'Preparing image tools…'}</div>}>
+        <MotionCard src={image.dataUrl} lang={language} />
+      </Suspense>
+      <figcaption className="px-1 pt-2 text-xs text-stone-600">
+        {ar ? 'صورة أنشأها شاهين' : 'Image created by Shaheen'}{image.mode === 'edit' ? (ar ? ' · تعديل' : ' · edited') : ''} — {image.prompt}
+      </figcaption>
+    </figure>)}
     {report.artifacts.map((artifact) => <button key={artifact.name} type="button" className="block rounded-lg border border-amber-400 bg-amber-50 px-3 py-2" onClick={() => {
       // Explicit user click is the only operation which creates a local download.
       // Force text/plain + attachment filename; never render/execute model content.

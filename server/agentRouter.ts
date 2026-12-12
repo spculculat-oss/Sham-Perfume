@@ -38,6 +38,14 @@ export function createToolAgentRouter(options: { repo: Repository; runtime?: Sha
       let documents;
       try { documents = validateDocuments(req.body.documents); }
       catch (error) { if (error instanceof ToolInputError) throw new ChatError(400, 'INVALID_AGENT_REQUEST', error.message); throw error; }
+      let image: string | undefined;
+      if (req.body.image !== undefined) {
+        if (typeof req.body.image !== 'string' || req.body.image.length > 3_000_000 ||
+          !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(req.body.image)) {
+          throw new ChatError(400, 'INVALID_AGENT_REQUEST', 'Image attachment is invalid or exceeds the upload limit');
+        }
+        image = req.body.image;
+      }
       const ip = clientKey(req);
       const browser = typeof req.body.visitorId === 'string' ? req.body.visitorId : '';
       owner = browser && VISITOR_ID.test(browser) ? `${ip}|${browser}` : ip;
@@ -47,7 +55,7 @@ export function createToolAgentRouter(options: { repo: Repository; runtime?: Sha
       const saved = (await options.repo.settings()).shaheen;
       const settings = { ...saved, instructions: saved.instructions + await supervisorGuidance('shaheen_chat', env, options.fetch).catch(() => '') };
       const result = await executeAgent(input, documents, { env, settings, signal: controller.signal,
-        fetch: options.fetch, allowWebSearch: req.body.webSearch === true });
+        fetch: options.fetch, allowWebSearch: req.body.webSearch === true, image });
       options.runtime?.record({ ms: Date.now() - started, status: 200 });
       if (!res.destroyed) res.json({ ...publicChatResult({ reply: result.reply, mode: input.model }, input.message),
         toolReport: result.agent, ...(result.sources?.length ? { sources: result.sources } : {}) });

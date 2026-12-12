@@ -357,6 +357,33 @@ test('current research questions automatically use the agent without the opt-in 
   assert.equal(store.getSnapshot().messages.at(-1)?.toolReport?.steps[0].tool, 'web_search');
 });
 
+test('image creation prompts automatically use the agent and preserve the generated image in the live reply', async () => {
+  let endpoint = ''; let body: any;
+  const store = createChatStore((async (url, init) => {
+    endpoint = url; body = JSON.parse(String(init?.body));
+    return { reply: 'أنشأت الصورة المطلوبة.', toolReport: { steps: [{ tool: 'generate_image', status: 'completed' }], artifacts: [],
+      images: [{ prompt: 'زجاجة عطر', dataUrl: 'data:image/png;base64,aGVsbG8=', mode: 'new' }] } };
+  }) as typeof requestApi);
+  await store.send({ ...options, text: 'عايزك تعمل صورة إعلانية لزجاجة عطر فاخرة' });
+  assert.equal(endpoint, '/api/agent/chat');
+  assert.equal(body.webSearch, true);
+  assert.deepEqual(store.getSnapshot().messages.at(-1)?.toolReport?.images?.[0]?.dataUrl, 'data:image/png;base64,aGVsbG8=');
+  assert.equal(memory.get(CHAT_STORAGE_KEY)?.includes('data:image/png;base64'), false);
+});
+
+test('editing an attached image automatically uses the agent and sends only the resized source image', async () => {
+  let endpoint = ''; let body: any;
+  const store = createChatStore((async (url, init) => {
+    endpoint = url; body = JSON.parse(String(init?.body));
+    return { reply: 'تم تعديل الصورة.', toolReport: { steps: [{ tool: 'generate_image', status: 'completed' }], artifacts: [],
+      images: [{ prompt: 'remove background', dataUrl: 'data:image/png;base64,ZWRpdGVk', mode: 'edit' }] } };
+  }) as typeof requestApi);
+  await store.send({ ...options, text: 'عدّل الصورة المرفقة وشيل الخلفية', image: { dataUrl: 'data:image/png;base64,aGVsbG8=', thumb: 'data:image/png;base64,aGVsbG8=' } });
+  assert.equal(endpoint, '/api/agent/chat');
+  assert.equal(body.image, 'data:image/png;base64,aGVsbG8=');
+  assert.equal(store.getSnapshot().messages.at(-1)?.toolReport?.images?.[0]?.mode, 'edit');
+});
+
 test('agent failure is not retried as normal chat or answered from offline memory', async () => {
   let calls = 0;
   const store = createChatStore((async () => { calls++; throw new ApiError(503, 'PROVIDER_RATE_LIMITED'); }) as typeof requestApi);
