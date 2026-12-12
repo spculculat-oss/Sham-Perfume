@@ -7,6 +7,7 @@ import { removeMediaBlocks } from './mediaBlock';
 import { findFormulaBlocks } from './aiFormulaExtractor';
 import { greetingKind, greetingReply } from './shaheenGreeting';
 import { quickAnswer } from './shaheenQuickApps';
+import { needsImageEdit, needsImageGeneration, shouldUseAutonomousAgent } from './agentIntent';
 import { maskSensitive } from './ownerAuthority';
 import { browserMemory, type OfflineAnswer, type OfflineMemory } from './browserMemory';
 import { isSourcesFollowUp, requestedSourcesReply } from './chatSources';
@@ -341,9 +342,14 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
           return true;
         }
       }
+      // Automatic agent routing: reserve multi-step model/tool calls for research, current facts and complex tasks.
+      // Greetings, local quick calculations and ordinary one-step chat stay on the faster normal route.
+      const autonomousTask = !attached && shouldUseAutonomousAgent(text);
+      const imageEditTask = Boolean(picture?.dataUrl && needsImageEdit(text));
+      const agentMode = options.agent || ((options.model !== 'council' && autonomousTask) || needsImageGeneration(text) || imageEditTask);
       // «تطبيقات شاهين السريعة»: a simple, complete task (alcohol dilution, oil amounts, oz↔ml, thanks…) is
       // calculated right here — instant, no queue, no AI quota — so the engines stay free for real questions.
-      const quick = options.agent || attached ? undefined : quickAnswer(text, options.language);
+      const quick = agentMode || attached ? undefined : quickAnswer(text, options.language);
       if (quick) {
         publish({ ...current, messages: [...current.messages,
           // A card/ID number is not even kept in this browser's chat history (it would travel with the next turn).
@@ -364,8 +370,9 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       const history = chatHistory(current.messages);
       // «شاهين يقرا الصور»: the picture is read first (the platform's eyes, then his own on this device), and what was
       // read is kept under his message — the picture itself is not kept anywhere.
-      let reading: ImageReading | undefined = picture?.reading;
-      if (picture && !reading && picture.dataUrl) {
+      let reading: ImageReading | undefined = imageEditTask ? undefined : picture?.reading;
+      // An explicit edit uses the attached pixels as an input to the image generator, not as a document to OCR first.
+      if (picture && !imageEditTask && !reading && picture.dataUrl) {
         reading = await readPictureText(picture.dataUrl, options.language, { request, device: deviceReader, signal });
         if (generation !== token) return false;
       }
@@ -387,7 +394,7 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
         publish({ ...getSnapshot(), messages: getSnapshot().messages.map((m) => (m.id === userId && m.file ? { ...m, file: { ...m.file,
           text: kept.text.slice(0, IMAGE_READ.keptChars), source: kept.source } } : m)) });
       }
-      if (picture) {
+      if (picture && !imageEditTask) {
         const words = imageWords(options.language);
         const shaheenSays = (say: string) => {
           publish({ ...getSnapshot(), isLoading: false, busy: false, messages: [...getSnapshot().messages, { id: id('bot'), role: 'assistant', text: say, timestamp: timestamp(),
@@ -415,15 +422,15 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       try {
         // The anonymous visitor id travels in the body, not in a custom header: a custom header needs CORS approval,
         // and a server one deploy behind would then block every question from the GitHub Pages site.
-        const body = JSON.stringify({ message: brainText, model: options.model, language: options.language,
+        const body = JSON.stringify({ message: brainText, model: agentMode && options.model === 'council' ? 'auto' : options.model, language: options.language,
           conversationHistory: history, visitorId: visitorId(), ...money, ...talk,
-          ...(options.agent ? { documents: options.documents || [], webSearch: options.webSearch === true } : {}) });
+          ...(agentMode ? { documents: options.documents || [], webSearch: true, ...(options.image?.dataUrl ? { image: options.image.dataUrl } : {}) } : {}) });
         let data: ChatResponse | undefined;
         for (let attempt = 0; ; attempt++) {
           try {
-            data = await request<ChatResponse>(options.agent ? '/api/agent/chat' : '/api/chat', {
+            data = await request<ChatResponse>(agentMode ? '/api/agent/chat' : '/api/chat', {
               method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body,
-            }, 58_000); // the server may queue a question for up to ~50 s before answering
+            }, agentMode && (needsImageGeneration(text) || Boolean(options.image?.dataUrl && needsImageEdit(text))) ? 95_000 : 58_000); // image jobs need the actual generator's response window
             break;
           } catch (error) {
             // Many visitors at once: wait in line instead of showing an error (the server says how long).
@@ -441,12 +448,12 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
         freshReplies.add(message.id); // a picture it asks for is drawn once, now — not again on every reload
         publish({ ...getSnapshot(), messages: [...getSnapshot().messages, message], isLoading: false, busy: false });
         // «ذاكرة شاهين»: this browser keeps its opening questions for the day the server cannot be reached.
-        if (!options.agent && !reading && !fileReading && !history.length && options.model !== 'council') memory.learn({ question: text, lang: options.language, mode: options.model, answer: message.text });
+        if (!agentMode && !reading && !fileReading && !history.length && options.model !== 'council') memory.learn({ question: text, lang: options.language, mode: options.model, answer: message.text });
       } catch (firstError) {
         let error: unknown = firstError;
         if (generation !== token) return false;
         // Agent failures must never fall through to ordinary chat or offline memory claiming execution.
-        if (options.agent) {
+        if (agentMode) {
           publish({ ...getSnapshot(), isLoading: false, busy: false, messages: [...getSnapshot().messages, {
             id: id('bot-err'), role: 'assistant', kind: 'error', text: options.errorText(error), timestamp: timestamp(),
           }] });

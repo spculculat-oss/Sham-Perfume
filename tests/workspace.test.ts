@@ -608,3 +608,20 @@ test('workspace documents: Word and PowerPoint files are built and read back', a
   assert.match(deck, /## 1\n[\s\S]*تقرير/);
   for (const w of ['الأرقام', 'الخطة', 'عود']) assert.ok(deck.includes(w), w);
 });
+
+test('keyless agent search returns parsed public sources without a configured API key', async () => {
+  const requests: string[] = [];
+  const fetcher = (async (input: string | URL) => {
+    requests.push(String(input));
+    return new Response('<html><body><div class="result"><a class="result__a" href="https://perfume.example/oud">Oud guide</a><span class="result__snippet">A guide to agarwood and oud.</span></div></body></html>', {
+      headers: { 'content-type': 'text/html' },
+    });
+  }) as typeof fetch;
+  const result = await webSearch('معلومات عن العود', 'ar', { env: {}, fetch: fetcher, keylessOnly: true });
+  assert.equal(result.kind, 'web');
+  assert.deepEqual(result.results.map(({ title, url }) => ({ title, url })), [
+    { title: 'Oud guide', url: 'https://perfume.example/oud' },
+  ]);
+  assert.ok(requests.length > 0 && requests.every((url) => url.startsWith('https://html.duckduckgo.com/html/')));
+});
+

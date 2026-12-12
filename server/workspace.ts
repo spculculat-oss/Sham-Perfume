@@ -17,6 +17,7 @@ import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, conver
  * nothing of the visitor's files is stored here.
  */
 import express from 'express';
+import { DomUtils, parseDocument } from 'htmlparser2';
 import { SaxesParser } from 'saxes';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
@@ -349,6 +350,76 @@ function filterFuelIncidentResults(query: string, results: SearchResult[]): Sear
   });
 }
 
+
+/** Public, keyless web results used by Shaheen's autonomous agent. */
+function plainSearchText(value: string, limit = 700): string {
+  return decode(value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, limit);
+}
+
+function duckDuckGoResults(html: string): SearchResult[] {
+  const normalizeResult = (title: string, rawUrl: string, snippet: string): SearchResult[] => {
+    try {
+      const href = new URL(decode(rawUrl), 'https://html.duckduckgo.com/');
+      let destination = href;
+      if (href.hostname.endsWith('duckduckgo.com') && href.pathname === '/l/') {
+        const target = href.searchParams.get('uddg');
+        if (!target) return [];
+        destination = new URL(target);
+      }
+      if (destination.hostname.endsWith('duckduckgo.com')) return [];
+      const cleaned = cleanSearchResult({
+        title: plainSearchText(title, 200),
+        url: destination.href,
+        snippet: plainSearchText(snippet, 700),
+      });
+      return cleaned ? [cleaned] : [];
+    } catch { return []; }
+  };
+  try {
+    const document = parseDocument(html);
+    const hasClass = (classes: string | undefined, name: string) => classes?.split(/\s+/).includes(name) ?? false;
+    const links = DomUtils.findAll((node) => node.name === 'a' && hasClass(node.attribs?.class, 'result__a') && Boolean(node.attribs?.href), document);
+    const snippets = DomUtils.findAll((node) => hasClass(node.attribs?.class, 'result__snippet'), document);
+    const parsed = links.flatMap((node, index) => normalizeResult(
+      DomUtils.textContent(node), node.attribs.href,
+      snippets[index] ? DomUtils.textContent(snippets[index]) : '',
+    ));
+    if (parsed.length) return combineSearchResults([parsed]);
+  } catch { /* use the bounded fallback parser below */ }
+
+  // HTML parser fallback for lightweight or nonstandard result pages.
+  const snippets = [...html.matchAll(/<([a-z][\w:-]*)\b([^>]*)>([\s\S]*?)<\/\1>/gi)]
+    .filter((match) => /\bclass\s*=\s*["'][^"']*\bresult__snippet\b[^"']*["']/i.test(match[2] || ''))
+    .map((match) => match[3] || '');
+  const results: SearchResult[] = [];
+  for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const attrs = match[1] || '';
+    if (!/\bclass\s*=\s*["'][^"']*\bresult__a\b[^"']*["']/i.test(attrs)) continue;
+    const url = /\bhref\s*=\s*["']([^"']+)["']/i.exec(attrs)?.[1];
+    if (!url) continue;
+    results.push(...normalizeResult(match[2] || '', url, snippets[results.length] || ''));
+    if (results.length >= 8) break;
+  }
+  return combineSearchResults([results]);
+}
+
+async function duckDuckGoLookup(searchQueries: string[], request: typeof fetch): Promise<SearchResult[]> {
+  const groups = await Promise.all(searchQueries.slice(0, 3).map(async (searchQuery) => {
+    try {
+      const url = new URL('https://html.duckduckgo.com/html/');
+      url.searchParams.set('q', searchQuery.slice(0, 300));
+      const response = await request(url.href, {
+        headers: { Accept: 'text/html,application/xhtml+xml', 'User-Agent': 'Mozilla/5.0 (compatible; ShamPerfumeSearch/1.0)' },
+        signal: AbortSignal.timeout(7_000),
+      });
+      if (!response.ok) return [];
+      const html = await response.text();
+      return html.length <= 350_000 ? duckDuckGoResults(html) : [];
+    } catch { return []; }
+  }));
+  return combineSearchResults(groups);
+}
+
 /** Parse a public RSS search feed: no credential, no page scraping, just titles, snippets and source links. */
 export function parsePublicNewsRss(xml: string): SearchResult[] {
   const parser = new SaxesParser({ xmlns: false });
@@ -446,12 +517,33 @@ async function searxLookup(query: string, language: SupportedLanguage, options: 
   } catch { return []; }
 }
 
-export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
+export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false, keylessOnly = false }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
-  live?: boolean; googleOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
+  live?: boolean; googleOnly?: boolean; keylessOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
   const q = query.trim().slice(0, 300);
   const searchQueries = multilingualSearchQueries(q, language);
   const searchDisabled = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off';
+  if (keylessOnly) {
+    if (searchDisabled) return { results: [], kind: 'encyclopedia' };
+    const [duck, feeds] = await Promise.all([
+      duckDuckGoLookup(searchQueries, request),
+      live ? Promise.all(searchQueries.flatMap((searchQuery) => [
+        publicNewsRssUrl(searchQuery, language), publicBingNewsRssUrl(searchQuery, language),
+      ].map(async (feedUrl) => {
+        try {
+          const response = await request(feedUrl, {
+            redirect: 'error', signal: AbortSignal.timeout(6_000),
+            headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
+          });
+          if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
+          return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
+        } catch { return []; }
+      }))) : Promise.resolve([]),
+    ]);
+    const results = filterFuelIncidentResults(q, combineSearchResults([feeds.flat(), duck]));
+    return results.length ? { results, kind: 'web' } : { results: [], kind: 'encyclopedia' };
+  }
+
   const googleLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
     if (!env.GEMINI_API_KEY?.trim() || searchDisabled) return undefined;
     const started = Date.now();
