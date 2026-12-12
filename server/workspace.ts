@@ -723,8 +723,9 @@ export async function drawImage(prompt: string, image: string | undefined, { env
   const useNanoBanana3 = imageProvider === 'nano-banana-3' || (!imageProvider && hasNanoBanana3Credentials(env));
   if (imageProvider === 'nano-banana-3' && !hasNanoBanana3Credentials(env)) return { failure: 'no_engine', detail: 'Nano Banana 3 needs Google Cloud service-account credentials' };
   if (useNanoBanana3) {
+    const studioBrief = prompt.startsWith('SHAHEEN IMAGINATION STUDIO — VISUAL CREATION BRIEF');
     const brief = operation === 'upscale' ? 'Upscale the supplied image without changing its composition, design, colors, identity or layout.' :
-      image ? craftEditPrompt(prompt) : craftImagePrompt(prompt, { style, aspect }).prompt;
+      studioBrief ? prompt.slice(0, 7000) : image ? craftEditPrompt(prompt) : craftImagePrompt(prompt, { style, aspect }).prompt;
     return drawWithNanoBanana3(brief, {
       env, fetch: request, signal, image,
       references: references.slice(0, 13), mask, aspect, resolution, transparent, operation,
@@ -733,7 +734,9 @@ export async function drawImage(prompt: string, image: string | undefined, { env
   const key = env.GEMINI_API_KEY?.trim();
   if (!key || env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off') return { failure: 'no_engine' };
   const inline = image?.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
-  const brief = inline ? { prompt: craftEditPrompt(prompt), aspect: undefined } : craftImagePrompt(prompt, { style, aspect });
+  const studioBrief = prompt.startsWith('SHAHEEN IMAGINATION STUDIO — VISUAL CREATION BRIEF');
+  const brief = inline ? { prompt: studioBrief ? prompt.slice(0, 7000) : craftEditPrompt(prompt), aspect: undefined } :
+    studioBrief ? { prompt: prompt.slice(0, 7000), aspect } : craftImagePrompt(prompt, { style, aspect });
   const parts: object[] = [{ text: (operation === 'upscale' ? 'Upscale this image while preserving the scene exactly. ' : '') + brief.prompt.slice(0, 3600) + '\nDo not add AI vendor names, provider credits, or fake provenance text. The site adds its own sharing ai signature afterward. Preserve any existing embedded provenance or rights marks when editing.' }];
   if (inline) parts.push({ inlineData: { mimeType: inline[1], data: inline[2] } });
   for (const reference of references.slice(0, 4)) {
@@ -1127,7 +1130,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     res.json({
       ai: configuredEngines(env).length > 0,
       search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || searxConfigured(env) || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
-      image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
+      image: (env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(env)) && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
     });
@@ -1179,7 +1182,9 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
   });
   router.get('/image-capabilities', (_req, res) => {
     const nano = hasNanoBanana3Credentials(env);
-    res.json({ available: Boolean(env.GEMINI_API_KEY?.trim() || nano), nanoBanana3: nano, resolution: nano ? ['1K', '2K'] : ['1K'] });
+    const provider = env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase();
+    const available = (provider === 'nano-banana-3' ? nano : Boolean(env.GEMINI_API_KEY?.trim() || nano)) && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off';
+    res.json({ available, nanoBanana3: nano && provider !== 'legacy', resolution: nano ? ['1K', '2K'] : ['1K'] });
   });
 
   router.post('/image', limited('image'), async (req, res) => {
