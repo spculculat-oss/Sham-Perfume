@@ -39,6 +39,20 @@ function codeMapPlugin(root: string): Plugin {
   };
 }
 
+/**
+ * «فيه نسخة جديدة من الموقع» (src/components/FreshBuild.tsx): every build stamps index.html with the moment it was made,
+ * so a page that has been open for hours can see that the site has moved on and offer one press to reload.
+ */
+function freshBuildPlugin(): Plugin {
+  const stamp = new Date().toISOString();
+  return {
+    name: 'sham-fresh-build',
+    transformIndexHtml() {
+      return [{ tag: 'meta', attrs: { name: 'sham-build', content: stamp }, injectTo: 'head-prepend' as const }];
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const pages = mode === 'pages';
   const pagesBase = process.env.PAGES_BASE_PATH || '/Sham-Perfume/';
@@ -55,7 +69,7 @@ export default defineConfig(({ mode }) => {
       // documents: Vite empties its output folder, and the importer's legal guard reads docs/legal).
       outDir: pages ? 'pages-dist' : 'dist',
     },
-    plugins: [react(), tailwindcss(), codeMapPlugin(fileURLToPath(new URL('.', import.meta.url)))],
+    plugins: [react(), tailwindcss(), freshBuildPlugin(), codeMapPlugin(fileURLToPath(new URL('.', import.meta.url)))],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('.', import.meta.url)),
