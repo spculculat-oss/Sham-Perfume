@@ -967,6 +967,8 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
     overrideModel?: ShaheenModelChoice,
     fromVoice = false,
     voiceTurnInfo?: ShaheenVoiceTurn,
+    /** «سؤال مش مهمة»: asked by another page — answered as conversation, never run as an agent task. */
+    plain = false,
   ): Promise<boolean> => {
     const text = (textToSend || input).trim();
     // «شاهين يقرا الصور»: the picture waiting above the box goes with the typed question (or alone).
@@ -1002,6 +1004,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
     try {
       const sent = await sendMessage({ text, model: activeModelChoice, language: currentLang,
         errorText: (error) => chatErrorText(currentLang, error), ...(fromVoice ? { voice: voiceTurnInfo || {} } : {}),
+        ...(plain ? { plain } : {}),
         ...attachmentForSend(picture) });
       if (voiceTurn) voice.finishOutgoingTurn(sent !== false);
       return sent !== false;
@@ -1029,13 +1032,18 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
   // Always use the current history/language/loading state when a calculator asks Shahin.
   useEffect(() => {
     const consult = (event: Event) => {
-      const text = (event as CustomEvent<unknown>).detail;
-      if (typeof text !== 'string' || !text.trim()) return;
+      // Another page either hands over the words alone, or the words plus how it wants them answered:
+      // `{ text, plain: true }` = a question for the chat, not a task for the agent.
+      const detail = (event as CustomEvent<unknown>).detail;
+      const raw = typeof detail === 'string' ? detail : (detail as { text?: unknown } | null)?.text;
+      const plain = typeof detail === 'object' && detail !== null && (detail as { plain?: unknown }).plain === true;
+      const text = typeof raw === 'string' ? raw : '';
+      if (!text.trim()) return;
       setIsOpen(true);
       if (isStaticHosting || isLoading || modelStatus.isUnavailable(selectedModel)) {
         setInput(text.slice(0, 4000)); return;
       }
-      void handleSendMessage(text);
+      void handleSendMessage(text, undefined, false, undefined, plain);
     };
     window.addEventListener('open-ai-chat-with-prompt', consult);
     return () => window.removeEventListener('open-ai-chat-with-prompt', consult);
