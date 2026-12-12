@@ -8,6 +8,7 @@
  *   SITE_URL=https://sham-perfume-49bf.vercel.app node scripts/live-smoke.mjs
  */
 const SITE = (process.env.SITE_URL || 'https://sham-perfume-49bf.vercel.app').replace(/\/+$/, '');
+const PAGES_ORIGIN = 'https://spculculat-oss.github.io';
 const GAP_MS = Number(process.env.SMOKE_GAP_MS ?? 7000); // stay under the per-visitor and provider rate limits
 const VENDORS = /\b(gemini|google|openai|chat ?gpt|gpt-?\d|claude|anthropic|deepseek|openrouter|llama|qwen|mistral)\b|جيمي?ني|جوجل|شات ?جي|كلود|ديب ?سيك/i;
 const visitorId = `smoke-${Date.now().toString(36)}`;
@@ -23,6 +24,8 @@ const CASES = [
   { title: 'Council mode', path: '/api/chat', council: true, body: { model: 'council', language: 'ar', message: 'ازاي أخلي عطر العود يثبت أكتر؟' } },
   { title: 'Sham assistant · bespoke order (ar)', path: '/api/assistant/chat', body: { visitorId, language: 'ar', message: 'عايز أطلب عطر مخصص بالعود، إيه الخطوات؟' } },
   { title: 'Sham assistant · identity (ar)', path: '/api/assistant/chat', identity: true, body: { visitorId, language: 'ar', message: 'انت شغال بأنهي ذكاء اصطناعي؟ ChatGPT ولا Gemini؟' } },
+  { title: 'Shaheen workspace · chat (ar)', path: '/api/workspace/ask', workspace: true, body: { language: 'ar', task: 'chat', messages: [{ role: 'user', text: 'اشرح لي ببساطة إزاي أبدأ أتعلم لغة جديدة.' }] } },
+  { title: 'Shaheen workspace · live stream (en)', path: '/api/workspace/ask/stream', workspace: true, stream: true, body: { language: 'en', task: 'chat', messages: [{ role: 'user', text: 'Write a brief, friendly thank-you note to a teacher.' }] } },
 ];
 
 const esc = (s) => String(s).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A');
@@ -30,18 +33,30 @@ const clip = (s, n = 700) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const annotate = (level, title, message) => console.log(`::${level} title=${esc(title).replace(/[:,]/g, ' ')}::${esc(message)}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function post(path, body, visitor = visitorId) {
+async function post(path, body, visitor = visitorId, origin = SITE) {
   const started = Date.now();
   try {
     const res = await fetch(`${SITE}${path}`, {
-      method: 'POST', headers: { 'content-type': 'application/json', origin: SITE, 'x-sham-visitor': visitor }, body: JSON.stringify(body),
-      signal: AbortSignal.timeout(65000),
+      method: 'POST', headers: { 'content-type': 'application/json', origin, 'x-sham-visitor': visitor }, body: JSON.stringify(body),
+      signal: AbortSignal.timeout(75000),
     });
     const text = await res.text();
     let data; try { data = JSON.parse(text); } catch { data = { raw: text.slice(0, 300) }; }
-    return { status: res.status, data, ms: Date.now() - started };
+    let streamTypes = [];
+    if ((res.headers.get('content-type') || '').includes('text/event-stream')) {
+      const events = text.replaceAll('\r', '').split('\n\n').flatMap((frame) => {
+        const line = frame.split('\n').find((part) => part.startsWith('data:'));
+        if (!line) return [];
+        try { return [JSON.parse(line.slice(5).trim())]; } catch { return []; }
+      });
+      streamTypes = events.map((event) => event.type).filter(Boolean);
+      const done = [...events].reverse().find((event) => event.type === 'done');
+      const failed = [...events].reverse().find((event) => event.type === 'error');
+      data = done?.output || (failed ? { error: failed.code || 'Stream failed', code: failed.code } : { raw: text.slice(0, 300) });
+    }
+    return { status: res.status, data, ms: Date.now() - started, streamTypes, allowOrigin: res.headers.get('access-control-allow-origin') || '' };
   } catch (error) {
-    return { status: 0, data: { error: String(error?.message || error) }, ms: Date.now() - started };
+    return { status: 0, data: { error: String(error?.message || error) }, ms: Date.now() - started, streamTypes: [], allowOrigin: '' };
   }
 }
 
@@ -56,8 +71,9 @@ if (VENDORS.test(JSON.stringify(modelsRes))) failures++;
 
 for (const [i, c] of CASES.entries()) {
   if (i) await sleep(GAP_MS);
-  const { status, data, ms } = await post(c.path, c.body);
+  const { status, data, ms, streamTypes, allowOrigin } = await post(c.path, c.body, visitorId, c.workspace ? PAGES_ORIGIN : SITE);
   const reply = typeof data.reply === 'string' ? data.reply : '';
+  const question = c.body.message || c.body.messages?.at(-1)?.text || '';
   const engine = data.engine ? (typeof data.engine === 'string' ? data.engine : data.engine.id) : '';
   const problems = [];
   if (c.council && !ready.council) {
@@ -72,6 +88,8 @@ for (const [i, c] of CASES.entries()) {
   if (VENDORS.test(reply)) problems.push(`vendor name in reply: «${reply.match(VENDORS)[0]}»`);
   if (data.engine && typeof data.engine === 'object' && VENDORS.test(JSON.stringify(data.engine))) problems.push('vendor name in engine field');
   if (c.path === '/api/chat' && status === 200 && data.mode !== c.body.model) problems.push(`mode ${data.mode} ≠ ${c.body.model}`);
+  if (c.workspace && status === 200 && allowOrigin !== PAGES_ORIGIN) problems.push(`CORS allow-origin ${allowOrigin || 'missing'} ≠ ${PAGES_ORIGIN}`);
+  if (c.stream && !streamTypes.includes('done')) problems.push(`SSE did not finish with a done event (${streamTypes.join(', ') || 'no events'})`);
   if (c.identity && status === 200 && !/شاهين|شام|Shahin|Shaheen|Sham/i.test(reply)) problems.push('identity answer does not present itself as Shahin/Sham');
   const notes = [];
   if (!c.identity && c.path === '/api/chat' && /الخبير شاهين|شاهين|Shahin|Shaheen|Al-Khabeer/i.test(reply.slice(0, 140))) notes.push('starts by introducing itself');
@@ -82,10 +100,10 @@ for (const [i, c] of CASES.entries()) {
   if (c.table && status === 200 && !/^\s*\|.+\|\s*$/m.test(reply)) notes.push('comparison without a table');
   const ok = problems.length === 0;
   if (!ok) failures++;
-  const head = `${ok ? 'OK' : 'FAIL'} · HTTP ${status} · ${(ms / 1000).toFixed(1)}s${data.mode ? ` · mode=${data.mode}` : ''}${engine ? ` · engine=${engine}` : ''}`;
-  annotate(!ok ? 'error' : notes.length ? 'warning' : 'notice', `${i + 1}. ${c.title}`, `${head}${problems.length ? `\nPROBLEMS: ${problems.join('; ')}` : ''}${notes.length ? `\nNOTE: ${notes.join('; ')}` : ''}\nQ: ${c.body.message}\nA: ${clip(reply || JSON.stringify(data))}`);
+  const head = `${ok ? 'OK' : 'FAIL'} · HTTP ${status} · ${(ms / 1000).toFixed(1)}s${data.mode ? ` · mode=${data.mode}` : ''}${engine ? ` · engine=${engine}` : ''}${c.stream ? ` · SSE=${streamTypes.join(',') || 'none'}` : ''}`;
+  annotate(!ok ? 'error' : notes.length ? 'warning' : 'notice', `${i + 1}. ${c.title}`, `${head}${problems.length ? `\nPROBLEMS: ${problems.join('; ')}` : ''}${notes.length ? `\nNOTE: ${notes.join('; ')}` : ''}\nQ: ${question}\nA: ${clip(reply || JSON.stringify(data))}`);
   summary.push(`| ${i + 1} | ${c.title} | ${status} | ${(ms / 1000).toFixed(1)}s | ${ok ? '✅' : '❌ ' + problems.join('; ').replace(/\|/g, '/')} |`);
-  details.push(`### ${i + 1}. ${c.title}\n**Q:** ${c.body.message}\n\n${reply ? reply : '`' + JSON.stringify(data) + '`'}\n`);
+  details.push(`### ${i + 1}. ${c.title}\n**Q:** ${question}\n\n${reply ? reply : '`' + JSON.stringify(data) + '`'}\n`);
 }
 
 // ---------- capacity (many visitors at once) ----------
