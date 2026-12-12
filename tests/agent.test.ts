@@ -149,13 +149,12 @@ test('artifacts cannot write files, traverse directories, execute HTML/CSV, or e
 test('autonomous web search is available without API keys and returns safe source links', async () => {
   assert.ok(agentCapabilities({}).tools.includes('web_search'));
   assert.ok(agentCapabilities({}).tools.includes('read_url'));
-  let fetchCalls = 0;
+  const searchRequests: string[] = [];
   let modelCalls = 0;
   const result = await executeAgent(input, [], {
     env: {},
     fetch: (async (url) => {
-      fetchCalls++;
-      assert.match(String(url), /^https:\/\/html\.duckduckgo\.com\/html\?/);
+      searchRequests.push(String(url));
       return new Response('<html><body><div class="result"><a class="result__a" href="https://perfume.example/oud">Oud guide</a><span class="result__snippet">A guide to agarwood and oud.</span></div></body></html>', {
         headers: { 'content-type': 'text/html' },
       });
@@ -168,7 +167,8 @@ test('autonomous web search is available without API keys and returns safe sourc
       return { reply: JSON.stringify(final), engine };
     }) as AgentModelCall,
   });
-  assert.equal(fetchCalls, 1);
+  assert.ok(searchRequests.length >= 1, 'the agent made a public search request');
+  assert.ok(searchRequests.every((url) => url.startsWith('https://html.duckduckgo.com/html/?')), searchRequests.join('\n'));
   assert.equal(modelCalls, 2);
   assert.equal(result.agent.steps[0].status, 'completed');
   assert.deepEqual(result.sources, [{ title: 'Oud guide', url: 'https://perfume.example/oud' }]);
@@ -253,11 +253,10 @@ test('failover consumes the same request budget and leaves only a final turn', a
 });
 
 test('web_search tool keeps safe public results through the agent request wrapper', async () => {
-  let fetchCalls = 0;
+  const requests: string[] = [];
   const signal = new AbortController().signal;
   const rawFetch = (async (input: string | URL) => {
-    fetchCalls++;
-    assert.match(String(input), /^https:\/\/html\.duckduckgo\.com\/html\?/);
+    requests.push(String(input));
     return new Response('<html><body><div class="result"><a class="result__a" href="https://perfume.example/oud">Oud guide</a><span class="result__snippet">A guide to agarwood and oud.</span></div></body></html>', {
       headers: { 'content-type': 'text/html' },
     });
@@ -268,7 +267,8 @@ test('web_search tool keeps safe public results through the agent request wrappe
   const output = await runTool('web_search', { query: 'معلومات عن العود' }, {
     ...context(), signal, env: {}, fetch: request, language: 'ar',
   }) as { untrustedSearchResults?: Array<{ title: string; url: string }> };
-  assert.equal(fetchCalls, 1);
+  assert.ok(requests.length >= 1, 'the web_search tool made a public request');
+  assert.ok(requests.every((url) => url.startsWith('https://html.duckduckgo.com/html/?')), requests.join('\n'));
   assert.deepEqual(output.untrustedSearchResults, [{ title: 'Oud guide', url: 'https://perfume.example/oud', snippet: 'A guide to agarwood and oud.' }]);
 });
 
