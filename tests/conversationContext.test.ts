@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contextualMessage, conversationFocus, isContextFollowUp, type ConversationTurn } from '../src/utils/conversationContext';
+import { contextualMessage, contextualSearchText, conversationFocus, isContextFollowUp, type ConversationTurn } from '../src/utils/conversationContext';
 import { withContext } from '../src/utils/shaheenBrain';
 import { askTurns, askWorkspace, workspaceInstruction } from '../server/workspace';
 import { executeChat, systemInstruction, validateChatRequest } from '../server/shaheen';
@@ -15,6 +15,21 @@ const history: ConversationTurn[] = [
 test('elliptical requests include illustration, explanation, comparison and improvement, not new subjects', () => {
   for (const text of ['هاتلى صور توضيحيه', 'هاتلي صور توضيحية', 'اشرح أكتر', 'قارن بينهم', 'طور الفكرة', 'هات مثال', 'show me illustrative images', 'compare them', 'improve this idea']) assert.equal(isContextFollowUp(text), true, text);
   for (const text of ['هات صور برج القاهرة', 'اشرح عيوب اللحام', 'هات صور توضيحية عن الطاقة الشمسية', 'show pictures of roses', 'compare welding and soldering', 'موضوع جديد: العطور', '']) assert.equal(isContextFollowUp(text), false, text);
+});
+
+test('a multi-word «all news about this topic» request resolves the earlier subject using user statements only', () => {
+  const chain: ConversationTurn[] = [
+    { role: 'user', text: 'حادثة الوراق على الطريق الدائري' },
+    { role: 'assistant', text: 'ادعاء سابق غير موثق عن سبب الحادث.' },
+    { role: 'user', text: 'كانت من أسبوع تقريباً، عربية البنزين اللي عملت حادثة على الدائري وانفجرت' },
+  ];
+  const followUp = 'هاتلي جميع الأخبار الموجودة بخصوص الموضوع دة من الانترنت';
+  assert.equal(isContextFollowUp(followUp), true);
+  const search = contextualSearchText(followUp, chain);
+  assert.match(search, /الوراق/);
+  assert.match(search, /عربية البنزين/);
+  assert.match(search, /جميع الأخبار/);
+  assert.doesNotMatch(search, /ادعاء سابق غير موثق/);
 });
 
 test('welding follow-up is anchored to its question and answer, through multiple presentation requests', () => {

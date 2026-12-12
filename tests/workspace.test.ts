@@ -248,13 +248,55 @@ test('workspace sends the colloquial United States-Iran live-news question as cl
   ]);
 });
 
+test('workspace contextual news request searches the incident topic, not the vague final wording or earlier assistant claims', async () => {
+  const requests: string[] = [];
+  const gate: WorkspaceWebGate = {
+    async fetch(body) {
+      const input = body as { q?: string; live?: boolean };
+      requests.push(input.q || '');
+      assert.equal(input.live, true);
+      const n = requests.length;
+      return { answer: 'تغطية مستقلة للحادث تحتاج تحققاً من التفاصيل.', sources: [{ title: `تقرير ${n}`, url: `https://publisher${n}.example/story`, snippet: 'تغطية عن حادث سيارة وقود على الطريق الدائري.' }], via: 'web', cached: false, at: new Date().toISOString() };
+    },
+  };
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('openai')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      const current = body.messages?.at(-1)?.content || '';
+      assert.match(current, /publisher1\.example/);
+      assert.doesNotMatch(current, /فقد السائق السيطرة بسبب السرعة/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'جمعت لك التغطيات المتاحة، والتفاصيل المؤكدة فقط هي الواردة في المصادر.' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  }) as unknown as typeof fetch;
+  const history = [
+    { role: 'user', text: 'حادثة الوراق على الطريق الدائري' },
+    { role: 'assistant', text: 'فقد السائق السيطرة بسبب السرعة وده أدى لانفجار.' },
+    { role: 'user', text: 'كانت من أسبوع تقريباً، عربية البنزين اللي عملت حادثة على الدائري وانفجرت' },
+    { role: 'assistant', text: 'كان السبب احتكاك البنزين بالأسفلت الساخن.' },
+    { role: 'user', text: 'كان إيه ملابسات الحادث؟' },
+    { role: 'assistant', text: 'تسرب البنزين تسبب فوراً في اشتعال.' },
+  ];
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, { messages: [...history, { role: 'user', text: 'هاتلي جميع الأخبار الموجودة بخصوص الموضوع ده من الانترنت' }], language: 'ar' });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.match(result.reply, /تغطية مستقلة للحادث|التغطيات المتاحة/);
+    assert.equal(result.sources.length, 3);
+  }, gate);
+  assert.equal(requests.length, 3);
+  assert.ok(requests.slice(0, 2).every((q) => /الوراق|الدائري|بنزين|وقود/.test(q)), requests.join('\\n'));
+  assert.match(requests[2]!, /fuel tanker.*Warraq/i);
+  assert.ok(requests.every((q) => !/فقد السائق السيطرة بسبب السرعة/.test(q)), 'assistant-authored claims are never used as search facts');
+});
+
 test('workspace route: current news never falls back to a model trained on stale information when live search is unavailable', async () => {
   let modelWasCalled = false;
   const fetcher = (async (url: string) => {
     if (String(url).includes('generativelanguage.googleapis.com')) {
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'No grounded result' }] } }] }), { headers: { 'content-type': 'application/json' } });
     }
-    if (String(url).includes('news.google.com/rss/search')) return new Response('<rss><channel/></rss>', { headers: { 'content-type': 'application/rss+xml' } });
+    if (String(url).includes('news.google.com/rss/search') || String(url).includes('www.bing.com/news/search')) return new Response('<rss><channel/></rss>', { headers: { 'content-type': 'application/rss+xml' } });
     modelWasCalled = true;
     throw new Error(`Unexpected model request after live search failed: ${url}`);
   }) as unknown as typeof fetch;
@@ -268,23 +310,34 @@ test('workspace route: current news never falls back to a model trained on stale
   });
 });
 
-test('live news search has a no-key public RSS fallback with source titles, snippets, and links', async () => {
+test('fuel-tanker news expands across languages, filters unrelated RSS headlines, and links independent publishers', async () => {
   const feeds: string[] = [];
   const fetcher = (async (input: string | URL) => {
     const url = new URL(String(input));
     feeds.push(url.href);
-    assert.equal(url.hostname, 'news.google.com');
-    assert.equal(url.pathname, '/rss/search');
-    assert.equal(url.searchParams.get('gl'), 'EG');
-    assert.equal(url.searchParams.get('ceid'), 'EG:ar');
-    return new Response(`<?xml version="1.0"?><rss version="2.0"><channel><item><title>تطورات الحادث اليوم - وكالة أخبار</title><link>https://news.google.com/rss/articles/example-story</link><description>تقرير محدث عن <b>ملابسات الحادث</b> والتحقيقات.</description><source url="https://publisher.example">وكالة أخبار</source></item></channel></rss>`, { headers: { 'content-type': 'application/rss+xml' } });
+    if (url.hostname === 'news.google.com') {
+      assert.equal(url.pathname, '/rss/search');
+      assert.equal(url.searchParams.get('gl'), 'EG');
+      assert.equal(url.searchParams.get('ceid'), 'EG:ar');
+      return new Response(`<?xml version="1.0"?><rss version="2.0"><channel>
+        <item><title>حادث انقلاب ناقلة بنزين على الدائري</title><link>https://news.google.com/rss/articles/example-story</link><description>تقرير محدث عن شاحنة الوقود واندلاع حريق والتحقيقات.</description><source url="https://publisher-one.example/news">وكالة أخبار</source></item>
+        <item><title>تفاصيل حادث سيارة وقود في القاهرة</title><link>https://news.google.com/rss/articles/second-story</link><description>ملابسات انقلاب شاحنة البنزين على الطريق وفتح التحقيق.</description><source url="https://publisher-two.example/">صحيفة ثانية</source></item>
+        <item><title>الطقس غدا وشبورة صباحية في القاهرة</title><link>https://news.google.com/rss/articles/weather</link><description>درجات الحرارة وأمطار في بعض المناطق.</description><source url="https://weather.example/">الطقس</source></item>
+      </channel></rss>`, { headers: { 'content-type': 'application/rss+xml' } });
+    }
+    assert.equal(url.hostname, 'www.bing.com');
+    assert.equal(url.pathname, '/news/search');
+    assert.equal(url.searchParams.get('format'), 'rss');
+    assert.equal(url.searchParams.get('setmkt'), 'ar-EG');
+    return new Response(`<?xml version="1.0"?><rss version="2.0"><channel><item><title>تغطية ثانية لحادث ناقلة وقود في القاهرة</title><link>https://publisher-three.example/fuel-truck-story</link><description>تقرير عن اصطدام شاحنة البنزين واندلاع الحريق.</description></item></channel></rss>`, { headers: { 'content-type': 'application/rss+xml' } });
   }) as unknown as typeof fetch;
-  const result = await webSearch('ملابسات الحادث كاملة اليوم', 'ar', { env: {}, fetch: fetcher, live: true });
-  assert.equal(feeds.length, 1);
+  const result = await webSearch('حادثة الوراق عربية البنزين انقلاب على الطريق الدائري', 'ar', { env: {}, fetch: fetcher, live: true });
+  assert.equal(feeds.length, 6, 'three Arabic/English query variants are searched across both public news indexes');
   assert.equal(result.kind, 'web');
-  assert.equal(result.results[0]?.url, 'https://news.google.com/rss/articles/example-story');
-  assert.match(result.results[0]?.title || '', /تطورات الحادث/);
-  assert.match(result.results[0]?.snippet || '', /ملابسات الحادث والتحقيقات/);
+  assert.deepEqual(result.results.map((item) => item.url), ['https://news.google.com/rss/articles/example-story', 'https://news.google.com/rss/articles/second-story', 'https://publisher-three.example/fuel-truck-story']);
+  assert.match(result.results[0]?.title || '', /حادث انقلاب ناقلة بنزين.*وكالة أخبار/);
+  assert.match(result.results[0]?.snippet || '', /شاحنة الوقود/);
+  assert.ok(result.results.every((item) => !/الطقس/.test(item.title)), 'unrelated headlines do not survive incident relevance checks');
   assert.throws(() => parsePublicNewsRss('<!DOCTYPE rss><rss><channel/></rss>'), /DTD/);
 });
 

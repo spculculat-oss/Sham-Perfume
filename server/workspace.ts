@@ -1,7 +1,7 @@
 import { blockBuilderReply, parseToolSpec, runTool, TOOL_BUILDER_INSTRUCTION } from '../src/utils/shaheenToolBuilder';
 import { REAL_PHOTO_INSTRUCTION, realPhotoReply, wantsRealPhoto } from '../src/utils/realPhotos';
 import { IMAGE_CRAFT_INSTRUCTION, IMAGE_HONESTY_INSTRUCTION, craftEditPrompt, craftImagePrompt, isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
-import { CONTINUITY_INSTRUCTION, contextualMessage, conversationFocus, isContextFollowUp } from '../src/utils/conversationContext';
+import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, conversationFocus, isContextFollowUp } from '../src/utils/conversationContext';
 /**
  * «مساحة شاهين»: Shaheen as a general assistant — any subject, not perfume only.
  *   /api/workspace/status   what is open right now (no vendor names: visitors never see them)
@@ -270,7 +270,7 @@ export function multilingualSearchPrompt(query: string, language: SupportedLangu
     ? `دوّر في جوجل وجاوب بالعربي باختصار ومن نتايج البحث بس. Search in the original language and English, and other relevant regional languages such as ${languageName}.`
     : `Search Google and answer briefly in ${languageName}, using search results only. Search in the original language, English, and other relevant regional languages.`;
   const searchQueries = multilingualSearchQueries(query, language);
-  return `${searchQueries.join('\n')}\n\n${directive} Search broadly for the meaning of this query, not only its exact wording. Understand and normalize names, transliterations, alternate spellings and local names. For current events, compare recent reporting from multiple reputable outlets and regions. Ground every current claim in the search results.`;
+  return `${searchQueries.join('\n')}\n\n${directive} Search broadly for the meaning of this query, not only its exact wording. Understand and normalize names, transliterations, alternate spellings and local names. For current events, compare recent reporting from multiple reputable outlets and regions. Ground every current claim in the search results. For «all news» requests, retrieve and compare coverage across independent outlets where available; provide the main relevant reports found, not a claim of exhaustive coverage of the entire internet. Attribute claims, distinguish confirmed facts from allegations, and never infer accident causes or circumstances that sources do not establish.`;
 }
 
 /** Add direct English equivalents for a few widely-used Arabic conflict names; other languages are expanded by the providers. */
@@ -278,6 +278,12 @@ export function multilingualSearchQueries(query: string, language: SupportedLang
   const normalized = normalizedQuery(query);
   const wantsWar = /حرب|صراع|نزاع|war|conflict|invasion/.test(normalized);
   const variants: string[] = [];
+  const fuelVehicle = /بنزين|وقود|صهريج|تانكر|ناقله|عربيه نقل|سياره نقل|fuel|gasoline|petrol|tanker/.test(normalized);
+  const roadIncident = /حادث|انقلاب|تصادم|انفجار|حريق|اشتعال|accident|crash|explosion|fire/.test(normalized);
+  if (fuelVehicle && roadIncident) {
+    const place = /الوراق|warraq/.test(normalized) ? 'Warraq Cairo Egypt' : 'Cairo Egypt';
+    variants.push(`fuel tanker truck crash fire ring road ${place} recent news`, `حادث ناقلة وقود الطريق الدائري ${/الوراق|warraq/.test(normalized) ? 'الوراق القاهرة' : 'القاهرة'} آخر الأخبار`);
+  }
   if (wantsWar && /روسيا|russia/.test(normalized) && /اوكرانيا|ukraine/.test(normalized)) variants.push('latest Russia Ukraine war news updates today');
   if (wantsWar && /امريكا|اميركا|الولايات المتحده|united states|america|\bus\b/.test(normalized) && /ايران|iran/.test(normalized)) variants.push('latest United States Iran war news today');
   if (/امريكا|اميركا|الولايات المتحده|united states|america/.test(normalized) && /العراق|iraq/.test(normalized)) variants.push('latest United States Iraq conflict news today');
@@ -303,15 +309,44 @@ function cleanSearchResult(value: unknown): SearchResult | undefined {
 
 function combineSearchResults(groups: readonly SearchResult[][]): SearchResult[] {
   const seen = new Set<string>();
-  const combined: SearchResult[] = [];
-  for (const result of groups.flat()) {
+  const candidates = groups.flat().filter((result) => {
     const key = result.url.replace(/#.*$/, '').replace(/\/$/, '').toLowerCase();
-    if (!key || seen.has(key)) continue;
+    if (!key || seen.has(key)) return false;
     seen.add(key);
-    combined.push(result);
-    if (combined.length >= 8) break;
+    return true;
+  });
+  // Search providers commonly return several copies from one wire. Prefer one result per publisher first,
+  // then allow a second result if fewer than eight independent domains were found.
+  const domainCounts = new Map<string, number>();
+  const firstPass: SearchResult[] = [];
+  const later: SearchResult[] = [];
+  for (const result of candidates) {
+    let domain = '';
+    try { domain = new URL(result.url).hostname.toLowerCase().replace(/^www\./, ''); } catch { /* already validated */ }
+    if (domain === 'news.google.com') {
+      // RSS links are Google News redirects, but the feed's source label still identifies the publisher.
+      const publisher = result.title.split(' — ').at(-1)?.trim().toLowerCase();
+      if (publisher) domain = `news.google.com:${publisher}`;
+    }
+    const publisherCount = domainCounts.get(domain) || 0;
+    if (publisherCount === 0) firstPass.push(result);
+    else if (publisherCount < 2) later.push(result);
+    domainCounts.set(domain, publisherCount + 1);
   }
-  return combined;
+  return [...firstPass, ...later].slice(0, 8);
+}
+
+/** Guard the specific case where one broad feed can otherwise turn an unrelated headline into an accident answer. */
+function filterFuelIncidentResults(query: string, results: SearchResult[]): SearchResult[] {
+  const q = normalizedQuery(query);
+  const asksAboutFuelCrash = /بنزين|وقود|صهريج|تانكر|ناقله|عربيه نقل|سياره نقل|fuel|gasoline|petrol|tanker/.test(q)
+    && /حادث|انقلاب|تصادم|انفجار|حريق|اشتعال|accident|crash|explosion|fire/.test(q);
+  if (!asksAboutFuelCrash) return results;
+  return results.filter((result) => {
+    const text = normalizedQuery(`${result.title} ${result.snippet}`);
+    return /بنزين|وقود|صهريج|تانكر|ناقله|fuel|gasoline|petrol|tanker/.test(text)
+      && /حادث|انقلاب|تصادم|انفجار|حريق|اشتعال|accident|crash|explosion|fire/.test(text);
+  });
 }
 
 /** Parse a public RSS search feed: no credential, no page scraping, just titles, snippets and source links. */
@@ -324,9 +359,9 @@ export function parsePublicNewsRss(xml: string): SearchResult[] {
   let field: string | undefined;
   let rootSeen = false;
   parser.on('doctype', () => { throw new Error('News RSS must not contain a DTD'); });
-  parser.on('opentag', ({ name }) => {
+  parser.on('opentag', (tag) => {
     depth += 1;
-    name = name.toLowerCase();
+    const name = tag.name.toLowerCase();
     if (depth === 1) {
       if (name !== 'rss') throw new Error('Expected RSS search results');
       rootSeen = true;
@@ -343,7 +378,10 @@ export function parsePublicNewsRss(xml: string): SearchResult[] {
     name = name.toLowerCase();
     if (depth === 4) field = undefined;
     if (depth === 3 && name === 'item' && item) {
-      const title = decode((item.title || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim();
+      const headline = decode((item.title || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim();
+      const outlet = decode((item.source || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim();
+      const title = outlet && !headline.toLowerCase().includes(outlet.toLowerCase()) ? `${headline} — ${outlet}` : headline;
+      // Keep the feed's article link: source.url usually points to the publisher homepage, not this story.
       const url = item.link?.trim() || '';
       const snippet = decode((item.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim().slice(0, 700);
       const cleaned = cleanSearchResult({ title, url, snippet });
@@ -365,6 +403,16 @@ function publicNewsRssUrl(query: string, language: SupportedLanguage): string {
   url.searchParams.set('hl', language === 'en' ? 'en-US' : language);
   url.searchParams.set('gl', gl);
   url.searchParams.set('ceid', `${gl}:${language}`);
+  return url.href;
+}
+
+/** A second no-key news index, used alongside Google News RSS only when configured providers returned no relevant hits. */
+function publicBingNewsRssUrl(query: string, language: SupportedLanguage): string {
+  const market: Partial<Record<SupportedLanguage, string>> = { ar: 'ar-EG', en: 'en-US', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', de: 'de-DE', ru: 'ru-RU', zh: 'zh-CN', tr: 'tr-TR', fa: 'fa-IR', hi: 'hi-IN', pt: 'pt-BR', ja: 'ja-JP', ko: 'ko-KR', uk: 'uk-UA', he: 'he-IL', ur: 'ur-PK' };
+  const url = new URL('https://www.bing.com/news/search');
+  url.searchParams.set('q', query.slice(0, 300));
+  url.searchParams.set('format', 'rss');
+  url.searchParams.set('setmkt', market[language] || 'en-US');
   return url.href;
 }
 
@@ -488,22 +536,28 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     perplexityLookup(),
     googleOnly || searchDisabled ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup }))).then(combineSearchResults),
   ]);
-  let results = combineSearchResults([google?.results || [], brave, perplexity?.results || [], searx]);
-  const answer = google?.answer || perplexity?.answer;
-  // No-key last resort for live/current questions: a public Google News RSS feed, queried in the visitor's locale.
-  // RSS returns article headlines, short descriptions and links; it is not presented as a full-web index.
+  let results = filterFuelIncidentResults(q, combineSearchResults([google?.results || [], brave, perplexity?.results || [], searx]));
+  const answer = google?.answer && perplexity?.answer
+    ? language === 'ar'
+      ? `ملخصا بحث مستقلان للمقارنة (قد تتداخل التغطية؛ تحقّق من كل ادعاء عبر روابط المقالات):\n[نتائج البحث أ]\n${google.answer}\n\n[نتائج البحث ب]\n${perplexity.answer}`
+      : `Independent search summaries for cross-checking (coverage may overlap; verify each claim against linked articles):\n[Search results A]\n${google.answer}\n\n[Search results B]\n${perplexity.answer}`
+    : google?.answer || perplexity?.answer;
+  // No-key last resort for live/current questions: query two public news RSS indexes in the visitor's locale.
+  // RSS gives headlines and short snippets, not a complete index; never call its output «all news on the internet».
   if (!results.length && live && !googleOnly && !searchDisabled) {
-    const feeds = await Promise.all(searchQueries.map(async (searchQuery) => {
+    const feeds = await Promise.all(searchQueries.flatMap((searchQuery) => [
+      publicNewsRssUrl(searchQuery, language), publicBingNewsRssUrl(searchQuery, language),
+    ].map(async (feedUrl) => {
       try {
-        const response = await request(publicNewsRssUrl(searchQuery, language), {
+        const response = await request(feedUrl, {
           redirect: 'error', signal: AbortSignal.timeout(6_000),
           headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
         });
         if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
         return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
       } catch { return []; }
-    }));
-    results = combineSearchResults(feeds);
+    })));
+    results = filterFuelIncidentResults(q, combineSearchResults(feeds));
   }
   if (googleOnly) return answer ? { answer, results: google?.results || [], kind: 'web' } : { results: [], kind: 'web' };
   if (answer && results.length) return { answer, results, kind: 'web' };
@@ -731,7 +785,8 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     const searchTurns = askTurns({ ...body, context: [] }, false);
     const latest = searchTurns[searchTurns.length - 1]!.text;
     const focus = conversationFocus(latest, searchTurns.slice(0, -1));
-    const asked = (focus ? `${focus.question} — ${latest}` : latest).slice(0, 300);
+    // Context-only follow-ups search the user's prior topic statements, never unsupported assistant claims.
+    const asked = contextualSearchText(latest, searchTurns.slice(0, -1)).slice(0, 1200);
     const searchQuery = liveClock ? dateTimeSearchQuery(asked, language) : asked;
     // Never search a contextless 'show me pictures' or a JSON context wrapper. Clock/date questions are Google-only.
     found = isContextFollowUp(latest) && !focus ? { results: [] as SearchResult[], answer: undefined }
