@@ -25,6 +25,11 @@ test('loading overlapping pages updates cards without duplicate keys', () => {
   assert.equal(result[1].comments, 4);
   assert.deepEqual(mergeFeed([], [post('2'), post('1', 0, true)], 'recipes').map(p => p.id), ['1']);
 });
+
+test('the recipes feed keeps posts with their own formula snapshot even after the library card is gone', () => {
+  const snapshotPost = { ...post('4'), recipe: null, formula: { title: 'Snapshot', data: { ingredients: [] } } } as Post;
+  assert.deepEqual(mergeFeed([], [snapshotPost], 'recipes').map(p => p.id), ['4']);
+});
 test('community directory exposes unique real destinations and bilingual copy', () => {
   const routes = communitySections.flatMap(section => section.links.map(link => link.route));
   assert.equal(new Set(routes).size, routes.length);

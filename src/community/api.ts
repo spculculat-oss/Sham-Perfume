@@ -69,6 +69,8 @@ export interface Post {
   saved?: boolean;
   author: PublicUser; mine: boolean; comments: number; reactions: Record<string, number>; myReaction: string | null;
   recipe?: { id: string; title: string; data: Record<string, unknown> } | null;
+  /** Immutable formula content captured by the post when its library card was attached. */
+  formula: { title: string; data: Record<string, unknown> } | null;
   /** «استفتاء» من استوديو جوجل (server/community/social.ts): سؤال + 2–6 خيارات وأصواتها. */
   poll?: PostPoll | null;
 }
