@@ -1130,7 +1130,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     res.json({
       ai: configuredEngines(env).length > 0,
       search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || searxConfigured(env) || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
-      image: (env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(env)) && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
+      image: ((env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase() === 'nano-banana-3' ? hasNanoBanana3Credentials(env) : env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase() === 'legacy' ? Boolean(env.GEMINI_API_KEY?.trim()) : Boolean(env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(env))) && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off') ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
     });
@@ -1181,10 +1181,17 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     } catch (error) { fail(res, error); }
   });
   router.get('/image-capabilities', (_req, res) => {
-    const nano = hasNanoBanana3Credentials(env);
+    const nanoCredentials = hasNanoBanana3Credentials(env);
+    const legacyCredentials = Boolean(env.GEMINI_API_KEY?.trim());
     const provider = env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase();
-    const available = (provider === 'nano-banana-3' ? nano : Boolean(env.GEMINI_API_KEY?.trim() || nano)) && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off';
-    res.json({ available, nanoBanana3: nano && provider !== 'legacy', resolution: nano ? ['1K', '2K'] : ['1K'] });
+    const nanoSelected = provider === 'nano-banana-3' || (!provider && nanoCredentials);
+    const available = (nanoSelected ? nanoCredentials : legacyCredentials) &&
+      env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off';
+    res.json({
+      available,
+      nanoBanana3: nanoSelected && nanoCredentials && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off',
+      resolution: nanoSelected && nanoCredentials ? ['1K', '2K'] : ['1K'],
+    });
   });
 
   router.post('/image', limited('image'), async (req, res) => {
@@ -1192,10 +1199,21 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     if (!prompt) { res.status(400).json({ error: 'Empty prompt', code: 'BAD_REQUEST' }); return; }
     try {
       const references = req.body?.references;
-      if (references !== undefined && (!Array.isArray(references) || references.length > 4 || references.some((item) => typeof item !== 'string' || item.length > 1_600_000 || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(item)))) {
+      const image = typeof req.body?.image === 'string' ? req.body.image : undefined;
+      if (references !== undefined && (!Array.isArray(references) || references.length > 4 || references.some((item) =>
+        typeof item !== 'string' || item.length > 1_250_000 || !/^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(item)))) {
         res.status(400).json({ error: 'Invalid references', code: 'BAD_REQUEST' }); return;
       }
-      const image = typeof req.body?.image === 'string' ? req.body.image : undefined;
+      if (image !== undefined && (image.length > 1_250_000 || !/^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) {
+        res.status(400).json({ error: 'Invalid base image', code: 'BAD_REQUEST' }); return;
+      }
+      const mask = typeof req.body?.mask === 'string' ? req.body.mask : undefined;
+      if (mask !== undefined && (mask.length > 1_250_000 || !/^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(mask))) {
+        res.status(400).json({ error: 'Invalid edit mask', code: 'BAD_REQUEST' }); return;
+      }
+      const totalInput = (image?.length || 0) + (mask?.length || 0) + (Array.isArray(references)
+        ? references.reduce((sum, item) => sum + (typeof item === 'string' ? item.length : 0), 0) : 0);
+      if (totalInput > 7_000_000) { res.status(413).json({ error: 'Image inputs are too large', code: 'IMAGE_INPUT_TOO_LARGE' }); return; }
       const operation = req.body?.operation === 'edit' || req.body?.operation === 'upscale' ? req.body.operation : image ? 'edit' : 'generate';
       if ((operation === 'edit' || operation === 'upscale') && !image) { res.status(400).json({ error: 'An image is required for this operation', code: 'BAD_REQUEST' }); return; }
       if (req.body?.resolution !== undefined && !['1K', '2K'].includes(req.body.resolution)) { res.status(400).json({ error: 'Unsupported resolution', code: 'BAD_REQUEST' }); return; }
@@ -1203,7 +1221,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
       const result = await drawImage(prompt, image, {
         env, fetch: request, references: references || [], operation,
         resolution: req.body?.resolution === '2K' ? '2K' : '1K', transparent: req.body?.transparent === true,
-        ...(typeof req.body?.mask === 'string' ? { mask: req.body.mask } : {}),
+        ...(mask ? { mask } : {}),
         ...(isImageStyle(req.body?.style) ? { style: req.body.style } : {}), ...(isImageAspect(req.body?.aspect) ? { aspect: req.body.aspect } : {}),
       });
       if ('image' in result) { res.json({ image: result.image, model: result.model }); return; }
