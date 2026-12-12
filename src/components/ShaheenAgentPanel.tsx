@@ -14,12 +14,13 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
   const [searchAvailable, setSearchAvailable] = useState(false);
+  const [imageAvailable, setImageAvailable] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (isStaticHosting) return;
     const controller = new AbortController();
     requestApi<{ tools: string[] }>('/api/agent/capabilities', { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setSearchAvailable(Array.isArray(data.tools) && data.tools.includes('web_search')); })
+      .then((data) => { if (!controller.signal.aborted) { setSearchAvailable(Array.isArray(data.tools) && data.tools.includes('web_search')); setImageAvailable(Array.isArray(data.tools) && data.tools.includes('generate_image')); } })
       .catch(() => { /* Search stays disabled if capabilities cannot be verified. */ });
     return () => controller.abort();
   }, []);
@@ -31,6 +32,7 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
         {ar ? 'تفعيل تنفيذ الأدوات (حتى 5 طلبات ذكاء اصطناعي للمهمة)' : 'Enable tools (up to 5 AI requests per task)'}</label>
       <p>{ar ? 'شاهين يختار الأدوات تلقائياً عند الحاجة: بحث ويب، قراءة المصادر، تحليل ومقارنة، حسابات، ملفات، ومواد خام. لا ينفّذ أوامر نظام ولا يغيّر حسابات أو مستودعات.'
         : 'Shaheen chooses tools automatically when needed: web research, source reading, analysis, comparisons, calculations, files and material lookup. No shell commands, account access or repository edits.'}</p>
+      <p>{ar ? 'شاهين يقدر ينشئ صورة أو يعدل صورة مرفقة من نفس المحادثة، ويعرض الناتج هنا. تظل الصور المولدة مؤقتة في الجلسة ولا تُحفظ في سجل المتصفح.' : 'Shaheen can generate or edit an attached image in this chat. Generated image bytes stay in the current session and are not saved into browser chat history.'}</p>
       <p>{ar ? 'المرفقات تُرسل لسيرفر الموقع ولمزوّد الذكاء الاصطناعي عند قراءتها. لا ترفع مفاتيح أو بيانات سرية؛ المرفقات نفسها لا تُحفظ تلقائياً، لكن مقتطفاتها في الردود والتقارير قد تُحفظ مع المحادثة.'
         : 'Attachments go to this server and, when read, the AI provider. Do not upload secrets. Attachments are not automatically stored, but excerpts in replies and reports may be saved in chat history.'}</p>
       {agent && <>
@@ -56,6 +58,14 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
             ? (ar ? 'البحث المباشر وقراءة صفحات الويب متاحان تلقائياً عند الحاجة، بدون مفتاح بحث إضافي. عبارات البحث تُرسل إلى مصادر بحث عامة.' : 'Live web search and page reading are used automatically when needed, with no extra search API key. Search terms are sent to public search sources.')
             : (ar ? 'البحث المباشر غير متاح من الخادم حالياً.' : 'Live web search is currently unavailable from the server.')}
         </p>
+        <div className="rounded-lg border border-stone-200 bg-white p-2 text-[11px] text-stone-700 space-y-1">
+          <p>{searchAvailable
+            ? (ar ? 'البحث المباشر وقراءة صفحات الويب متاحان تلقائياً عند الحاجة، بدون مفتاح بحث إضافي.' : 'Live web search and page reading are available automatically, without an extra search key.')
+            : (ar ? 'البحث المباشر غير متاح من الخادم حالياً.' : 'Live web search is currently unavailable from the server.')}</p>
+          <p>{imageAvailable
+            ? (ar ? 'إنشاء الصور وتعديل المرفقات متاحان من محرّك الصور المهيأ.' : 'Image generation and attachment editing are available from the configured image engine.')
+            : (ar ? 'إنشاء الصور بالوكيل يتطلب تهيئة محرّك الصور على الخادم.' : 'Agent image generation requires the image engine to be configured on the server.')}</p>
+        </div>
       </>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {isLoading && <button type="button" onClick={cancelRequest} className="rounded-lg border border-red-600 px-2 py-1 text-red-800">{ar ? 'إيقاف الطلب' : 'Stop request'}</button>}
@@ -72,6 +82,15 @@ export function ShaheenAgentReport({ report, language }: { report?: AgentReport;
       {report.steps.length === 0 && <p>{ar ? 'رد بدون استدعاء أدوات' : 'Answered without tool calls'}</p>}
       <ol>{report.steps.map((step, index) => <li key={index}>{step.status === 'completed' ? '✓' : '✕'} {step.tool} — {step.status}</li>)}</ol>
     </details>
+    {report.images?.map((image, index) => <figure key={index} className="max-w-xl overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+      <img src={image.dataUrl} alt={image.prompt} loading="lazy" decoding="async" className="block max-h-[560px] w-full object-contain bg-stone-50" />
+      <figcaption className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs text-stone-600">
+        <span className="min-w-0 flex-1">{ar ? 'صورة أنشأها شاهين' : 'Image created by Shaheen'}{image.mode === 'edit' ? (ar ? ' · تعديل' : ' · edited') : ''}</span>
+        <a href={image.dataUrl} download={`sham-shaheen-image-${index + 1}.png`} className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 px-3 py-2 font-semibold text-stone-800 hover:bg-stone-50">
+          <icon name="download" />{ar ? 'تنزيل الصورة' : 'Download image'}
+        </a>
+      </figcaption>
+    </figure>)}
     {report.artifacts.map((artifact) => <button key={artifact.name} type="button" className="block rounded-lg border border-amber-400 bg-amber-50 px-3 py-2" onClick={() => {
       // Explicit user click is the only operation which creates a local download.
       // Force text/plain + attachment filename; never render/execute model content.
