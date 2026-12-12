@@ -344,7 +344,7 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       }
       // Automatic agent routing: reserve multi-step model/tool calls for research, current facts and complex tasks.
       // Greetings, local quick calculations and ordinary one-step chat stay on the faster normal route.
-      const agentMode = options.agent || (!attached && options.model !== 'council' && (shouldUseAutonomousAgent(text) || Boolean(options.image?.dataUrl && needsImageEdit(text))));
+      const agentMode = options.agent || (options.model !== 'council' && ((!attached && shouldUseAutonomousAgent(text)) || Boolean(picture?.dataUrl && needsImageEdit(text))));
       // «تطبيقات شاهين السريعة»: a simple, complete task (alcohol dilution, oil amounts, oz↔ml, thanks…) is
       // calculated right here — instant, no queue, no AI quota — so the engines stay free for real questions.
       const quick = agentMode || attached ? undefined : quickAnswer(text, options.language);
