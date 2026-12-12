@@ -1,8 +1,8 @@
 import { needsLiveWeb } from './liveWeb';
 
-const REAL_PHOTO = /(?:صورة|صور|لقطة|لقطه|تصوير|فوتوغراف|حقيقية|حقيقيه|أصلية|اصلية|أرشيفية|ارشيفيه|\breal photo\b|\bphotograph\b|\bphotographic\b)/iu;
-const IMAGE_CREATE = /(?:ارسم|ارسمل(?:ي|ه)|رسمة|رسم(?:ه)?|صمم(?:لي)?\s+(?:صورة|صور|بوستر|ملصق|شعار)|صمم\s+لي|انشئ\s+(?:صورة|صور)|اعمل\s+(?:صورة|صور)|اعمللي\s+صورة|ولد\s+(?:صورة|صور)|توليد\s+(?:صورة|صور)|(?:عايز|عاوز|محتاج|محتاجة|ممكن)\s+(?:منك\s+)?(?:تعمل|تعملي|تنشئ|ترسم|تصمم)\s+(?:لي\s+)?(?:صورة|صور|بوستر|شعار)|صورة\s+(?:كرتونية|واقعية|سينمائية|ثلاثية|فنية)|\b(?:generate|create|draw|render)\s+(?:me\s+)?(?:an?\s+)?(?:image|picture|illustration|poster|logo)\b|\bmake\s+(?:me\s+)?(?:an?\s+)?image\b)/iu;
-const IMAGE_EDIT = /(?:عدل|عدّل|تعديل|غير|غيّر|امسح|احذف|بدل|بدّل|اضف|أضف|زود|زوّد|خلي|خلّي|حوّل|تحويل|حسّن|حسن|رتب|رتّب|\b(?:edit|modify|change|remove|add|replace|enhance|retouch)\b)/iu;
+const REAL_PHOTO = /(?:صورة\s+(?:حقيقية|حقيقيه|أصلية|اصلية|أرشيفية|ارشيفيه|فوتوغرافية)|لقطة\s+(?:حقيقية|حقيقيه)|تصوير\s+(?:حقيقي|فوتوغرافي)|\b(?:real|actual|archival)\s+(?:photo|photograph)\b)/iu;
+const IMAGE_CREATE = /(?:ارسم|ارسمل(?:ي|ه)|رسمة|رسم(?:ه)?|صمم(?:لي)?\s+(?:صورة|صور|بوستر|ملصق|شعار)|صمم\s+لي|انشئ\s+(?:صورة|صور)|اعمل\s+(?:صورة|صور)|اعمللي\s+صورة|ولد\s+(?:صورة|صور)|توليد\s+(?:صورة|صور)|عايزك\s+(?:تعمل|تعملي|تنشئ|ترسم|تصمم)\s+(?:لي\s+)?(?:صورة|صوره|صور|بوستر|شعار)|(?:عايز|عاوز|محتاج|محتاجة|ممكن)\s+(?:منك\s+)?(?:تعمل|تعملي|تنشئ|ترسم|تصمم|صورة|صوره|صور|بوستر|شعار)(?:\s+(?:لي\s+)?(?:صورة|صوره|صور|بوستر|شعار))?|صورة\s+(?:كرتونية|واقعية|سينمائية|ثلاثية|فنية)|\b(?:generate|create|draw|render)\s+(?:me\s+)?(?:an?\s+)?(?:image|picture|illustration|poster|logo)\b|\bmake\s+(?:me\s+)?(?:an?\s+)?image\b)/iu;
+const IMAGE_EDIT = /(?:عدل|عدّل|تعديل|غير|غيّر|امسح|احذف|شيل|ازيل|أزل|إزالة|بدل|بدّل|اضف|أضف|زود|زوّد|خلي|خلّي|حوّل|تحويل|حسّن|حسن|رتب|رتّب|\b(?:edit|modify|change|remove|add|replace|enhance|retouch)\b)/iu;
 
 /** Explicit image creation, excluding requests for real photographs that must go through image search. */
 export function needsImageGeneration(message: string): boolean {
