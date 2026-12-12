@@ -525,7 +525,10 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
   const searchDisabled = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off';
   if (keylessOnly) {
     if (searchDisabled) return { results: [], kind: 'encyclopedia' };
-    const [duck, feeds] = await Promise.all([
+    // The autonomous agent and live chat must not depend on model or paid-search credentials; use the selected
+    // SearXNG instance first, with public HTML/RSS indexes as keyless fallbacks.
+    const [searx, duck, feeds] = await Promise.all([
+      googleOnly ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup }))).then(combineSearchResults),
       duckDuckGoLookup(searchQueries, request),
       live ? Promise.all(searchQueries.flatMap((searchQuery) => [
         publicNewsRssUrl(searchQuery, language), publicBingNewsRssUrl(searchQuery, language),
@@ -540,7 +543,7 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
         } catch { return []; }
       }))) : Promise.resolve([]),
     ]);
-    const results = filterFuelIncidentResults(q, combineSearchResults([feeds.flat(), duck]));
+    const results = filterFuelIncidentResults(q, combineSearchResults([searx, feeds.flat(), duck]));
     return results.length ? { results, kind: 'web' } : { results: [], kind: 'encyclopedia' };
   }
 
@@ -1106,10 +1109,9 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
 
   router.get('/status', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const statuses = engineStatuses(env);
     res.json({
       ai: configuredEngines(env).length > 0,
-      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || searxConfigured(env) || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
+      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? 'web' : 'encyclopedia',
       image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
