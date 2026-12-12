@@ -848,13 +848,11 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   const searchFallback = async () => {
     // A writing-platform outage should not erase a safe, source-backed answer to an ordinary factual question.
     // Live/current questions were already searched above; code, creative and personal prompts do not need web search.
-    if (task !== 'chat' || liveQuestion || body.search === true || sources.length || !googleHelps(lastQuestion)
-      || signal?.aborted || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') return undefined;
+    if (task !== 'chat' || liveQuestion || body.search !== undefined || sources.length || !googleHelps(lastQuestion)
+      || signal?.aborted || !webGate || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') return undefined;
     const query = contextualSearchText(lastQuestion, rawTurns.slice(0, -1)).slice(0, 1200);
     try {
-      const result = webGate
-        ? await workspaceGatewaySearch(webGate, query, language)
-        : await webSearch(query, language, { env, fetch: request, lookup });
+      const result = await workspaceGatewaySearch(webGate, query, language);
       sources = combineSearchResults([sources, result.results]);
       found = { ...found, ...(result.answer ? { answer: result.answer } : {}), results: sources };
       if (sources.length) onEvent?.({ type: 'sources', sources });
@@ -978,7 +976,8 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
       if (reply) return { reply: await finalize(reply), sources };
     }
   }
-  const answered = fromSearch() || await searchFallback();
+  const transientOnly = failures.length > 0 && failures.every((failure) => ['upstream_error', 'timeout', 'unreachable', 'empty'].includes(failure.kind));
+  const answered = fromSearch() || (transientOnly ? await searchFallback() : undefined);
   if (answered) return answered;
   if (failures.length) console.warn(`[workspace] ask: every platform failed — ${failures.map((f) => `${f.id}=${f.kind}${f.status ? `(${f.status})` : ''}`).join(' ')}`);
   if (invalidTool) throw new ReadError(422, 'INVALID_TOOL_DEFINITION', 'No valid executable block definition was produced');
