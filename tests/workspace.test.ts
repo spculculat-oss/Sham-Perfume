@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { strFromU8, unzipSync } from 'fflate';
 import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, parsePublicNewsRss, readPage, ReadError, webSearch, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
 import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
+import { SEARXNG_INSTANCE } from '../src/data/searxngInstance';
 import { codeBlocks, fileNameFor, imageRequest, previewDocument, segments, stripImageRequest } from '../src/workspace/codeBlocks';
 import { cellNumber, parseMarkdown, slidesOf, tablesOf } from '../src/workspace/markdownDoc';
 import { printHtml, safeFileName, xlsxBytes } from '../src/workspace/officeWriters';
@@ -267,6 +268,15 @@ test('SearXNG performs keyless web search only through the configured HTTPS inst
   assert.equal(new URL(calls[0]!).searchParams.get('q'), 'public information');
   assert.equal(result.kind, 'web');
   assert.deepEqual(result.results, [{ title: 'Open web result', url: 'https://publisher.example/report', snippet: 'A real snippet from the configured search instance.' }]);
+});
+
+test('SearXNG companion links stay references; only its endpoint is a search source', () => {
+  assert.equal(SEARXNG_INSTANCE.endpoint, 'https://shrt.win');
+  assert.deepEqual(SEARXNG_INSTANCE.references.map((reference) => reference.role), [
+    'search', 'code', 'support', 'tls-audit', 'security-audit', 'certificate-transparency',
+  ]);
+  assert.ok(SEARXNG_INSTANCE.references.every((reference) => reference.url.startsWith('https://')));
+  assert.match(SEARXNG_INSTANCE.listingExcerpt, /2026\.12\.11\+810901eb5/);
 });
 
 test('production defaults to the SearXNG instance the owner selected', async () => {

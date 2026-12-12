@@ -33,11 +33,12 @@ import { liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
 import { RateLimiter, clientKey } from './core/rateLimit';
 import { cleanVideoRequest, dailyLimit, DailyBudget, readJob, signJob, startVideo, videoAccess, videoBytes, VideoError, videoStatus } from './videoEngine';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../src/types/i18n';
+import { SEARXNG_INSTANCE } from '../src/data/searxngInstance';
 import { adminSecret } from './core/adminSecret';
 
 type Env = Record<string, string | undefined>;
 type Lookup = (host: string) => Promise<string[]>;
-const DEFAULT_SEARXNG_URL = 'https://shrt.win';
+const DEFAULT_SEARXNG_URL = SEARXNG_INSTANCE.endpoint;
 const searxConfigured = (env: Env) => env.SHAM_SEARXNG_URL?.trim().toLowerCase() !== 'off'
   && Boolean(env.SHAM_SEARXNG_URL?.trim() || env.NODE_ENV === 'production');
 export interface WorkspaceWebGate {
