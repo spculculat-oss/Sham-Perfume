@@ -7,6 +7,7 @@ import React, { useMemo, useState } from 'react';
 import { BookOpen, Coffee, FlaskConical, Globe2, Newspaper, Share2, Sparkles, Users } from 'lucide-react';
 import { cx, type Post, type ThreadView } from './api';
 import { CATEGORIES } from './DiscussionsPage';
+import { CommunityMarkdown } from './CommunityMarkdown';
 import { RecipeCard } from './SocialPortal';
 import { pulseNow } from './session';
 import {
@@ -152,7 +153,7 @@ export function SharePage({ lang, go, toast }: { lang: Lang; go: Go; toast: (s: 
 
         <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3">
           <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-stone-500"><BookOpen className="h-3.5 w-3.5" />{t('هتظهر كده', 'It will look like this')}</p>
-          <p className="whitespace-pre-wrap break-words text-sm text-stone-800" data-testid="share-preview">{preview}</p>
+          <div data-testid="share-preview"><CommunityMarkdown text={preview} className="text-sm text-stone-800" /></div>
         </div>
 
         {emptyQuestion && <p className="text-xs font-bold text-amber-800">{t('اكتب سؤالك الأول في خانة التفاصيل.', 'Write your question in the details box first.')}</p>}

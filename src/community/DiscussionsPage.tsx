@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, ChevronUp, Flag, FlaskConical, MessageCircle, MessageSquare, Plus, Search, Send, Share2, Trash2, X } from 'lucide-react';
 import { cx, type Thread, type ThreadView } from './api';
 import DiscussionRecipeCard from './DiscussionRecipeCard';
+import { CommunityMarkdown } from './CommunityMarkdown';
 import ReportDialog from './ReportDialog';
 import { pulseNow } from './session';
 import { Avatar, Btn, Card, Sheet, Spinner, errorText, inputClass, timeAgo, tx, useLoad, type Lang } from './ui';
@@ -207,7 +208,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
                   </button>
                 </div>
               </div>
-              {data.body && <p className="whitespace-pre-wrap text-sm leading-7 text-stone-700">{data.body}</p>}
+              {data.body && <CommunityMarkdown text={data.body} className="text-sm leading-7 text-stone-700" />}
               {data.recipe && <DiscussionRecipeCard lang={lang} recipe={data.recipe} toast={toast} />}
               {!!data.tags.length && <div className="flex flex-wrap gap-1.5">{data.tags.map((tag) => <span key={tag} className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] text-stone-600">#{tag}</span>)}</div>}
               <div className="flex flex-wrap gap-2">
@@ -226,7 +227,7 @@ function ThreadSheet({ lang, id, go, toast, onClose, onOpenMessenger }: { lang: 
                         <span className="text-[11px] text-stone-400">{timeAgo(r.createdAt, lang)}</span>
                         {r.accepted && <span className="ms-auto flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white"><CheckCircle2 className="h-3 w-3" />{t('الإجابة المعتمدة', 'Accepted answer')}</span>}
                       </div>
-                      <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-stone-700">{r.body}</p>
+                      <CommunityMarkdown text={r.body} className="mt-1.5 text-sm leading-6 text-stone-700" />
                       <div className="mt-1.5 flex flex-wrap gap-3 text-[11px] font-bold">
                         {data.mine && <button type="button" className="text-emerald-700 hover:underline cursor-pointer" onClick={() => void run(() => cx(`/community/discussions/${id}/solve`, { body: { replyId: r.accepted ? null : r.id } }), r.accepted ? undefined : t('اتعلّمت كإجابة معتمدة ✅', 'Marked as the answer ✅'))}>
                           {r.accepted ? t('إلغاء الاعتماد', 'Unmark') : t('اعتمد كإجابة', 'Mark as answer')}</button>}
