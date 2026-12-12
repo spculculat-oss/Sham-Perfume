@@ -1212,7 +1212,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
               enabled={modelStatus.enabled} selected={selectedModel} />
 
             {/* Multi-AI Model Selector Toolbar */}
-            <div className="px-3 py-2 bg-stone-50 text-stone-700 border-b border-stone-200 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+            <div className="px-3 py-2 bg-white text-stone-700 border-b border-stone-200 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
               <div className="flex items-center gap-1.5 shrink-0 text-amber-400 font-bold text-[11px]">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{L('engine_label')}</span>
@@ -1229,7 +1229,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                       className={`px-2.5 py-1 rounded-xl text-[11px] font-medium transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 border ${
                         isSelected
                           ? eng.color + ' font-bold shadow-xs'
-                          : 'bg-stone-900/90 text-stone-400 hover:text-stone-200 border-stone-800 hover:border-stone-700'
+                          : 'bg-white text-stone-600 hover:text-stone-950 border-stone-200 hover:border-stone-300'
                       }`}
                       title={eng.desc ? eng.name + ' - ' + eng.desc : eng.name}
                       aria-pressed={isSelected}
@@ -1258,7 +1258,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
 
             {/* Connected AI Engines Matrix Panel */}
             {showAiMatrix && (
-              <div className="p-3 bg-stone-50 text-stone-700 border-b border-stone-200 text-xs space-y-2 animate-in fade-in">
+              <div className="p-3 bg-white text-stone-700 border-b border-stone-200 text-xs space-y-2 animate-in fade-in">
                 <div className="flex items-center justify-between text-amber-300 font-bold text-[11px]">
                   <span className="flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-amber-400" />
