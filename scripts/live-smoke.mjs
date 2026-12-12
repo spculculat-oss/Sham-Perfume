@@ -15,7 +15,12 @@ const visitorId = `smoke-${Date.now().toString(36)}`;
 
 const CASES = [
   // Keep these first: GitHub caps the job's visible notice annotations, and these are the reported outage paths.
-  { title: 'Live war news · Russia/Ukraine (ar)', path: '/api/chat', pages: true, liveNews: true, body: { model: 'auto', language: 'ar', message: 'اخبار حرب روسيا واوكرانيا اية' } },
+  // A prior turn forces the real live-search + model path instead of reusing the opening-answer cache.
+  { title: 'Live war news · Russia/Ukraine (ar, uncached)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true,
+    body: { model: 'auto', language: 'ar', message: 'اخبار حرب روسيا واوكرانيا اية', country: 'EG', currency: 'EGP', countryManual: false, dialect: 'auto', conversationHistory: [
+      { role: 'user', text: 'ما آخر تطورات الحرب بين روسيا وأوكرانيا؟' },
+      { role: 'assistant', text: 'سأتحقق من أحدث التطورات من مصادر مباشرة.' },
+    ] } },
   { title: 'Shaheen workspace · chat (ar)', path: '/api/workspace/ask', workspace: true, body: { language: 'ar', task: 'chat', messages: [{ role: 'user', text: 'اشرح لي ببساطة إزاي أبدأ أتعلم لغة جديدة.' }] } },
   { title: 'Shaheen workspace · live stream (en)', path: '/api/workspace/ask/stream', workspace: true, stream: true, body: { language: 'en', task: 'chat', messages: [{ role: 'user', text: 'Write a brief, friendly thank-you note to a teacher.' }] } },
   { title: 'Auto · formula (ar)', path: '/api/chat', body: { model: 'auto', language: 'ar', message: 'عايز أعمل عطر 50 مل تركيز EDP بالعود والفانيليا والورد. اقترح عليّ النسب.' } },
@@ -35,11 +40,13 @@ const clip = (s, n = 700) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const annotate = (level, title, message) => console.log(`::${level} title=${esc(title).replace(/[:,]/g, ' ')}::${esc(message)}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function post(path, body, visitor = visitorId, origin = SITE) {
+async function post(path, body, visitor = visitorId, origin = SITE, bodyVisitor = false) {
   const started = Date.now();
+  const payload = bodyVisitor ? { ...body, visitorId: body.visitorId || visitor } : body;
+  const headers = { 'content-type': 'application/json', origin, ...(!bodyVisitor ? { 'x-sham-visitor': visitor } : {}) };
   try {
     const res = await fetch(`${SITE}${path}`, {
-      method: 'POST', headers: { 'content-type': 'application/json', origin, 'x-sham-visitor': visitor }, body: JSON.stringify(body),
+      method: 'POST', headers, body: JSON.stringify(payload),
       signal: AbortSignal.timeout(75000),
     });
     const text = await res.text();
@@ -73,7 +80,7 @@ if (VENDORS.test(JSON.stringify(modelsRes))) failures++;
 
 for (const [i, c] of CASES.entries()) {
   if (i) await sleep(GAP_MS);
-  const { status, data, ms, streamTypes, allowOrigin } = await post(c.path, c.body, visitorId, c.workspace || c.pages ? PAGES_ORIGIN : SITE);
+  const { status, data, ms, streamTypes, allowOrigin } = await post(c.path, c.body, visitorId, c.workspace || c.pages ? PAGES_ORIGIN : SITE, c.bodyVisitor === true);
   const reply = typeof data.reply === 'string' ? data.reply : '';
   const question = c.body.message || c.body.messages?.at(-1)?.text || '';
   const engine = data.engine ? (typeof data.engine === 'string' ? data.engine : data.engine.id) : '';
