@@ -982,7 +982,10 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
           const formula = extractFormulaFromAIMessage(messages[i].text);
           if (formula) {
             onApplyToConcentrationCalculator(formula);
-            if (!textToSend) setInput('');
+            if (!textToSend) {
+      setInput('');
+      if (inputRef.current) inputRef.current.style.height = '48px';
+    }
             closeChat();
             return false;
           }
