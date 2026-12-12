@@ -41,10 +41,10 @@ export function agentCapabilities(env: Record<string, string | undefined> = proc
   return {
     version: 1, maxSteps: 5, maxDocuments: 3, maxDocumentCharacters: 12000,
     tools: ['calculate', 'perfume_batch', 'alcohol_dilution', 'batch_cost', 'search_materials', 'read_document', 'validate_formula', 'create_file',
-      ...(env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? ['web_search', 'read_url'] : []),
+      ...(!platformsOff(env) && env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? ['web_search', 'read_url'] : []),
       ...(!platformsOff(env) && env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? ['generate_image'] : [])],
     unavailable: ['shell_execution', 'repository_write', 'arbitrary_url_fetch', 'account_connectors', 'image_generation', 'audio_generation',
-      ...(env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? ['web_search', 'read_url'] : []),
+      ...(platformsOff(env) || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? ['web_search', 'read_url'] : []),
       ...(platformsOff(env) || !env.GEMINI_API_KEY?.trim() || env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off' ? ['generate_image'] : [])],
   };
 }
@@ -206,7 +206,7 @@ export async function runTool(name: string, value: unknown, context: {
     }
     case 'web_search': {
       const query = text(args, 'query', 300);
-      if (context.env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') throw new ToolInputError('Live search is disabled by the site owner');
+      if (platformsOff(context.env) || context.env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') throw new ToolInputError('Live search is disabled by the site owner');
       const request: typeof fetch = (input, init = {}) => context.fetch(input, {
         ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
       });
@@ -258,6 +258,7 @@ export async function runTool(name: string, value: unknown, context: {
       return { imageGenerated: true, mode, prompt, ...(style ? { style } : {}), ...(aspect ? { aspect } : {}), model: result.model };
     }
     case 'read_url': {
+      if (platformsOff(context.env)) throw new ToolInputError('External page reading is disabled by the site owner');
       const url = text(args, 'url', 2000);
       const request: typeof fetch = (input, init = {}) => context.fetch(input, {
         ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
