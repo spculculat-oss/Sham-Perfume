@@ -188,6 +188,8 @@ test('the panel shows the missing material and the record buttons in the page’
   assert.match(html, /data-testid="formula-record"/, 'the record block follows');
   assert.match(html, /data-testid="record-copy"/);
   assert.match(html, /data-testid="certificate-scan"/, 'the IFRA certificate search is offered');
+  assert.match(html, /data-testid="research-paste"/, 'Shaheen’s reply can be pasted back into the lab');
+  assert.match(html, /data-testid="research-paste-apply"/);
   const shown = html.replace(/<[^>]+>/g, ' ');
   assert.ok(!/[\u0600-\u06FF]/.test(shown), `English page shows Arabic: ${shown.match(/[^ ]*[\u0600-\u06FF][^ ]*/)?.[0]}`);
 
@@ -312,4 +314,39 @@ test('when the gateway finds no page, Shaheen is asked to search himself and the
     assert.equal(out.material.via, 'web');
     assert.deepEqual(out.material.sources.map((s) => s.url), ['https://example.org/yara']);
   } finally { globalThis.fetch = withPages; }
+});
+
+test('handing the material to Shaheen carries the formula, the share, what was searched and the JSON to answer with', async () => {
+  const { researchHandoff, latinGuess } = await import('../src/utils/designers/research');
+  const design: PerfumeDesign = {
+    ...emptyPerfumeDesign(), title: 'ليل القاهرة', type: 'extrait', concentration: 30, water: 2, fixative: 3, bottleMl: 50, bottles: 3,
+    lines: [{ label: 'مسك أبيض', pct: 57 }, { label: 'ياراكاندى', pct: 43 }],
+  };
+  const message = researchHandoff({
+    design, name: 'ياراكاندى', lang: 'ar', lines: ['مسك أبيض', 'ياراكاندى'],
+    queries: ['«ياراكاندى» عطر أو مادة عطرية', 'Yara Kandy fragrance accord or material IFRA'],
+    material: { id: 'research:yara', name: 'ياراكاندى', kind: 'unknown', layer: 'heart', tags: [], allergens: [], matches: [], sources: [], via: 'model', at: '2026-01-01T00:00:00.000Z', note: 'أقرب تقدير: أكورد حلو' },
+  });
+  // The Arabic page writes its own numerals: 43% is «٤٣%» there.
+  for (const must of ['ياراكاندى', latinGuess('ياراكاندى'), '٤٣%', 'مسك أبيض', 'ليل القاهرة', '"kind"', 'ماتخترعش', 'بنك المعمل', 'شاهين']) {
+    assert.ok(message.includes(must), `the handoff is missing «${must}»`);
+  }
+  assert.ok(message.includes('«ياراكاندى عطر أو مادة عطرية»'), 'the dead-end searches are named, so he does not repeat them');
+  assert.ok(message.includes('أقرب تقدير'), 'the unconfirmed finding travels with it');
+  assert.ok(message.includes(PERFUME_MATERIALS[0].id), 'the bank is listed so a finished perfume can be mapped');
+
+  const english = researchHandoff({ design, name: 'Yara Candy', lang: 'en' });
+  assert.ok(english.includes('Yara Candy') && english.includes('"kind"') && english.includes('never invent'));
+  assert.ok(!/تركيبتي|بنك المعمل/.test(english), 'the English handoff is not the Arabic one');
+
+  // What Shaheen writes back is read by the same strict reader, and marked as expertise (no gate sources behind it).
+  const pasted = parseResearched(jsonBlock({
+    kind: 'material', nameEn: 'Yara Candy', nameAr: 'يارا كاندي', layer: 'heart', families: ['gourmand', 'sweet'],
+    ifra: { status: 'restricted', limitPct: 4, why: 'Category 4' }, note: 'أكورد حلو فاكهي', confidence: 'low',
+  }), 'ياراكاندى', [], '2026-01-01T00:00:00.000Z', 'model');
+  assert.equal(pasted?.layer, 'heart');
+  assert.deepEqual(pasted?.tags, ['gourmand', 'sweet']);
+  assert.equal(pasted?.ifra?.limitPct, 4);
+  assert.equal(pasted?.via, 'model');
+  assert.deepEqual(pasted?.sources, [], 'a pasted reply never carries links of its own');
 });
