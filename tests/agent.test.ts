@@ -109,6 +109,8 @@ test('tools validate mathematical ranges and do not evaluate code', async () => 
   assert.equal((await runTool('alcohol_dilution', { initialPercent: 96, targetPercent: 80, targetVolumeMl: 120 }, context()))!.initialAlcoholMl, 100);
   const cost = await runTool('batch_cost', { items: [{ quantity: 20, unitCost: 5 }], bottles: 10, markupPercent: 50 }, context());
   assert.equal(cost!.suggestedPrice, 15);
+  assert.equal(cost!.items[0].totalCost, 100);
+  assert.equal(cost!.grossMarginPercent, 100 / 15);
   for (const [name, args] of [
     ['calculate', { operation: 'eval', values: [1, 2] }], ['calculate', { operation: 'divide', values: [1, 0] }],
     ['calculate', { operation: 'power', values: [9, 99999] }], ['calculate', { operation: 'add', values: ['process.env', 2] }],
@@ -120,9 +122,12 @@ test('tools validate mathematical ranges and do not evaluate code', async () => 
 });
 
 test('material lookup is labeled local and does not propagate unverified safety claims', async () => {
-  const result = await runTool('search_materials', { query: '78-70-6' }, context());
+  const result = await runTool('search_materials', { query: '78-70-6', limit: 2 }, context());
   assert.equal(result!.matches!.length, 1);
+  assert.equal(result!.matches![0].cas, '78-70-6');
+  assert.ok(result!.matches![0].recommendedUsage);
   assert.match(JSON.stringify(result), /local reference/);
+  await assert.rejects(runTool('search_materials', { query: 'linalool', limit: 1.5 }, context()));
   assert.equal((result!.matches![0] as any).ifraLimitPercent, undefined);
   const invalid = await runTool('validate_formula', { formula: { title: 'incomplete' } }, context());
   assert.equal(invalid!.valid, false);
@@ -173,6 +178,7 @@ test('agent image generation uses the configured Sham image engine and returns a
     }) as typeof fetch,
   };
   assert.ok(agentCapabilities({ GEMINI_API_KEY: 'test-image-key' }).tools.includes('generate_image'));
+  assert.ok(!agentCapabilities({ GEMINI_API_KEY: 'test-image-key', SHAM_AI_PLATFORMS: 'off' }).tools.includes('generate_image'));
   assert.ok(!agentCapabilities({ SHAM_WORKSPACE_IMAGES: 'off', GEMINI_API_KEY: 'test-image-key' }).tools.includes('generate_image'));
   const result = await runTool('generate_image', { prompt: 'A premium oud perfume bottle, cinematic studio lighting', style: 'cinematic', aspect: '3:4' }, ctx);
   assert.equal(result?.imageGenerated, true);
