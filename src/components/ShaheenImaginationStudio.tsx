@@ -174,7 +174,7 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
       return;
     }
     if (maskMode && !capabilities.nanoBanana3) {
-      setError(ar ? 'التحديد الدقيق بالقناع يحتاج Nano Banana 3.' : 'Precise mask editing requires Nano Banana 3.');
+      setError(ar ? 'التحديد الدقيق بالقناع يحتاج محرك الصور المتقدم.' : 'Precise mask editing requires the advanced image engine.');
       return;
     }
     const imageForRequest = maskMode && maskSurface ? maskSurface.baseImage : baseImage;
@@ -215,7 +215,7 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
       const code = caught && typeof caught === 'object' && 'code' in caught ? String(caught.code) : '';
       const status = caught && typeof caught === 'object' && 'status' in caught ? Number(caught.status) : 0;
       if (code === 'IMAGE_QUOTA' || status === 429) setError(ar ? 'وصلنا إلى حد توليد الصور مؤقتاً. جرّب بعد قليل.' : 'The image quota is temporarily exhausted. Try again shortly.');
-      else if (code === 'NO_IMAGE_ENGINE') setError(ar ? 'محرك الصور غير مهيأ على الخادم. راجع مفاتيح وإعدادات Google Cloud.' : 'The image engine is not configured on the server. Check the Google Cloud credentials and settings.');
+      else if (code === 'NO_IMAGE_ENGINE') setError(ar ? 'محرك الصور غير مهيأ على الخادم. راجع إعدادات المحرك.' : 'The image engine is not configured on the server. Check its server credentials and settings.');
       else if (code === 'IMAGE_REFUSED') setError(ar ? 'المحرك لم يقبل هذا الطلب. غيّر الوصف ثم جرّب مجدداً.' : 'The image engine declined this request. Adjust the description and try again.');
       else setError(ar ? 'تعذر إكمال الصورة. راجع إعداد المحرك أو جرّب وصفاً أبسط.' : 'Image generation failed. Check the image engine or try a simpler description.');
     } finally {
@@ -258,7 +258,7 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
         className="flex w-full items-center justify-between gap-3 rounded-lg py-1 text-start font-semibold text-stone-700 hover:text-stone-950">
         <span className="flex min-w-0 items-center gap-2"><WandSparkles className="h-4 w-4 shrink-0 text-violet-600" />
           {ar ? 'خيال شاهين · استوديو الصور والمشاهد' : 'Shaheen Imagination · Visual Studio'}
-          <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-medium text-violet-700">{capabilities.nanoBanana3 ? 'Nano Banana 3' : (ar ? 'توليد وتعديل' : 'Create & edit')}</span>
+          <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-medium text-violet-700">{capabilities.nanoBanana3 ? 'محرك متقدم' : (ar ? 'توليد وتعديل' : 'Create & edit')}</span>
         </span>
         <span className="text-stone-400">{open ? '−' : '+'}</span>
       </button>
@@ -273,7 +273,7 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
         </div>
 
         {!capabilities.nanoBanana3 && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
-          {ar ? 'الاستوديو يستخدم محرك الصور المتاح حالياً. للحصول على Nano Banana 3 الأصلي فعّل إعدادات Google Cloud service account على الخادم؛ مفتاح Gemini API العادي لا يكفي لهذا النموذج.' : 'The studio is using the currently configured image engine. Native Nano Banana 3 requires Google Cloud service-account credentials on the server; a standard Gemini API key is not enough.'}
+          {ar ? 'الاستوديو يستخدم محرك الصور المتاح حالياً. للحصول على المحرك المتقدم يتطلب بيانات حساب خدمة سحابية على الخادم؛ مفتاح واجهة الصور العادي لا يكفي لهذا المسار.' : 'The studio is using the currently configured image engine. The advanced image engine requires cloud service-account credentials on the server; a standard image API key is not enough.'}
         </p>}
 
         <label className="block space-y-1">
@@ -336,7 +336,7 @@ export function ShaheenImaginationStudio({ language }: { language: SupportedLang
           <input type="checkbox" checked={transparent} onChange={(event) => setTransparent(event.target.checked)}
             disabled={!capabilities.nanoBanana3 || operation !== 'generate'} />
           <span>{ar ? 'خلفية شفافة (PNG)' : 'Transparent background (PNG)'}</span>
-          {!capabilities.nanoBanana3 && <span className="ms-auto text-[10px] text-stone-400">Nano Banana 3</span>}
+          {!capabilities.nanoBanana3 && <span className="ms-auto text-[10px] text-stone-400">متقدم</span>}
         </label>
 
         <div className="flex flex-wrap gap-2">
