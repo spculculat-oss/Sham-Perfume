@@ -990,7 +990,8 @@ export default function App() {
     setFormulaTitle(f.title);
     setFormulaNotes(f.notes);
     if (f.macerationDays !== undefined) setMacerationDays(f.macerationDays);
-    if (f.pyramidNotes.length) setPyramidNotes(f.pyramidNotes);
+    // A shared card replaces the current recipe; an empty pyramid must not leave the previous recipe's notes behind.
+    setPyramidNotes(f.pyramidNotes);
     navigateToTab('concentration');
     showToast(fmt(L('toast_loaded_lab_tpl'), { title: f.title }));
   };
