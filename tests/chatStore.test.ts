@@ -343,7 +343,25 @@ test('opt-in agent uses its separate endpoint and preserves a validated tool rep
   assert.equal(memory.get(CHAT_STORAGE_KEY)?.includes('attachment-private-123'), false);
 });
 
-test('current research questions automatically use the agent without the opt-in panel', async () => {
+test('simple current-news questions use the selected normal chat mode, not the agent JSON protocol', async () => {
+  const question = 'اخبار حرب روسيا واوكرانيا اية';
+  for (const model of ['auto', 'fast', 'deep'] as const) {
+    let endpoint = ''; let body: any;
+    const store = createChatStore((async (url, init) => {
+      endpoint = url; body = JSON.parse(String(init?.body));
+      return { reply: 'آخر التطورات من مصادر حية.', mode: model,
+        sources: [{ title: 'Public source', url: 'https://example.com/news' }] };
+    }) as typeof requestApi);
+    await store.send({ ...options, model, language: 'ar', text: question });
+    assert.equal(endpoint, '/api/chat', `${model} must use the normal live-search route`);
+    assert.equal(body.message, question);
+    assert.equal(body.model, model, 'preserve the visitor-selected answer mode');
+    assert.equal(body.webSearch, undefined, 'the normal chat route searches current news on the server');
+    assert.equal(store.getSnapshot().messages.at(-1)?.sources?.[0]?.title, 'Public source');
+  }
+});
+
+test('explicit current research questions automatically use the agent without the opt-in panel', async () => {
   let endpoint = ''; let body: any;
   const store = createChatStore((async (url, init) => {
     endpoint = url; body = JSON.parse(String(init?.body));

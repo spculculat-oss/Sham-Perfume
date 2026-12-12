@@ -1,15 +1,15 @@
 name: Shaheen answer inspection
 
-# Full inspection asks real questions in every answer mode. The `chat-ui` dispatch is a narrow,
-# visitor-path reproduction: it drives the actual floating chat and captures the browser's API route,
-# HTTP result, response time and rendered bubble (including /api/agent/chat for live-news questions).
+# Full inspection asks real questions in every answer mode. `chat-ui` reproduces a deployed visitor path;
+# `branch-ui` builds this branch and drives its actual floating chat through a proxy to the production API,
+# so an un-deployed frontend fix can be tested against the same backend.
 on:
   workflow_dispatch:
     inputs:
       scope:
         description: Inspection scope
         type: choice
-        options: [full, chat-ui]
+        options: [full, chat-ui, branch-ui]
         default: full
         required: true
       question:
@@ -81,16 +81,19 @@ jobs:
       - name: Install project dependencies
         if: inputs.scope != 'chat-ui'
         run: bun install --frozen-lockfile || bun install
+      - name: Build the branch UI against the live API proxy
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'branch-ui'
+        run: bun run build
       - name: Shaheen (auto)
-        if: github.event_name == 'workflow_dispatch' && inputs.scope != 'chat-ui'
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'full'
         run: node --import tsx scripts/inspect/run.mts
         env: { INSPECT_MODES: auto }
       - name: Fast answer
-        if: github.event_name == 'workflow_dispatch' && inputs.scope != 'chat-ui'
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'full'
         run: node --import tsx scripts/inspect/run.mts
         env: { INSPECT_MODES: fast }
       - name: Deep analysis
-        if: github.event_name == 'workflow_dispatch' && inputs.scope != 'chat-ui'
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'full'
         run: node --import tsx scripts/inspect/run.mts
         env: { INSPECT_MODES: deep }
       - name: Install headless browser driver
@@ -104,31 +107,49 @@ jobs:
           CHAT_UI_MODE: ${{ inputs.mode }}
           CHAT_UI_SITE: ${{ inputs.site }}
           PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js
+      - name: Reproduce the branch's production UI through the production API proxy
+        if: github.event_name == 'workflow_dispatch' && inputs.scope == 'branch-ui'
+        run: |
+          node scripts/chat-ui-proxy-server.mjs > /tmp/chat-ui-proxy.log 2>&1 &
+          proxy_pid=$!
+          trap 'kill "$proxy_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:4179/ > /dev/null; then ready=true; break; fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then cat /tmp/chat-ui-proxy.log; exit 1; fi
+          node scripts/chat-ui-repro.mjs
+        env:
+          CHAT_UI_QUESTION: ${{ inputs.question }}
+          CHAT_UI_MODE: ${{ inputs.mode }}
+          CHAT_UI_SITE: branch
+          PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js
       - name: Browser · GitHub Pages · phone · floating chat
-        if: always() && inputs.scope != 'chat-ui'
+        if: always() && inputs.scope == 'full'
         run: node scripts/inspect/browser.mjs
         env: { INSPECT_SITES: 'https://spculculat-oss.github.io/Sham-Perfume/', INSPECT_SCENE: chat, INSPECT_MOBILE: '1', PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js }
       - name: Browser · Vercel · phone · lab page
-        if: always() && inputs.scope != 'chat-ui'
+        if: always() && inputs.scope == 'full'
         run: node scripts/inspect/browser.mjs
         env: { INSPECT_SITES: 'https://sham-perfume-49bf.vercel.app/', INSPECT_SCENE: lab, INSPECT_MOBILE: '1', PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js }
       - name: Browser · second Vercel project
-        if: always() && inputs.scope != 'chat-ui'
+        if: always() && inputs.scope == 'full'
         run: node scripts/inspect/browser.mjs
         env: { INSPECT_SITES: 'https://sham-perfume.vercel.app/', INSPECT_SCENE: chat, INSPECT_QUESTIONS: 'عايز أخفف كحول 96% إلى 70% وأعمل منه 1 لتر، أحط كام مية؟', PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js }
       - name: Browser · GitHub Pages · floating chat
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.scope != 'chat-ui'
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.scope == 'full'
         run: node scripts/inspect/browser.mjs
         env: { INSPECT_SITES: 'https://spculculat-oss.github.io/Sham-Perfume/', INSPECT_SCENE: chat, PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js }
       - name: Browser · GitHub Pages · lab page
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.scope != 'chat-ui'
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.scope == 'full'
         run: node scripts/inspect/browser.mjs
         env: { INSPECT_SITES: 'https://spculculat-oss.github.io/Sham-Perfume/', INSPECT_SCENE: lab, PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js }
       - name: Browser · Vercel · floating chat
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.scope != 'chat-ui'
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.scope == 'full'
         run: node scripts/inspect/browser.mjs
         env: { INSPECT_SITES: 'https://sham-perfume-49bf.vercel.app/', INSPECT_SCENE: chat, PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js }
       - name: Browser · Vercel · lab page
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.scope != 'chat-ui'
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.scope == 'full'
         run: node scripts/inspect/browser.mjs
         env: { INSPECT_SITES: 'https://sham-perfume-49bf.vercel.app/', INSPECT_SCENE: lab, PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js }

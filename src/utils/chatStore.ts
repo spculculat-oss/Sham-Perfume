@@ -342,7 +342,8 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
           return true;
         }
       }
-      // Automatic agent routing: reserve multi-step model/tool calls for research, current facts and complex tasks.
+      // Automatic agent routing is for explicit research and multi-step tool tasks. Simple current-fact questions
+      // use /api/chat, whose server-side live-search gate already retrieves and cites news before answering.
       // Greetings, local quick calculations and ordinary one-step chat stay on the faster normal route.
       const autonomousTask = !attached && shouldUseAutonomousAgent(text);
       const imageEditTask = Boolean(picture?.dataUrl && needsImageEdit(text));

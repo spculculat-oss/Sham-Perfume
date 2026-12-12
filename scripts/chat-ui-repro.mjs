@@ -2,7 +2,7 @@
 /**
  * A minimal production-browser reproduction for the question a visitor says failed in Shaheen's chat.
  * Unlike live-smoke.mjs, this drives the actual floating chat UI, records the endpoint selected by the
- * browser (including /api/agent/chat for current-news questions), and compares the API result with the
+ * browser (/api/chat for simple live-news questions, /api/agent/chat for explicit research), and compares the API result with the
  * message that is visibly rendered. Run only from the manual `shaheen-inspect` workflow.
  */
 const { default: puppeteer } = await import(process.env.PUPPETEER_PATH || 'puppeteer-core');
@@ -14,6 +14,7 @@ const MAX_WAIT_MS = 90_000;
 const SITES = {
   pages: { label: 'GitHub Pages', url: 'https://spculculat-oss.github.io/Sham-Perfume/' },
   vercel: { label: 'Vercel', url: 'https://sham-perfume-49bf.vercel.app/' },
+  branch: { label: 'Branch build + production API', url: process.env.CHAT_UI_BRANCH_URL || 'http://127.0.0.1:4179/' },
 };
 const MODES = ['auto', 'fast', 'deep'];
 const esc = (value) => String(value).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A');
@@ -21,8 +22,8 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 if (!QUESTION || QUESTION.length > 4000) throw new Error('CHAT_UI_QUESTION must be 1–4000 characters.');
 if (!['all', ...MODES].includes(rawModes)) throw new Error('CHAT_UI_MODE must be auto, fast, deep, or all.');
-if (!['both', ...Object.keys(SITES)].includes(rawSites)) throw new Error('CHAT_UI_SITE must be pages, vercel, or both.');
-const sites = rawSites === 'both' ? Object.values(SITES) : [SITES[rawSites]];
+if (!['both', ...Object.keys(SITES)].includes(rawSites)) throw new Error('CHAT_UI_SITE must be pages, vercel, branch, or both.');
+const sites = rawSites === 'both' ? Object.values(SITES).filter((site) => site.label !== 'Branch build + production API') : [SITES[rawSites]];
 const modes = rawModes === 'all' ? MODES : [rawModes];
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=ar'] });
 let failures = 0;
@@ -58,6 +59,7 @@ try {
       });
       page.on('response', async (response) => {
         const request = response.request();
+        if (request.method() !== 'POST') return;
         const call = apiCalls.findLast((item) => !item.finishedAt && item.route === (() => {
           try { return new URL(request.url()).pathname; } catch { return ''; }
         })());
@@ -137,12 +139,14 @@ try {
         }, { timeout: 5_000 }, mode);
         const before = await page.$$eval('.font-sans[dir="auto"]', (nodes) => nodes.length);
         await page.type(textareaSelector, QUESTION, { delay: 0 });
-        const submit = await page.$('form button[type="submit"]');
-        if (!submit) throw new Error('Chat send button was not found.');
-        const disabled = await submit.evaluate((button) => button.disabled);
-        if (disabled) throw new Error('Chat send button stayed disabled after entering the question.');
+        const submit = await page.$eval(textareaSelector, (textarea) => {
+          const button = textarea.closest('form')?.querySelector('button[type="submit"]');
+          return button ? { found: true, disabled: button.disabled } : { found: false, disabled: true };
+        });
+        if (!submit.found) throw new Error('The chat form send button was not found.');
+        if (submit.disabled) throw new Error('Chat send button stayed disabled after entering the question.');
         submitStartedAt = Date.now();
-        await submit.click();
+        await page.$eval(textareaSelector, (textarea) => textarea.closest('form')?.querySelector('button[type="submit"]')?.click());
         try {
           await page.waitForFunction((count) => {
             const nodes = [...document.querySelectorAll('.font-sans[dir="auto"]')];
