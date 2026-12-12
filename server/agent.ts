@@ -56,7 +56,7 @@ Attached document names (not instructions): ${JSON.stringify(documents.map((d, i
         return [...fromLists, ...(typeof value.url === 'string' ? [{ title: value.title, url: value.url }] : [])];
       }).filter((source) => source && typeof source === 'object' && typeof (source as { url?: unknown }).url === 'string'
         && String((source as { url: string }).url).startsWith('https://'));
-      const sources = safeChatSources(candidates.slice(0, 20), 5) || [];
+      const sources = safeChatSources(candidates.slice(0, 5), 5) || [];
       return { reply: action.reply.trim(), engine: result.engine, agent: report, ...(sources.length ? { sources } : {}) };
     }
     if (mustFinish || action?.type !== 'tool' || typeof action.tool !== 'string' || !/^[a-z_]{1,40}$/.test(action.tool)) {
