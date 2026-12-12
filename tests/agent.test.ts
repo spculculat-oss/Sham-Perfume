@@ -149,25 +149,27 @@ test('artifacts cannot write files, traverse directories, execute HTML/CSV, or e
 test('autonomous web search is available without API keys and returns safe source links', async () => {
   assert.ok(agentCapabilities({}).tools.includes('web_search'));
   assert.ok(agentCapabilities({}).tools.includes('read_url'));
-  let calls = 0;
+  let fetchCalls = 0;
+  let modelCalls = 0;
   const result = await executeAgent(input, [], {
     env: {},
     fetch: (async (url) => {
-      calls++;
+      fetchCalls++;
       assert.match(String(url), /^https:\/\/html\.duckduckgo\.com\/html\?/);
       return new Response('<html><body><div class="result"><a class="result__a" href="https://perfume.example/oud">Oud guide</a><span class="result__snippet">A guide to agarwood and oud.</span></div></body></html>', {
         headers: { 'content-type': 'text/html' },
       });
     }) as typeof fetch,
     callModel: (async (request) => {
-      calls++;
-      if (calls === 1) return { reply: JSON.stringify({ type: 'tool', tool: 'web_search', arguments: { query: 'معلومات عن العود' } }), engine };
+      modelCalls++;
+      if (modelCalls === 1) return { reply: JSON.stringify({ type: 'tool', tool: 'web_search', arguments: { query: 'معلومات عن العود' } }), engine };
       assert.match(request.message, /Oud guide/);
       assert.match(request.message, /https:\/\/perfume\.example\/oud/);
       return { reply: JSON.stringify(final), engine };
     }) as AgentModelCall,
   });
-  assert.equal(calls, 2);
+  assert.equal(fetchCalls, 1);
+  assert.equal(modelCalls, 2);
   assert.equal(result.agent.steps[0].status, 'completed');
   assert.deepEqual(result.sources, [{ title: 'Oud guide', url: 'https://perfume.example/oud' }]);
 });
@@ -249,3 +251,24 @@ test('failover consumes the same request budget and leaves only a final turn', a
   assert.equal(calls, 5);
   assert.deepEqual(result.agent.steps, [{ tool: 'calculate', status: 'completed' }]);
 });
+
+test('web_search tool keeps safe public results through the agent request wrapper', async () => {
+  let fetchCalls = 0;
+  const signal = new AbortController().signal;
+  const rawFetch = (async (input: string | URL) => {
+    fetchCalls++;
+    assert.match(String(input), /^https:\/\/html\.duckduckgo\.com\/html\?/);
+    return new Response('<html><body><div class="result"><a class="result__a" href="https://perfume.example/oud">Oud guide</a><span class="result__snippet">A guide to agarwood and oud.</span></div></body></html>', {
+      headers: { 'content-type': 'text/html' },
+    });
+  }) as typeof fetch;
+  const request: typeof fetch = (input, init = {}) => rawFetch(input, {
+    ...init, signal: init.signal ? AbortSignal.any([signal, init.signal]) : signal,
+  });
+  const output = await runTool('web_search', { query: 'معلومات عن العود' }, {
+    ...context(), signal, env: {}, fetch: request, language: 'ar',
+  }) as { untrustedSearchResults?: Array<{ title: string; url: string }> };
+  assert.equal(fetchCalls, 1);
+  assert.deepEqual(output.untrustedSearchResults, [{ title: 'Oud guide', url: 'https://perfume.example/oud', snippet: 'A guide to agarwood and oud.' }]);
+});
+
