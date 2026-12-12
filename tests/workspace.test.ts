@@ -3,7 +3,7 @@ import test from 'node:test';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { strFromU8, unzipSync } from 'fflate';
-import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, parsePublicNewsRss, readPage, ReadError, webSearch, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
+import { askTurns, askWorkspace, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, parsePublicNewsRss, readPage, ReadError, webSearch, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
 import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
 import { SEARXNG_INSTANCE } from '../src/data/searxngInstance';
 import { dateLabel } from '../src/utils/liveWeb';
@@ -409,6 +409,48 @@ test('Arabic Russia-Ukraine war news gets English and Arabic live-search equival
   assert.deepEqual(searched, queries);
   assert.equal(result.results.length, 2);
   assert.equal(result.kind, 'web');
+});
+
+test('workspace search normalizes tablet phrasing and expands Ukraine, Egypt-Libya, and red-mercury queries', () => {
+  const ukraine = 'على التابلت اخبارك حرب أوكرانيا أنهاردة ايه';
+  assert.deepEqual(multilingualSearchQueries(ukraine, 'ar'), [
+    'latest Ukraine war news updates today',
+    'latest Russia Ukraine war news today',
+    ukraine,
+  ]);
+  const egyptLibya = 'هو ايه المشكلة إلى بين مصر وليبيا فى الاخبار الاخيره';
+  const disputeQueries = multilingualSearchQueries(egyptLibya, 'ar');
+  assert.deepEqual(disputeQueries, [
+    'Egypt Libya latest news maritime border dispute',
+    'Egypt Libya diplomatic relations latest news',
+    egyptLibya,
+  ]);
+  const redMercury = 'الزيبق الاحمر عبارة عن ايه';
+  assert.deepEqual(multilingualSearchQueries(redMercury, 'ar'), [
+    'red mercury what is it scientific evidence hoax mercury compounds',
+    redMercury,
+  ]);
+});
+
+test('workspace falls back to a safe web snippet for factual questions when no writing platform is configured', async () => {
+  const requests: Array<Record<string, unknown>> = [];
+  const webGate: WorkspaceWebGate = { fetch: async (body) => {
+    requests.push(body as Record<string, unknown>);
+    return { sources: [{ title: 'Scientific overview', url: 'https://science.example/red-mercury', snippet: 'لم يثبت وجود الزيبق الأحمر النووي المزعوم؛ العينات التي فُحصت كانت مركبات زئبق عادية.' }], via: 'web' };
+  } };
+  const result = await askWorkspace({ messages: [{ role: 'user', text: 'الزيبق الاحمر عبارة عن ايه' }], language: 'ar' }, { env: {}, webGate });
+  assert.equal(result.via, 'search');
+  assert.match(result.reply, /لم يثبت وجود/);
+  assert.doesNotMatch(result.reply, /science\\.example/);
+  assert.equal(result.sources[0]?.url, 'https://science.example/red-mercury');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0]?.bot, 'shaheen_workspace');
+
+  await assert.rejects(
+    askWorkspace({ messages: [{ role: 'user', text: 'اكتب لي قصة قصيرة عن عطر في المطر' }], language: 'ar' }, { env: {}, webGate }),
+    (error: unknown) => error instanceof ReadError && error.code === 'NO_ENGINE',
+    'creative prompts do not trigger a search-only fallback',
+  );
 });
 
 test('workspace search expands multilingual intent and combines every configured search platform', async () => {

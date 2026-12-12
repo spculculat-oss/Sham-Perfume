@@ -284,7 +284,14 @@ export function multilingualSearchQueries(query: string, language: SupportedLang
     const place = /الوراق|warraq/.test(normalized) ? 'Warraq Cairo Egypt' : 'Cairo Egypt';
     variants.push(`fuel tanker truck crash fire ring road ${place} recent news`, `حادث ناقلة وقود الطريق الدائري ${/الوراق|warraq/.test(normalized) ? 'الوراق القاهرة' : 'القاهرة'} آخر الأخبار`);
   }
-  if (wantsWar && /روسيا|russia/.test(normalized) && /اوكرانيا|ukraine/.test(normalized)) variants.push('latest Russia Ukraine war news updates today');
+  const mentionsUkraine = /اوكرانيا|ukraine/.test(normalized);
+  const mentionsRussia = /روسيا|russia/.test(normalized);
+  if (wantsWar && mentionsRussia && mentionsUkraine) variants.push('latest Russia Ukraine war news updates today');
+  else if (wantsWar && mentionsUkraine) variants.push('latest Ukraine war news updates today', 'latest Russia Ukraine war news today');
+  if (/مصر|egypt/.test(normalized) && /ليبيا|libya/.test(normalized)) {
+    variants.push('Egypt Libya latest news maritime border dispute', 'Egypt Libya diplomatic relations latest news');
+  }
+  if (/(?:red mercury|ال?ز(?:ئ|ي)بق الاحمر)/.test(normalized)) variants.push('red mercury what is it scientific evidence hoax mercury compounds');
   if (wantsWar && /امريكا|اميركا|الولايات المتحده|united states|america|\bus\b/.test(normalized) && /ايران|iran/.test(normalized)) variants.push('latest United States Iran war news today');
   if (/امريكا|اميركا|الولايات المتحده|united states|america/.test(normalized) && /العراق|iraq/.test(normalized)) variants.push('latest United States Iraq conflict news today');
   if (/اسرائيل|israel/.test(normalized) && /ايران|iran/.test(normalized)) variants.push('latest Israel Iran conflict news today');
@@ -838,8 +845,28 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     return undefined;
   };
   // The shared health record (the one the admin panel shows): platforms known to be down are tried last.
+  const searchFallback = async () => {
+    // A writing-platform outage should not erase a safe, source-backed answer to an ordinary factual question.
+    // Live/current questions were already searched above; code, creative and personal prompts do not need web search.
+    if (task !== 'chat' || liveQuestion || body.search === true || sources.length || !googleHelps(lastQuestion)
+      || signal?.aborted || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') return undefined;
+    const query = contextualSearchText(lastQuestion, rawTurns.slice(0, -1)).slice(0, 1200);
+    try {
+      const result = webGate
+        ? await workspaceGatewaySearch(webGate, query, language)
+        : await webSearch(query, language, { env, fetch: request, lookup });
+      sources = combineSearchResults([sources, result.results]);
+      found = { ...found, ...(result.answer ? { answer: result.answer } : {}), results: sources };
+      if (sources.length) onEvent?.({ type: 'sources', sources });
+      return fromSearch();
+    } catch { return undefined; }
+  };
   const engines = health ? health.order(configuredEngines(env)) : configuredEngines(env);
-  if (!engines.length) { const answered = fromSearch(); if (answered) return answered; throw new ReadError(503, 'NO_ENGINE', 'No AI platform is open right now'); }
+  if (!engines.length) {
+    const answered = fromSearch() || await searchFallback();
+    if (answered) return answered;
+    throw new ReadError(503, 'NO_ENGINE', 'No AI platform is open right now');
+  }
   const today = now().toISOString().slice(0, 10);
   // «عقل شاهين»: the habits of a careful expert, and the shape this kind of question needs (src/utils/thinkingCraft.ts).
   const profile = profileQuestion(lastQuestion, rawTurns.length > 1);
@@ -951,7 +978,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
       if (reply) return { reply: await finalize(reply), sources };
     }
   }
-  const answered = fromSearch();
+  const answered = fromSearch() || await searchFallback();
   if (answered) return answered;
   if (failures.length) console.warn(`[workspace] ask: every platform failed — ${failures.map((f) => `${f.id}=${f.kind}${f.status ? `(${f.status})` : ''}`).join(' ')}`);
   if (invalidTool) throw new ReadError(422, 'INVALID_TOOL_DEFINITION', 'No valid executable block definition was produced');

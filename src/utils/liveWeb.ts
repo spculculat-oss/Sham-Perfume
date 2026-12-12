@@ -15,9 +15,9 @@ const NET = '(?:ال)?(?:نت|انترنت|إنترنت|ويب|جوجل)';
 const ASKS_INTERNET = new RegExp(`(?:${AR_EDGE}(?:و|ف)?(?:روح|ادخل|خش|ارجع|رجع|دور|دوّر|ابحث|إبحث|شوف|اسأل|اسال|هات|جيب|فتش|بص)[\\p{L}\\p{M}]*\\s+(?:لي\\s+|ل[يى]\\s+)?(?:عل[يى]\\s+|ع\\s+|في\\s+|ف[يى]\\s+|من\\s+|لل|ل|ب)?${NET}${AR_END})|(?:${AR_EDGE}من\\s+${NET}${AR_END})|(?:\\b(?:search|look\\s+(?:it\\s+)?up|check|browse|google)\\s+(?:on\\s+)?(?:the\\s+)?(?:web|internet|online|google)\\b)|\\b(?:search\\s+online|look\\s+online|from\\s+the\\s+internet|go\\s+online)\\b|(?:cherche|busca|cerca|such)[a-z]*\\s+(?:sur\\s+|en\\s+|in\\s+|im\\s+)?(?:internet|la\\s+web|le\\s+web|rete|netz)`, 'iu');
 /** News and what is going on («الأخبار», «حصل إيه النهارده», headlines). */
 const NEWS = word('اخبار|أخبار|الاخبار|الأخبار|خبر|اخر الاخبار|آخر الأخبار|عناوين|مستجدات|تطورات|الأحداث|الاحداث|احداث|أحداث|عاجل|نشرة|النشرة');
-const NEWS_EN = /\b(?:news|headlines?|breaking|current events|what(?:'s| is) happening|actualit[ée]s?|noticias|notizie|nachrichten|haberler|новости)\b/i;
+const NEWS_EN = /\b(?:news|headlines?|breaking|current events|latest|recent|what(?:'s| is) happening|actualit[ée]s?|noticias|notizie|nachrichten|haberler|новости)\b/i;
 /** «النهارده», «دلوقتي», «الأسبوع ده»: about now. */
-const NOW = word('النهارده|النهاردة|انهارده|انهاردة|النهاردا|اليوم|دلوقتي|دلوقت|حاليا|حالياً|الآن|الان|امبارح|إمبارح|أمس|امس|الليلة|الليله|الأسبوع ده|الاسبوع ده|الاسبوع دا|هذا الأسبوع|هذا الاسبوع|الأسبوع الماضي|الاسبوع الماضي|الأسبوع اللي فات|الاسبوع اللي فات|من أسبوع|منذ أسبوع|قبل أسبوع|من كام يوم|منذ أيام|قبل أيام|الشهر ده|هذا الشهر|last week|a week ago|recently|a few days ago');
+const NOW = word('النهارده|النهاردة|انهارده|انهاردة|أنهارده|أنهاردة|أنهاردا|النهاردا|اليوم|دلوقتي|دلوقت|حاليا|حالياً|الآن|الان|امبارح|إمبارح|أمس|امس|الليلة|الليله|الأسبوع ده|الاسبوع ده|الاسبوع دا|هذا الأسبوع|هذا الاسبوع|الأسبوع الماضي|الاسبوع الماضي|الأسبوع اللي فات|الاسبوع اللي فات|من أسبوع|منذ أسبوع|قبل أسبوع|من كام يوم|منذ أيام|قبل أيام|الشهر ده|هذا الشهر|last week|a week ago|recently|a few days ago');
 const NOW_EN = /\b(?:today|tonight|right now|currently|this (?:week|morning|evening)|yesterday|aujourd'hui|hoy|oggi|heute|bugün)\b/i;
 /** Things whose value changes every day (market prices, the weather, scores). */
 /** A market price (asked with «بكام», «كام», «سعر» — or with «النهارده»). */
@@ -25,7 +25,7 @@ const LIVE_PRICE = word('سعر الدولار|الدولار|اليورو|ال�
 const LIVE_PRICE_EN = /\b(?:exchange rate|dollar rate|stock market|gold price|oil price|brent|bitcoin|crypto)\b/i;
 const PRICE_ASK = /(?:كام|بكام|سعر|بقى|بقا|وصل|how much|price|rate|what(?:'s| is))/iu;
 /** Things that change every day but are only «live» with «النهارده/دلوقتي» (the weather, a match, a war). */
-const LIVE_THING = word('الطقس|الجو|درجة الحرارة|درجات الحرارة|الأمطار|الامطار|ماتش|مباراة|المباراة|الماتش|نتيجة الماتش|الدوري|الانتخابات|انتخابات|الحرب|زلزال|اعصار|إعصار');
+const LIVE_THING = word('الطقس|الجو|درجة الحرارة|درجات الحرارة|الأمطار|الامطار|ماتش|مباراة|المباراة|الماتش|نتيجة الماتش|الدوري|الانتخابات|انتخابات|حرب|الحرب|صراع|نزاع|قتال|القتال|زلزال|اعصار|إعصار');
 const LIVE_THING_EN = /\b(?:weather|forecast|temperature|score|match|election|war|earthquake|hurricane)\b/i;
 const INCIDENT = word('حادث|حادثة|حادثه|واقعة|واقعه|انقلاب|تصادم|حريق|انفجار|accident|crash|collision|fire|explosion');
 const INCIDENT_DETAIL = word('ملابسات|سبب|اسباب|تفاصيل|تحقيقات|مصابين|ضحايا|what happened|cause|circumstances|details|investigation');
@@ -83,6 +83,21 @@ export function liveWebQueries(message: string, lang: string, now: Date = new Da
     return lang === 'ar'
       ? [`أخبار حادث سيارة نقل محملة بالبنزين الطريق الدائري ${place} حريق تحقيقات آخر أسبوع`, `حادث ناقلة وقود ${place} الدائري اشتعال انفجار تغطية صحفية`, `fuel tanker crash fire ring road ${warraq ? 'Warraq' : 'Cairo'} Egypt latest news ${date}`]
       : [`fuel tanker crash fire ring road ${warraq ? 'Warraq' : 'Cairo'} Egypt latest news ${date}`, `gasoline truck accident Cairo Egypt recent news`];
+  }
+  const mentionsUkraine = /اوكرانيا|ukraine/.test(intent);
+  if (warTopic && mentionsUkraine) {
+    const date = now.toISOString().slice(0, 10);
+    return lang === 'ar'
+      ? [`آخر أخبار حرب أوكرانيا اليوم ${day}`, `latest Ukraine war news updates today ${date}`, `latest Russia Ukraine war news today ${date}`]
+      : [`latest Ukraine war news updates today ${date}`, `latest Russia Ukraine war news today ${date}`];
+  }
+  const mentionsEgypt = /مصر|egypt/.test(intent);
+  const mentionsLibya = /ليبيا|libya/.test(intent);
+  if (mentionsEgypt && mentionsLibya) {
+    const date = now.toISOString().slice(0, 10);
+    return lang === 'ar'
+      ? [`آخر تطورات العلاقات والخلاف البحري بين مصر وليبيا ${day}`, `Egypt Libya latest maritime boundary dispute news ${date}`, `Egypt Libya diplomatic relations latest news ${date}`]
+      : [`Egypt Libya latest maritime boundary dispute news ${date}`, `Egypt Libya diplomatic relations latest news ${date}`];
   }
   if (mentionsIran && mentionsUnitedStates && warTopic) {
     return lang === 'ar'
