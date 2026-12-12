@@ -4,6 +4,7 @@ import { LIVE_WEB_ASK_INSTRUCTION, isLiveWebTalk, liveWebBlock, liveWebQueries, 
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { createShaheenRouter, executeChat, publicChatResult, validateChatRequest } from '../server/shaheen';
+import { createNetGate } from '../server/core/netGate';
 import { Repository } from '../server/core/repository';
 import { MemoryStore } from '../server/core/store';
 import type { GateAnswer } from '../src/utils/netGate';
@@ -121,6 +122,68 @@ test('a live fast-mode question uses the gate results instead of launching a sec
   assert.equal(answer.mode, 'fast');
   assert.deepEqual(answer.sources?.map((source) => source.url), news.sources.map((source) => source.url));
   assert.match(answer.reply, /المصادر:/);
+});
+
+test('POST /api/chat searches the selected SearXNG instance and passes its result to Gemini without Gemini Search', async () => {
+  const env = {
+    GEMINI_API_KEY: 'model-only-test-key',
+    SHAM_ANSWER_CACHE_MINUTES: '0',
+    SHAM_LIVE_DATA: 'off',
+    SHAM_SEARXNG_URL: 'https://searx.example',
+  };
+  const searchCalls: string[] = [];
+  const searchFetch = (async (input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    searchCalls.push(url.href);
+    if (url.hostname === 'searx.example') return Response.json({ results: [{
+      title: 'SearXNG Russia Ukraine report',
+      url: 'https://publisher.example/russia-ukraine',
+      content: 'Unique finding present only in this mocked SearXNG result.',
+    }] });
+    if (url.hostname === 'html.duckduckgo.com') return new Response('<html></html>', { headers: { 'content-type': 'text/html' } });
+    if (url.hostname === 'news.google.com' || url.hostname === 'www.bing.com') {
+      return new Response('<rss version="2.0"><channel/></rss>', { headers: { 'content-type': 'application/rss+xml' } });
+    }
+    throw new Error(`Unexpected search provider: ${url.hostname}`);
+  }) as typeof fetch;
+  const realGate = createNetGate({ env, fetch: searchFetch, lookup: async (host) => {
+    assert.equal(host, 'searx.example');
+    return ['93.184.216.34'];
+  } });
+  const gateCalls: unknown[] = [];
+  const webGate = { fetch: (body: unknown) => { gateCalls.push(body); return realGate.fetch(body); } };
+  const modelCalls: { url: string; body: Record<string, any> }[] = [];
+  const modelFetch = (async (input: string | URL, init?: RequestInit) => {
+    modelCalls.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+    return Response.json({ candidates: [{ content: { parts: [{ text: 'هذه أبرز تغطية حديثة عثرت عليها عن الحرب.' }] } }] });
+  }) as typeof fetch;
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createShaheenRouter({ repo: new Repository(new MemoryStore(), {}), env, fetch: modelFetch, webGate }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((done) => server.once('listening', done));
+  try {
+    const response = await globalThis.fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/chat`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: 'اخبار حرب روسيا واوكرانيا اية', model: 'fast', language: 'ar', conversationHistory: [], memory: false, visitorId: 'v-searx-0001' }),
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json() as { reply: string; sources?: { title: string; url: string }[] };
+    assert.ok(searchCalls.some((raw) => {
+      const url = new URL(raw);
+      return url.hostname === 'searx.example' && url.pathname.endsWith('/search');
+    }), 'the chat search must reach the configured SearXNG endpoint');
+    assert.ok(!searchCalls.some((raw) => new URL(raw).hostname === 'generativelanguage.googleapis.com'),
+      'the Gemini model key must not be used for the web-search request');
+    assert.equal((gateCalls[0] as { live?: boolean }).live, true, 'the live-chat intent is explicitly carried through the gate');
+    assert.equal(modelCalls.length, 1, 'Gemini still answers as the model after the keyless search');
+    assert.match(modelCalls[0]!.url, /generativelanguage\.googleapis\.com/, 'Gemini remains available as the answer model');
+    assert.equal(modelCalls[0]!.body.tools, undefined, 'the model does not launch a second Google Search');
+    assert.match(JSON.stringify(modelCalls[0]!.body), /Unique finding present only in this mocked SearXNG result/,
+      'the actual SearXNG result is supplied to the answer model');
+    assert.ok(body.sources?.some((source) => source.url === 'https://publisher.example/russia-ukraine'));
+    assert.match(body.reply, /SearXNG Russia Ukraine report/);
+  } finally { await new Promise((done) => server.close(done)); }
 });
 
 test('the gate failing: the engine is told to say so honestly (no invented news, no «I have no internet»)', async () => {

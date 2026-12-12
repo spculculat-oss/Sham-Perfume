@@ -609,6 +609,34 @@ test('workspace documents: Word and PowerPoint files are built and read back', a
   for (const w of ['الأرقام', 'الخطة', 'عود']) assert.ok(deck.includes(w), w);
 });
 
+test('production agent keyless search reaches the selected SearXNG instance without Gemini credentials', async () => {
+  const requests: string[] = [];
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    requests.push(url.href);
+    if (url.hostname === 'shrt.win') return new Response(JSON.stringify({ results: [{
+      title: 'Russia and Ukraine coverage', url: 'https://publisher.example/ukraine', content: 'Recent reporting returned by SearXNG.',
+    }] }), { headers: { 'content-type': 'application/json' } });
+    if (url.hostname === 'html.duckduckgo.com') return new Response('<html></html>', { headers: { 'content-type': 'text/html' } });
+    if (url.hostname === 'news.google.com' || url.hostname === 'www.bing.com') {
+      return new Response('<rss version="2.0"><channel/></rss>', { headers: { 'content-type': 'application/rss+xml' } });
+    }
+    throw new Error(`Unexpected provider: ${url.hostname}`);
+  }) as typeof fetch;
+  const result = await webSearch('اخبار حرب روسيا واوكرانيا اية', 'ar', {
+    env: { NODE_ENV: 'production' }, fetch: fetcher, lookup: async (host) => {
+      assert.equal(host, 'shrt.win');
+      return ['93.184.216.34'];
+    }, keylessOnly: true, live: true,
+  });
+  assert.equal(result.kind, 'web');
+  assert.ok(requests.some((url) => new URL(url).hostname === 'shrt.win'));
+  assert.ok(!requests.some((url) => url.includes('generativelanguage.googleapis.com')));
+  assert.deepEqual(result.results.map(({ title, url }) => ({ title, url })), [
+    { title: 'Russia and Ukraine coverage', url: 'https://publisher.example/ukraine' },
+  ]);
+});
+
 test('keyless agent search returns parsed public sources without a configured API key', async () => {
   const requests: string[] = [];
   const fetcher = (async (input: string | URL) => {

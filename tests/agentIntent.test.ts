@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { needsImageEdit, needsImageGeneration, shouldUseAutonomousAgent } from '../src/utils/agentIntent';
+import { needsLiveWeb } from '../src/utils/liveWeb';
 
 test('simple conversational turns stay on the fast chat path', () => {
   for (const message of ['السلام عليكم', 'شكراً يا شاهين', 'اشرح لي معنى الهرم العطري', 'ما هو المسك؟']) {
@@ -8,10 +9,21 @@ test('simple conversational turns stay on the fast chat path', () => {
   }
 });
 
-test('live facts, explicit web research and multi-step analysis use the autonomous agent', () => {
+test('simple current-fact questions use the chat live-search route, while explicit research uses the agent', () => {
+  for (const message of [
+    'اخبار حرب روسيا واوكرانيا اية',
+    'ما آخر تطورات الحرب بين روسيا وأوكرانيا؟',
+    'سعر الذهب النهارده كام؟',
+  ]) {
+    assert.equal(needsLiveWeb(message), true, message);
+    assert.equal(shouldUseAutonomousAgent(message), false, message);
+  }
+
+  assert.equal(shouldUseAutonomousAgent('What are the latest fragrance regulations?'), true,
+    'a generic live fact not covered by the chat news detector keeps its live-search route');
+
   for (const message of [
     'ابحث على الإنترنت عن أحدث أخبار العطور اليوم',
-    'سعر الذهب النهارده كام؟',
     'قارن بين ثلاثة موردين واكتب تقريراً بالمصادر',
     'راجع الموضوع وتحقق من المصادر',
     'Research the latest fragrance regulations and compare official sources',

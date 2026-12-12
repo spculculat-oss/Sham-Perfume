@@ -128,16 +128,29 @@ test('the shared gateway searches the owner-configured SearXNG instance without 
   assert.equal(gate.stats().live, true);
 });
 
-test('the gateway honours explicit live lookups, refuses encyclopedia fallback, and recognizes Brave as live', async () => {
+test('live chat searches reach SearXNG without a Gemini API key', async () => {
   const web = fakeWeb();
-  const gate = createNetGate({ env: { BRAVE_SEARCH_API_KEY: 'test-brave-key' }, fetch: web.request, lookup: publicLookup });
+  const env = { SHAM_SEARXNG_URL: 'https://searx.example' };
+  assert.ok(!('GEMINI_API_KEY' in env));
+  const gate = createNetGate({ env, fetch: web.request, lookup: publicLookup });
+  const result = await gate.fetch({ kind: 'search', bot: 'shaheen_chat', q: 'اخبار حرب روسيا واوكرانيا اية', lang: 'ar', live: true });
+  assert.equal(result.via, 'web');
+  assert.equal(result.sources[0]?.url, 'https://source.example/page');
+  assert.ok(web.calls.some((url) => url.startsWith('https://searx.example/search?')));
+  assert.ok(!web.calls.some((url) => url.includes('generativelanguage.googleapis.com')), 'web search must not use Gemini credentials');
+});
+
+test('the gate uses keyless live search and refuses encyclopedia fallback when news providers have no results', async () => {
+  const web = fakeWeb();
+  const gate = createNetGate({ env: { BRAVE_SEARCH_API_KEY: 'not-used-for-live-search' }, fetch: web.request, lookup: publicLookup });
   const result = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: 'ملابسات الحادث كاملة', lang: 'ar', live: true });
   assert.equal(result.sources.length, 0, 'missing live results are not replaced by encyclopedia articles');
-  assert.equal(web.calls.length, 3, 'the configured live provider plus both keyless news indexes were queried');
-  assert.ok(web.calls.some((url) => url.includes('api.search.brave.com')));
+  assert.equal(web.calls.length, 3, 'the public HTML index and both keyless news feeds were queried');
+  assert.ok(!web.calls.some((url) => url.includes('api.search.brave.com')), 'live search does not depend on paid search keys');
+  assert.ok(web.calls.some((url) => url.includes('html.duckduckgo.com/html/')));
   assert.ok(web.calls.some((url) => url.includes('news.google.com/rss/search')));
   assert.ok(web.calls.some((url) => url.includes('www.bing.com/news/search')));
-  assert.equal(gate.stats().live, true, 'the status includes Brave, not only Google');
+  assert.equal(gate.stats().live, true, 'keyless public search remains enabled without provider credentials');
 });
 
 test('Google-only clock searches use the gate quota and expire quickly instead of serving stale time', async () => {

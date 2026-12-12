@@ -380,7 +380,7 @@ async function gateSearch(gate: ChatWebGate, q: string, lang: string, ms: number
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const answer = await Promise.race([
-      gate.fetch({ kind: 'search', bot: 'shaheen_chat', q, lang }),
+      gate.fetch({ kind: 'search', bot: 'shaheen_chat', q, lang, ...(liveOnly ? { live: true } : {}) }),
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('slow search')), ms); timer.unref?.(); }),
     ]);
     // Today's news from an encyclopedia (Bahrain 2011) is no news: an honest «the search did not answer» instead.
