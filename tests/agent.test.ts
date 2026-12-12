@@ -110,7 +110,7 @@ test('tools validate mathematical ranges and do not evaluate code', async () => 
   const cost = await runTool('batch_cost', { items: [{ quantity: 20, unitCost: 5 }], bottles: 10, markupPercent: 50 }, context());
   assert.equal(cost!.suggestedPrice, 15);
   assert.equal(cost!.items[0].totalCost, 100);
-  assert.equal(cost!.grossMarginPercent, 100 / 15);
+  assert.equal(cost!.grossMarginPercent, (5 / 15) * 100);
   for (const [name, args] of [
     ['calculate', { operation: 'eval', values: [1, 2] }], ['calculate', { operation: 'divide', values: [1, 0] }],
     ['calculate', { operation: 'power', values: [9, 99999] }], ['calculate', { operation: 'add', values: ['process.env', 2] }],
