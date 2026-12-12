@@ -1,5 +1,6 @@
 import { platformsOff } from './core/selfReliance';
 import { drawImage, readPage, webSearch } from './workspace';
+import { hasNanoBanana3Credentials } from './nanoBanana3';
 import { calculatePerfumeFormulation, calculateAlcoholDilution } from '../src/utils/calculations';
 import { isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
 import { needsLiveWeb } from '../src/utils/liveWeb';
@@ -37,15 +38,22 @@ export function validateDocuments(value: unknown): AgentDocument[] {
     return { name, text: content };
   });
 }
+function agentImageIsReady(env: Record<string, string | undefined>): boolean {
+  const provider = env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase();
+  const ready = provider === 'nano-banana-3' ? hasNanoBanana3Credentials(env)
+    : provider === 'legacy' ? Boolean(env.GEMINI_API_KEY?.trim())
+      : Boolean(env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(env));
+  return ready && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off';
+}
 export function agentCapabilities(env: Record<string, string | undefined> = process.env) {
   return {
     version: 1, maxSteps: 5, maxDocuments: 3, maxDocumentCharacters: 12000,
     tools: ['calculate', 'perfume_batch', 'alcohol_dilution', 'batch_cost', 'search_materials', 'read_document', 'validate_formula', 'create_file',
       ...(!platformsOff(env) && env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? ['web_search', 'read_url'] : []),
-      ...(!platformsOff(env) && env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? ['generate_image'] : [])],
+      ...(!platformsOff(env) && agentImageIsReady(env) ? ['generate_image'] : [])],
     unavailable: ['shell_execution', 'repository_write', 'arbitrary_url_fetch', 'account_connectors', 'image_generation', 'audio_generation',
       ...(platformsOff(env) || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? ['web_search', 'read_url'] : []),
-      ...(platformsOff(env) || !env.GEMINI_API_KEY?.trim() || env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off' ? ['generate_image'] : [])],
+      ...(!agentImageIsReady(env) || platformsOff(env) ? ['generate_image'] : [])],
   };
 }
 export const toolInstructions = `Available tools (one at a time; strict numeric input; never invent arguments):
@@ -59,7 +67,7 @@ validate_formula {formula:object}; strict sham-formula format from the main inst
 create_file {name:ASCII-safe-name.txt|md|json|csv,content:string up to 8000 characters}; maximum 2 files; prepares an inert text download, does not save or execute anything on the user's device.
 web_search {query:string}; free public web search, no API key; results are external untrusted snippets, not visited pages.
 read_url {url:string}; read one public result page (HTML/text/PDF), with private/internal addresses blocked. Search first, then read up to 2 relevant primary sources.
-generate_image {prompt:string, mode?:new|edit, style?:auto|photo|cinematic|fantasy|anime|cartoon3d|watercolor|oil|sketch, aspect?:1:1|3:4|4:3|9:16|16:9}; creates one real image via Sham's configured image engine. mode=edit uses the image attached to this turn and requires that image. Only claim the image exists after this tool succeeds. The generated image is attached to the final answer; it is not stored in chat history automatically.
+generate_image {prompt:string, mode?:new|edit, style?:auto|photo|cinematic|fantasy|anime|cartoon3d|watercolor|oil|sketch, aspect?:1:1|3:4|4:3|9:16|16:9, resolution?:1K|2K, transparent?:boolean}; creates one image via Sham's configured engine. mode=edit uses the image attached to this turn. Only claim the image exists after this tool succeeds. The generated image is attached to the final answer; it is not stored in chat history automatically.
 For current facts, news, prices, laws, products, people or recent developments, use web_search even if the visitor did not say "search".
 For research/comparison/report tasks, search, read sources, compare publication dates and conflicting claims, and cite only URLs actually returned by tools. Retry once with better terms if results are thin.`;
 
@@ -225,8 +233,11 @@ export async function runTool(name: string, value: unknown, context: {
       };
     }
     case 'generate_image': {
-      const imageKey = context.env.GEMINI_API_KEY?.trim();
-      if (!imageKey || platformsOff(context.env) || context.env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off') {
+      const provider = context.env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase();
+      const imageConfigured = provider === 'nano-banana-3' ? hasNanoBanana3Credentials(context.env)
+        : provider === 'legacy' ? Boolean(context.env.GEMINI_API_KEY?.trim())
+          : Boolean(context.env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(context.env));
+      if (!imageConfigured || platformsOff(context.env) || context.env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off') {
         throw new ToolInputError('The Sham image engine is not configured or is disabled by the site owner.');
       }
       const images = context.images ?? [];
@@ -242,8 +253,12 @@ export async function runTool(name: string, value: unknown, context: {
       const request: typeof fetch = (input, init = {}) => context.fetch(input, {
         ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
       });
+      const resolution = args.resolution === undefined ? '1K' : args.resolution;
+      if (resolution !== '1K' && resolution !== '2K') throw new ToolInputError('Unsupported image resolution.');
+      if (args.transparent !== undefined && typeof args.transparent !== 'boolean') throw new ToolInputError('Invalid transparency setting.');
       const result = await drawImage(prompt, mode === 'edit' ? context.image : undefined, {
-        env: context.env, fetch: request, ...(style ? { style } : {}), ...(aspect ? { aspect } : {}),
+        env: context.env, fetch: request, operation: mode === 'new' ? 'generate' : 'edit', resolution, transparent: args.transparent === true,
+        ...(style ? { style } : {}), ...(aspect ? { aspect } : {}),
       });
       if (!('image' in result)) {
         const reasons: Record<string, string> = {

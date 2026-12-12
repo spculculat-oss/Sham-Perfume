@@ -37,6 +37,7 @@ import { cleanVideoRequest, dailyLimit, DailyBudget, readJob, signJob, startVide
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../src/types/i18n';
 import { SEARXNG_INSTANCE } from '../src/data/searxngInstance';
 import { adminSecret } from './core/adminSecret';
+import { drawWithNanoBanana3, hasNanoBanana3Credentials } from './nanoBanana3';
 
 type Env = Record<string, string | undefined>;
 type Lookup = (host: string) => Promise<string[]>;
@@ -716,16 +717,35 @@ async function findImageModel(key: string, not: string, request: typeof fetch): 
  * A new image may carry a frame shape; an edit keeps the shape of the image it was given. When the
  * configured model is gone (404) the account's own model list is asked once for another that draws.
  */
-export async function drawImage(prompt: string, image: string | undefined, { env, fetch: request = fetch, style, aspect }: { env: Env; fetch?: typeof fetch; style?: ImageStyleId; aspect?: ImageAspect }): Promise<ImageResult> {
+export async function drawImage(prompt: string, image: string | undefined, { env, fetch: request = fetch, style, aspect, references = [], mask, resolution = '1K', transparent = false, operation = image ? 'edit' : 'generate', signal }: { env: Env; fetch?: typeof fetch; style?: ImageStyleId; aspect?: ImageAspect; references?: string[]; mask?: string; resolution?: '1K' | '2K'; transparent?: boolean; operation?: 'generate' | 'edit' | 'upscale'; signal?: AbortSignal }): Promise<ImageResult> {
   if (wantsRealPhoto(prompt)) throw new ReadError(400, 'REAL_PHOTO_REQUIRES_SEARCH', 'Use image search for real photographs');
+  const imageProvider = env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase();
+  const useNanoBanana3 = imageProvider === 'nano-banana-3' || (!imageProvider && hasNanoBanana3Credentials(env));
+  if (imageProvider === 'nano-banana-3' && !hasNanoBanana3Credentials(env)) return { failure: 'no_engine', detail: 'Nano Banana 3 needs Google Cloud service-account credentials' };
+  if (useNanoBanana3) {
+    const studioBrief = prompt.startsWith('SHAHEEN IMAGINATION STUDIO — VISUAL CREATION BRIEF');
+    const brief = operation === 'upscale' ? 'Upscale the supplied image without changing its composition, design, colors, identity or layout.' :
+      studioBrief ? prompt.slice(0, 7000) : image ? craftEditPrompt(prompt) : craftImagePrompt(prompt, { style, aspect }).prompt;
+    return drawWithNanoBanana3(brief, {
+      env, fetch: request, signal, image,
+      references: references.slice(0, 13), mask, aspect, resolution, transparent, operation,
+    });
+  }
   const key = env.GEMINI_API_KEY?.trim();
   if (!key || env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off') return { failure: 'no_engine' };
   const inline = image?.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
-  const brief = inline ? { prompt: craftEditPrompt(prompt), aspect: undefined } : craftImagePrompt(prompt, { style, aspect });
-  const parts: object[] = [{ text: brief.prompt.slice(0, 3600) + '\nDo not add AI vendor names, provider credits, or fake provenance text. The site adds its own sharing ai signature afterward. Preserve any existing embedded provenance or rights marks when editing.' }];
+  const studioBrief = prompt.startsWith('SHAHEEN IMAGINATION STUDIO — VISUAL CREATION BRIEF');
+  const brief = inline ? { prompt: studioBrief ? prompt.slice(0, 7000) : craftEditPrompt(prompt), aspect: undefined } :
+    studioBrief ? { prompt: prompt.slice(0, 7000), aspect } : craftImagePrompt(prompt, { style, aspect });
+  const parts: object[] = [{ text: (operation === 'upscale' ? 'Upscale this image while preserving the scene exactly. ' : '') + brief.prompt.slice(0, 3600) + '\nDo not add AI vendor names, provider credits, or fake provenance text. The site adds its own sharing ai signature afterward. Preserve any existing embedded provenance or rights marks when editing.' }];
   if (inline) parts.push({ inlineData: { mimeType: inline[1], data: inline[2] } });
+  for (const reference of references.slice(0, 4)) {
+    const parsed = reference.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (parsed) parts.push({ inlineData: { mimeType: parsed[1], data: parsed[2] } });
+  }
+  if (mask) return { failure: 'rejected', status: 400, detail: 'Precise mask editing requires the Nano Banana 3 image engine' };
   const draw = (model: string, shape?: ImageAspect) => request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST', signal: AbortSignal.timeout(45_000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    method: 'POST', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45_000)]) : AbortSignal.timeout(45_000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], ...(shape ? { imageConfig: { aspectRatio: shape } } : {}) } }),
   });
   const attempt = async (model: string): Promise<ImageResult> => {
@@ -1110,7 +1130,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     res.json({
       ai: configuredEngines(env).length > 0,
       search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || searxConfigured(env) || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
-      image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
+      image: ((env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase() === 'nano-banana-3' ? hasNanoBanana3Credentials(env) : env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase() === 'legacy' ? Boolean(env.GEMINI_API_KEY?.trim()) : Boolean(env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(env))) && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off') ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
     });
@@ -1160,15 +1180,51 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
       res.json(await readPage(url, { fetch: request, lookup }));
     } catch (error) { fail(res, error); }
   });
+  router.get('/image-capabilities', (_req, res) => {
+    const nanoCredentials = hasNanoBanana3Credentials(env);
+    const legacyCredentials = Boolean(env.GEMINI_API_KEY?.trim());
+    const provider = env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase();
+    const nanoSelected = provider === 'nano-banana-3' || (!provider && nanoCredentials);
+    const available = (nanoSelected ? nanoCredentials : legacyCredentials) &&
+      env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off';
+    res.json({
+      available,
+      nanoBanana3: nanoSelected && nanoCredentials && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off',
+      resolution: nanoSelected && nanoCredentials ? ['1K', '2K'] : ['1K'],
+    });
+  });
+
   router.post('/image', limited('image'), async (req, res) => {
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
     if (!prompt) { res.status(400).json({ error: 'Empty prompt', code: 'BAD_REQUEST' }); return; }
     try {
-      const result = await drawImage(prompt, typeof req.body?.image === 'string' ? req.body.image : undefined, {
-        env, fetch: request,
+      const references = req.body?.references;
+      const image = typeof req.body?.image === 'string' ? req.body.image : undefined;
+      if (references !== undefined && (!Array.isArray(references) || references.length > 4 || references.some((item) =>
+        typeof item !== 'string' || item.length > 1_250_000 || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(item)))) {
+        res.status(400).json({ error: 'Invalid references', code: 'BAD_REQUEST' }); return;
+      }
+      if (image !== undefined && (image.length > 1_250_000 || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) {
+        res.status(400).json({ error: 'Invalid base image', code: 'BAD_REQUEST' }); return;
+      }
+      const mask = typeof req.body?.mask === 'string' ? req.body.mask : undefined;
+      if (mask !== undefined && (mask.length > 1_250_000 || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(mask))) {
+        res.status(400).json({ error: 'Invalid edit mask', code: 'BAD_REQUEST' }); return;
+      }
+      const totalInput = (image?.length || 0) + (mask?.length || 0) + (Array.isArray(references)
+        ? references.reduce((sum, item) => sum + (typeof item === 'string' ? item.length : 0), 0) : 0);
+      if (totalInput > 7_000_000) { res.status(413).json({ error: 'Image inputs are too large', code: 'IMAGE_INPUT_TOO_LARGE' }); return; }
+      const operation = req.body?.operation === 'edit' || req.body?.operation === 'upscale' ? req.body.operation : image ? 'edit' : 'generate';
+      if ((operation === 'edit' || operation === 'upscale') && !image) { res.status(400).json({ error: 'An image is required for this operation', code: 'BAD_REQUEST' }); return; }
+      if (req.body?.resolution !== undefined && !['1K', '2K'].includes(req.body.resolution)) { res.status(400).json({ error: 'Unsupported resolution', code: 'BAD_REQUEST' }); return; }
+      if (req.body?.transparent !== undefined && typeof req.body.transparent !== 'boolean') { res.status(400).json({ error: 'Invalid background setting', code: 'BAD_REQUEST' }); return; }
+      const result = await drawImage(prompt, image, {
+        env, fetch: request, references: references || [], operation,
+        resolution: req.body?.resolution === '2K' ? '2K' : '1K', transparent: req.body?.transparent === true,
+        ...(mask ? { mask } : {}),
         ...(isImageStyle(req.body?.style) ? { style: req.body.style } : {}), ...(isImageAspect(req.body?.aspect) ? { aspect: req.body.aspect } : {}),
       });
-      if ('image' in result) { res.json({ image: result.image }); return; }
+      if ('image' in result) { res.json({ image: result.image, model: result.model }); return; }
       const told = IMAGE_FAILURE_RESPONSE[result.failure];
       if (result.failure !== 'no_engine') console.warn(`[workspace] image engine: ${told.code} status=${result.status ?? '-'} ${result.detail || ''}`.trim());
       res.status(told.status).json({ error: 'No image', code: told.code });

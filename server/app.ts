@@ -47,7 +47,7 @@ app.use('/api/agent', express.json({ limit: '4mb' }));
 // «جديد من جوجل استوديو»: وكيل شاهين الذكي يستقبل صورًا ومرفقات مع السؤال (server/shaheenAgent.ts).
 app.use('/api/shaheen/agent', express.json({ limit: '5mb' }));
 // «مساحة شاهين»: the visitor's files and pages travel with his question (an image to edit too).
-app.use('/api/workspace', express.json({ limit: '4mb' }));
+app.use('/api/workspace', express.json({ limit: '8mb' })); // up to four validated visual references can accompany a studio request
 app.use('/api/admin/owner-room', express.json({ limit: '512kb' })); // the files Shaheen reads in the owner's room
 app.use('/api/calculator', express.json({ limit: '6kb' }));
 // «أدوات الاستوديو الصوتية»: a visitor's recording travels as base64 with the request (server/studioVoice.ts).
