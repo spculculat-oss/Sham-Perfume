@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { executeAgent } from '../server/agent';
 import { agentCapabilities, runTool, validateDocuments } from '../server/agentTools';
 import { validateChatRequest, type Provider } from '../server/shaheen';
-import { validAgentReport } from '../src/types/agent';
+import { validAgentImage, validAgentReport } from '../src/types/agent';
 import { isChatMessage } from '../src/utils/chatStorage';
 
 const input = validateChatRequest({ message: 'احسب ثم جهز تقريراً', model: 'gemini' });
@@ -158,6 +158,45 @@ test('autonomous web search is available without API keys and returns safe sourc
   assert.equal(calls, 1);
   assert.equal(result.agent.steps[0].status, 'completed');
   assert.deepEqual(result.sources, [{ title: 'Source', url: 'https://example.com/article' }]);
+});
+
+test('agent image generation uses the configured Sham image engine and returns a validated session image', async () => {
+  const images: any[] = [];
+  const ctx = {
+    ...context(), images, env: { GEMINI_API_KEY: 'test-image-key' },
+    fetch: (async (url: string | URL, init?: RequestInit) => {
+      assert.match(String(url), /generativelanguage\.googleapis\.com\/v1beta\/models\/.*:generateContent/);
+      const request = JSON.parse(String(init?.body || '{}'));
+      assert.deepEqual(request.generationConfig.responseModalities, ['TEXT', 'IMAGE']);
+      return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: 'aGVsbG8=' } }] } }] });
+    }) as typeof fetch,
+  };
+  assert.ok(agentCapabilities({ GEMINI_API_KEY: 'test-image-key' }).tools.includes('generate_image'));
+  assert.ok(!agentCapabilities({ SHAM_WORKSPACE_IMAGES: 'off', GEMINI_API_KEY: 'test-image-key' }).tools.includes('generate_image'));
+  const result = await runTool('generate_image', { prompt: 'A premium oud perfume bottle, cinematic studio lighting', style: 'cinematic', aspect: '3:4' }, ctx);
+  assert.equal(result?.imageGenerated, true);
+  assert.equal(images.length, 1);
+  assert.equal(images[0].dataUrl, 'data:image/png;base64,aGVsbG8=');
+  assert.equal(images[0].mode, 'new');
+  assert.equal(validAgentImage(images[0]), true);
+  await assert.rejects(runTool('generate_image', { prompt: 'Another variation' }, ctx));
+});
+
+test('agent image editing requires a supplied image and sends it to the real edit pipeline', async () => {
+  const original = 'data:image/png;base64,aGVsbG8=';
+  const images: any[] = [];
+  const ctx = {
+    ...context(), images, image: original, env: { GEMINI_API_KEY: 'test-image-key' },
+    fetch: (async (url: string | URL, init?: RequestInit) => {
+      const request = JSON.parse(String(init?.body || '{}'));
+      assert.equal(request.contents[0].parts[1].inlineData.data, 'aGVsbG8=');
+      return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/webp', data: 'ZWRpdGVk' } }] } }] });
+    }) as typeof fetch,
+  };
+  const result = await runTool('generate_image', { prompt: 'Remove the background and preserve the bottle', mode: 'edit' }, ctx);
+  assert.equal(result?.mode, 'edit');
+  assert.equal(images[0].dataUrl, 'data:image/webp;base64,ZWRpdGVk');
+  await assert.rejects(runTool('generate_image', { prompt: 'Edit it', mode: 'edit' }, { ...ctx, image: undefined, images: [] }));
 });
 
 test('the autonomous agent can read a public source page but refuses a private address', async () => {
