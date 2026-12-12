@@ -215,6 +215,9 @@ export async function runTool(name: string, value: unknown, context: {
       });
       return {
         via: result.kind,
+        query,
+        live: needsLiveWeb(query),
+        resultsCount: result.results.length,
         ...(result.answer ? { answer: result.answer } : {}),
         untrustedSearchResults: result.results.slice(0, 8).map(({ title, url, snippet }) => ({ title, url, snippet })),
         searchedAt: new Date().toISOString(),
