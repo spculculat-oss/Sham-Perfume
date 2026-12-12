@@ -7,18 +7,18 @@ import { agentSettings } from '../src/hooks/useShaheenAgent';
 import { ApiError } from '../src/utils/api';
 import { chatErrorText } from '../src/components/ShaheenServiceStatus';
 
-test('agent controls disclose limits and default to opt-in, with shared ephemeral documents', () => {
+test('agent controls disclose automatic research and keep attachments ephemeral', () => {
   agentSettings.update({ agent: false, documents: [], webSearch: false });
   const first = renderToStaticMarkup(createElement(ShaheenAgentPanel, { language: 'ar' }));
   assert.match(first, /وضع الوكيل/);
-  assert.match(first, /حتى 5 طلبات/);
+  assert.match(first, /الأدوات تلقائياً عند الحاجة/);
   assert.match(first, /لا ينفّذ كوداً/);
   assert.doesNotMatch(first, /checked=""/);
   agentSettings.update({ agent: true, documents: [{ name: 'notes.txt', text: 'confidential' }] });
   const second = renderToStaticMarkup(createElement(ShaheenAgentPanel, { language: 'en' }));
   assert.match(second, /notes.txt/);
   assert.match(second, /Attach text file/);
-  assert.match(second, /Web search unavailable/);
+  assert.doesNotMatch(second, /Allow external search/);
   assert.doesNotMatch(second, /confidential/); // never auto-render attachment contents
   agentSettings.clearDocuments();
   assert.deepEqual(agentSettings.getSnapshot().documents, []);
