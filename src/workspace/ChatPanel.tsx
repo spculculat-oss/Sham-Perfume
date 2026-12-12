@@ -14,7 +14,7 @@ import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { ShaheenMarkdown } from '../components/ShaheenMarkdown';
 import { readAloud } from '../utils/readAloud';
 import {
-  askStream, errorKey, serverReachable, imageErrorKey, isGeneratedImageData,
+  askAgent, askStream, errorKey, serverReachable, imageErrorKey, isGeneratedImageData,
   type WsContextFile, type WsSource,
 } from './workspaceApi';
 import { imageRequest, segments, stripImageRequest, type CodeBlock } from './codeBlocks';
@@ -40,6 +40,7 @@ import {
   type LiveDisplayState, type LivePanelTab,
 } from './LiveInfoPanel';
 import { extractLiveInfo } from './liveInfo';
+import { shouldUseAutonomousAgent } from '../utils/agentIntent';
 import { createStreamBatch } from './streamBatch';
 
 /**
@@ -283,7 +284,7 @@ export function ChatPanel({
   voiceSendRef.current = (text) => send(text, true);
 
   const ask = async (text: string, opts?: { forceWeb?: boolean; baseItems?: ChatItem[] }) => {
-    const useWeb = opts?.forceWeb ?? web;
+    const useWeb = opts?.forceWeb ?? (web || shouldUseAutonomousAgent(text));
     const history = opts?.baseItems ?? items;
     const files = opts?.baseItems ? [] : attachments;
     const next: ChatItem[] = [...history, { role: 'user', text, ...(files.length ? { files: files.map((f) => f.name) } : {}) }];
@@ -320,15 +321,52 @@ export function ChatPanel({
       const draftBatch = createStreamBatch(flushDraft, 50);
       const dropDraft = () => { draftBatch.cancel(); setItems((prev) => prev.filter((m) => m.id !== draftId)); };
       setStage(useWeb ? 'searching_web' : deep ? 'deep_thinking' : 'thinking');
-      let out: Awaited<ReturnType<typeof askStream>>;
+      let out: { reply: string; sources: WsSource[] };
       try {
-        out = await askStream({ messages, language: replyLanguage, context: files, ...(useWeb ? { search: true } : {}), ...(deep ? { deep: true } : {}) }, (event) => {
-          if (controller.signal.aborted) return;
-          if (event.type === 'stage') setStage(event.stage === 'searching' ? 'searching_web' : event.stage === 'thinking' ? 'deep_thinking' : event.stage === 'reviewing' ? 'reviewing' : 'writing');
-          else if (event.type === 'sources') { draftSources = event.sources; if (event.sources.length) draftBatch.schedule(); }
-          else if (event.type === 'delta') { draft += event.text; draftBatch.schedule(); }
-          else if (event.type === 'reset') { draft = ''; dropDraft(); setStage('thinking'); }
-        }, controller.signal);
+        if (useWeb) {
+          // Research turns use the same bounded autonomous tool loop as Shahin's main chat:
+          // the agent chooses searches, reads public sources and returns citations.
+          setStage('searching_web');
+          const historyForAgent: Array<{ role: 'user' | 'assistant'; text: string; sources?: Array<{ title: string; url: string }> }> = [];
+          let historyBudget = 16_000;
+          let sourceBudget = 5;
+          for (const item of messages.slice(0, -1).slice(-23).reverse()) {
+            if (historyBudget <= 0) break;
+            const value = item.text.slice(-Math.min(4000, historyBudget));
+            if (!value.trim()) continue;
+            const sources = item.role === 'assistant' && sourceBudget > 0
+              ? (item as ChatItem).sources?.slice(0, sourceBudget).map(({ title, url }) => ({ title, url }))
+              : undefined;
+            if (sources?.length) sourceBudget -= sources.length;
+            historyForAgent.unshift({ role: item.role, text: value, ...(sources?.length ? { sources } : {}) });
+            historyBudget -= value.length;
+          }
+          let documentBudget = 12_000;
+          const documents = files.slice(0, 3).flatMap((_file, index) => {
+            if (documentBudget <= 0) return [];
+            const content = _file.text.slice(0, documentBudget);
+            documentBudget -= content.length;
+            return content.trim() ? [{ name: `workspace-${index + 1}.txt`, text: content }] : [];
+          });
+          const result = await askAgent({
+            message: text,
+            language: replyLanguage,
+            conversationHistory: historyForAgent,
+            ...(documents.length ? { documents } : {}),
+          }, controller.signal);
+          out = {
+            reply: result.reply,
+            sources: (result.sources || []).map((source) => ({ ...source, snippet: '' })),
+          };
+        } else {
+          out = await askStream({ messages, language: replyLanguage, context: files, ...(deep ? { deep: true } : {}) }, (event) => {
+            if (controller.signal.aborted) return;
+            if (event.type === 'stage') setStage(event.stage === 'searching' ? 'searching_web' : event.stage === 'thinking' ? 'deep_thinking' : event.stage === 'reviewing' ? 'reviewing' : 'writing');
+            else if (event.type === 'sources') { draftSources = event.sources; if (event.sources.length) draftBatch.schedule(); }
+            else if (event.type === 'delta') { draft += event.text; draftBatch.schedule(); }
+            else if (event.type === 'reset') { draft = ''; dropDraft(); setStage('thinking'); }
+          }, controller.signal);
+        }
       } catch (error) {
         // Stopped by the visitor: what was written so far stays as the reply.
         if (controller.signal.aborted && draft.trim()) {

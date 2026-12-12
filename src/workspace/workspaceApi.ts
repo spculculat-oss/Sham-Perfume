@@ -108,6 +108,19 @@ export async function askStream(body: Parameters<typeof ask>[0], onEvent: (event
     signal?.removeEventListener('abort', stop);
   }
 }
+/** Full autonomous tool loop for research turns in the workspace (same agent as the main chat). */
+export function askAgent(body: {
+  message: string;
+  language: SupportedLanguage;
+  conversationHistory: Array<{ role: 'user' | 'assistant'; text: string; sources?: Array<{ title: string; url: string }> }>;
+  documents?: Array<{ name: string; text: string }>;
+}, signal?: AbortSignal) {
+  return requestApi<{ reply: string; sources?: Array<{ title: string; url: string }>; toolReport?: import('../types/agent').AgentReport }>(
+    '/api/agent/chat',
+    { ...json({ ...body, model: 'auto', visitorId: visitorId(), webSearch: true }), signal },
+    58_000,
+  );
+}
 export function search(q: string, language: SupportedLanguage, signal?: AbortSignal) {
   return requestApi<{ answer?: string; results: WsSource[]; kind: 'web' | 'encyclopedia' }>('/api/workspace/search', { ...json({ q, language }), signal }, 40_000);
 }

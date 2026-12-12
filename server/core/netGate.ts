@@ -8,7 +8,6 @@
 import express from 'express';
 import { googleHealth } from './googleHealth';
 import { needsLiveWeb } from '../../src/utils/liveWeb';
-import { engineStatuses } from './engines';
 import { languageOf, readPage, ReadError, webSearch } from '../workspace';
 import {
   checkGateRequest, emptyUse, gateCacheKey, GATE_LIMITS, type GateAnswer, type GateKind, type GateRequest, type GateStats, type GateUse,
@@ -102,8 +101,8 @@ export function createNetGate({ env, fetch: request = fetch, lookup, now = Date.
     },
     stats(): GateStats {
       roll();
-      const live = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off'
-        && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || engineStatuses(env).find((status) => status.id === 'perplexity')?.configured);
+      // The built-in DuckDuckGo / Google News fallbacks need no API key.
+      const live = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off';
       return { day, total: { ...total }, bots: Object.fromEntries(Object.entries(bots).map(([k, v]) => [k, { ...v }])), cacheEntries: cache.size, live, google: googleHealth.snapshot() };
     },
   };

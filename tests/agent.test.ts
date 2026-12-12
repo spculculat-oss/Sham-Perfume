@@ -140,29 +140,37 @@ test('artifacts cannot write files, traverse directories, execute HTML/CSV, or e
   await assert.rejects(runTool('create_file', { name: 'c.txt', content: 'three' }, ctx));
 });
 
-test('web search is disabled without configuration AND explicit user permission', async () => {
-  assert.ok(!agentCapabilities({}).tools.includes('web_search'));
+test('autonomous web search is available without API keys and returns safe source links', async () => {
+  assert.ok(agentCapabilities({}).tools.includes('web_search'));
+  assert.ok(agentCapabilities({}).tools.includes('read_url'));
   let calls = 0;
-  const result = await executeAgent(input, [], { env: { BRAVE_SEARCH_API_KEY: 'secret' },
-    fetch: (async () => { calls++; throw new Error(); }) as typeof fetch,
-    callModel: scripted([{ type: 'tool', tool: 'web_search', arguments: { query: 'private' } }, final]),
-  });
-  assert.equal(calls, 0);
-  assert.equal(result.agent.steps[0].status, 'failed');
-});
-
-test('configured, consented search uses only the fixed search endpoint and sanitizes sources', async () => {
-  let calls = 0;
-  const result = await executeAgent(input, [], { allowWebSearch: true, env: { BRAVE_SEARCH_API_KEY: 'secret' },
+  const result = await executeAgent(input, [], {
+    env: {},
     fetch: (async (url) => {
       calls++;
-      assert.match(String(url), /^https:\/\/api\.search\.brave\.com\/res\/v1\/web\/search\?/);
-      return Response.json({ web: { results: [{ title: 'Source', url: 'https://example.com', description: 'Snippet' }, { url: 'javascript:alert(1)' }] } });
+      assert.match(String(url), /^https:\/\/html\.duckduckgo\.com\/html\?/);
+      return new Response('<a class="result__a" href="https://example.com/article">Source</a><span class="result__snippet">A useful public source.</span>', {
+        headers: { 'content-type': 'text/html' },
+      });
     }) as typeof fetch,
-    callModel: scripted([{ type: 'tool', tool: 'web_search', arguments: { query: 'perfume' } }, final]),
+    callModel: scripted([{ type: 'tool', tool: 'web_search', arguments: { query: 'private' } }, final]),
   });
   assert.equal(calls, 1);
   assert.equal(result.agent.steps[0].status, 'completed');
+  assert.deepEqual(result.sources, [{ title: 'Source', url: 'https://example.com/article' }]);
+});
+
+test('the autonomous agent can read a public source page but refuses a private address', async () => {
+  const readContext = {
+    ...context(),
+    fetch: (async () => new Response('<html><head><title>Primary source</title></head><body><main><h1>Evidence</h1><p>Verified public page text.</p></main></body></html>', {
+      headers: { 'content-type': 'text/html' },
+    })) as typeof fetch,
+  };
+  const page = await runTool('read_url', { url: 'https://93.184.216.34/report' }, readContext);
+  assert.equal(page.title, 'Primary source');
+  assert.match(page.text, /Verified public page text/);
+  await assert.rejects(runTool('read_url', { url: 'http://127.0.0.1/admin' }, readContext));
 });
 
 test('stored agent metadata rejects executable filenames and oversized traces', () => {

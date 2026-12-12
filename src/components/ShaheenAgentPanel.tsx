@@ -9,7 +9,7 @@ import { isStaticHosting, requestApi } from '../utils/api';
 
 export function ShaheenAgentPanel({ language }: { language: SupportedLanguage }) {
   const ar = language === 'ar';
-  const { agent, documents, webSearch, update } = useShaheenAgent();
+  const { agent, documents, update } = useShaheenAgent();
   const { isLoading, cancelRequest } = useShaheenChat();
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
@@ -29,8 +29,8 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
       <label className="flex gap-2 items-center"><input type="checkbox" checked={agent} disabled={isStaticHosting || isLoading || reading}
         onChange={(event) => update({ agent: event.target.checked })} />
         {ar ? 'تفعيل تنفيذ الأدوات (حتى 5 طلبات ذكاء اصطناعي للمهمة)' : 'Enable tools (up to 5 AI requests per task)'}</label>
-      <p>{ar ? 'حسابات · تكلفة · مواد خام · مراجعة تركيبات · قراءة نصوص · تجهيز ملفات للتنزيل. لا ينفّذ كوداً ولا يعدّل حسابات أو مستودعات.'
-        : 'Calculations · costing · material lookup · formula checks · text reading · downloadable files. No code execution, account access or repository edits.'}</p>
+      <p>{ar ? 'شاهين يختار الأدوات تلقائياً عند الحاجة: بحث ويب، قراءة المصادر، تحليل ومقارنة، حسابات، ملفات، ومواد خام. لا ينفّذ أوامر نظام ولا يغيّر حسابات أو مستودعات.'
+        : 'Shaheen chooses tools automatically when needed: web research, source reading, analysis, comparisons, calculations, files and material lookup. No shell commands, account access or repository edits.'}</p>
       <p>{ar ? 'المرفقات تُرسل لسيرفر الموقع ولمزوّد الذكاء الاصطناعي عند قراءتها. لا ترفع مفاتيح أو بيانات سرية؛ المرفقات نفسها لا تُحفظ تلقائياً، لكن مقتطفاتها في الردود والتقارير قد تُحفظ مع المحادثة.'
         : 'Attachments go to this server and, when read, the AI provider. Do not upload secrets. Attachments are not automatically stored, but excerpts in replies and reports may be saved in chat history.'}</p>
       {agent && <>
@@ -51,10 +51,11 @@ export function ShaheenAgentPanel({ language }: { language: SupportedLanguage })
         {documents.map((doc, index) => <div key={`${index}-${doc.name}`} className="flex items-center gap-2 break-all">
           <span>{doc.name} ({formatLocalizedNumber(language, doc.text.length)})</span><button type="button" disabled={isLoading || reading} onClick={() => update({ documents: documents.filter((_, i) => i !== index) })}
             aria-label={ar ? `إزالة ${doc.name}` : `Remove ${doc.name}`}>×</button></div>)}
-        <label className="flex gap-2"><input type="checkbox" checked={webSearch && searchAvailable} disabled={!searchAvailable || isLoading}
-          onChange={(event) => update({ webSearch: event.target.checked })} />
-          {searchAvailable ? (ar ? 'السماح بالبحث الخارجي: تُرسل عبارات البحث لخدمة البحث الخارجية' : 'Allow external search: search queries are sent to the external search service')
-            : (ar ? 'البحث الخارجي غير مهيأ؛ يحتاج إعداداً من الإدارة' : 'Web search unavailable; administrator setup required')}</label>
+        <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-[11px] text-emerald-900">
+          {searchAvailable
+            ? (ar ? 'البحث المباشر وقراءة صفحات الويب متاحان تلقائياً عند الحاجة، بدون مفتاح بحث إضافي. عبارات البحث تُرسل إلى مصادر بحث عامة.' : 'Live web search and page reading are used automatically when needed, with no extra search API key. Search terms are sent to public search sources.')
+            : (ar ? 'البحث المباشر غير متاح من الخادم حالياً.' : 'Live web search is currently unavailable from the server.')}
+        </p>
       </>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {isLoading && <button type="button" onClick={cancelRequest} className="rounded-lg border border-red-600 px-2 py-1 text-red-800">{ar ? 'إيقاف الطلب' : 'Stop request'}</button>}

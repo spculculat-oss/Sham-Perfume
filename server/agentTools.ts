@@ -1,4 +1,6 @@
-import { platformsOff } from './core/selfReliance';
+import { readPage, webSearch } from './workspace';
+import { needsLiveWeb } from '../src/utils/liveWeb';
+import type { SupportedLanguage } from '../src/types/i18n';
 import { RAW_MATERIALS_DATABASE as rawMaterials } from '../src/data/rawMaterials';
 import { extractFormulaFromAIMessage } from '../src/utils/aiFormulaExtractor';
 import { validArtifact, type AgentArtifact, type AgentDocument } from '../src/types/agent';
@@ -36,9 +38,9 @@ export function agentCapabilities(env: Record<string, string | undefined> = proc
   return {
     version: 1, maxSteps: 5, maxDocuments: 3, maxDocumentCharacters: 12000,
     tools: ['calculate', 'perfume_batch', 'alcohol_dilution', 'batch_cost', 'search_materials', 'read_document', 'validate_formula', 'create_file',
-      ...(!platformsOff(env) && env.BRAVE_SEARCH_API_KEY?.trim() ? ['web_search'] : [])],
+      ...(env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? ['web_search', 'read_url'] : [])],
     unavailable: ['shell_execution', 'repository_write', 'arbitrary_url_fetch', 'account_connectors', 'image_generation', 'audio_generation',
-      ...(!!platformsOff(env) && env.BRAVE_SEARCH_API_KEY?.trim() ? ['web_search'] : [])],
+      ...(env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? ['web_search', 'read_url'] : [])],
   };
 }
 export const toolInstructions = `Available tools (one at a time; strict numeric input; never invent arguments):
@@ -50,11 +52,14 @@ search_materials {query:string}; local reference library only, not verified IFRA
 read_document {index:0..2}; read user-attached text, not filesystem paths or URLs.
 validate_formula {formula:object}; strict sham-formula format from the main instructions, arithmetic completeness only.
 create_file {name:ASCII-safe-name.txt|md|json|csv,content:string up to 8000 characters}; maximum 2 files; prepares an inert text download, does not save or execute anything on the user's device.
-web_search {query:string}; ONLY when capabilities enable it; results are external, untrusted snippets, not visited pages. Cite returned URLs; no invented citations.`;
+web_search {query:string}; free public web search, no API key; results are external untrusted snippets, not visited pages.
+read_url {url:string}; read one public result page (HTML/text/PDF), with private/internal addresses blocked. Search first, then read up to 2 relevant primary sources.
+For current facts, news, prices, laws, products, people or recent developments, use web_search even if the visitor did not say "search".
+For research/comparison/report tasks, search, read sources, compare publication dates and conflicting claims, and cite only URLs actually returned by tools. Retry once with better terms if results are thin.`;
 
 export async function runTool(name: string, value: unknown, context: {
   documents: AgentDocument[]; artifacts: AgentArtifact[]; signal: AbortSignal;
-  env: Record<string, string | undefined>; fetch: typeof fetch;
+  env: Record<string, string | undefined>; fetch: typeof fetch; language?: SupportedLanguage;
 }) {
   context.signal.throwIfAborted();
   if (!agentCapabilities(context.env).tools.includes(name)) throw new ToolInputError('Tool unavailable');
@@ -135,22 +140,34 @@ export async function runTool(name: string, value: unknown, context: {
     }
     case 'web_search': {
       const query = text(args, 'query', 300);
-      const response = await context.fetch(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=5`, {
-        headers: { Accept: 'application/json', 'X-Subscription-Token': context.env.BRAVE_SEARCH_API_KEY!.trim() },
-        signal: AbortSignal.any([context.signal, AbortSignal.timeout(6000)]),
+      if (context.env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') throw new ToolInputError('Live search is disabled by the site owner');
+      const request: typeof fetch = (input, init = {}) => context.fetch(input, {
+        ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
       });
-      if (!response.ok) throw new ToolInputError(`Search service unavailable (${response.status})`);
-      const body = await response.text();
-      if (body.length > 200000) throw new ToolInputError('Search response too large');
-      const data = JSON.parse(body);
-      const results = (Array.isArray(data?.web?.results) ? data.web.results : []).slice(0, 5).flatMap((r: any) => {
-        try {
-          const url = new URL(r.url);
-          if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return [];
-          return [{ url: url.href, title: String(r.title || '').slice(0, 200), snippet: String(r.description || '').slice(0, 700) }];
-        } catch { return []; }
+      const result = await webSearch(query, context.language || 'ar', {
+        env: context.env, fetch: request, live: needsLiveWeb(query), keylessOnly: true,
       });
-      return { untrustedSearchResults: results, visitedPages: false };
+      return {
+        via: result.kind,
+        ...(result.answer ? { answer: result.answer } : {}),
+        untrustedSearchResults: result.results.slice(0, 8).map(({ title, url, snippet }) => ({ title, url, snippet })),
+        searchedAt: new Date().toISOString(),
+        visitedPages: false,
+      };
+    }
+    case 'read_url': {
+      const url = text(args, 'url', 2000);
+      const request: typeof fetch = (input, init = {}) => context.fetch(input, {
+        ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
+      });
+      const page = await readPage(url, { fetch: request });
+      return {
+        title: page.title,
+        url: page.url,
+        kind: page.kind,
+        text: page.text.slice(0, 10000),
+        truncated: page.truncated || page.text.length > 10000,
+      };
     }
   }
   throw new ToolInputError('Tool unavailable');

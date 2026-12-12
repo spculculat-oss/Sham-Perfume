@@ -49,7 +49,8 @@ export function createToolAgentRouter(options: { repo: Repository; runtime?: Sha
       const result = await executeAgent(input, documents, { env, settings, signal: controller.signal,
         fetch: options.fetch, allowWebSearch: req.body.webSearch === true });
       options.runtime?.record({ ms: Date.now() - started, status: 200 });
-      if (!res.destroyed) res.json({ ...publicChatResult({ reply: result.reply, mode: input.model }, input.message), toolReport: result.agent });
+      if (!res.destroyed) res.json({ ...publicChatResult({ reply: result.reply, mode: input.model }, input.message),
+        toolReport: result.agent, ...(result.sources?.length ? { sources: result.sources } : {}) });
     } catch (error) {
       const status = error instanceof ChatError ? error.status : 500;
       const code = error instanceof ChatError ? error.code : 'AGENT_FAILED';

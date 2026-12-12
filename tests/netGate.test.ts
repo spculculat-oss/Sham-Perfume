@@ -117,14 +117,19 @@ test('search, read and ask through the server gate — remembered, counted, limi
   assert.equal(gate.stats().total.search, 1);
 });
 
-test('the gateway honours explicit live lookups, refuses encyclopedia fallback, and recognizes Brave as live', async () => {
+test('the gateway honours live lookups, falls back to keyless search, and never uses the encyclopedia for live facts', async () => {
   const web = fakeWeb();
   const gate = createNetGate({ env: { BRAVE_SEARCH_API_KEY: 'test-brave-key' }, fetch: web.request, lookup: publicLookup });
   const result = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: 'ملابسات الحادث كاملة', lang: 'ar', live: true });
   assert.equal(result.sources.length, 0, 'missing live results are not replaced by encyclopedia articles');
-  assert.equal(web.calls.length, 1, 'only the configured live search provider was queried');
-  assert.match(web.calls[0]!, /api\.search\.brave\.com/);
-  assert.equal(gate.stats().live, true, 'the status includes Brave, not only Google');
+  assert.ok(web.calls.some((url) => url.includes('api.search.brave.com')), 'the configured provider is tried first');
+  assert.ok(web.calls.some((url) => url.includes('html.duckduckgo.com')), 'the keyless fallback is tried when providers return no results');
+  assert.equal(gate.stats().live, true, 'live search is available without a provider key');
+});
+
+test('the gate reports its built-in keyless search as live with an empty environment', () => {
+  const gate = createNetGate({ env: {}, fetch: fakeWeb().request, now: () => Date.parse('2026-12-12T00:00:00Z') });
+  assert.equal(gate.stats().live, true);
 });
 
 test('Google-only clock searches use the gate quota and expire quickly instead of serving stale time', async () => {

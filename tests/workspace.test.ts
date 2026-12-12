@@ -168,6 +168,39 @@ test('workspace routes: the ask route answers with the engine and adds numbered 
   assert.ok(calls.some((u) => u.includes('openai')));
 });
 
+test('workspace research reads actual result pages before writing the answer, without a search API key', async () => {
+  let readPageCalled = false;
+  const fetcher = (async (url: string | URL, init?: RequestInit) => {
+    const target = String(url);
+    if (target.startsWith('https://html.duckduckgo.com/html/')) {
+      return new Response('<a class="result__a" href="https://93.184.216.34/report">Primary report</a><span class="result__snippet">A short search snippet.</span>', {
+        headers: { 'content-type': 'text/html' },
+      });
+    }
+    if (target === 'https://93.184.216.34/report') {
+      readPageCalled = true;
+      return page('<html><head><title>Primary report page</title></head><body><main><h1>Verified evidence</h1><p>Full source details that are not present in the search snippet.</p></main></body></html>');
+    }
+    if (target.includes('api.openai.com')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      const last = body.messages?.at(-1)?.content || '';
+      assert.match(last, /محتوى صفحات المصادر المقروءة فعلياً/);
+      assert.match(last, /Full source details that are not present in the search snippet/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'التحليل مبني على قراءة التقرير الأصلي [1].' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error('Unexpected request in workspace research flow: ' + target);
+  }) as unknown as typeof fetch;
+
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'قارن المعلومات واكتب تقريراً بالمصادر' }], language: 'ar', search: true });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.match(result.reply, /قراءة التقرير الأصلي/);
+    assert.equal(result.sources[0]?.url, 'https://93.184.216.34/report');
+    assert.equal(readPageCalled, true);
+  });
+});
+
 test('workspace chat, search and page reading all use the shared internet gateway', async () => {
   const requests: Array<{ kind?: string; bot?: string; q?: string; url?: string; lang?: string; live?: boolean }> = [];
   const gate: WorkspaceWebGate = {
@@ -245,6 +278,59 @@ test('Arabic Russia-Ukraine war news gets English and Arabic live-search equival
   assert.deepEqual(searched, queries);
   assert.equal(result.results.length, 2);
   assert.equal(result.kind, 'web');
+});
+
+test('Shaheen live web search works without search API keys', async () => {
+  const seen: string[] = [];
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    seen.push(url.href);
+    if (url.hostname === 'news.google.com') {
+      assert.equal(url.pathname, '/rss/search');
+      assert.match(url.searchParams.get('q') || '', /when:1d/);
+      assert.equal(url.searchParams.get('hl'), 'ar');
+      return new Response(`<?xml version="1.0"?><rss><channel><item>
+        <title>تطور جديد في مصر</title>
+        <link>https://news.google.com/rss/articles/example-story</link>
+        <description>ملخص الخبر من المصدر الأصلي.</description>
+        <pubDate>Sat, 12 Dec 2026 00:00:00 GMT</pubDate>
+        <source url="https://source.example">وكالة الأخبار</source>
+      </item></channel></rss>`, { headers: { 'content-type': 'application/rss+xml' } });
+    }
+    if (url.hostname === 'html.duckduckgo.com') {
+      return new Response(`<html><body><div class="result">
+        <a class="result__a" href="https://research.example/live-report">تقرير مباشر</a>
+        <span class="result__snippet">تفاصيل من صفحة المصدر.</span>
+      </div></body></html>`, { headers: { 'content-type': 'text/html' } });
+    }
+    throw new Error('Unexpected search host: ' + url.hostname);
+  }) as typeof fetch;
+
+  const result = await webSearch('أخبار مصر اليوم', 'ar', { env: {}, fetch: fetcher, live: true });
+  assert.equal(result.kind, 'web');
+  assert.deepEqual(result.results.map((item) => item.url), [
+    'https://news.google.com/rss/articles/example-story',
+    'https://research.example/live-report',
+  ]);
+  assert.match(result.results[0]!.snippet, /وكالة الأخبار/);
+  assert.match(result.results[0]!.snippet, /2026-12-12/);
+  assert.match(result.results[1]!.snippet, /تفاصيل من صفحة المصدر/);
+  assert.equal(seen.length, 2);
+  assert.ok(seen.every((url) => !url.includes('googleapis.com') && !url.includes('api.search.brave.com')));
+});
+
+test('keyless general search is available when no AI or search providers are configured', async () => {
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'html.duckduckgo.com') {
+      return new Response(`<a class="result__a" href="https://perfume.example/oud">Oud guide</a>
+        <a class="result__snippet">A guide to agarwood and oud.</a>`, { headers: { 'content-type': 'text/html' } });
+    }
+    throw new Error('Unexpected search host: ' + url.hostname);
+  }) as typeof fetch;
+  const result = await webSearch('معلومات عن العود', 'ar', { env: {}, fetch: fetcher });
+  assert.equal(result.kind, 'web');
+  assert.equal(result.results[0]?.url, 'https://perfume.example/oud');
 });
 
 test('workspace search expands multilingual intent and combines every configured search platform', async () => {

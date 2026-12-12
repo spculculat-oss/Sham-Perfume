@@ -7,6 +7,7 @@ import { removeMediaBlocks } from './mediaBlock';
 import { findFormulaBlocks } from './aiFormulaExtractor';
 import { greetingKind, greetingReply } from './shaheenGreeting';
 import { quickAnswer } from './shaheenQuickApps';
+import { shouldUseAutonomousAgent } from './agentIntent';
 import { maskSensitive } from './ownerAuthority';
 import { browserMemory, type OfflineAnswer, type OfflineMemory } from './browserMemory';
 import { isSourcesFollowUp, requestedSourcesReply } from './chatSources';
@@ -341,9 +342,12 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
           return true;
         }
       }
+      // Automatic agent routing: reserve multi-step model/tool calls for research, current facts and complex tasks.
+      // Greetings, local quick calculations and ordinary one-step chat stay on the faster normal route.
+      const agentMode = options.agent || (!attached && options.model !== 'council' && shouldUseAutonomousAgent(text));
       // «تطبيقات شاهين السريعة»: a simple, complete task (alcohol dilution, oil amounts, oz↔ml, thanks…) is
       // calculated right here — instant, no queue, no AI quota — so the engines stay free for real questions.
-      const quick = options.agent || attached ? undefined : quickAnswer(text, options.language);
+      const quick = agentMode || attached ? undefined : quickAnswer(text, options.language);
       if (quick) {
         publish({ ...current, messages: [...current.messages,
           // A card/ID number is not even kept in this browser's chat history (it would travel with the next turn).
@@ -417,11 +421,11 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
         // and a server one deploy behind would then block every question from the GitHub Pages site.
         const body = JSON.stringify({ message: brainText, model: options.model, language: options.language,
           conversationHistory: history, visitorId: visitorId(), ...money, ...talk,
-          ...(options.agent ? { documents: options.documents || [], webSearch: options.webSearch === true } : {}) });
+          ...(agentMode ? { documents: options.documents || [], webSearch: true } : {}) });
         let data: ChatResponse | undefined;
         for (let attempt = 0; ; attempt++) {
           try {
-            data = await request<ChatResponse>(options.agent ? '/api/agent/chat' : '/api/chat', {
+            data = await request<ChatResponse>(agentMode ? '/api/agent/chat' : '/api/chat', {
               method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body,
             }, 58_000); // the server may queue a question for up to ~50 s before answering
             break;
@@ -441,12 +445,12 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
         freshReplies.add(message.id); // a picture it asks for is drawn once, now — not again on every reload
         publish({ ...getSnapshot(), messages: [...getSnapshot().messages, message], isLoading: false, busy: false });
         // «ذاكرة شاهين»: this browser keeps its opening questions for the day the server cannot be reached.
-        if (!options.agent && !reading && !fileReading && !history.length && options.model !== 'council') memory.learn({ question: text, lang: options.language, mode: options.model, answer: message.text });
+        if (!agentMode && !reading && !fileReading && !history.length && options.model !== 'council') memory.learn({ question: text, lang: options.language, mode: options.model, answer: message.text });
       } catch (firstError) {
         let error: unknown = firstError;
         if (generation !== token) return false;
         // Agent failures must never fall through to ordinary chat or offline memory claiming execution.
-        if (options.agent) {
+        if (agentMode) {
           publish({ ...getSnapshot(), isLoading: false, busy: false, messages: [...getSnapshot().messages, {
             id: id('bot-err'), role: 'assistant', kind: 'error', text: options.errorText(error), timestamp: timestamp(),
           }] });
