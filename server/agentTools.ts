@@ -161,8 +161,8 @@ export async function runTool(name: string, value: unknown, context: {
       const limit = number(args, 'limit', 1, 8, 6);
       if (!Number.isInteger(limit)) throw new ToolInputError('Limit must be a whole number from 1 to 8');
       const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase()
-        .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
-        .replace(/[^\\p{L}\\p{N}.-]+/gu, ' ').replace(/\\s+/g, ' ').trim();
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
+        .replace(/[^\p{L}\p{N}.-]+/gu, ' ').replace(/\s+/g, ' ').trim();
       const terms = normalize(query).split(' ').filter((term) => term.length > 1);
       const ranked = rawMaterials.map((material) => {
         const name = normalize(`${material.nameAr} ${material.nameEn} ${material.casNumber} ${material.id}`);
