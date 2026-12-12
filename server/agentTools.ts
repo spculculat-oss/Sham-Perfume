@@ -1,7 +1,12 @@
 import { platformsOff } from './core/selfReliance';
+import { drawImage, readPage, webSearch } from './workspace';
+import { calculatePerfumeFormulation, calculateAlcoholDilution } from '../src/utils/calculations';
+import { isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
+import { needsLiveWeb } from '../src/utils/liveWeb';
+import type { SupportedLanguage } from '../src/types/i18n';
 import { RAW_MATERIALS_DATABASE as rawMaterials } from '../src/data/rawMaterials';
 import { extractFormulaFromAIMessage } from '../src/utils/aiFormulaExtractor';
-import { validArtifact, type AgentArtifact, type AgentDocument } from '../src/types/agent';
+import { validArtifact, validAgentImage, type AgentArtifact, type AgentDocument, type AgentImage } from '../src/types/agent';
 
 export class ToolInputError extends Error {}
 const object = (value: unknown): Record<string, unknown> => {
@@ -36,25 +41,31 @@ export function agentCapabilities(env: Record<string, string | undefined> = proc
   return {
     version: 1, maxSteps: 5, maxDocuments: 3, maxDocumentCharacters: 12000,
     tools: ['calculate', 'perfume_batch', 'alcohol_dilution', 'batch_cost', 'search_materials', 'read_document', 'validate_formula', 'create_file',
-      ...(!platformsOff(env) && env.BRAVE_SEARCH_API_KEY?.trim() ? ['web_search'] : [])],
+      ...(!platformsOff(env) && env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? ['web_search', 'read_url'] : []),
+      ...(!platformsOff(env) && env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? ['generate_image'] : [])],
     unavailable: ['shell_execution', 'repository_write', 'arbitrary_url_fetch', 'account_connectors', 'image_generation', 'audio_generation',
-      ...(!!platformsOff(env) && env.BRAVE_SEARCH_API_KEY?.trim() ? ['web_search'] : [])],
+      ...(platformsOff(env) || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? ['web_search', 'read_url'] : []),
+      ...(platformsOff(env) || !env.GEMINI_API_KEY?.trim() || env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off' ? ['generate_image'] : [])],
   };
 }
 export const toolInstructions = `Available tools (one at a time; strict numeric input; never invent arguments):
 calculate {operation: add|subtract|multiply|divide|power, values: number[2..20]}; no code or expressions.
-perfume_batch {volumeMl:1..10000, concentrationPercent:0.01..100, waterPercent?:0..100, fixativePercent?:0..100, count?:1..10000}; volumes only, no density assumptions or safety certification.
-alcohol_dilution {initialPercent:1..100,targetPercent:0.01..100,targetVolumeMl:1..100000}; approximate additive volumes.
+perfume_batch {volumeMl:1..10000, concentrationPercent:0.01..100, waterPercent?:0..100, fixativePercent?:0..100, count?:1..10000, oilDensity?:0.1..5, alcoholDensity?:0.1..2}; uses Sham's formulation calculator for per-bottle volumes, estimated weights and batch totals. Returns density/mass warnings; never call it IFRA or lab certification.
+alcohol_dilution {initialPercent:1..100,targetPercent:0.01..100,targetVolumeMl:1..100000}; uses Sham's dilution calculator; output is an estimate because ethanol/water volumes contract.
 batch_cost {items:[{quantity:0..100000,unitCost:0..1000000}],bottles:1..10000,markupPercent?:0..1000}; consistent user-supplied currency/units only.
 search_materials {query:string}; local reference library only, not verified IFRA or current web information.
 read_document {index:0..2}; read user-attached text, not filesystem paths or URLs.
 validate_formula {formula:object}; strict sham-formula format from the main instructions, arithmetic completeness only.
 create_file {name:ASCII-safe-name.txt|md|json|csv,content:string up to 8000 characters}; maximum 2 files; prepares an inert text download, does not save or execute anything on the user's device.
-web_search {query:string}; ONLY when capabilities enable it; results are external, untrusted snippets, not visited pages. Cite returned URLs; no invented citations.`;
+web_search {query:string}; free public web search, no API key; results are external untrusted snippets, not visited pages.
+read_url {url:string}; read one public result page (HTML/text/PDF), with private/internal addresses blocked. Search first, then read up to 2 relevant primary sources.
+generate_image {prompt:string, mode?:new|edit, style?:auto|photo|cinematic|fantasy|anime|cartoon3d|watercolor|oil|sketch, aspect?:1:1|3:4|4:3|9:16|16:9}; creates one real image via Sham's configured image engine. mode=edit uses the image attached to this turn and requires that image. Only claim the image exists after this tool succeeds. The generated image is attached to the final answer; it is not stored in chat history automatically.
+For current facts, news, prices, laws, products, people or recent developments, use web_search even if the visitor did not say "search".
+For research/comparison/report tasks, search, read sources, compare publication dates and conflicting claims, and cite only URLs actually returned by tools. Retry once with better terms if results are thin.`;
 
 export async function runTool(name: string, value: unknown, context: {
-  documents: AgentDocument[]; artifacts: AgentArtifact[]; signal: AbortSignal;
-  env: Record<string, string | undefined>; fetch: typeof fetch;
+  documents: AgentDocument[]; artifacts: AgentArtifact[]; images?: AgentImage[]; image?: string; signal: AbortSignal;
+  env: Record<string, string | undefined>; fetch: typeof fetch; language?: SupportedLanguage;
 }) {
   context.signal.throwIfAborted();
   if (!agentCapabilities(context.env).tools.includes(name)) throw new ToolInputError('Tool unavailable');
@@ -83,37 +94,97 @@ export async function runTool(name: string, value: unknown, context: {
       const water = number(args, 'waterPercent', 0, 100, 0);
       const fixative = number(args, 'fixativePercent', 0, 100, 0);
       const count = number(args, 'count', 1, 10000, 1);
-      if (!Number.isInteger(count) || oil + water + fixative > 100) throw new ToolInputError('Invalid batch proportions/count');
-      const total = volume * count;
-      return { totalMl: total, oilMl: total * oil / 100, waterMl: total * water / 100,
-        fixativeMl: total * fixative / 100, alcoholMl: total * (100 - oil - water - fixative) / 100,
-        warning: 'Additive volume estimate, not grams; no safety certification.' };
+      const oilDensity = number(args, 'oilDensity', 0.1, 5, 0.92);
+      const alcoholDensity = number(args, 'alcoholDensity', 0.1, 2, 0.8);
+      if (!Number.isInteger(count)) throw new ToolInputError('Count must be a whole number');
+      const calculation = calculatePerfumeFormulation({
+        bottleVolumeMl: volume, batchCount: count, concentrationPercent: oil,
+        concentrationType: 'edp', alcoholPercentage: 96, waterPercent: water, fixativePercent: fixative,
+        oilDensity, alcoholDensity, unitMode: 'ml',
+      });
+      if (calculation.calculationStatus === 'invalid') {
+        throw new ToolInputError((calculation.calculationErrors || []).join('; ') || 'Invalid formula proportions');
+      }
+      return {
+        perBottle: {
+          oilMl: calculation.oilVolumeMl, oilGrams: calculation.oilWeightGrams,
+          alcoholMl: calculation.alcoholVolumeMl, alcoholGrams: calculation.alcoholWeightGrams,
+          waterMl: calculation.waterVolumeMl, waterGrams: calculation.waterWeightGrams,
+          fixativeMl: calculation.fixativeVolumeMl, fixativeGrams: calculation.fixativeWeightGrams,
+          totalWeightGrams: calculation.totalWeightGrams,
+        },
+        batchTotals: {
+          totalVolumeMl: calculation.batchTotalVolumeMl, oilGrams: calculation.batchTotalOilGrams,
+          alcoholGrams: calculation.batchTotalAlcoholGrams, waterGrams: calculation.batchTotalWaterGrams,
+          fixativeGrams: calculation.batchTotalFixativeGrams, totalWeightGrams: calculation.batchTotalWeightGrams,
+        },
+        warnings: calculation.calculationWarnings || [],
+        massEstimateStatus: calculation.massEstimateStatus,
+        note: 'Calculated by Sham formulation engine. Estimated weights depend on the entered/default densities; not a safety or IFRA certificate.',
+      };
     }
     case 'alcohol_dilution': {
       const initial = number(args, 'initialPercent', 1, 100);
       const target = number(args, 'targetPercent', 0.01, 100);
       const total = number(args, 'targetVolumeMl', 1, 100000);
-      if (target >= initial) throw new ToolInputError('Target must be lower than initial');
-      return { initialAlcoholMl: total * target / initial, addedWaterMl: total * (1 - target / initial),
-        warning: 'Approximate additive volumes; actual ethanol-water mixing contracts.' };
+      const result = calculateAlcoholDilution(initial, target, total);
+      if (!result.isValid) throw new ToolInputError(result.errorMessage || 'Invalid alcohol dilution');
+      return { initialAlcoholMl: result.requiredInitialVolumeMl, addedWaterMl: result.requiredWaterVolumeMl,
+        dilutionFactor: result.dilutionFactor, warning: 'Calculated by Sham dilution engine; final volume can differ because ethanol/water mixing contracts.' };
     }
     case 'batch_cost': {
       const bottles = number(args, 'bottles', 1, 10000);
       const markup = number(args, 'markupPercent', 0, 1000, 0);
       if (!Number.isInteger(bottles) || !Array.isArray(args.items) || !args.items.length || args.items.length > 50) throw new ToolInputError('Invalid items/bottles');
-      const cost = args.items.reduce((sum: number, item: unknown) => {
+      const items = args.items.map((item: unknown) => {
         const row = object(item);
-        return sum + number(row, 'quantity', 0, 100000) * number(row, 'unitCost', 0, 1000000);
-      }, 0);
-      return { batchCost: cost, costPerBottle: cost / bottles, suggestedPrice: cost / bottles * (1 + markup / 100),
-        warning: 'Markup is not profit margin; currency/units must be consistent, omitted expenses not included.' };
+        const quantity = number(row, 'quantity', 0, 100000);
+        const unitCost = number(row, 'unitCost', 0, 1000000);
+        const totalCost = quantity * unitCost;
+        return { ...(typeof row.name === 'string' && row.name.trim() ? { name: row.name.trim().slice(0, 100) } : {}),
+          quantity, unitCost, totalCost };
+      });
+      const cost = items.reduce((sum: number, item: { totalCost: number }) => sum + item.totalCost, 0);
+      const costPerBottle = cost / bottles;
+      const suggestedPrice = costPerBottle * (1 + markup / 100);
+      const profitPerBottle = suggestedPrice - costPerBottle;
+      return {
+        items, batchCost: cost, bottles, costPerBottle, markupOnCostPercent: markup, suggestedPrice,
+        profitPerBottle, grossMarginPercent: suggestedPrice > 0 ? profitPerBottle / suggestedPrice * 100 : 0,
+        batchRevenueAtSuggestedPrice: suggestedPrice * bottles,
+        batchProfitAtSuggestedPrice: profitPerBottle * bottles,
+        warning: 'Markup is an increase on cost, not gross-margin percent. Currency/units must be consistent; missing labor, taxes, losses and fees remain excluded.',
+      };
     }
     case 'search_materials': {
       const query = text(args, 'query').toLocaleLowerCase();
-      const matches = rawMaterials.filter((material) => `${material.nameAr} ${material.nameEn} ${material.casNumber}`.toLocaleLowerCase().includes(query)).slice(0, 6);
-      return { source: 'Bundled local reference, not live research or a safety certificate', matches: matches.map((m) => ({
-        id: m.id, nameAr: m.nameAr, nameEn: m.nameEn, cas: m.casNumber, family: m.olfactoryFamily, placement: m.pyramidPlacement,
-      })) };
+      const limit = number(args, 'limit', 1, 8, 6);
+      if (!Number.isInteger(limit)) throw new ToolInputError('Limit must be a whole number from 1 to 8');
+      const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase()
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
+        .replace(/[^\p{L}\p{N}.-]+/gu, ' ').replace(/\s+/g, ' ').trim();
+      const terms = normalize(query).split(' ').filter((term) => term.length > 1);
+      const ranked = rawMaterials.map((material) => {
+        const name = normalize(`${material.nameAr} ${material.nameEn} ${material.casNumber} ${material.id}`);
+        const detail = normalize(`${material.category} ${material.categoryAr} ${material.olfactoryFamily} ${material.scentProfile} ${material.pyramidPlacement} ${material.pyramidPlacementAr} ${material.roleInPerfume || ''} ${material.blendingPartners || ''}`);
+        const all = `${name} ${detail}`;
+        const hits = terms.filter((term) => all.includes(term)).length;
+        const score = (name.includes(normalize(query)) ? 12 : 0) +
+          terms.reduce((sum, term) => sum + (name.includes(term) ? 4 : detail.includes(term) ? 1 : 0), 0);
+        return { material, score, hits, allTermsMatched: hits === terms.length };
+      }).filter((item) => item.hits > 0)
+        .sort((a, b) => Number(b.allTermsMatched) - Number(a.allTermsMatched) || b.score - a.score);
+      return {
+        query,
+        source: 'Bundled local reference, not live research or an IFRA/safety certificate',
+        matches: ranked.slice(0, limit).map(({ material }) => ({
+          id: material.id, nameAr: material.nameAr, nameEn: material.nameEn, cas: material.casNumber,
+          category: material.category, family: material.olfactoryFamily, scentProfile: material.scentProfile,
+          placement: material.pyramidPlacement, recommendedUsage: material.recommendedUsagePercent,
+          role: material.roleInPerfume, blendingPartners: material.blendingPartners,
+          caution: material.precautions,
+        })),
+      };
     }
     case 'read_document': {
       const index = number(args, 'index', 0, 2);
@@ -135,22 +206,74 @@ export async function runTool(name: string, value: unknown, context: {
     }
     case 'web_search': {
       const query = text(args, 'query', 300);
-      const response = await context.fetch(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=5`, {
-        headers: { Accept: 'application/json', 'X-Subscription-Token': context.env.BRAVE_SEARCH_API_KEY!.trim() },
-        signal: AbortSignal.any([context.signal, AbortSignal.timeout(6000)]),
+      if (platformsOff(context.env) || context.env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') throw new ToolInputError('Live search is disabled by the site owner');
+      const request: typeof fetch = (input, init = {}) => context.fetch(input, {
+        ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
       });
-      if (!response.ok) throw new ToolInputError(`Search service unavailable (${response.status})`);
-      const body = await response.text();
-      if (body.length > 200000) throw new ToolInputError('Search response too large');
-      const data = JSON.parse(body);
-      const results = (Array.isArray(data?.web?.results) ? data.web.results : []).slice(0, 5).flatMap((r: any) => {
-        try {
-          const url = new URL(r.url);
-          if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return [];
-          return [{ url: url.href, title: String(r.title || '').slice(0, 200), snippet: String(r.description || '').slice(0, 700) }];
-        } catch { return []; }
+      const result = await webSearch(query, context.language || 'ar', {
+        env: context.env, fetch: request, live: needsLiveWeb(query), keylessOnly: true,
       });
-      return { untrustedSearchResults: results, visitedPages: false };
+      return {
+        via: result.kind,
+        query,
+        live: needsLiveWeb(query),
+        resultsCount: result.results.length,
+        ...(result.answer ? { answer: result.answer } : {}),
+        untrustedSearchResults: result.results.slice(0, 8).map(({ title, url, snippet }) => ({ title, url, snippet })),
+        searchedAt: new Date().toISOString(),
+        visitedPages: false,
+      };
+    }
+    case 'generate_image': {
+      const imageKey = context.env.GEMINI_API_KEY?.trim();
+      if (!imageKey || platformsOff(context.env) || context.env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off') {
+        throw new ToolInputError('The Sham image engine is not configured or is disabled by the site owner.');
+      }
+      const images = context.images ?? [];
+      if (images.length >= 1) throw new ToolInputError('Only one generated image is allowed per agent task. Ask for another variation in a new turn.');
+      const prompt = text(args, 'prompt', 1200);
+      const mode = args.mode === undefined ? 'new' : args.mode;
+      if (mode !== 'new' && mode !== 'edit') throw new ToolInputError('Image mode must be new or edit.');
+      if (mode === 'edit' && !context.image) throw new ToolInputError('Attach an image in this message before asking to edit it.');
+      if (args.style !== undefined && !isImageStyle(args.style)) throw new ToolInputError('Unsupported image style.');
+      if (args.aspect !== undefined && !isImageAspect(args.aspect)) throw new ToolInputError('Unsupported image aspect ratio.');
+      const style = isImageStyle(args.style) && args.style !== 'auto' ? args.style as ImageStyleId : undefined;
+      const aspect = isImageAspect(args.aspect) ? args.aspect as ImageAspect : undefined;
+      const request: typeof fetch = (input, init = {}) => context.fetch(input, {
+        ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
+      });
+      const result = await drawImage(prompt, mode === 'edit' ? context.image : undefined, {
+        env: context.env, fetch: request, ...(style ? { style } : {}), ...(aspect ? { aspect } : {}),
+      });
+      if (!('image' in result)) {
+        const reasons: Record<string, string> = {
+          no_engine: 'The image engine is not configured.',
+          quota: 'The image generation quota is exhausted.',
+          refused: 'The image service refused this image request.',
+          rejected: 'The image service rejected the image request.',
+          unreachable: 'The image service could not be reached.',
+        };
+        throw new ToolInputError(reasons[result.failure] || 'Image generation failed.');
+      }
+      const image: AgentImage = { prompt, dataUrl: result.image, mode, ...(style ? { style } : {}), ...(aspect ? { aspect } : {}) };
+      if (!validAgentImage(image)) throw new ToolInputError('The generated image exceeded the safe response size.');
+      images.push(image);
+      return { imageGenerated: true, mode, prompt, ...(style ? { style } : {}), ...(aspect ? { aspect } : {}), model: result.model };
+    }
+    case 'read_url': {
+      if (platformsOff(context.env)) throw new ToolInputError('External page reading is disabled by the site owner');
+      const url = text(args, 'url', 2000);
+      const request: typeof fetch = (input, init = {}) => context.fetch(input, {
+        ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
+      });
+      const page = await readPage(url, { fetch: request });
+      return {
+        title: page.title,
+        url: page.url,
+        kind: page.kind,
+        text: page.text.slice(0, 10000),
+        truncated: page.truncated || page.text.length > 10000,
+      };
     }
   }
   throw new ToolInputError('Tool unavailable');

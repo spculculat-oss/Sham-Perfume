@@ -25,6 +25,7 @@ const COPY = {
   barge_off: { ar: 'المقاطعة بالصوت مقفولة', en: 'Voice interruption off', fr: 'Interruption vocale désactivée', es: 'Interrupción por voz desactivada', it: 'Interruzione vocale disattivata', de: 'Unterbrechen per Stimme aus', ru: 'Перебивать голосом: выкл.', zh: '语音打断：关', tr: 'Sesle araya girme kapalı', fa: 'قطع با صدا خاموش' },
   barge_tip: { ar: 'لو شاهين بيقف لوحده من صوته هو، اقفلها أو استخدم سماعة أذن.', en: 'If Shaheen stops on his own voice, turn this off or use earphones.', fr: 'Si Shaheen s’arrête à cause de sa propre voix, désactivez ou utilisez des écouteurs.', es: 'Si Shaheen se detiene por su propia voz, desactívalo o usa auriculares.', it: 'Se Shaheen si ferma per la sua stessa voce, disattiva o usa gli auricolari.', de: 'Wenn Shaheen bei seiner eigenen Stimme stoppt, schalte es aus oder nutze Kopfhörer.', ru: 'Если Шахин останавливается от собственного голоса, выключите это или наденьте наушники.', zh: '如果 Shaheen 被自己的声音打断，请关闭此项或使用耳机。', tr: 'Shaheen kendi sesiyle duruyorsa bunu kapat veya kulaklık kullan.', fa: 'اگر شاهین با صدای خودش متوقف می‌شود، این را خاموش کنید یا از هدفون استفاده کنید.' },
   talk_in: { ar: 'شاهين بيسمعك بلغة: {lang} — اضغط عشان تغيّر', en: 'Shaheen hears you in {lang} — tap to change', fr: 'Shaheen vous entend en {lang} — touchez pour changer', es: 'Shaheen te escucha en {lang}: toca para cambiar', it: 'Shaheen ti ascolta in {lang} — tocca per cambiare', de: 'Shaheen hört dich auf {lang} – tippe zum Wechseln', ru: 'Шахин слушает вас на языке: {lang} — нажмите, чтобы сменить', zh: 'Shaheen 正在用{lang}聆听——点按切换', tr: 'Shaheen seni {lang} dinliyor — değiştirmek için dokun', fa: 'شاهین به {lang} گوش می‌دهد — برای تغییر بزنید' },
+  talk_language: { ar: 'لغة المحادثة', en: 'Conversation language', fr: 'Langue de conversation', es: 'Idioma de conversación', it: 'Lingua della conversazione', de: 'Gesprächssprache', ru: 'Язык разговора', zh: '对话语言', tr: 'Konuşma dili', fa: 'زبان گفتگو' },
   dialect: { ar: 'اللهجة', en: 'Dialect', fr: 'Dialecte', es: 'Dialecto', it: 'Dialetto', de: 'Dialekt', ru: 'Диалект', zh: '方言', tr: 'Lehçe', fa: 'لهجه' },
   dialect_auto: { ar: 'تلقائي', en: 'Automatic', fr: 'Automatique', es: 'Automático', it: 'Automatico', de: 'Automatisch', ru: 'Авто', zh: '自动', tr: 'Otomatik', fa: 'خودکار' },
   interrupt_hint: { ar: 'اضغط على شاهين عشان تقاطعه وتتكلم', en: 'Tap Shaheen to interrupt and speak', fr: 'Touchez Shaheen pour l’interrompre et parler', es: 'Toca a Shaheen para interrumpir y hablar', it: 'Tocca Shaheen per interromperlo e parlare', de: 'Tippe auf Shaheen, um zu unterbrechen und zu sprechen', ru: 'Нажмите на Шахина, чтобы перебить и говорить', zh: '点按 Shaheen 即可打断并开始说话', tr: 'Sözünü kesip konuşmak için Shaheen’e dokun', fa: 'برای قطع کردن و صحبت، روی شاهین بزنید' },
@@ -342,6 +343,19 @@ export function ShaheenVoiceStage({ language, voice }: {
 
       {menu && (
         <div className="relative flex flex-wrap items-center gap-2 border-t border-white/10 px-3 py-2 text-xs sm:px-4">
+          <label className="flex w-full items-center gap-2 rounded-full border border-white/15 bg-white/5 py-1 pe-2 ps-3 text-stone-200 sm:w-auto">
+            <Languages className="h-3.5 w-3.5 shrink-0 text-amber-200" aria-hidden="true" />
+            <span className="shrink-0">{L('talk_language')}</span>
+            <select
+              data-testid="voice-language-select"
+              value={voice.talkLanguage}
+              onChange={(event) => voice.setTalkLanguage(event.target.value as SupportedLanguage)}
+              className="min-w-0 flex-1 rounded-full border-0 bg-white/10 px-2 py-1 text-xs font-semibold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 [&>option]:text-stone-900 sm:max-w-64"
+              aria-label={L('talk_language')}
+            >
+              {SUPPORTED_LANGUAGES.map(({ code, nativeName }) => <option key={code} value={code}>{nativeName} ({code.toUpperCase()})</option>)}
+            </select>
+          </label>
           {voice.dialect && (
             <label className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 py-1 pe-1 ps-3 text-stone-200">
               <Languages className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" />

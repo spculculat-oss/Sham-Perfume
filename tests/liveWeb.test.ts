@@ -11,9 +11,10 @@ import type { GateAnswer } from '../src/utils/netGate';
 const TODAY = new Date('2026-11-16T12:00:00Z');
 
 test('a question about today (news, a live price, «روح للنت») is recognised; perfume, store and calculator questions are not', () => {
-  for (const q of ['روح للانترنت وحللى الاخبار انهاردة', 'ايه اخبار النهارده', 'أهم الأخبار', 'اخبار غزة ايه', 'اخبار حرب روسيا واوكرانيا اية', 'الدولار بكام النهارده', 'سعر الدهب كام',
+  for (const q of ['روح للانترنت وحللى الاخبار انهاردة', 'ارجع للانترنت وهاتلي ملابسات الحادث كاملة', 'ايه اخبار النهارده', 'أهم الأخبار', 'اخبار غزة ايه', 'اخبار حرب روسيا واوكرانيا اية', 'الدولار بكام النهارده', 'سعر الدهب كام',
+
     'دور على النت عن عطر سوفاج', 'ابحث في جوجل عن ديور', 'الجو عامل ايه النهارده', 'حصل ايه انهارده', 'قولي اخر اخبار العطور',
-    'what is the news today', 'search the web for oud prices', 'gold price today']) assert.equal(needsLiveWeb(q), true, q);
+    'what is the news today', 'search the web for oud prices', 'gold price today', 'قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية', 'كانت من أسبوع تقريباً، عربية البنزين اللي عملت حادثة على الدائري وانفجرت', 'كان إيه ملابسات الحادث؟', 'حادثة الوراق على الطريق الدائري']) assert.equal(needsLiveWeb(q), true, q);
   for (const q of ['ايه احسن عطر للجو الحار', 'طلبي وصل فين', 'فيه خصم النهارده؟', 'احسبلي تركيبة عود', 'العطر بيثبت ازاي', 'عايز عطر للشغل اليوم',
     'شوف لنتيجة التركيبة', 'مرحبا', 'نسبة الزيت للكحول كام', 'best perfume for summer']) assert.equal(needsLiveWeb(q), false, q);
   assert.equal(isLiveWebTalk('حللها اكتر', [{ role: 'user', text: 'اخبار النهارده' }, { role: 'assistant', text: '…' }]), true, 'a follow-up of the news');
@@ -27,8 +28,18 @@ test('the searches: today\'s top news when no topic is named, the topic (dated t
   assert.match(general[1]!, /العالمية/);
   assert.deepEqual(liveWebQueries('اخبار غزة ايه', 'ar', TODAY), ['أخبار غزة (الاثنين، 16 نوفمبر 2026)']);
   assert.deepEqual(liveWebQueries('اخبار حرب روسيا واوكرانيا اية', 'ar', TODAY), ['أخبار حرب روسيا واوكرانيا اية (الاثنين، 16 نوفمبر 2026)']);
+  assert.deepEqual(liveWebQueries('ارجع للانترنت وهاتلي ملابسات الحادث كاملة', 'ar', TODAY), ['ملابسات الحادث كاملة (الاثنين، 16 نوفمبر 2026)']);
   assert.deepEqual(liveWebQueries('search the web for oud prices', 'en', TODAY), ['oud prices (Monday, November 16, 2026)']);
+  assert.deepEqual(liveWebQueries('قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية', 'ar', TODAY), [
+    'آخر أخبار حرب إيران والولايات المتحدة اليوم الاثنين، 16 نوفمبر 2026',
+    'latest United States Iran war news today 2026-11-16',
+  ]);
   assert.match(liveWebQueries('what is the news today', 'en', TODAY)[0]!, /top news headlines today 2026-11-16/);
+  const accident = liveWebQueries('حادثة الوراق من اسبوع: عربية البنزين اللي عملت حادثة على الدائري وانفجرت', 'ar', TODAY);
+  assert.equal(accident.length, 3);
+  assert.match(accident[0]!, /البنزين.*الدائري.*الوراق/);
+  assert.match(accident[1]!, /ناقلة وقود/);
+  assert.match(accident[2]!, /fuel tanker.*Warraq.*Egypt/);
 });
 
 test('what the engine is told: today\'s date and the findings as material — or, when the search failed, to say so honestly', () => {
@@ -129,7 +140,10 @@ test('a follow-up of the news may ask the gate itself; a perfume question never 
   const follow = engineScript(['[[ويب: تأثير وصول حاملة الطائرات روزفلت على أسعار البترول]]', 'وصول الحاملة بيزود المخاطر، بس السوق شايف فايض في المعروض.']);
   const r = await executeChat(ask('حللها اكتر', [{ role: 'user', text: 'اخبار النهارده' }, { role: 'assistant', text: 'البترول نزل.' }]), { env, fetch: follow.request, webGate, now: () => TODAY });
   assert.match(JSON.stringify(follow.bodies[0]), /عندك «بوابة الإنترنت»/);
-  assert.deepEqual(asked.map((a) => a.q), ['تأثير وصول حاملة الطائرات روزفلت على أسعار البترول']);
+  assert.equal(asked.length, 3, 'a contextual follow-up triggers targeted live searches, then the engine can ask for a missing detail');
+  assert.match(asked[0]!.q, /أهم الأخبار اليوم/);
+  assert.match(asked[1]!.q, /أهم الأخبار العالمية/);
+  assert.equal(asked[2]!.q, 'تأثير وصول حاملة الطائرات روزفلت على أسعار البترول');
   assert.equal(follow.bodies.length, 2);
   assert.doesNotMatch(r.reply, /\[\[/);
 

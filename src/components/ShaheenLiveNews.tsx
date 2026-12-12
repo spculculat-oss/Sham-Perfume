@@ -6,7 +6,7 @@ import { formatLocalizedNumber } from '../لغات/numerals';
 import { makeNewsT } from '../لغات/newsL10n';
 import type { NewsTextKey } from '../لغات/newsKeys';
 import { NEWS_DESK_TEXT } from '../لغات/newsDeskL10n';
-import { storeLocalized } from '../لغات/storeL10n';
+import { localizedLiveNews } from '../لغات/liveNewsL10n';
 import { loadBundledNews, loadLiveNews, newsItemPicture, type NewsFile, type NewsItem } from '../utils/liveNews';
 import { isStaticHosting, requestApi } from '../utils/api';
 import { matchesNewsQuery, newsDate } from './news/newsDesk';
@@ -56,7 +56,7 @@ export function ShaheenLiveNews({ currentLang = 'ar', edition, query = '', clear
   const categories = useMemo(() => [...new Set((news?.items ?? []).map((item) => item.category))], [news]);
   const label = (category: string) => category === 'all' ? L('live_all') : L(`live_cat_${category}` as NewsTextKey);
   const items = (news?.items ?? []).filter((item) => (category === 'all' || item.category === category) && matchesNewsQuery(
-    query, storeLocalized(item.title, currentLang), storeLocalized(item.summary, currentLang), item.title.en, item.source, label(item.category),
+    query, localizedLiveNews(item.title, currentLang), localizedLiveNews(item.summary, currentLang), item.title.en, item.source, label(item.category),
   ));
   const updated = newsDate(news?.updatedAt, currentLang, { hour: '2-digit', minute: '2-digit' });
 
@@ -69,7 +69,7 @@ export function ShaheenLiveNews({ currentLang = 'ar', edition, query = '', clear
     {!news ? <p className="sn-state" role="status">{L('live_loading')}</p> : !news.items.length ? (
       <p className="sn-state">{L('live_empty')}</p>
     ) : <>
-      {news.editor === 'shaheen' && news.digest && <div className="sn-column"><h3>{L('live_digest')}</h3><p dir="auto">{storeLocalized(news.digest, currentLang)}</p></div>}
+      {news.editor === 'shaheen' && news.digest && <div className="sn-column"><h3>{L('live_digest')}</h3><p dir="auto">{localizedLiveNews(news.digest, currentLang)}</p></div>}
       {news.editor === 'feeds' && <p className="sn-muted sn-feed-note">{L('live_headlines')}</p>}
       {categories.length > 1 && <div className="sn-topics" role="group" aria-label={L('live_title')}>
         {['all', ...categories].map((id) => <button type="button" key={id} aria-pressed={category === id}
@@ -81,8 +81,8 @@ export function ShaheenLiveNews({ currentLang = 'ar', edition, query = '', clear
         <button type="button" className="sn-button" onClick={() => { setCategory('all'); setShown(8); clearSearch?.(); }}>{T('reset')}</button>
       </div> : <ol className="sn-live-grid">
         {items.slice(0, shown).map((item) => {
-          const title = storeLocalized(item.title, currentLang);
-          const summary = storeLocalized(item.summary, currentLang);
+          const title = localizedLiveNews(item.title, currentLang);
+          const summary = localizedLiveNews(item.summary, currentLang);
           const date = newsDate(item.publishedAt, currentLang);
           return <li key={item.id} className="sn-live-card">
             <PublisherPhoto key={item.image} item={item} lang={currentLang} />
@@ -91,7 +91,7 @@ export function ShaheenLiveNews({ currentLang = 'ar', edition, query = '', clear
               <p className="sn-meta"><Newspaper size={14} aria-hidden="true" /><bdi>{item.source}</bdi>{date && <><span aria-hidden="true">·</span><time dateTime={item.publishedAt}>{date}</time></>}</p>
               <h3 dir="auto" lang={title === item.original ? item.lang : undefined}><a href={item.url} target="_blank" rel="noopener noreferrer nofollow">{title}</a></h3>
               {summary && summary !== title && <p className="sn-summary" dir="auto">{summary}</p>}
-              {item.note && <p className="sn-source-note" dir="auto"><MessageCircle size={15} aria-hidden="true" /><span><b>{L('live_note')}</b> {storeLocalized(item.note, currentLang)}</span></p>}
+              {item.note && <p className="sn-source-note" dir="auto"><MessageCircle size={15} aria-hidden="true" /><span><b>{L('live_note')}</b> {localizedLiveNews(item.note, currentLang)}</span></p>}
               <div className="sn-story-actions">
                 <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="sn-text-link">{L('live_read')} <ExternalLink size={14} aria-hidden="true" /></a>
                 {!isStaticHosting && <ExplainButton item={item} lang={currentLang} />}

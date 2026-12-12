@@ -189,6 +189,12 @@ const ADDITIONAL_PAGE_PROMOS: PlatformPromo[] = [
     description: { ar: 'احفظ مسوداتك، أدر نسخ التركيبة، وتابع عملك من مساحة المشاريع.', en: 'Save drafts, manage formula versions, and continue your work from the project space.' },
     visual: 'formula',
   }),
+  makeTabPromo('perfume_academy', 'academy', {
+    tag: { ar: 'مدرسة شام للعطور', en: 'Sham Perfume School' },
+    title: { ar: 'اتعلّم العطور خطوة بخطوة على أدوات الموقع', en: 'Learn perfumery step by step with the site tools' },
+    description: { ar: 'منهج عملي: تقرا بطاقة المادة، تصنّف الرائحة، تبني أكورد، تحسب وتختبر وتشتري بأمان.', en: 'A hands-on curriculum: read a material sheet, classify scents, build accords, calculate, test and source safely.' },
+    visual: 'materials',
+  }),
   makeTabPromo('cosmetics', 'cosmetics', {
     tag: { ar: 'مختبر مستحضرات التجميل', en: 'Cosmetics formulator' },
     title: { ar: 'طوّر تركيبات العناية ومستحضرات التجميل', en: 'Develop cosmetic and personal-care formulas' },

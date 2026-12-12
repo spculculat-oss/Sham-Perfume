@@ -23,6 +23,7 @@ function fakeWeb() {
   const request = (async (input: string | URL | Request) => {
     const url = String(input instanceof Request ? input.url : input);
     calls.push(url);
+    if (url.includes('searx.example/search')) return new Response(JSON.stringify({ results: [{ title: 'SearXNG result', url: 'https://source.example/page', content: 'Returned by the configured instance.' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (url.includes('wikipedia.org/w/api.php')) return wiki(['عود', 'مسك', 'عنبر', 'زعفران', 'ورد']);
     if (url.includes('wikipedia.org/wiki/')) return html('صفحة الموسوعة', 'العود خشب عطري من شجر الأكويلاريا.');
     if (url.startsWith('https://example.com/')) return html('مثال', 'نص صفحة عامة للتجربة.');
@@ -69,6 +70,8 @@ test('a request is checked before anything goes out', () => {
   assert.ok(!empty.ok && empty.code === 'BAD_REQUEST');
   const ok = checkGateRequest({ kind: 'ask', bot: BOTS[0]!.id, q: '  عطور   الشتا ', lang: 'en' });
   assert.ok(ok.ok && ok.req.q === 'عطور الشتا' && ok.req.lang === 'en');
+  const live = checkGateRequest({ kind: 'search', bot: 'shaheen_workspace', q: 'ملابسات الحادث', lang: 'ar', live: true });
+  assert.ok(live.ok && live.req.live === true, 'explicit current-event intent reaches the search provider');
 });
 
 test('search, read and ask through the server gate — remembered, counted, limited', async () => {
@@ -113,6 +116,28 @@ test('search, read and ask through the server gate — remembered, counted, limi
   const tomorrow = await gate.fetch({ kind: 'search', bot, q: 'سؤال زيادة' });
   assert.equal(tomorrow.cached, false);
   assert.equal(gate.stats().total.search, 1);
+});
+
+test('the shared gateway searches the owner-configured SearXNG instance without a search API key', async () => {
+  const web = fakeWeb();
+  const gate = createNetGate({ env: { SHAM_SEARXNG_URL: 'https://searx.example' }, fetch: web.request, lookup: publicLookup });
+  const result = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: 'general web topic', lang: 'en' });
+  assert.equal(result.via, 'web');
+  assert.equal(result.sources[0]?.url, 'https://source.example/page');
+  assert.ok(web.calls.some((url) => url.includes('searx.example/search?')));
+  assert.equal(gate.stats().live, true);
+});
+
+test('the gateway honours explicit live lookups, refuses encyclopedia fallback, and recognizes Brave as live', async () => {
+  const web = fakeWeb();
+  const gate = createNetGate({ env: { BRAVE_SEARCH_API_KEY: 'test-brave-key' }, fetch: web.request, lookup: publicLookup });
+  const result = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: 'ملابسات الحادث كاملة', lang: 'ar', live: true });
+  assert.equal(result.sources.length, 0, 'missing live results are not replaced by encyclopedia articles');
+  assert.equal(web.calls.length, 3, 'the configured live provider plus both keyless news indexes were queried');
+  assert.ok(web.calls.some((url) => url.includes('api.search.brave.com')));
+  assert.ok(web.calls.some((url) => url.includes('news.google.com/rss/search')));
+  assert.ok(web.calls.some((url) => url.includes('www.bing.com/news/search')));
+  assert.equal(gate.stats().live, true, 'the status includes Brave, not only Google');
 });
 
 test('Google-only clock searches use the gate quota and expire quickly instead of serving stale time', async () => {

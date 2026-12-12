@@ -61,11 +61,15 @@ import {
   ThumbsUp,
   X,
   MessageSquarePlus,
+  GraduationCap,
+  ClipboardList,
 } from 'lucide-react';
 // «جديد من جوجل استوديو»: حركة «motion/react» بمقاطع AnimatePresence واحترام تفضيل تقليل الحركة.
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 // «نظافة اللغة الرقمية»: حقل ساعات الثبات في نموذج التقييم يتبع لغة الموقع لا لغة المتصفح.
 import { LocalizedNumberInput } from './LocalizedNumberInput';
+// عدد البوابات بيتكتب بأرقام لغة الموقع (والمنهج بيضيف بوابة من غير ما نعدّل نصوص ١٣ لغة).
+import { formatLocalizedNumber } from '../لغات/numerals';
 // «جديد من جوجل استوديو»: تقييمات التركيبات الإيجابية (تبويب «تقييمات العطور»).
 import {
   addFormulaReview,
@@ -141,8 +145,8 @@ interface PortalDefinition {
 const S = {
   hero_badge: { ar: 'البوابة الرئيسية المتكاملة لجميع أقسام المعمل ومنصات العطور', en: 'Integrated Master Command Suite for All Laboratory & Perfume Portals', fr: 'Suite de commande intégrée pour tous les portails laboratoire & parfum', es: 'Suite de mando integrada para todos los portales de laboratorio y perfumes', it: 'Suite di comando integrata per tutti i portali laboratorio e profumi', de: 'Integrierte Master-Suite für alle Labor- und Parfümportale', ru: 'Единый командный центр всех разделов лаборатории и парфюмерии', zh: '覆盖全部实验室与香水门户的一体化指挥中心', tr: 'Tüm laboratuvar ve parfüm portalları için entegre komuta merkezi', fa: 'مرکز فرماندهی یکپارچه همه بخش‌های آزمایشگاه و پلتفرم عطر', is: 'Samþætt stjórnstöð fyrir allar rannsóknarstofu- og ilmvatnsgáttir', sq: 'Qendra e integruar për të gjitha portalet e laboratorit dhe parfumerisë', ps: 'د لابراتوار او عطرونو د ټولو پورټلونو یوځای شوی مرکز' },
   hero_title: { ar: 'صمم عطرك مع شام', en: 'Design Your Perfume with Sham', fr: 'Créez votre parfum avec Sham', es: 'Diseña tu perfume con Sham', it: 'Crea il tuo profumo con Sham', de: 'Gestalten Sie Ihr Parfüm mit Sham', ru: 'Создайте свой аромат с Sham', zh: '与 Sham 一同设计您的香水', tr: 'Parfümünüzü Sham ile tasarlayın', fa: 'عطر خود را با شام بسازید', is: 'Hannaðu ilmvatnið þitt með Sham', sq: 'Dizajnoni parfumin tuaj me Sham', ps: 'خپل عطر له شام سره ډیزاین کړئ' },
-  hero_sub: { ar: 'نوافذ احترافية حية تجمع كافة منافذ وأقسام الموقع', en: 'Live Interactive Windows Connecting All 12 Laboratory Portals', fr: 'Fenêtres interactives reliant les 12 portails du laboratoire', es: 'Ventanas interactivas que conectan los 12 portales del laboratorio', it: 'Finestre interattive che collegano i 12 portali del laboratorio', de: 'Interaktive Fenster, die alle 12 Laborportale verbinden', ru: 'Живые интерактивные окна, объединяющие все 12 порталов', zh: '连接全部 12 个实验室门户的实时互动窗口', tr: '12 laboratuvar portalını birleştiren canlı etkileşimli pencereler', fa: 'پنجره‌های تعاملی زنده که هر ۱۲ درگاه آزمایشگاه را به هم متصل می‌کنند', is: 'Gagnvirkir gluggar sem tengja allar 12 rannsóknarstofugáttir', sq: 'Dritare ndërvepruese që lidhin të 12 portalet e laboratorit', ps: 'متقابلې کړکۍ چې د لابراتوار ټول ۱۲ پورټلونه سره نښلوي' },
-  hero_p: { ar: 'مرحباً بك في المركز القيادي الموحد. استعرض أدناه نوافذ الأقسام الاثني عشر التفاعلية؛ حيث تتغير الأيقونات والمحتويات تلقائياً داخل كل نافذة لتعرض لك آخر الأخبار، الحسابات اللحظية، وتحديثات المعمل كأنه خبر متجدد مباشر عن كل منفذ.', en: 'Welcome to your unified command lab. Explore the 12 dynamic interactive portals below with continuous updates, real-time molecular calculations, and industry insights.', fr: 'Bienvenue dans votre laboratoire de commandement unifié. Explorez les 12 portails interactifs ci-dessous : mises à jour continues, calculs moléculaires en temps réel et analyses du secteur.', es: 'Bienvenido a tu laboratorio de mando unificado. Explora los 12 portales interactivos con actualizaciones continuas, cálculos moleculares en tiempo real y análisis del sector.', it: 'Benvenuto nel tuo laboratorio di comando unificato. Esplora i 12 portali interattivi con aggiornamenti continui, calcoli molecolari in tempo reale e analisi di settore.', de: 'Willkommen in Ihrem vereinheitlichten Kommandolabor. Entdecken Sie die 12 interaktiven Portale mit fortlaufenden Updates, Echtzeitberechnungen und Branchenanalysen.', ru: 'Добро пожаловать в единый командный центр. Изучите 12 интерактивных порталов ниже: непрерывные обновления, расчёты в реальном времени и отраслевые обзоры.', zh: '欢迎来到统一指挥实验室。下方 12 个互动门户持续更新，提供实时分子计算与行业洞察。', tr: 'Birleşik komuta laboratuvarınıza hoş geldiniz. Aşağıdaki 12 etkileşimli portal; sürekli güncellemeler, gerçek zamanlı hesaplamalar ve sektör analizleri sunar.', fa: 'به مرکز فرماندهی یکپارچه خوش آمدید. ۱۲ درگاه تعاملی زیر را کاوش کنید: به‌روزرسانی مداوم، محاسبات مولکولی لحظه‌ای و تحلیل‌های صنعت.', is: 'Velkomin í sameinaða rannsóknarstofu. Skoðaðu 12 gagnvirkar gáttir hér að neðan með stöðugum uppfærslum, rauntímaútreikningum og innsýn úr greininni.', sq: 'Mirë se vini në laboratorin e unifikuar. Eksploroni 12 portalet ndërvepruese më poshtë me përditësime të vazhdueshme, llogaritje në kohë reale dhe analiza të industrisë.', ps: 'یوځای شوي لابراتوار ته ښه راغلاست. لاندې ۱۲ متقابل پورټلونه وګورئ چې پرله‌پسې تازه معلومات، د مالیکولي محاسبې په ژوندۍ بڼه او د صنعت شننې وړاندې کوي.' },
+  hero_sub: { ar: 'نوافذ احترافية حية تجمع كافة منافذ وأقسام الموقع', en: 'Live interactive windows connecting every laboratory portal', fr: 'Fenêtres interactives reliant tous les portails du laboratoire', es: 'Ventanas interactivas que conectan todos los portales del laboratorio', it: 'Finestre interattive che collegano tutti i portali del laboratorio', de: 'Interaktive Fenster, die alle Laborportale verbinden', ru: 'Живые интерактивные окна, объединяющие все порталы лаборатории', zh: '连接全部实验室门户的实时互动窗口', tr: 'Tüm laboratuvar portallarını birleştiren canlı etkileşimli pencereler', fa: 'پنجره‌های تعاملی زنده که همه درگاه‌های آزمایشگاه را به هم متصل می‌کنند', is: 'Gagnvirkir gluggar sem tengja allar rannsóknarstofugáttir', sq: 'Dritare ndërvepruese që lidhin të gjitha portalet e laboratorit', ps: 'متقابلې کړکۍ چې د لابراتوار ټول پورټلونه سره نښلوي' },
+  hero_p: { ar: 'مرحباً بك في المركز القيادي الموحد. استعرض أدناه نوافذ الأقسام التفاعلية؛ حيث تتغير الأيقونات والمحتويات تلقائياً داخل كل نافذة لتعرض لك آخر الأخبار، الحسابات اللحظية، وتحديثات المعمل كأنه خبر متجدد مباشر عن كل منفذ.', en: 'Welcome to your unified command lab. Explore the interactive portals below with continuous updates, real-time calculations, and industry insights.', fr: 'Bienvenue dans votre laboratoire de commandement unifié. Explorez les portails interactifs ci-dessous : mises à jour continues, calculs en temps réel et analyses du secteur.', es: 'Bienvenido a tu laboratorio de mando unificado. Explora los portales interactivos con actualizaciones continuas, cálculos en tiempo real y análisis del sector.', it: 'Benvenuto nel tuo laboratorio di comando unificato. Esplora i portali interattivi con aggiornamenti continui, calcoli in tempo reale e analisi di settore.', de: 'Willkommen in Ihrem vereinheitlichten Kommandolabor. Entdecken Sie die interaktiven Portale mit fortlaufenden Updates, Echtzeitberechnungen und Branchenanalysen.', ru: 'Добро пожаловать в единый командный центр. Изучите интерактивные порталы ниже: непрерывные обновления, расчёты в реальном времени и отраслевые обзоры.', zh: '欢迎来到统一指挥实验室。下方互动门户持续更新，提供实时计算与行业洞察。', tr: 'Birleşik komuta laboratuvarınıza hoş geldiniz. Aşağıdaki etkileşimli portallar; sürekli güncellemeler, gerçek zamanlı hesaplamalar ve sektör analizleri sunar.', fa: 'به مرکز فرماندهی یکپارچه خوش آمدید. درگاه‌های تعاملی زیر را کاوش کنید: به‌روزرسانی مداوم، محاسبات لحظه‌ای و تحلیل‌های صنعت.', is: 'Velkomin í sameinaða rannsóknarstofu. Skoðaðu gagnvirkar gáttir hér að neðan með stöðugum uppfærslum, rauntímaútreikningum og innsýn úr greininni.', sq: 'Mirë se vini në laboratorin e unifikuar. Eksploroni portalet ndërvepruese më poshtë me përditësime të vazhdueshme, llogaritje në kohë reale dhe analiza të industrisë.', ps: 'یوځای شوي لابراتوار ته ښه راغلاست. لاندې متقابل پورټلونه وګورئ چې پرله‌پسې تازه معلومات، د مالیکولي محاسبې په ژوندۍ بڼه او د صنعت شننې وړاندې کوي.' },
   live_status_lbl: { ar: 'حالة التحديث:', en: 'Live Status:', fr: 'Statut :', es: 'Estado:', it: 'Stato:', de: 'Status:', ru: 'Статус:', zh: '实时状态：', tr: 'Durum:', fa: 'وضعیت به‌روزرسانی:', is: 'Staða í beinni:', sq: 'Gjendja në kohë reale:', ps: 'ژوندۍ وضع:' },
   live_status_val: { ar: 'بث أخبار حي ومستمر', en: 'Continuous Live Feed', fr: 'Flux continu en direct', es: 'Transmisión continua en vivo', it: 'Flusso continuo in diretta', de: 'Kontinuierlicher Live-Feed', ru: 'Непрерывная живая лента', zh: '持续实时推送', tr: 'Kesintisiz canlı akış', fa: 'جریان زنده و مداوم اخبار', is: 'Stöðug bein útsending', sq: 'Transmetim i vazhdueshëm', ps: 'پرله‌پسې ژوندۍ خپرونه' },
   climate_lbl: { ar: 'البلد والمناخ:', en: 'Country & Climate:', fr: 'Pays et climat :', es: 'País y clima:', it: 'Paese e clima:', de: 'Land & Klima:', ru: 'Страна и климат:', zh: '国家与气候：', tr: 'Ülke ve iklim:', fa: 'کشور و اقلیم:', is: 'Land og loftslag:', sq: 'Shteti dhe klima:', ps: 'هېواد او اقلیم:' },
@@ -155,7 +159,7 @@ const S = {
   consult_ai: { ar: 'استشر الخبير شاهين', en: 'Consult Master Shahin', fr: 'Consulter Maître Shahin', es: 'Consultar al Maestro Shahin', it: 'Consulta il Maestro Shahin', de: 'Meister Shahin fragen', ru: 'Спросить мастера Шахина', zh: '咨询 Shahin 大师', tr: 'Usta Shahin’e danış', fa: 'مشورت با استاد شاهین', is: 'Ráðfærðu þig við Shahin meistara', sq: 'Konsulto Mjeshtrin Shahin', ps: 'له استاد شاهین سره مشوره وکړئ' },
   alt_hero: { ar: 'معمل صمم عطرك مع شام', en: 'Design Your Perfume with Sham lab', fr: 'Laboratoire — créez votre parfum avec Sham', es: 'Laboratorio — diseña tu perfume con Sham', it: 'Laboratorio — crea il tuo profumo con Sham', de: 'Labor — Gestalten Sie Ihr Parfüm mit Sham', ru: 'Лаборатория «Создай свой аромат с Sham»', zh: '与 Sham 一起设计香水的实验室', tr: 'Parfümünüzü Sham ile tasarlayın laboratuvarı', fa: 'آزمایشگاه ساخت عطر با شام', is: 'Rannsóknarstofa Sham fyrir ilmvatn', sq: 'Laboratori i parfumerisë Sham', ps: 'د شام د عطرو لابراتوار' },
   network_badge: { ar: 'شبكة منافذ منصة شام الحرفية', en: 'Sham Artisanal Portals Network', fr: 'Réseau des portails artisanaux Sham', es: 'Red de portales artesanales de Sham', it: 'Rete dei portali artigianali Sham', de: 'Sham-Portalnetzwerk für Handwerkskunst', ru: 'Сеть порталов ремесленной платформы Sham', zh: 'Sham 匠心门户网络', tr: 'Sham zanaat portal ağı', fa: 'شبکه درگاه‌های صنعتگری شام', is: 'Net gátta Sham fyrir handverksilm', sq: 'Rrjeti i portaleve artizanale Sham', ps: 'د شام د لاسي عطر جوړونې د پورټلونو شبکه' },
-  hero_quote: { ar: '«12 منفذاً تخصصياً يجمع كل ما يحتاجه صانع العطور من الحسابات الرياضية الدقيقة إلى الأخبار العالمية وأسرار الصنعة»', en: '«12 specialized portals uniting precision compounding mathematics, world industry reports, and artisan secrets»', fr: '« 12 portails spécialisés réunissant mathématiques de précision, rapports mondiaux et secrets d’atelier »', es: '«12 portales especializados que unen matemáticas de precisión, informes mundiales y secretos artesanales»', it: '«12 portali specializzati che uniscono matematica di precisione, report mondiali e segreti artigianali»', de: '«12 spezialisierte Portale — Präzisionsmathematik, Weltberichte und Handwerksgeheimnisse»', ru: '«12 специализированных порталов: точные расчёты, мировые обзоры и секреты мастерства»', zh: '「12 个专业门户：从精密计算到全球资讯与匠艺秘诀」', tr: '«12 uzman portal: hassas hesaplamalar, dünya raporları ve zanaat sırları»', fa: '«۱۲ درگاه تخصصی: از محاسبات دقیق تا اخبار جهانی و رازهای صنعتگری»', is: '„12 sérhæfðar gáttir sameina nákvæma blöndunarútreikninga, fréttir úr alþjóðlegum iðnaði og leyndardóma handverksins.“', sq: '„12 portale të specializuara bashkojnë llogaritjet e sakta të formulimit, lajmet botërore të industrisë dhe sekretet artizanale.“', ps: '«۱۲ پورټلونه دقیق فورمولونه، د نړیوال صنعت خبرونه او د عطر جوړونې رازونه سره یوځای کوي.»' },
+  hero_quote: { ar: '«منافذ تخصصية تجمع كل ما يحتاجه صانع العطور من الحسابات الرياضية الدقيقة إلى الأخبار العالمية وأسرار الصنعة»', en: '«Specialized portals uniting precision compounding mathematics, world industry reports, and artisan secrets»', fr: '« Des portails spécialisés réunissant mathématiques de précision, rapports mondiaux et secrets d’atelier »', es: '«Portales especializados que unen matemáticas de precisión, informes mundiales y secretos artesanales»', it: '«Portali specializzati che uniscono matematica di precisione, report mondiali e segreti artigianali»', de: '«Spezialisierte Portale — Präzisionsmathematik, Weltberichte und Handwerksgeheimnisse»', ru: '«Специализированные порталы: точные расчёты, мировые обзоры и секреты мастерства»', zh: '「专业门户：从精密计算到全球资讯与匠艺秘诀」', tr: '«Uzman portallar: hassas hesaplamalar, dünya raporları ve zanaat sırları»', fa: '«درگاه‌های تخصصی: از محاسبات دقیق تا اخبار جهانی و رازهای صنعتگری»', is: '„Sérhæfðar gáttir sameina nákvæma blöndunarútreikninga, fréttir úr alþjóðlegum iðnaði og leyndardóma handverksins.“', sq: '„Portale të specializuara bashkojnë llogaritjet e sakta të formulimit, lajmet botërore të industrisë dhe sekretet artizanale.“', ps: '«تخصصي پورټلونه دقیق فورمولونه، د نړیوال صنعت خبرونه او د عطر جوړونې رازونه سره یوځای کوي.»' },
   dispatch_lbl: { ar: 'نشرة منافذ المعمل', en: 'Lab Portals Dispatch', fr: 'Dépêche des portails', es: 'Boletín de portales', it: 'Bollettino dei portali', de: 'Portal-Depesche', ru: 'Бюллетень порталов', zh: '实验室门户快讯', tr: 'Portal bülteni', fa: 'نامه اطلاعاتی درگاه‌ها', is: 'Fréttir frá rannsóknarstofugáttum', sq: 'Buletini i portaleve të laboratorit', ps: 'د لابراتوار پورټلونو خبرپاڼه' },
   updates_every: { ar: 'تحديث دوري كل 4 ثوانٍ:', en: 'Live updates every 4s:', fr: 'Mises à jour toutes les 4 s :', es: 'Actualización cada 4 s:', it: 'Aggiornamenti ogni 4 s:', de: 'Updates alle 4 Sek.:', ru: 'Обновление каждые 4 с:', zh: '每 4 秒刷新：', tr: 'Her 4 sn’de güncelleme:', fa: 'به‌روزرسانی هر ۴ ثانیه:', is: 'Beinar uppfærslur á 4 sekúndna fresti:', sq: 'Përditësime çdo 4 sekonda:', ps: 'ژوندۍ تازه‌کېدنه هر ۴ ثانیې:' },
   pause_cycle: { ar: 'إيقاف التدوير التلقائي', en: 'Pause Auto-Cycle', fr: 'Suspendre le cycle auto', es: 'Pausar ciclo automático', it: 'Pausa ciclo automatico', de: 'Auto-Rotation pausieren', ru: 'Остановить автопрокрутку', zh: '暂停自动轮播', tr: 'Otomatik döngüyü durdur', fa: 'توقف چرخش خودکار', is: 'Gera hlé á sjálfvirkri hringrás', sq: 'Ndalo ciklin automatik', ps: 'اتومات ګرځېدل ودروئ' },
@@ -681,6 +685,58 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           metric: 'تأثير السيليدج',
           timestamp: 'كيمياء العطور',
           actionHint: 'استعراض الجزيئات الحديثة',
+        },
+      ],
+    },
+
+    // 4.b «مدرسة شام للعطور»: the learning curriculum sits with the references, not the calculators.
+    {
+      id: 'portal_academy',
+      targetTab: 'academy',
+      category: 'knowledge',
+      titleAr: 'مدرسة شام للعطور — منهج تعليمي وتدريبي',
+      titleEn: 'Sham Perfume School — a hands-on curriculum',
+      subtitleAr: 'منهج من ٦ وحدات و٣٤ درساً: الشم واللغة العطرية، بطاقة المادة، الخامات، الجزيئات، بناء التركيبة، والأمان والشراء',
+      accentColor: 'from-amber-700 to-stone-800 text-amber-400 bg-amber-500/10',
+      borderGlow: 'hover:border-amber-500/50 hover:shadow-amber-900/10',
+      icons: [GraduationCap, ClipboardList, BookOpen, Layers],
+      statsBadge: '٦ وحدات · ٣٤ درساً · ٣٤ تدريباً',
+      news: [
+        {
+          id: 'ac1',
+          badge: 'قراءة بطاقة المادة',
+          title: '١٤ حقل تحكم قرارك قبل أول قطرة: الاسم والمرادفات، العائلة، الوصف، القوة، الجرعة، الحد، الذوبان، التخزين',
+          description: 'تدريب على ثلاث بطاقات مواد مختلفة النوع، وتنبيه لكل فخ متكرر: تصنيف بالاستخدام بدل الرائحة، أو تطبيق حد المنتج النهائي على الزيت المركز.',
+          metric: 'بطاقة + ٣ تدريبات',
+          timestamp: 'الوحدة الثانية',
+          actionHint: 'افتح درس قراءة البطاقة',
+        },
+        {
+          id: 'ac2',
+          badge: 'لغة الوصف',
+          title: '١٧ عائلة عطرية و٤٦ واصفاً بمعانيها وأمثلتها — من «حلو» إلى وصف دقيق',
+          description: 'كل واصف له معنى وأمثلة من الخامات، مع تحذير للخطأ الشائع في كل عائلة، عشان التصنيف يبقى ثابت في دفترك.',
+          metric: '١٧ عائلة · ٤٦ واصفاً',
+          timestamp: 'الوحدة الأولى',
+          actionHint: 'استعرض العائلات والواصفات',
+        },
+        {
+          id: 'ac3',
+          badge: 'بناء التركيبة',
+          title: 'أكورد من ٥ أدوار: شخصية، ناشر، تثبيت، لمسة، وجسر — ثم حساب الأوزان والتعتيق والاختبار الأعمى',
+          description: 'الوحدة الخامسة تربط الحساب بالتنفيذ: تحويل النسب لأوزان، توزيع المراحل، الكحول والتعتيق، ثم تقييم بدرجات بدل الانطباع.',
+          metric: '٥ أدوار · ٧ دروس',
+          timestamp: 'الوحدة الخامسة',
+          actionHint: 'ابدأ بناء الأكورد',
+        },
+        {
+          id: 'ac4',
+          badge: 'الشراء والأمان',
+          title: 'الحدود والحساسية والأكسدة، ثم شهادات المورّد (SDS · CoA · TDS) وفحص ٥ نقاط قبل الاستخدام',
+          description: 'وخد بالك: المنهج تعليمي وليس بديلاً عن شهادة الدفعة أو وثائق السلامة، والأرقام المذكورة أمثلة شائعة للتدريب.',
+          metric: '١٠ أسئلة للمورّد',
+          timestamp: 'الوحدة السادسة',
+          actionHint: 'راجع وحدة الشراء',
         },
       ],
     },
@@ -1211,6 +1267,13 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     },
   ];
 
+  /** عدد البوابات بيتحسب من القايمة نفسها، والرقم المكتوب في النص بيتستبدل بأرقام لغة الموقع. */
+  const portalCount = portals.length;
+  const countLabel = (label: string, count: number) =>
+    label.replace(/[0-9٠-٩۰-۹]+/, formatLocalizedNumber(currentLang, count));
+  const portalsInCategory = (category: PortalDefinition['category']) =>
+    portals.filter((portal) => portal.category === category).length;
+
   // Auto-rotation interval for news & icons
   useEffect(() => {
     if (!isAutoCycling) return;
@@ -1645,7 +1708,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           <h2 className="text-xl sm:text-2xl font-bold font-serif-luxury text-stone-900 flex items-center gap-2">
             <span>{L('zone3_title')}</span>
             <span className="text-xs font-sans font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300">
-              {L('portals_badge')}
+              {countLabel(L('portals_badge'), portalCount)}
             </span>
           </h2>
           <p className="text-xs text-stone-500 mt-0.5">
@@ -1656,11 +1719,11 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         {/* Clean Segmented Filter Tabs (Zero-Pill discipline) */}
         <div className="flex items-center gap-1 p-1 bg-stone-200/80 rounded-xl overflow-x-auto max-w-full">
           {[
-            { id: 'all', label: L('cat_all') },
-            { id: 'lab', label: L('cat_lab') },
-            { id: 'knowledge', label: L('cat_knowledge') },
-            { id: 'business', label: L('cat_business') },
-            { id: 'ai_news', label: L('cat_ai') },
+            { id: 'all', label: countLabel(L('cat_all'), portalCount) },
+            { id: 'lab', label: countLabel(L('cat_lab'), portalsInCategory('lab')) },
+            { id: 'knowledge', label: countLabel(L('cat_knowledge'), portalsInCategory('knowledge')) },
+            { id: 'business', label: countLabel(L('cat_business'), portalsInCategory('business')) },
+            { id: 'ai_news', label: countLabel(L('cat_ai'), portalsInCategory('ai_news')) },
             // «جديد من جوجل استوديو»: تبويب تقييمات العطور الإيجابية.
             { id: 'perfume_reviews', label: `${L('cat_reviews')} (${formulaReviews.length})` },
           ].map((cat) => (
@@ -1715,6 +1778,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           return (
             <div
               key={portal.id}
+              data-portal-id={portal.id}
               onClick={() => handleCardClick(portal)}
               className={`group relative flex flex-col justify-between bg-white rounded-2xl border border-stone-200/90 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden cursor-pointer ${portal.borderGlow}`}
             >

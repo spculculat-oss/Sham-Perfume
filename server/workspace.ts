@@ -1,13 +1,13 @@
 import { blockBuilderReply, parseToolSpec, runTool, TOOL_BUILDER_INSTRUCTION } from '../src/utils/shaheenToolBuilder';
 import { REAL_PHOTO_INSTRUCTION, realPhotoReply, wantsRealPhoto } from '../src/utils/realPhotos';
 import { IMAGE_CRAFT_INSTRUCTION, IMAGE_HONESTY_INSTRUCTION, craftEditPrompt, craftImagePrompt, isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
-import { CONTINUITY_INSTRUCTION, contextualMessage, conversationFocus, isContextFollowUp } from '../src/utils/conversationContext';
+import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, conversationFocus, isContextFollowUp } from '../src/utils/conversationContext';
 /**
  * «مساحة شاهين»: Shaheen as a general assistant — any subject, not perfume only.
  *   /api/workspace/status   what is open right now (no vendor names: visitors never see them)
  *   /api/workspace/ask      a conversation (chat, a multi-step plan, a summary), with the visitor's files as context
  *                           and, on request, live web results with their links
- *   /api/workspace/search   web search: the AI platform's own search when it has one, else the free encyclopedia API
+ *   /api/workspace/search   web search: configured providers (including self-hosted SearXNG), else the free encyclopedia API
  *   /api/workspace/read     a public page or PDF read as text (SSRF-guarded: public addresses only, size and time caps)
  *   /api/workspace/image    an image made or edited by the AI platform (503 NO_IMAGE_ENGINE → an honest unavailable message; no external generator fallback)
  *   /api/workspace/video/*  real moving footage from the professional video engine (off until the owner turns it on;
@@ -17,6 +17,8 @@ import { CONTINUITY_INSTRUCTION, contextualMessage, conversationFocus, isContext
  * nothing of the visitor's files is stored here.
  */
 import express from 'express';
+import { DomUtils, parseDocument } from 'htmlparser2';
+import { SaxesParser } from 'saxes';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
@@ -28,15 +30,28 @@ import {
 import { ImageReadError, readImage } from './imageReader';
 import { callEngine, engineStatuses, failureDetail, fastGeminiModel, groundingSources, GEMINI_DEFAULT_MODEL, type EngineFailure, type EngineTurn } from './core/engines';
 import { googleHealth } from './core/googleHealth';
-import { needsLiveWeb } from '../src/utils/liveWeb';
+import { liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
+import { asksForSources, hideUnrequestedSources } from '../src/utils/chatSources';
 import { RateLimiter, clientKey } from './core/rateLimit';
 import { cleanVideoRequest, dailyLimit, DailyBudget, readJob, signJob, startVideo, videoAccess, videoBytes, VideoError, videoStatus } from './videoEngine';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../src/types/i18n';
+import { SEARXNG_INSTANCE } from '../src/data/searxngInstance';
 import { adminSecret } from './core/adminSecret';
 
 type Env = Record<string, string | undefined>;
 type Lookup = (host: string) => Promise<string[]>;
-export interface WorkspaceOptions { env?: Env; fetch?: typeof fetch; lookup?: Lookup; videoBudget?: DailyBudget; health?: EngineHealth }
+const DEFAULT_SEARXNG_URL = SEARXNG_INSTANCE.endpoint;
+const searxConfigured = (env: Env) => env.SHAM_SEARXNG_URL?.trim().toLowerCase() !== 'off'
+  && Boolean(env.SHAM_SEARXNG_URL?.trim() || env.NODE_ENV === 'production');
+export interface WorkspaceWebGate {
+  fetch(body: unknown): Promise<{
+    answer?: string;
+    sources: SearchResult[];
+    via: 'web' | 'encyclopedia' | 'page';
+    page?: { url: string; title: string; text: string; truncated: boolean };
+  }>;
+}
+export interface WorkspaceOptions { env?: Env; fetch?: typeof fetch; lookup?: Lookup; videoBudget?: DailyBudget; health?: EngineHealth; webGate?: WorkspaceWebGate }
 
 /** The AI platforms a workspace turn may use, best first (live search has its own route). */
 const ORDER = ['gemini', 'openai', 'claude', 'deepseek', 'openrouter', 'self_hosted'] as const;
@@ -52,12 +67,18 @@ export const languageOf = (value: unknown): SupportedLanguage => (typeof value =
 
 /** Who Shaheen is in the workspace: a general assistant (perfume is his deepest specialty, not his limit). */
 export type WorkspaceTask = 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks';
+export function workspaceLanguageDirective(language: SupportedLanguage): string {
+  const name = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeName || 'العربية';
+  return `HIGHEST-PRIORITY LANGUAGE RULE: The visitor selected ${name} (${language}) in the interface. Use ${name} for all visitor-facing writing: answers, explanations, summaries, search takeaways, tool plans, JSON field values, generated content, and code comments/UI copy when applicable. Do your private planning and reasoning in ${name} too, but never reveal private chain-of-thought; provide only the useful answer or a brief rationale. Do not let the language of these instructions, the visitor's message, quoted files, or search results change the selected language. Do not mix in Arabic or English unless the visitor asks for it or it is a proper name, code, or technical term.`;
+}
+
 export function workspaceInstruction(language: SupportedLanguage, task: WorkspaceTask = 'chat'): string {
-  const name = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.name || 'العربية';
+  const name = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeName || 'العربية';
+  const finish = (instruction: string) => `${instruction}\n\n${workspaceLanguageDirective(language)}`;
   const base = `${CONTINUITY_INSTRUCTION}\n${REAL_PHOTO_INSTRUCTION}\nأنت «شاهين»، مساعد ذكاء اصطناعي شامل داخل منصة «شام». بتساعد في أي موضوع: كتابة، ترجمة، دراسة وشرح، برمجة ومواقع، تحليل بيانات وجداول، أفكار وتسويق، شغل ومستندات، أسئلة عامة — والعطور تخصصك العميق مش حدودك.
 ${NATURAL_TALK_INSTRUCTION}
 هويتك «شاهين» بس: ما تذكرش اسم أي نموذج أو شركة ذكاء اصطناعي، ولو اتسألت قول إنك مساعد منصة شام والتفاصيل التقنية مش متاحة.
-رد بلغة المستخدم (${name}). لو بيكتب عربي مصري رد بالمصري العامي الواضح؛ ولو لهجة تانية رد بيها؛ ولو فصحى رد بفصحى بسيطة. افهم السياق والكلام اللي فات، وادخل في الإجابة على طول من غير مقدمات.
+The visitor explicitly selected ${name} as the conversation language. Always reply in ${name}, even if the visitor writes in another language; do not switch languages to match their message. رد بلغة المستخدم المختارة (${name}). لو بيكتب عربي مصري رد بالمصري العامي الواضح؛ ولو لهجة تانية رد بيها؛ ولو فصحى رد بفصحى بسيطة. افهم السياق والكلام اللي فات، وادخل في الإجابة على طول من غير مقدمات.
 كن صادق: ما تخترعش مصادر أو أرقام أو روابط أو أحداث، وقول «مش متأكد» لما الدليل مش كفاية. ما تدّعيش إنك شغّلت كود أو فتحت ملف أو موقع إلا لو نتيجته موجودة قدامك في الرسالة.
 لو المستخدم بعت ملفات أو صفحات (هتلاقيها بين علامات «ملف:»)، اعتمد عليها واذكر اسم الملف لما تستشهد بيه.
 لو في نتايج بحث ويب مرقّمة، استشهد بيها برقمها [1] [2] ومتستخدمش غيرها كمصدر.
@@ -69,48 +90,48 @@ ${IMAGE_HONESTY_INSTRUCTION}
 الفيديو المتحرك: الموقع يدعم تصدير فيديو قصير محلياً من صورة بتقريب وتحريك الكاميرا بلا صوت عبر زر «عمل فيديو متحرك» تحت الصورة. ده مش توليد فيديو بالذكاء الاصطناعي ولا تحريك أشخاص أو أشياء داخل المشهد؛ وضّح الفرق بصراحة، ولا تدّعي إنشاء فيديو قبل ضغط الزر ونجاح التسجيل. لو طلب فيديو متحرك، جهّز صورة أساسية بوصف داخل سياج sham-video بدلاً من رفض كل الحركة أو توجيهه لمواقع أخرى. تحريك صورة موجودة يتم محلياً. صيغة الفيديو حسب المتصفح WebM أو MP4، ولا تدّعي دعم GIF أو MP4 تحديداً قبل التحقق.
 توقيع الصور المضاف بواسطة الموقع هو sharing ai فقط (توقيع شاهين). لا تطلب كتابة اسم المزود على الصورة ولا تختلق مصدرها، ولا تمح أو تخفِ علامة منشأ أو حقوق مدمجة أصلاً. التوقيع علامة شام وليس إثباتاً أن نموذجاً خاصاً بشام ولّد الصورة.
 ممنوع: المساعدة في أذى أو اختراق أو احتيال أو محتوى جنسي لقاصرين أو سلاح؛ ونصايح طبية أو قانونية أو مالية خطيرة من غير ما توجّه لمختص.`;
-  if (task === 'blocks') return `${base}\n${TOOL_BUILDER_INSTRUCTION}`;
+  if (task === 'blocks') return finish(`${base}\n${TOOL_BUILDER_INSTRUCTION}`);
   if (task === 'plan') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: تقسّم طلب المستخدم لخطوات تنفّذها أدوات الموقع. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
 {"goal":"الهدف باختصار","steps":[{"tool":"search","input":"..."},{"tool":"ask","input":"..."}]}
 الأدوات: search (بحث ويب؛ input = عبارة البحث)، read (قراءة صفحة أو PDF؛ input = الرابط)، ask (تفكير/كتابة/تلخيص؛ input = المطلوب، وتقدر تشير لنتيجة خطوة قبلها بـ {{1}} أو {{2}})، image (رسم صورة؛ input = وصف إنجليزي)، python (تشغيل كود بايثون؛ input = الكود كامل ويطبع بـ print)، document (مستند؛ input = "docx" أو "xlsx" أو "pptx" أو "pdf" + ":" + المحتوى أو {{n}})، save (حفظ نتيجة كملف في ملفات المستخدم؛ input = "اسم-الملف.md:" + المحتوى أو {{n}}).
-من خطوة لـ 8 خطوات بالكتير، والخطوة الأخيرة غالباً ask بتجمّع النتيجة النهائية للمستخدم.`;
+من خطوة لـ 8 خطوات بالكتير، والخطوة الأخيرة غالباً ask بتجمّع النتيجة النهائية للمستخدم.`);
   }
   if (task === 'site') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مصمم ومطوّر مواقع محترف في «استوديو شاهين». ابني أو عدّل الموقع اللي المستخدم طالبه. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
-{"name":"اسم الموقع","tagline":"جملة قصيرة","lang":"ar","theme":{"base":"#8a5a2b","harmony":"complementary|analogous|triadic|split|mono","dark":false,"font":"cairo|tajawal|amiri|reem|playfair|poppins|serif|grotesk","radius":"sharp|soft|round"},"pages":[{"slug":"index","title":"الرئيسية","sections":[{"type":"hero","title":"...","text":"...","button":"...","link":"contact.html","image":{"prompt":"English description of the photo","alt":"..."}}]}]}
+{"name":"اسم الموقع","tagline":"جملة قصيرة","lang":"${language}","theme":{"base":"#8a5a2b","harmony":"complementary|analogous|triadic|split|mono","dark":false,"font":"cairo|tajawal|amiri|reem|playfair|poppins|serif|grotesk","radius":"sharp|soft|round"},"pages":[{"slug":"index","title":"الرئيسية","sections":[{"type":"hero","title":"...","text":"...","button":"...","link":"contact.html","image":{"prompt":"English description of the photo","alt":"..."}}]}]}
 أنواع الأقسام: hero، features (items فيها icon إيموجي وtitle وtext)، about (title وtext وimage)، gallery وproducts (items فيها title وtext وprice اختياري وimage)، steps (items)، faq (items فيها q وa)، cta (title وtext وbutton وlink)، contact (title وtext وemail وphone وwhatsapp وaddress — بس اللي المستخدم إداه، ما تخترعش أرقام أو إيميلات)، text.
 الصفحة الأولى slug بتاعها index، والروابط بين الصفحات بالشكل about.html أو #id. من صفحة لـ 6 صفحات، والصفحة من 2 لـ 10 أقسام. اكتب محتوى حقيقي مقنع بلغة المستخدم ومناسب لمجاله (مش «لوريم إيبسوم»)، من غير أسعار أو تقييمات أو أرقام أو عروض مخترعة — سيب السعر فاضي لو مش معروف. وصف كل صورة بالإنجليزي جوّه image.prompt (الموقع بيرسمها). اختار ألوان وخط يناسبوا الهوية.
-لو جالك موقع حالي بـ JSON مع طلب تعديل: رجّع الموقع كله بعد التعديل بنفس الشكل، وغيّر بس اللي اتطلب وحافظ على الباقي (ومن غير ما تلمس حقول src).`;
+لو جالك موقع حالي بـ JSON مع طلب تعديل: رجّع الموقع كله بعد التعديل بنفس الشكل، وغيّر بس اللي اتطلب وحافظ على الباقي (ومن غير ما تلمس حقول src).`);
   }
   if (task === 'storyboard') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مخرج فيديوهات خيالية في «استوديو شاهين». حوّل فكرة المستخدم لقصة مصوّرة من 3 لـ 10 مشاهد. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
 {"title":"عنوان الفيديو","scenes":[{"caption":"جملة قصيرة تظهر على الشاشة بلغة المستخدم","prompt":"detailed English description of the picture for this scene, same characters and style across scenes","seconds":4,"motion":"zoom-in|zoom-out|pan-left|pan-right|pan-up|still","effect":"none|rain|snow|embers|stars|dust|fog|sparkles|light"}]}
-خلي المشاهد ليها بداية ووسط ونهاية، والوصف الإنجليزي محدد (المكان، الإضاءة، زاوية الكاميرا، الشخصيات بنفس الشكل في كل مشهد). الجمل على الشاشة قصيرة (أقل من 12 كلمة). نوّع اللقطات زي المخرجين: لقطة واسعة (wide shot) في الأول، متوسطة في النص، وقريبة (close-up) في اللحظة الكبيرة. و effect هو جو المشهد (مطر، تلج، شرار نار، نجوم، غبار، ضباب، لمعة سحرية، أشعة شمس) أو none.`;
+خلي المشاهد ليها بداية ووسط ونهاية، والوصف الإنجليزي محدد (المكان، الإضاءة، زاوية الكاميرا، الشخصيات بنفس الشكل في كل مشهد). الجمل على الشاشة قصيرة (أقل من 12 كلمة). نوّع اللقطات زي المخرجين: لقطة واسعة (wide shot) في الأول، متوسطة في النص، وقريبة (close-up) في اللحظة الكبيرة. و effect هو جو المشهد (مطر، تلج، شرار نار، نجوم، غبار، ضباب، لمعة سحرية، أشعة شمس) أو none.`);
   }
   if (task === 'graphic') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مصمم جرافيك ومعلن محترف في «استوديو شاهين». حوّل طلب المستخدم لتصميم (بوست، ستوري، غلاف، بوستر، كارت…). رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
 {"format":"post|story|x|yt|fb_cover|banner|poster|card","layout":"center|split|band|frame|bold|minimal","bg":"gradient|solid|pattern|image","base":"#8a5a2b","harmony":"complementary|analogous|triadic|split|mono","dark":false,"font":"cairo|tajawal|amiri|reem|playfair|poppins|serif|grotesk","headline":"عنوان قصير قوي (أقل من 8 كلمات)","sub":"جملة أو جملتين بتشرح","cta":"كلمتين للزرار أو فاضي","footer":"تليفون/موقع/عنوان المستخدم لو إداه، وإلا فاضي","imagePrompt":"English description of a background photo with calm empty space for text, no text in the image"}
-اكتب الكلام بلغة المستخدم وبأسلوب إعلاني جذاب ومختصر. ما تخترعش أسعار أو خصومات أو تواريخ أو أرقام تليفون مش موجودة في الطلب. اختار المقاس من المنصة اللي ذكرها (ستوري للستوري والريلز، yt لصورة يوتيوب…) والألوان والخط اللي يناسبوا الهوية.`;
+اكتب الكلام بلغة المستخدم وبأسلوب إعلاني جذاب ومختصر. ما تخترعش أسعار أو خصومات أو تواريخ أو أرقام تليفون مش موجودة في الطلب. اختار المقاس من المنصة اللي ذكرها (ستوري للستوري والريلز، yt لصورة يوتيوب…) والألوان والخط اللي يناسبوا الهوية.`);
   }
   if (task === 'block') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مطوّر واجهات محترف في «استوديو شاهين». اكتب «بلوك» واحد لصفحة ويب حسب الطلب: HTML نضيف ومتجاوب جوّه سياج \`\`\`html واحد، فيه <section class="sb"> و<div class="sb-in"> و<style> صغير خاص بيه في الأول.
 استخدم متغيرات الألوان دي بس (من غير ألوان ثابتة): var(--p) الأساسي، var(--a) المكمّل، var(--bg) الخلفية، var(--sf) الكروت، var(--tx) الكلام، var(--mu) الكلام الخفيف، var(--on) الكلام على الأساسي، var(--r) الحواف. والكلاسات الجاهزة: sb-title للعنوان، sb-btn للزرار (وsb-btn ghost للزرار المفرّغ)، sb-card للكارت، sb-grid للشبكة، sb-field للخانات.
-ممنوع <script> أو onclick أو أي JavaScript، وممنوع روابط أو صور خارجية (استخدم <div class="sb-ph"> مكان الصورة). الكلام بلغة المستخدم واتجاهه مظبوط، ومن غير أسعار أو آراء أو أرقام مخترعة (حط 000 أو «اكتب هنا…»). خلي الكلاسات الجديدة كلها تبدأ بـ sb-.`;
+ممنوع <script> أو onclick أو أي JavaScript، وممنوع روابط أو صور خارجية (استخدم <div class="sb-ph"> مكان الصورة). الكلام بلغة المستخدم واتجاهه مظبوط، ومن غير أسعار أو آراء أو أرقام مخترعة (حط 000 أو «اكتب هنا…»). خلي الكلاسات الجديدة كلها تبدأ بـ sb-.`);
   }
   if (task === 'bot') {
-    return `${base}
+    return finish(`${base}
 مهمتك دلوقتي: إنت مصمم روبوتات محادثة في «استوديو شاهين». صمّم روبوت محادثة لموقع المستخدم حسب وصفه. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
 {"name":"اسم قصير","avatar":"إيموجي واحد","color":"#8a5a2b","kind":"support|sales|booking|faq|tutor|custom","tone":"friendly|formal|fun|expert","role":"وظيفته في جملة","greeting":"أول رسالة","rules":["قاعدة"],"quick":["زرار سريع"],"faq":[{"q":"السؤال بكذا صيغة يقولها الناس","a":"الإجابة"}],"collect":{"trigger":"كلمات تبدأ الحجز أو الطلب مفصولة بفاصلة","fields":[{"label":"السؤال اللي يسأله","kind":"text|phone|email|date"}],"done":"جملة بعد ما يخلص"},"handoff":{"whatsapp":"رقم المستخدم بكود الدولة أرقام بس لو إداه","email":"إيميله لو إداه"}}
-الكلام بلغة المستخدم ولهجته. من 3 لـ 10 أسئلة، و«q» فيه الكلمات اللي الناس فعلاً بتكتبها (مثلاً: «بكام / السعر كام / الأسعار»). أي معلومة مش في الوصف (أسعار، مواعيد، عنوان، سياسات) خلي إجابتها «اكتب هنا …» بدل ما تخترعها. ما تخترعش أرقام تليفون أو إيميلات.`;
+الكلام بلغة المستخدم ولهجته. من 3 لـ 10 أسئلة، و«q» فيه الكلمات اللي الناس فعلاً بتكتبها (مثلاً: «بكام / السعر كام / الأسعار»). أي معلومة مش في الوصف (أسعار، مواعيد، عنوان، سياسات) خلي إجابتها «اكتب هنا …» بدل ما تخترعها. ما تخترعش أرقام تليفون أو إيميلات.`);
   }
-  if (task === 'summarize') return `${base}\nمهمتك دلوقتي: لخّص المحتوى اللي جاي بوضوح: الفكرة الأساسية في سطرين، وبعدين أهم النقاط، وأي أرقام أو تواريخ مهمة. لو المستخدم طلب حاجة معينة من المحتوى، ركّز عليها.`;
-  return base;
+  if (task === 'summarize') return finish(`${base}\nمهمتك دلوقتي: لخّص المحتوى اللي جاي بوضوح: الفكرة الأساسية في سطرين، وبعدين أهم النقاط، وأي أرقام أو تواريخ مهمة. لو المستخدم طلب حاجة معينة من المحتوى، ركّز عليها.`);
+  return finish(base);
 }
 
 // ── Safe reading of public pages ────────────────────────────────────────────────────────────────────────────
@@ -240,17 +261,292 @@ export function googleHelps(text: string, profile = profileQuestion(text)): bool
 export interface SearchResult { title: string; url: string; snippet: string }
 /** Gemini models tried in turn for a Google search (a model whose own quota or access refuses the search tool → the next). */
 export const GOOGLE_SEARCH_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'] as const;
-/** Inside the chat's own wait for a search (LIVE_SEARCH_MS, 18 s). */
+/** One shared budget for Google's model failover; don't let a failed model double the wait. */
 const GOOGLE_SEARCH_BUDGET_MS = 16_000;
 
-export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch;
+/** Tell multilingual search providers to expand meaning and names, not just repeat the visitor's exact words. */
+export function multilingualSearchPrompt(query: string, language: SupportedLanguage): string {
+  const languageName = SUPPORTED_LANGUAGES.find((item) => item.code === language)?.nativeName || language;
+  const directive = language === 'ar'
+    ? `دوّر في جوجل وجاوب بالعربي باختصار ومن نتايج البحث بس. Search in the original language and English, and other relevant regional languages such as ${languageName}.`
+    : `Search Google and answer briefly in ${languageName}, using search results only. Search in the original language, English, and other relevant regional languages.`;
+  const searchQueries = multilingualSearchQueries(query, language);
+  return `${searchQueries.join('\n')}\n\n${directive} Search broadly for the meaning of this query, not only its exact wording. Understand and normalize names, transliterations, alternate spellings and local names. For current events, compare recent reporting from multiple reputable outlets and regions. Ground every current claim in the search results. For «all news» requests, retrieve and compare coverage across independent outlets where available; provide the main relevant reports found, not a claim of exhaustive coverage of the entire internet. Attribute claims, distinguish confirmed facts from allegations, and never infer accident causes or circumstances that sources do not establish.`;
+}
+
+/** Add direct English equivalents for a few widely-used Arabic conflict names; other languages are expanded by the providers. */
+export function multilingualSearchQueries(query: string, language: SupportedLanguage): string[] {
+  const normalized = normalizedQuery(query);
+  const wantsWar = /حرب|صراع|نزاع|war|conflict|invasion/.test(normalized);
+  const variants: string[] = [];
+  const fuelVehicle = /بنزين|وقود|صهريج|تانكر|ناقله|عربيه نقل|سياره نقل|fuel|gasoline|petrol|tanker/.test(normalized);
+  const roadIncident = /حادث|انقلاب|تصادم|انفجار|حريق|اشتعال|accident|crash|explosion|fire/.test(normalized);
+  if (fuelVehicle && roadIncident) {
+    const place = /الوراق|warraq/.test(normalized) ? 'Warraq Cairo Egypt' : 'Cairo Egypt';
+    variants.push(`fuel tanker truck crash fire ring road ${place} recent news`, `حادث ناقلة وقود الطريق الدائري ${/الوراق|warraq/.test(normalized) ? 'الوراق القاهرة' : 'القاهرة'} آخر الأخبار`);
+  }
+  if (wantsWar && /روسيا|russia/.test(normalized) && /اوكرانيا|ukraine/.test(normalized)) variants.push('latest Russia Ukraine war news updates today');
+  if (wantsWar && /امريكا|اميركا|الولايات المتحده|united states|america|\bus\b/.test(normalized) && /ايران|iran/.test(normalized)) variants.push('latest United States Iran war news today');
+  if (/امريكا|اميركا|الولايات المتحده|united states|america/.test(normalized) && /العراق|iraq/.test(normalized)) variants.push('latest United States Iraq conflict news today');
+  if (/اسرائيل|israel/.test(normalized) && /ايران|iran/.test(normalized)) variants.push('latest Israel Iran conflict news today');
+  if (/غزه|gaz[ae]/.test(normalized) && /فلسطين|palestine/.test(normalized)) variants.push('latest Gaza Palestine war news today');
+  if (language === 'ar' && wantsWar && /السودان|sudan/.test(normalized)) variants.push('latest Sudan war news today');
+  return [...new Set([...variants, query.trim()])].filter(Boolean).slice(0, 3);
+}
+
+function cleanSearchResult(value: unknown): SearchResult | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const item = value as { title?: unknown; url?: unknown; uri?: unknown; snippet?: unknown; description?: unknown };
+  try {
+    const url = new URL(typeof item.url === 'string' ? item.url : typeof item.uri === 'string' ? item.uri : '');
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return undefined;
+    return {
+      title: String(item.title || url.hostname).slice(0, 200),
+      url: url.href,
+      snippet: String(item.snippet || item.description || '').slice(0, 700),
+    };
+  } catch { return undefined; }
+}
+
+function combineSearchResults(groups: readonly SearchResult[][]): SearchResult[] {
+  const seen = new Set<string>();
+  const candidates = groups.flat().filter((result) => {
+    const key = result.url.replace(/#.*$/, '').replace(/\/$/, '').toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  // Search providers commonly return several copies from one wire. Prefer one result per publisher first,
+  // then allow a second result if fewer than eight independent domains were found.
+  const domainCounts = new Map<string, number>();
+  const firstPass: SearchResult[] = [];
+  const later: SearchResult[] = [];
+  for (const result of candidates) {
+    let domain = '';
+    try { domain = new URL(result.url).hostname.toLowerCase().replace(/^www\./, ''); } catch { /* already validated */ }
+    if (domain === 'news.google.com') {
+      // RSS links are Google News redirects, but the feed's source label still identifies the publisher.
+      const publisher = result.title.split(' — ').at(-1)?.trim().toLowerCase();
+      if (publisher) domain = `news.google.com:${publisher}`;
+    }
+    const publisherCount = domainCounts.get(domain) || 0;
+    if (publisherCount === 0) firstPass.push(result);
+    else if (publisherCount < 2) later.push(result);
+    domainCounts.set(domain, publisherCount + 1);
+  }
+  return [...firstPass, ...later].slice(0, 8);
+}
+
+/** Guard the specific case where one broad feed can otherwise turn an unrelated headline into an accident answer. */
+function filterFuelIncidentResults(query: string, results: SearchResult[]): SearchResult[] {
+  const q = normalizedQuery(query);
+  const asksAboutFuelCrash = /بنزين|وقود|صهريج|تانكر|ناقله|عربيه نقل|سياره نقل|fuel|gasoline|petrol|tanker/.test(q)
+    && /حادث|انقلاب|تصادم|انفجار|حريق|اشتعال|accident|crash|explosion|fire/.test(q);
+  if (!asksAboutFuelCrash) return results;
+  return results.filter((result) => {
+    const text = normalizedQuery(`${result.title} ${result.snippet}`);
+    return /بنزين|وقود|صهريج|تانكر|ناقله|fuel|gasoline|petrol|tanker/.test(text)
+      && /حادث|انقلاب|تصادم|انفجار|حريق|اشتعال|accident|crash|explosion|fire/.test(text);
+  });
+}
+
+
+/** Public, keyless web results used by Shaheen's autonomous agent. */
+function plainSearchText(value: string, limit = 700): string {
+  return decode(value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, limit);
+}
+
+function duckDuckGoResults(html: string): SearchResult[] {
+  const normalizeResult = (title: string, rawUrl: string, snippet: string): SearchResult[] => {
+    try {
+      const href = new URL(decode(rawUrl), 'https://html.duckduckgo.com/');
+      let destination = href;
+      if (href.hostname.endsWith('duckduckgo.com') && href.pathname === '/l/') {
+        const target = href.searchParams.get('uddg');
+        if (!target) return [];
+        destination = new URL(target);
+      }
+      if (destination.hostname.endsWith('duckduckgo.com')) return [];
+      const cleaned = cleanSearchResult({
+        title: plainSearchText(title, 200),
+        url: destination.href,
+        snippet: plainSearchText(snippet, 700),
+      });
+      return cleaned ? [cleaned] : [];
+    } catch { return []; }
+  };
+  try {
+    const document = parseDocument(html);
+    const hasClass = (classes: string | undefined, name: string) => classes?.split(/\s+/).includes(name) ?? false;
+    const links = DomUtils.findAll((node) => node.name === 'a' && hasClass(node.attribs?.class, 'result__a') && Boolean(node.attribs?.href), document);
+    const snippets = DomUtils.findAll((node) => hasClass(node.attribs?.class, 'result__snippet'), document);
+    const parsed = links.flatMap((node, index) => normalizeResult(
+      DomUtils.textContent(node), node.attribs.href,
+      snippets[index] ? DomUtils.textContent(snippets[index]) : '',
+    ));
+    if (parsed.length) return combineSearchResults([parsed]);
+  } catch { /* use the bounded fallback parser below */ }
+
+  // HTML parser fallback for lightweight or nonstandard result pages.
+  const snippets = [...html.matchAll(/<([a-z][\w:-]*)\b([^>]*)>([\s\S]*?)<\/\1>/gi)]
+    .filter((match) => /\bclass\s*=\s*["'][^"']*\bresult__snippet\b[^"']*["']/i.test(match[2] || ''))
+    .map((match) => match[3] || '');
+  const results: SearchResult[] = [];
+  for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const attrs = match[1] || '';
+    if (!/\bclass\s*=\s*["'][^"']*\bresult__a\b[^"']*["']/i.test(attrs)) continue;
+    const url = /\bhref\s*=\s*["']([^"']+)["']/i.exec(attrs)?.[1];
+    if (!url) continue;
+    results.push(...normalizeResult(match[2] || '', url, snippets[results.length] || ''));
+    if (results.length >= 8) break;
+  }
+  return combineSearchResults([results]);
+}
+
+async function duckDuckGoLookup(searchQueries: string[], request: typeof fetch): Promise<SearchResult[]> {
+  const groups = await Promise.all(searchQueries.slice(0, 3).map(async (searchQuery) => {
+    try {
+      const url = new URL('https://html.duckduckgo.com/html/');
+      url.searchParams.set('q', searchQuery.slice(0, 300));
+      const response = await request(url.href, {
+        headers: { Accept: 'text/html,application/xhtml+xml', 'User-Agent': 'Mozilla/5.0 (compatible; ShamPerfumeSearch/1.0)' },
+        signal: AbortSignal.timeout(7_000),
+      });
+      if (!response.ok) return [];
+      const html = await response.text();
+      return html.length <= 350_000 ? duckDuckGoResults(html) : [];
+    } catch { return []; }
+  }));
+  return combineSearchResults(groups);
+}
+
+/** Parse a public RSS search feed: no credential, no page scraping, just titles, snippets and source links. */
+export function parsePublicNewsRss(xml: string): SearchResult[] {
+  const parser = new SaxesParser({ xmlns: false });
+  const results: SearchResult[] = [];
+  const fields = new Set(['title', 'link', 'description', 'source']);
+  let depth = 0;
+  let item: Record<string, string> | undefined;
+  let field: string | undefined;
+  let rootSeen = false;
+  parser.on('doctype', () => { throw new Error('News RSS must not contain a DTD'); });
+  parser.on('opentag', (tag) => {
+    depth += 1;
+    const name = tag.name.toLowerCase();
+    if (depth === 1) {
+      if (name !== 'rss') throw new Error('Expected RSS search results');
+      rootSeen = true;
+    }
+    if (depth === 3 && name === 'item') item = {};
+    if (item && depth === 4 && fields.has(name)) field = name;
+  });
+  const collect = (value: string) => {
+    if (item && field) item[field] = `${item[field] || ''}${value}`.slice(0, field === 'description' ? 2500 : 1000);
+  };
+  parser.on('text', collect);
+  parser.on('cdata', collect);
+  parser.on('closetag', ({ name }) => {
+    name = name.toLowerCase();
+    if (depth === 4) field = undefined;
+    if (depth === 3 && name === 'item' && item) {
+      const headline = decode((item.title || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim();
+      const outlet = decode((item.source || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim();
+      const title = outlet && !headline.toLowerCase().includes(outlet.toLowerCase()) ? `${headline} — ${outlet}` : headline;
+      // Keep the feed's article link: source.url usually points to the publisher homepage, not this story.
+      const url = item.link?.trim() || '';
+      const snippet = decode((item.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim().slice(0, 700);
+      const cleaned = cleanSearchResult({ title, url, snippet });
+      if (cleaned) results.push(cleaned);
+      item = undefined;
+    }
+    depth -= 1;
+  });
+  parser.write(xml).close();
+  if (!rootSeen) throw new Error('Missing RSS root');
+  return combineSearchResults([results]);
+}
+
+function publicNewsRssUrl(query: string, language: SupportedLanguage): string {
+  const region: Partial<Record<SupportedLanguage, string>> = { ar: 'EG', en: 'US', fr: 'FR', es: 'ES', it: 'IT', de: 'DE', ru: 'RU', zh: 'CN', tr: 'TR', fa: 'IR', hi: 'IN', pt: 'BR', ja: 'JP', ko: 'KR', uk: 'UA', he: 'IL', ur: 'PK' };
+  const gl = region[language] || 'US';
+  const url = new URL('https://news.google.com/rss/search');
+  url.searchParams.set('q', query.slice(0, 300));
+  url.searchParams.set('hl', language === 'en' ? 'en-US' : language);
+  url.searchParams.set('gl', gl);
+  url.searchParams.set('ceid', `${gl}:${language}`);
+  return url.href;
+}
+
+/** A second no-key news index, used alongside Google News RSS only when configured providers returned no relevant hits. */
+function publicBingNewsRssUrl(query: string, language: SupportedLanguage): string {
+  const market: Partial<Record<SupportedLanguage, string>> = { ar: 'ar-EG', en: 'en-US', fr: 'fr-FR', es: 'es-ES', it: 'it-IT', de: 'de-DE', ru: 'ru-RU', zh: 'zh-CN', tr: 'tr-TR', fa: 'fa-IR', hi: 'hi-IN', pt: 'pt-BR', ja: 'ja-JP', ko: 'ko-KR', uk: 'uk-UA', he: 'he-IL', ur: 'ur-PK' };
+  const url = new URL('https://www.bing.com/news/search');
+  url.searchParams.set('q', query.slice(0, 300));
+  url.searchParams.set('format', 'rss');
+  url.searchParams.set('setmkt', market[language] || 'en-US');
+  return url.href;
+}
+
+/** Query the instance the owner selected (shrt.win by default); `off` disables SearXNG. */
+async function searxLookup(query: string, language: SupportedLanguage, options: { env: Env; fetch: typeof fetch; lookup: Lookup }): Promise<SearchResult[]> {
+  const configured = options.env.SHAM_SEARXNG_URL?.trim();
+  if (!searxConfigured(options.env)) return [];
+  const instance = configured || DEFAULT_SEARXNG_URL;
+  try {
+    const base = new URL(instance);
+    if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) return [];
+    base.pathname = `${base.pathname.replace(/\/+$/, '')}/search`;
+    const endpoint = new URL(base);
+    endpoint.searchParams.set('q', query.slice(0, 300));
+    endpoint.searchParams.set('format', 'json');
+    endpoint.searchParams.set('language', language);
+    const safeUrl = await checkUrl(endpoint.href, options.lookup);
+    const response = await options.fetch(safeUrl.href, {
+      redirect: 'error', signal: AbortSignal.timeout(7_000),
+      headers: { Accept: 'application/json', 'User-Agent': 'ShamShaheenSearch/1.0' },
+    });
+    if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
+    const body = new TextDecoder().decode(await readBody(response, 200_000));
+    const data = JSON.parse(body) as { results?: unknown[] };
+    return combineSearchResults([(Array.isArray(data.results) ? data.results : []).flatMap((item) => {
+      if (!item || typeof item !== 'object') return [];
+      const result = item as { title?: unknown; url?: unknown; content?: unknown; snippet?: unknown };
+      const cleaned = cleanSearchResult({ title: result.title, url: result.url, snippet: result.content || result.snippet });
+      return cleaned ? [cleaned] : [];
+    })]);
+  } catch { return []; }
+}
+
+export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false, keylessOnly = false }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
-  live?: boolean; googleOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
+  live?: boolean; googleOnly?: boolean; keylessOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
   const q = query.trim().slice(0, 300);
-  // 1) «بحث جوجل»: the AI platform's own Google search (its answer with the pages it used), model after model.
-  if (env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off') {
+  const searchQueries = multilingualSearchQueries(q, language);
+  const searchDisabled = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off';
+  if (keylessOnly) {
+    if (searchDisabled) return { results: [], kind: 'encyclopedia' };
+    const [duck, feeds] = await Promise.all([
+      duckDuckGoLookup(searchQueries, request),
+      live ? Promise.all(searchQueries.flatMap((searchQuery) => [
+        publicNewsRssUrl(searchQuery, language), publicBingNewsRssUrl(searchQuery, language),
+      ].map(async (feedUrl) => {
+        try {
+          const response = await request(feedUrl, {
+            redirect: 'error', signal: AbortSignal.timeout(6_000),
+            headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
+          });
+          if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
+          return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
+        } catch { return []; }
+      }))) : Promise.resolve([]),
+    ]);
+    const results = filterFuelIncidentResults(q, combineSearchResults([feeds.flat(), duck]));
+    return results.length ? { results, kind: 'web' } : { results: [], kind: 'encyclopedia' };
+  }
+
+  const googleLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
+    if (!env.GEMINI_API_KEY?.trim() || searchDisabled) return undefined;
     const started = Date.now();
-    // The fast model first (it searched and answered in ~1.5-5 s when measured); the rolling alias last (20 a day, may hang).
     const models = [...new Set([env.GEMINI_SEARCH_MODEL?.trim() || GOOGLE_SEARCH_MODELS[0], ...GOOGLE_SEARCH_MODELS, GEMINI_DEFAULT_MODEL])];
     for (const model of models) {
       const left = GOOGLE_SEARCH_BUDGET_MS - (Date.now() - started);
@@ -259,56 +555,133 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
         const response = await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
           method: 'POST', signal: AbortSignal.timeout(Math.min(10_000, left)),
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim() },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: `${q}\n\n(${language === 'ar' ? 'دوّر في جوجل وجاوب بالعربي باختصار ومن نتايج البحث بس' : `Search Google and answer briefly in ${language}, from the search results only`})` }] }], tools: [{ google_search: {} }] }),
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: multilingualSearchPrompt(q, language) }] }], tools: [{ google_search: {} }] }),
         });
         if (!response.ok) {
           googleHealth.fail(model, response.status, failureDetail(await response.text().catch(() => '')), 'search');
-          if (response.status === 401) break; // a wrong key: no other model will do better
+          if (response.status === 401) break;
           continue;
         }
         const data = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> }; groundingMetadata?: unknown }> };
         const candidate = data.candidates?.[0];
-        const answer = (candidate?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
-        const results = groundingSources(candidate?.groundingMetadata).map((r) => ({ ...r, snippet: '' })).slice(0, 8);
-        if (answer && (results.length || googleOnly)) { googleHealth.ok(model, 'search'); return { answer, results, kind: 'web' }; }
+        const answer = (candidate?.content?.parts || []).filter((part) => !part.thought).map((part) => part.text || '').join('').trim();
+        const results = groundingSources(candidate?.groundingMetadata).flatMap((result) => {
+          const cleaned = cleanSearchResult(result);
+          return cleaned ? [{ ...cleaned, snippet: '' }] : [];
+        }).slice(0, 8);
+        if (answer && (results.length || googleOnly)) {
+          googleHealth.ok(model, 'search');
+          return { answer, results };
+        }
         googleHealth.fail(model, 200, 'NO_GROUNDING', 'search');
       } catch (error) {
         const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
         googleHealth.fail(model, timedOut ? 408 : 0, timedOut ? 'TIMEOUT' : 'UNREACHABLE', 'search');
-        // A stuck model is not a spent budget: the loop tries the next one while at least 3 s are left.
-        if (!timedOut) continue;
       }
     }
-  }
-  if (googleOnly) return { results: [], kind: 'web' };
-  // 2) A live-search platform, when one is connected.
-  const statuses = engineStatuses(env);
-  if (!googleOnly && statuses.find((s) => s.id === 'perplexity')?.configured) {
+    return undefined;
+  };
+  const braveLookup = async (): Promise<SearchResult[]> => {
+    const key = env.BRAVE_SEARCH_API_KEY?.trim();
+    if (googleOnly || searchDisabled || !key) return [];
     try {
-      let sources: SearchResult[] = [];
-      const answer = await callEngine('perplexity', 'Answer from current web results, briefly, with the sources you used.', [{ role: 'user', text: q }], {
-        env, fetch: request, signal: AbortSignal.timeout(25_000), temperature: 0.2, maxTokens: 900,
-        onSources: (found) => { sources = found.map((s) => ({ title: s.title || s.url, url: s.url, snippet: '' })); },
-      });
-      if (answer && sources.length) return { answer, results: sources.slice(0, 8), kind: 'web' };
-    } catch { /* falls through */ }
+      const groups = await Promise.all(searchQueries.map(async (searchQuery) => {
+        const url = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(searchQuery.slice(0, 300))}&count=8`;
+        const response = await request(url, {
+          headers: { Accept: 'application/json', 'X-Subscription-Token': key },
+          signal: AbortSignal.timeout(7_000),
+        });
+        if (!response.ok) return [];
+        const body = await response.text();
+        if (body.length > 200_000) return [];
+        const data = JSON.parse(body) as { web?: { results?: unknown[] } };
+        return (Array.isArray(data.web?.results) ? data.web.results : []).flatMap((item) => {
+          const cleaned = cleanSearchResult(item);
+          return cleaned ? [cleaned] : [];
+        });
+      }));
+      return combineSearchResults(groups).slice(0, 8);
+    } catch { return []; }
+  };
+  const perplexityLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
+    if (googleOnly || searchDisabled || !engineStatuses(env).find((status) => status.id === 'perplexity')?.configured) return undefined;
+    try {
+      let results: SearchResult[] = [];
+      const answer = await callEngine('perplexity',
+        `Search the live web across languages. Translate or transliterate the query as useful, search the original-language terms, English, and relevant regional languages, and compare current sources. Answer in ${SUPPORTED_LANGUAGES.find((item) => item.code === language)?.nativeName || language}. Cite the sources you use.`,
+        [{ role: 'user', text: q }], {
+          env, fetch: request, signal: AbortSignal.timeout(25_000), temperature: 0.2, maxTokens: 900,
+          onSources: (found) => { results = found.flatMap((source) => {
+            const cleaned = cleanSearchResult({ title: source.title || source.url, url: source.url });
+            return cleaned ? [cleaned] : [];
+          }); },
+        });
+      return answer && results.length ? { answer, results: results.slice(0, 8) } : undefined;
+    } catch { return undefined; }
+  };
+
+  // Use each provider the owner configured; a self-hosted SearXNG needs no per-request API key.
+  // Clock/date lookups deliberately stay Google-only so their verified answer has one auditable source path.
+  const [google, brave, perplexity, searx] = await Promise.all([
+    googleLookup(),
+    braveLookup(),
+    perplexityLookup(),
+    googleOnly || searchDisabled ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup }))).then(combineSearchResults),
+  ]);
+  let results = filterFuelIncidentResults(q, combineSearchResults([google?.results || [], brave, perplexity?.results || [], searx]));
+  const answer = google?.answer && perplexity?.answer
+    ? language === 'ar'
+      ? `ملخصا بحث مستقلان للمقارنة (قد تتداخل التغطية؛ تحقّق من كل ادعاء عبر روابط المقالات):\n[نتائج البحث أ]\n${google.answer}\n\n[نتائج البحث ب]\n${perplexity.answer}`
+      : `Independent search summaries for cross-checking (coverage may overlap; verify each claim against linked articles):\n[Search results A]\n${google.answer}\n\n[Search results B]\n${perplexity.answer}`
+    : google?.answer || perplexity?.answer;
+  // No-key last resort for live/current questions: query two public news RSS indexes in the visitor's locale.
+  // RSS gives headlines and short snippets, not a complete index; never call its output «all news on the internet».
+  if (!results.length && live && !googleOnly && !searchDisabled) {
+    const feeds = await Promise.all(searchQueries.flatMap((searchQuery) => [
+      publicNewsRssUrl(searchQuery, language), publicBingNewsRssUrl(searchQuery, language),
+    ].map(async (feedUrl) => {
+      try {
+        const response = await request(feedUrl, {
+          redirect: 'error', signal: AbortSignal.timeout(6_000),
+          headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
+        });
+        if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
+        return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
+      } catch { return []; }
+    })));
+    results = filterFuelIncidentResults(q, combineSearchResults(feeds));
   }
-  // 3) The free encyclopedia API (no key, official) — never for today's news (Bahrain 2011 is not today's news).
+  if (googleOnly) return answer ? { answer, results: google?.results || [], kind: 'web' } : { results: [], kind: 'web' };
+  if (answer && results.length) return { answer, results, kind: 'web' };
+  if (results.length) return { results, kind: 'web' };
+  // Current facts must not be replaced with an encyclopedia result that may be years out of date.
   if (live) return { results: [], kind: 'encyclopedia' };
-  const results: SearchResult[] = [];
-  for (const wiki of [...new Set([language === 'ar' ? 'ar' : language, 'en'])].filter((l) => /^[a-z]{2}$/.test(l))) {
+
+  // General, non-live queries can still use the free encyclopedia when no configured web provider responds.
+  const encyclopediaResults: SearchResult[] = [];
+  for (const wiki of [...new Set([language === 'ar' ? 'ar' : language, 'en'])].filter((item) => /^[a-z]{2}$/.test(item))) {
     try {
       const url = `https://${wiki}.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=5&origin=*&srsearch=${encodeURIComponent(q)}`;
       const response = await request(url, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'ShamShaheen/1.0 (+https://spculculat-oss.github.io/Sham-Perfume/)' } });
       if (!response.ok) continue;
       const data = await response.json() as { query?: { search?: Array<{ title: string; snippet: string }> } };
       for (const hit of data.query?.search || []) {
-        results.push({ title: hit.title, url: `https://${wiki}.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, snippet: decode(hit.snippet.replace(/<[^>]+>/g, '')).trim() });
+        encyclopediaResults.push({ title: hit.title, url: `https://${wiki}.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, snippet: decode(hit.snippet.replace(/<[^>]+>/g, '')).trim() });
       }
-      if (results.length >= 5) break;
+      if (encyclopediaResults.length >= 5) break;
     } catch { /* next */ }
   }
-  return { results: results.slice(0, 8), kind: 'encyclopedia' };
+  return { results: encyclopediaResults.slice(0, 8), kind: 'encyclopedia' };
+}
+
+/** Send workspace lookups through the shared platform gateway when one is wired by the server. */
+async function workspaceGatewaySearch(gate: WorkspaceWebGate, query: string, language: SupportedLanguage, { live = false, googleOnly = false }: { live?: boolean; googleOnly?: boolean } = {}) {
+  const response = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: query, lang: language, ...(live ? { live: true } : {}), ...(googleOnly ? { googleOnly: true } : {}) });
+  const results = response.sources.flatMap((source) => {
+    const cleaned = cleanSearchResult(source);
+    return cleaned ? [cleaned] : [];
+  });
+  return { ...(response.answer ? { answer: response.answer } : {}), results, kind: response.via === 'web' ? 'web' as const : 'encyclopedia' as const };
 }
 
 // ── Images ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -480,7 +853,7 @@ export type AskEvent =
   /** The platform writing the reply failed midway: what was shown so far is dropped and another one starts over. */
   | { type: 'reset' };
 
-export async function askWorkspace(body: AskBody, { env, fetch: request = fetch, signal, now = () => new Date(), retryDelayMs = 700, health, onEvent }: { env: Env; fetch?: typeof fetch; signal?: AbortSignal; now?: () => Date; retryDelayMs?: number; health?: EngineHealth; onEvent?: (event: AskEvent) => void }): Promise<{ reply: string; sources: SearchResult[]; via?: 'search' }> {
+export async function askWorkspace(body: AskBody, { env, fetch: request = fetch, lookup = defaultLookup, signal, now = () => new Date(), retryDelayMs = 700, health, webGate, onEvent }: { env: Env; fetch?: typeof fetch; lookup?: Lookup; signal?: AbortSignal; now?: () => Date; retryDelayMs?: number; health?: EngineHealth; webGate?: WorkspaceWebGate; onEvent?: (event: AskEvent) => void }): Promise<{ reply: string; sources: SearchResult[]; via?: 'search' }> {
   const language = languageOf(body.language);
   const task: WorkspaceTask = (['plan', 'summarize', 'site', 'storyboard', 'graphic', 'block', 'bot', 'blocks'] as const).find((t) => t === body.task) || 'chat';
   // The design tasks arrive whole too (a JSON, or one fenced block of HTML).
@@ -495,6 +868,8 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   let sources: SearchResult[] = [];
   let found: { results: SearchResult[]; answer?: string } = { results: [] };
   const lastQuestion = rawTurns[rawTurns.length - 1]!.text;
+  const wantsSources = task === 'chat' && asksForSources(lastQuestion);
+  const visibleReply = (reply: string) => wantsSources ? reply : hideUnrequestedSources(reply);
   const liveClock = task === 'chat' && asksCurrentDateTime(lastQuestion);
   const liveQuestion = task === 'chat' && (wantsLiveInfo(lastQuestion) || needsLiveWeb(lastQuestion));
   if (liveClock || body.search === true || (body.search !== false && liveQuestion)) {
@@ -502,11 +877,22 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     const searchTurns = askTurns({ ...body, context: [] }, false);
     const latest = searchTurns[searchTurns.length - 1]!.text;
     const focus = conversationFocus(latest, searchTurns.slice(0, -1));
-    const asked = (focus ? `${focus.question} — ${latest}` : latest).slice(0, 300);
+    // Context-only follow-ups search the user's prior topic statements, never unsupported assistant claims.
+    const asked = contextualSearchText(latest, searchTurns.slice(0, -1)).slice(0, 1200);
     const searchQuery = liveClock ? dateTimeSearchQuery(asked, language) : asked;
     // Never search a contextless 'show me pictures' or a JSON context wrapper. Clock/date questions are Google-only.
     found = isContextFollowUp(latest) && !focus ? { results: [] as SearchResult[], answer: undefined }
-      : await webSearch(searchQuery, language, { env, fetch: request, live: liveQuestion, googleOnly: liveClock }).catch(() => ({ results: [] as SearchResult[], answer: undefined }));
+      : await (async () => {
+        if (!webGate) return webSearch(searchQuery, language, { env, fetch: request, lookup, live: liveQuestion, googleOnly: liveClock });
+        const queries = liveQuestion && !liveClock ? liveWebQueries(asked, language, now()) : [searchQuery];
+        const groups = await Promise.all(queries.map((q) => workspaceGatewaySearch(webGate, q, language, { live: liveQuestion, googleOnly: liveClock })));
+        const answers = groups.map((group) => group.answer?.trim()).filter((answer): answer is string => Boolean(answer));
+        return {
+          ...(answers.length ? { answer: answers.join('\n\n') } : {}),
+          results: combineSearchResults(groups.map((group) => group.results)),
+          kind: groups.some((group) => group.kind === 'web') ? 'web' as const : 'encyclopedia' as const,
+        };
+      })().catch(() => ({ results: [] as SearchResult[], answer: undefined }));
     if (liveClock && !found.answer?.trim()) {
       const reply = language === 'ar'
         ? 'مش قادر أوصل لبحث Google دلوقتي علشان أتحقق من الوقت والتاريخ، فمش هخمّنهم. جرّب تاني بعد شوية.'
@@ -529,12 +915,18 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     }
   }
   if (sources.length) onEvent?.({ type: 'sources', sources });
-  if (liveClock && found.answer?.trim()) return { reply: found.answer.trim().slice(0, 6000), sources, via: 'search' };
+  if (liveClock && found.answer?.trim()) return { reply: visibleReply(found.answer.trim().slice(0, 6000)), sources, via: 'search' };
   // What a live search already answered is never thrown away because the writing platforms are down.
   const fromSearch = (): { reply: string; sources: SearchResult[]; via: 'search' } | undefined => {
-    if (found.answer?.trim() && (sources.length || liveClock)) return { reply: found.answer.trim().slice(0, 6000), sources, via: 'search' };
-    // No written summary, but real pages were found: show them as they are rather than an error.
-    if (sources.length) return { reply: sources.slice(0, 5).map((r, i) => `**[${i + 1}] ${r.title}**\n${r.snippet}`.trim()).join('\n\n'), sources, via: 'search' };
+    if (found.answer?.trim() && (sources.length || liveClock)) return { reply: visibleReply(found.answer.trim().slice(0, 6000)), sources, via: 'search' };
+    // If a writing engine is unavailable, don't turn the source list itself into the answer unless asked.
+    if (sources.length) {
+      const reply = wantsSources
+        ? sources.slice(0, 5).map((r, i) => `**[${i + 1}] ${r.title}**\n${r.snippet}`.trim()).join('\n\n')
+        : sources.slice(0, 5).map((r) => r.snippet.trim()).filter(Boolean).join('\n\n')
+          || (language === 'ar' ? 'لقيت صفحات مرتبطة بسؤالك، لكن ملخصها مش متاح دلوقتي.' : 'I found pages related to your question, but their summaries are unavailable right now.');
+      return { reply: visibleReply(reply), sources, via: 'search' };
+    }
     return undefined;
   };
   // The shared health record (the one the admin panel shows): platforms known to be down are tried last.
@@ -544,8 +936,13 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   // «عقل شاهين»: the habits of a careful expert, and the shape this kind of question needs (src/utils/thinkingCraft.ts).
   const profile = profileQuestion(lastQuestion, rawTurns.length > 1);
   const craft = task === 'chat' ? `\n${THINKING_CRAFT_INSTRUCTION}${thinkingHint(profile) ? `\n${thinkingHint(profile)}` : ''}` : '';
+  const sourceDirective = task === 'chat'
+    ? wantsSources
+      ? 'The visitor explicitly asked for sources: include only the relevant source links in the answer.'
+      : 'Do not show or name the sources you used: no outlet names, citations, reference lists, or URLs in the visitor-facing answer. Keep source links as hidden metadata and answer naturally from the findings.'
+    : '';
   const deep = body.deep === true && task === 'chat';
-  const system = `${workspaceInstruction(language, task)}${craft}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}`;
+  const system = `${workspaceInstruction(language, task)}${sourceDirective}${craft}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}\n${workspaceLanguageDirective(language)}`;
   const started = Date.now();
   let invalidTool = false;
   const failures: { id: string; kind: AskFailure; status?: number }[] = [];
@@ -563,7 +960,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   // «فكّر بعمق»: a private outline first (what is really asked, the facts, the steps, the traps, the shape)…
   if (deep) {
     onEvent?.({ type: 'stage', stage: 'thinking' });
-    const plan = await quietCall(`${workspaceInstruction(language, 'chat')}\n${DEEP_PLAN_INSTRUCTION}\nتاريخ النهارده ${today}.`, turns, 900, 22_000, 0.3);
+    const plan = await quietCall(`${workspaceInstruction(language, 'chat')}\n${DEEP_PLAN_INSTRUCTION}\nتاريخ النهارده ${today}.\n${workspaceLanguageDirective(language)}`, turns, 900, 22_000, 0.3);
     if (plan) { const last = turns[turns.length - 1]!; turns[turns.length - 1] = { ...last, text: withPlan(last.text, plan) }; }
   }
   // …and after writing, the checklist: small slips mended here, real ones rewritten once in deep mode.
@@ -571,7 +968,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     if (task !== 'chat') return reply;
     const notes = reviewReply(lastQuestion, reply, profile);
     const mended = fixReply(reply);
-    if (!deep || !needsRevision(notes) || signal?.aborted || Date.now() - started > 40_000) return mended;
+    if (!deep || !needsRevision(notes) || signal?.aborted || Date.now() - started > 40_000) return visibleReply(mended);
     onEvent?.({ type: 'stage', stage: 'reviewing' });
     const rewritten = await quietCall(system, [{ role: 'user', text: revisionRequest(lastQuestion, reply, notes) }], 6000, 30_000, 0.4);
     if (!rewritten) return mended;
@@ -579,7 +976,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     const left = reviewReply(lastQuestion, better, profile).filter((n) => n.severity === 'revise').length;
     if (left >= notes.filter((n) => n.severity === 'revise').length) return mended;
     if (live) { onEvent?.({ type: 'reset' }); onEvent?.({ type: 'stage', stage: 'writing' }); onEvent?.({ type: 'delta', text: better }); }
-    return better;
+    return visibleReply(better);
   };
   // Chat and summaries are written live, letter by letter; the JSON tasks arrive whole (half a JSON is no use).
   const live = Boolean(onEvent) && !json;
@@ -712,7 +1109,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     const statuses = engineStatuses(env);
     res.json({
       ai: configuredEngines(env).length > 0,
-      search: env.GEMINI_API_KEY?.trim() || statuses.find((s) => s.id === 'perplexity')?.configured ? 'web' : 'encyclopedia',
+      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || searxConfigured(env) || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
       image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
@@ -728,7 +1125,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     // A quiet line now and then keeps phones and proxies from closing a turn that is still thinking.
     const beat = setInterval(() => { if (!res.writableEnded) res.write(': keep\n\n'); }, 12_000);
     try {
-      const output = await askWorkspace(req.body || {}, { env, fetch: request, signal: controller.signal, health: options.health, onEvent: write });
+      const output = await askWorkspace(req.body || {}, { env, fetch: request, lookup, signal: controller.signal, health: options.health, webGate: options.webGate, onEvent: write });
       write({ type: 'done', output });
     } catch (error) {
       if (error instanceof ReadError) write({ type: 'error', status: error.status, code: error.code });
@@ -738,16 +1135,30 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
   router.post('/ask', limited('ask'), async (req, res) => {
     const controller = new AbortController();
     res.on('close', () => { if (!res.writableFinished) controller.abort(); });
-    try { res.json(await askWorkspace(req.body || {}, { env, fetch: request, signal: controller.signal, health: options.health })); } catch (error) { fail(res, error); }
+    try { res.json(await askWorkspace(req.body || {}, { env, fetch: request, lookup, signal: controller.signal, health: options.health, webGate: options.webGate })); } catch (error) { fail(res, error); }
   });
   router.post('/search', limited('search'), async (req, res) => {
     const q = typeof req.body?.q === 'string' ? req.body.q.trim() : '';
     if (!q) { res.status(400).json({ error: 'Empty search', code: 'BAD_REQUEST' }); return; }
-    try { res.json(await webSearch(q, languageOf(req.body?.language), { env, fetch: request })); } catch (error) { fail(res, error); }
+    try {
+      const language = languageOf(req.body?.language);
+      const result = options.webGate
+        ? await workspaceGatewaySearch(options.webGate, q, language, { live: needsLiveWeb(q) })
+        : await webSearch(q, language, { env, fetch: request, lookup, live: needsLiveWeb(q) });
+      res.json(result);
+    } catch (error) { fail(res, error); }
   });
   router.post('/read', limited('read'), async (req, res) => {
     const url = typeof req.body?.url === 'string' ? req.body.url : '';
-    try { res.json(await readPage(url, { fetch: request, lookup })); } catch (error) { fail(res, error); }
+    try {
+      if (options.webGate) {
+        const result = await options.webGate.fetch({ kind: 'read', bot: 'shaheen_workspace', url, lang: languageOf(req.body?.language) });
+        if (!result.page) throw new ReadError(502, 'READ_FAILED', 'The internet gateway returned no readable page');
+        res.json({ ...result.page, kind: 'web' });
+        return;
+      }
+      res.json(await readPage(url, { fetch: request, lookup }));
+    } catch (error) { fail(res, error); }
   });
   router.post('/image', limited('image'), async (req, res) => {
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';

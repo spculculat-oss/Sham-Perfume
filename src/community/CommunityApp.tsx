@@ -30,6 +30,7 @@ import { WatchPage } from './WatchPage';
 import { IncomingCallBanner, LiveCallStage } from './LiveCallModal';
 import { GoLiveLauncherModal, LiveStreamStudio } from './LiveStreamStudio';
 import { useMessengerCall } from './useMessengerCall';
+import './community-layout.css';
 
 export default function CommunityApp({ lang: siteLang, route, navigate, onSignedIn }: { lang: string; route: string; navigate: (tab: string) => void; onSignedIn?: () => void }) {
   const lang: Lang = resolveCommunityLanguage(siteLang);
@@ -128,7 +129,7 @@ export default function CommunityApp({ lang: siteLang, route, navigate, onSigned
   return (
     <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-[70vh] bg-stone-100/70 pb-16">
       {showChrome && (
-        <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 shadow-sm backdrop-blur-md">
+        <header className="sham-community-app-header sticky z-30 border-b border-stone-200 bg-white/95 shadow-sm backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center gap-2 px-2 py-1.5 sm:px-4">
             <button type="button" onClick={() => go('')} className="flex shrink-0 items-center gap-2 font-black text-stone-900 cursor-pointer">
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-600 to-amber-900 text-white shadow-sm shadow-amber-900/20"><Users className="h-5 w-5" /></span>

@@ -256,6 +256,8 @@ export const ROBOTS: Robot[] = [
       { name: 'Shaheen trains «متجر شام» (product catalog)', optional: true, run: tsx('scripts/shaheen-store/run.mts') },
       { name: 'Shaheen tests, scores and guides every AI tool', run: tsx('scripts/shaheen-supervisor/run.mts') },
     ],
+    // Queue locally on the robot server (owner/state gates still apply); never dispatch bots on GitHub.
+    then: () => [{ workflow: 'shaheen-languages.yml' }],
   },
   {
     workflow: 'shaheen-patrol.yml', bots: ['patrol'], nameAr: 'الدورية بالتناوب', timeoutMin: 15, secrets: AI_KEYS, github: true,

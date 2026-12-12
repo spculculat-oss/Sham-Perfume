@@ -299,10 +299,10 @@ export const PLATFORM_FEATURES: PlatformFeature[] = [
       en: 'An interactive journal for designers: write a perfume or cosmetic formula and get a full simulation — the result, what it resembles, and whether it meets international standards and why — with a lab and creative tools.',
     },
     details: {
-      ar: 'في العطور: الطابع والهرم وتطور الريحة ساعة بساعة والثبات والفوحان، وتشابه مع عطور مكتبة العالم والمتجر، وفحص حدود IFRA (الفئة 4) والحمضيات الحساسة للشمس والمواد الممنوعة ومسببات الحساسية اللي لازم تتكتب. في التجميل: نوع المنتج وقوامه والحموضة والحافظة والمستحلب وحدود لائحة الاتحاد الأوروبي. الأدوات: وازن الهرم، صلّح التوافق، زوّد الثبات، كمّل بالماء، إلهام، ونقطة بداية. ورقة تشغيلة بالمل والجرام والنقط، ودفتر نسخ وتقييمات محفوظ على جهاز المصمم. المحاكاة تقريبية ومش شهادة.',
-      en: 'Perfume: character, pyramid, the scent hour by hour, staying power and projection, resemblance to the world library and store perfumes, and checks for IFRA Category 4 limits, sun-sensitising citrus, prohibited materials and allergens to label. Cosmetics: product type, texture, pH, preservative, emulsifier and EU limits. Tools: balance the pyramid, fix compliance, boost staying power, top up with water, inspire, starting points. A batch sheet in ml, grams and drops, and a journal of versions and ratings kept on the designer’s device. The simulation is approximate, not a certificate.',
+      ar: 'في العطور: الطابع والهرم وتطور الريحة ساعة بساعة والثبات والفوحان، وتشابه مع عطور مكتبة العالم والمتجر، وفحص حدود IFRA (الفئة 4) والحمضيات الحساسة للشمس والمواد الممنوعة ومسببات الحساسية اللي لازم تتكتب. في التجميل: نوع المنتج وقوامه والحموضة والحافظة والمستحلب وحدود لائحة الاتحاد الأوروبي. الأدوات: وازن الهرم، صلّح التوافق، زوّد الثبات، كمّل بالماء، إلهام، ونقطة بداية. ورقة تشغيلة بالمل والجرام والنقط، ودفتر نسخ وتقييمات محفوظ على جهاز المصمم. وأي مادة مش في بنك المعمل — أو اسم عطر جاهز زي «ياراكاندي» أو «روج» — بيتعملها بحث على «بوابة الإنترنت» من مساحة شاهين: الطبقة والعائلات وحد IFRA والمصادر، وتضاف للمعمل بضغطة، وبعدها «تدوين التركيبة» كامل بمقاسات التاجر (النوع وتركيز الزيت والماء والمثبت وحجم الزجاجة وعددها وكل مادة بنسبتها وتخفيفها) مع شيك ليست شهادة IFRA اللي تاخدها للمورد. المحاكاة تقريبية ومش شهادة.',
+      en: 'Perfume: character, pyramid, the scent hour by hour, staying power and projection, resemblance to the world library and store perfumes, and checks for IFRA Category 4 limits, sun-sensitising citrus, prohibited materials and allergens to label. Cosmetics: product type, texture, pH, preservative, emulsifier and EU limits. Tools: balance the pyramid, fix compliance, boost staying power, top up with water, inspire, starting points. A batch sheet in ml, grams and drops, and a journal of versions and ratings kept on the designer’s device. Any material outside the lab bank — or a finished perfume such as «Yara Candy» or «Baccarat Rouge» — is researched on the internet gateway through Shaheen’s workspace (layer, families, IFRA limit, sources), added to the lab in one press, and then a full formula record is kept in the merchant’s layout (type, oil, water and fixative %, bottle size and count, every material with its share and dilution) with the IFRA certificate checklist for the supplier. The simulation is approximate, not a certificate.',
     },
-    keywords: ['قسم المصممين', 'دفتر المصمم', 'محاكاة التركيبة', 'محاكاة تركيبة', 'designers section', 'formula simulation', 'perfume simulation'],
+    keywords: ['قسم المصممين', 'دفتر المصمم', 'محاكاة التركيبة', 'محاكاة تركيبة', 'مادة مش في البنك', 'شهادة IFRA', 'شهادة المورد', 'تدوين التركيبة', 'ياراكاندي', 'designers section', 'formula simulation', 'perfume simulation', 'material not in the bank', 'IFRA certificate', 'formula record'],
     tags: ['مصممين', 'محاكاة', 'designers', 'simulation'],
   },
   {
@@ -332,6 +332,20 @@ export const PLATFORM_FEATURES: PlatformFeature[] = [
     },
     keywords: ['موسوعة المواد الخام', 'المواد الخام', 'مواد عطرية', 'raw materials', 'raw material encyclopedia', 'cas'],
     tags: ['مواد خام', 'موسوعة', 'raw materials', 'cas'],
+  },
+  {
+    id: 'academy', group: 'reference', tab: 'academy', docId: 'kb-platform-academy',
+    name: { ar: 'مدرسة شام للعطور', en: 'Sham Perfume School' },
+    summary: {
+      ar: 'منهج تعليمي وتدريبي من ست وحدات: الشم واللغة العطرية، قراءة بطاقة المادة، الخامات الطبيعية، الجزيئات، بناء التركيبة، والأمان والشراء والتكلفة.',
+      en: 'A six-module curriculum: smelling and scent language, reading a material sheet, naturals, molecules, composition, and safety, sourcing and cost.',
+    },
+    details: {
+      ar: 'افتح تبويب «مدرسة العطور». المنهج ٦ وحدات و٣٤ درساً: كل درس شرح مختصر ومصطلحات وتدريب عملي على أداة من أدوات الموقع وسؤال فحص ذاتي. التقدّم بيتحفظ على جهاز الزائر بس من غير حساب، وفيه زرار «إعادة من الأول». الجدول فيه كمان: بطاقة المادة بـ١٤ حقل مع ثلاث بطاقات تدريب، ١٧ عائلة عطرية وواصفاتها، مشروع تخرج من ٨ خطوات، ورقة تقييم عيّنة من ١٢ نقطة، مشروع أسئلة للمورّد، ومراجعة نهائية من ١٠ أسئلة. المحتوى عربي في نسخته الأولى. المنهج مادة تعليمية من إعداد المنصة وليس بديلاً عن شهادة المورّد أو وثائق السلامة أو الحدود الرسمية للاستخدام، والأرقام المذكورة أمثلة شائعة.',
+      en: 'Open the Perfume School tab: 6 modules and 34 lessons, each with a short explanation, key terms, a hands-on drill on one of the site tools and a self-check question. Progress is saved on the visitor’s device only, with no account, plus a Start over button. It also includes a 14-field material sheet with three practise cards, 17 scent families with descriptors, an 8-step final project, a 12-point sample evaluation sheet, supplier questions and a 10-question final review. This first edition is written in Arabic. It is educational material written by the platform, not a substitute for a supplier certificate, safety documents or official usage limits; the figures quoted are typical examples.',
+    },
+    keywords: ['مدرسة العطور', 'منهج تعليمي', 'تعلم العطور', 'دورة عطور', 'بطاقة المادة', 'العائلات العطرية', 'perfume school', 'perfumery course', 'learn perfumery', 'material sheet', 'scent families'],
+    tags: ['تعليم', 'منهج', 'تدريب', 'عائلات عطرية', 'academy', 'course', 'curriculum'],
   },
   {
     id: 'world_perfumes', group: 'reference', tab: 'world_perfumes', docId: 'kb-platform-world-perfumes',

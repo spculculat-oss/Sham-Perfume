@@ -130,6 +130,13 @@ test('a robot runs step by step like its workflow job', async () => {
   const patrol = robotOf('shaheen-patrol.yml')!;
   const r3 = await runRobot(patrol, robotEnv(patrol, {}, settings), fake({ 'shaheen-patrol/run.mts': { outputs: { reruns: 'shaheen-seo.yml pages.yml shaheen-state.yml', publish: 'true' } } }), { heavy: false });
   assert.deepEqual(r3.followUps, [{ workflow: 'shaheen-seo.yml' }]);
+  // A successful news run queues the language agent on this server; it still has its own gates.
+  const news = robotOf('shaheen-news.yml')!;
+  const newsOk = await runRobot(news, robotEnv(news, {}, settings), fake({}), { heavy: false });
+  assert.deepEqual(newsOk.followUps, [{ workflow: 'shaheen-languages.yml' }]);
+  const newsFail = await runRobot(news, robotEnv(news, {}, settings), fake({ 'shaheen-news/run.mts': { code: 1 } }), { heavy: false });
+  assert.deepEqual(newsFail.followUps, []);
+  assert.equal(gate(robotOf('shaheen-languages.yml')!, { paused: ['languages'] }, {}).allowed, false);
   // A failed run starts nobody.
   const r4 = await runRobot(patrol, robotEnv(patrol, {}, settings), fake({ 'shaheen-patrol/run.mts': { code: 1, outputs: { reruns: 'shaheen-seo.yml' } } }), { heavy: false });
   assert.deepEqual(r4.followUps, []);

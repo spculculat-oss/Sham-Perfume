@@ -3,7 +3,10 @@ import test from 'node:test';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { strFromU8, unzipSync } from 'fflate';
-import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, readPage, ReadError, workspaceInstruction } from '../server/workspace';
+import { askTurns, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, parsePublicNewsRss, readPage, ReadError, webSearch, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
+import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
+import { SEARXNG_INSTANCE } from '../src/data/searxngInstance';
+import { dateLabel } from '../src/utils/liveWeb';
 import { codeBlocks, fileNameFor, imageRequest, previewDocument, segments, stripImageRequest } from '../src/workspace/codeBlocks';
 import { cellNumber, parseMarkdown, slidesOf, tablesOf } from '../src/workspace/markdownDoc';
 import { printHtml, safeFileName, xlsxBytes } from '../src/workspace/officeWriters';
@@ -90,11 +93,24 @@ test('workspace: Shaheen is a general assistant and never names an AI vendor', (
   }
   assert.match(workspaceInstruction('ar', 'plan'), /"steps"/);
   assert.match(workspaceInstruction('en'), /English/);
+  assert.match(workspaceInstruction('en'), /Always reply in English, even if the visitor writes in another language/);
 });
 
-async function withServer(env: Record<string, string>, fetcher: typeof fetch, run: (base: string) => Promise<void>) {
+test('workspace writing and private planning follow the visitor-selected language for every supported locale', () => {
+  for (const language of SUPPORTED_LANGUAGES) {
+    const selected = language.nativeName;
+    const directive = workspaceLanguageDirective(language.code);
+    assert.ok(directive.includes(`Use ${selected} for all visitor-facing writing`), language.code);
+    assert.ok(directive.includes(`private planning and reasoning in ${selected}`), language.code);
+    assert.ok(workspaceInstruction(language.code, 'plan').endsWith(directive), `plan task: ${language.code}`);
+  }
+  assert.match(workspaceInstruction('en', 'site'), /"lang":"en"/);
+  assert.match(workspaceInstruction('ar', 'site'), /"lang":"ar"/);
+});
+
+async function withServer(env: Record<string, string>, fetcher: typeof fetch, run: (base: string) => Promise<void>, webGate?: WorkspaceWebGate) {
   const app = express();
-  app.use('/api/workspace', createWorkspaceRouter({ env, fetch: fetcher, lookup: publicLookup }));
+  app.use('/api/workspace', createWorkspaceRouter({ env, fetch: fetcher, lookup: publicLookup, webGate }));
   const server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   try { await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/workspace`); } finally { server.close(); }
@@ -129,7 +145,7 @@ test('workspace routes: status names no vendor; empty input is 400; no engine is
   });
 });
 
-test('workspace routes: the ask route answers with the engine and adds numbered web sources on request', async () => {
+test('workspace routes: web references stay hidden unless the visitor asks for them', async () => {
   const calls: string[] = [];
   const fetcher = (async (url: string, init?: RequestInit) => {
     calls.push(String(url));
@@ -146,12 +162,132 @@ test('workspace routes: the ask route answers with the engine and adds numbered 
     const out = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'what is oud' }], language: 'en', search: true });
     assert.equal(out.status, 200);
     const data = await out.json() as { reply: string; sources: Array<{ url: string }> };
-    assert.equal(data.reply, 'Oud comes from agarwood [1].');
-    assert.equal(data.sources[0]!.url, 'https://en.wikipedia.org/wiki/Agarwood');
+    assert.equal(data.reply, 'Oud comes from agarwood.');
+    assert.doesNotMatch(data.reply, /\[1\]|https?:\/\//);
+    assert.equal(data.sources[0]!.url, 'https://en.wikipedia.org/wiki/Agarwood', 'links stay in metadata for a later request');
+
+    const requested = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'what is oud with sources' }], language: 'en', search: true });
+    assert.equal(requested.status, 200);
+    assert.match((await requested.json() as { reply: string }).reply, /\[1\]/);
     const limited = await Promise.all(Array.from({ length: 32 }, () => post(`${base}/ask`, { messages: [] })));
     assert.ok(limited.some((r) => r.status === 429), 'the ask route is rate limited');
   });
   assert.ok(calls.some((u) => u.includes('openai')));
+});
+
+test('workspace chat, search and page reading all use the shared internet gateway', async () => {
+  const requests: Array<{ kind?: string; bot?: string; q?: string; url?: string; lang?: string; live?: boolean }> = [];
+  const gate: WorkspaceWebGate = {
+    async fetch(body) {
+      const request = body as { kind?: string; bot?: string; q?: string; url?: string; lang?: string; live?: boolean };
+      requests.push(request);
+      if (request.kind === 'read') return { kind: 'read', sources: [{ title: 'Incident report', url: request.url || 'https://report.example/incident', snippet: '' }], page: { url: request.url || 'https://report.example/incident', title: 'Incident report', text: 'Verified report text.', truncated: false }, via: 'page', cached: false, at: new Date().toISOString() };
+      return { kind: 'search', answer: 'Current reporting from the connected internet gateway.', sources: [{ title: 'Incident report', url: 'https://report.example/incident', snippet: 'Verified incident coverage.' }], via: 'web', cached: false, at: new Date().toISOString() };
+    },
+  };
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('openai')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      assert.match(body.messages?.at(-1)?.content || '', /\[1\] Incident report/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'ملابسات الحادث بحسب المصدر [1].' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Workspace bypassed the injected gateway: ${url}`);
+  }) as unknown as typeof fetch;
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789' }, fetcher, async (base) => {
+    const ask = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'ارجع للانترنت وهاتلي ملابسات الحادث كاملة' }], language: 'ar' });
+    assert.equal(ask.status, 200);
+    const answer = await ask.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.equal(answer.reply, 'ملابسات الحادث بحسب المصدر.');
+    assert.doesNotMatch(answer.reply, /\[1\]|https?:\/\//);
+    assert.equal(answer.sources[0]?.url, 'https://report.example/incident');
+
+    const search = await post(`${base}/search`, { q: 'latest incident news', language: 'en' });
+    assert.equal(search.status, 200);
+    assert.equal((await search.json() as { kind: string }).kind, 'web');
+
+    const read = await post(`${base}/read`, { url: 'https://report.example/incident', language: 'en' });
+    assert.equal(read.status, 200);
+    assert.equal((await read.json() as { text: string }).text, 'Verified report text.');
+  }, gate);
+  assert.equal(requests.length, 3);
+  assert.ok(requests.every((request) => request.bot === 'shaheen_workspace'));
+  assert.ok(requests.some((request) => request.live && request.q?.includes('ملابسات الحادث كاملة')));
+  assert.ok(requests.some((request) => request.kind === 'read' && request.url === 'https://report.example/incident'));
+});
+
+test('workspace sends the colloquial United States-Iran live-news question as clean Arabic and English searches', async () => {
+  const query = 'قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية';
+  const requests: string[] = [];
+  const gate: WorkspaceWebGate = {
+    async fetch(body) {
+      const input = body as { q?: string; live?: boolean };
+      requests.push(input.q || '');
+      assert.equal(input.live, true);
+      const n = requests.length;
+      return { answer: 'تغطية حديثة من البحث.', sources: [{ title: `Report ${n}`, url: `https://news.example/iran-${n}`, snippet: 'خبر تجريبي للتحقق من مسار البحث.' }], via: 'web', cached: false, at: new Date().toISOString() };
+    },
+  };
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('openai')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      assert.match(body.messages?.at(-1)?.content || '', /تغطية حديثة من البحث/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'دي خلاصة البحث المباشر عن التطورات.' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  }) as unknown as typeof fetch;
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, { messages: [{ role: 'user', text: query }], language: 'ar' });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.equal(result.reply, 'دي خلاصة البحث المباشر عن التطورات.');
+    assert.deepEqual(result.sources.map((source) => source.url), ['https://news.example/iran-1', 'https://news.example/iran-2']);
+  }, gate);
+  assert.deepEqual(requests, [
+    `آخر أخبار حرب إيران والولايات المتحدة اليوم ${dateLabel(new Date(), 'ar')}`,
+    `latest United States Iran war news today ${new Date().toISOString().slice(0, 10)}`,
+  ]);
+});
+
+test('workspace contextual news request searches the incident topic, not the vague final wording or earlier assistant claims', async () => {
+  const requests: string[] = [];
+  const gate: WorkspaceWebGate = {
+    async fetch(body) {
+      const input = body as { q?: string; live?: boolean };
+      requests.push(input.q || '');
+      assert.equal(input.live, true);
+      const n = requests.length;
+      return { answer: 'تغطية مستقلة للحادث تحتاج تحققاً من التفاصيل.', sources: [{ title: `تقرير ${n}`, url: `https://publisher${n}.example/story`, snippet: 'تغطية عن حادث سيارة وقود على الطريق الدائري.' }], via: 'web', cached: false, at: new Date().toISOString() };
+    },
+  };
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('openai')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      const current = body.messages?.at(-1)?.content || '';
+      assert.match(current, /publisher1\.example/);
+      assert.doesNotMatch(current, /فقد السائق السيطرة بسبب السرعة/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'جمعت لك التغطيات المتاحة، والتفاصيل المؤكدة فقط هي الواردة في المصادر.' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  }) as unknown as typeof fetch;
+  const history = [
+    { role: 'user', text: 'حادثة الوراق على الطريق الدائري' },
+    { role: 'assistant', text: 'فقد السائق السيطرة بسبب السرعة وده أدى لانفجار.' },
+    { role: 'user', text: 'كانت من أسبوع تقريباً، عربية البنزين اللي عملت حادثة على الدائري وانفجرت' },
+    { role: 'assistant', text: 'كان السبب احتكاك البنزين بالأسفلت الساخن.' },
+    { role: 'user', text: 'كان إيه ملابسات الحادث؟' },
+    { role: 'assistant', text: 'تسرب البنزين تسبب فوراً في اشتعال.' },
+  ];
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, { messages: [...history, { role: 'user', text: 'هاتلي جميع الأخبار الموجودة بخصوص الموضوع ده من الانترنت' }], language: 'ar' });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.match(result.reply, /تغطية مستقلة للحادث|التغطيات المتاحة/);
+    assert.equal(result.sources.length, 3);
+  }, gate);
+  assert.equal(requests.length, 3);
+  assert.ok(requests.slice(0, 2).every((q) => /الوراق|الدائري|بنزين|وقود/.test(q)), requests.join('\\n'));
+  assert.match(requests[2]!, /fuel tanker.*Warraq/i);
+  assert.ok(requests.every((q) => !/فقد السائق السيطرة بسبب السرعة/.test(q)), 'assistant-authored claims are never used as search facts');
 });
 
 test('workspace route: current news never falls back to a model trained on stale information when live search is unavailable', async () => {
@@ -160,6 +296,7 @@ test('workspace route: current news never falls back to a model trained on stale
     if (String(url).includes('generativelanguage.googleapis.com')) {
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'No grounded result' }] } }] }), { headers: { 'content-type': 'application/json' } });
     }
+    if (String(url).includes('news.google.com/rss/search') || String(url).includes('www.bing.com/news/search')) return new Response('<rss><channel/></rss>', { headers: { 'content-type': 'application/rss+xml' } });
     modelWasCalled = true;
     throw new Error(`Unexpected model request after live search failed: ${url}`);
   }) as unknown as typeof fetch;
@@ -170,6 +307,169 @@ test('workspace route: current news never falls back to a model trained on stale
     assert.match(result.reply, /البحث المباشر ما رجّعش نتائج موثوقة/);
     assert.deepEqual(result.sources, []);
     assert.equal(modelWasCalled, false, 'a general model must not answer a current-news question without live sources');
+  });
+});
+
+test('fuel-tanker news expands across languages, filters unrelated RSS headlines, and links independent publishers', async () => {
+  const feeds: string[] = [];
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    feeds.push(url.href);
+    if (url.hostname === 'news.google.com') {
+      assert.equal(url.pathname, '/rss/search');
+      assert.equal(url.searchParams.get('gl'), 'EG');
+      assert.equal(url.searchParams.get('ceid'), 'EG:ar');
+      return new Response(`<?xml version="1.0"?><rss version="2.0"><channel>
+        <item><title>حادث انقلاب ناقلة بنزين على الدائري</title><link>https://news.google.com/rss/articles/example-story</link><description>تقرير محدث عن شاحنة الوقود واندلاع حريق والتحقيقات.</description><source url="https://publisher-one.example/news">وكالة أخبار</source></item>
+        <item><title>تفاصيل حادث سيارة وقود في القاهرة</title><link>https://news.google.com/rss/articles/second-story</link><description>ملابسات انقلاب شاحنة البنزين على الطريق وفتح التحقيق.</description><source url="https://publisher-two.example/">صحيفة ثانية</source></item>
+        <item><title>الطقس غدا وشبورة صباحية في القاهرة</title><link>https://news.google.com/rss/articles/weather</link><description>درجات الحرارة وأمطار في بعض المناطق.</description><source url="https://weather.example/">الطقس</source></item>
+      </channel></rss>`, { headers: { 'content-type': 'application/rss+xml' } });
+    }
+    assert.equal(url.hostname, 'www.bing.com');
+    assert.equal(url.pathname, '/news/search');
+    assert.equal(url.searchParams.get('format'), 'rss');
+    assert.equal(url.searchParams.get('setmkt'), 'ar-EG');
+    return new Response(`<?xml version="1.0"?><rss version="2.0"><channel><item><title>تغطية ثانية لحادث ناقلة وقود في القاهرة</title><link>https://publisher-three.example/fuel-truck-story</link><description>تقرير عن اصطدام شاحنة البنزين واندلاع الحريق.</description></item></channel></rss>`, { headers: { 'content-type': 'application/rss+xml' } });
+  }) as unknown as typeof fetch;
+  const result = await webSearch('حادثة الوراق عربية البنزين انقلاب على الطريق الدائري', 'ar', { env: {}, fetch: fetcher, live: true });
+  assert.equal(feeds.length, 6, 'three Arabic/English query variants are searched across both public news indexes');
+  assert.equal(result.kind, 'web');
+  assert.deepEqual(result.results.map((item) => item.url), ['https://news.google.com/rss/articles/example-story', 'https://news.google.com/rss/articles/second-story', 'https://publisher-three.example/fuel-truck-story']);
+  assert.match(result.results[0]?.title || '', /حادث انقلاب ناقلة بنزين.*وكالة أخبار/);
+  assert.match(result.results[0]?.snippet || '', /شاحنة الوقود/);
+  assert.ok(result.results.every((item) => !/الطقس/.test(item.title)), 'unrelated headlines do not survive incident relevance checks');
+  assert.throws(() => parsePublicNewsRss('<!DOCTYPE rss><rss><channel/></rss>'), /DTD/);
+});
+
+test('SearXNG performs keyless web search only through the configured HTTPS instance', async () => {
+  const calls: string[] = [];
+  const fetcher = (async (input: string | URL, init?: RequestInit) => {
+    const url = new URL(String(input));
+    calls.push(url.href);
+    assert.equal(url.origin, 'https://searx.example');
+    assert.equal(url.pathname, '/search');
+    assert.equal(url.searchParams.get('format'), 'json');
+    assert.equal(url.searchParams.get('language'), 'en');
+    assert.equal(new Headers(init?.headers).get('authorization'), null);
+    return new Response(JSON.stringify({ results: [{ title: 'Open web result', url: 'https://publisher.example/report', content: 'A real snippet from the configured search instance.' }] }), { headers: { 'content-type': 'application/json' } });
+  }) as unknown as typeof fetch;
+  const result = await webSearch('public information', 'en', {
+    env: { SHAM_SEARXNG_URL: 'https://searx.example' }, fetch: fetcher,
+    lookup: async (host) => { assert.equal(host, 'searx.example'); return ['93.184.216.34']; },
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(new URL(calls[0]!).searchParams.get('q'), 'public information');
+  assert.equal(result.kind, 'web');
+  assert.deepEqual(result.results, [{ title: 'Open web result', url: 'https://publisher.example/report', snippet: 'A real snippet from the configured search instance.' }]);
+});
+
+test('SearXNG companion links stay references; only its endpoint is a search source', () => {
+  assert.equal(SEARXNG_INSTANCE.endpoint, 'https://shrt.win');
+  assert.deepEqual(SEARXNG_INSTANCE.references.map((reference) => reference.role), [
+    'search', 'code', 'support', 'tls-audit', 'security-audit', 'certificate-transparency',
+  ]);
+  assert.ok(SEARXNG_INSTANCE.references.every((reference) => reference.url.startsWith('https://')));
+  assert.match(SEARXNG_INSTANCE.listingExcerpt, /2026\.12\.11\+810901eb5/);
+});
+
+test('production defaults to the SearXNG instance the owner selected', async () => {
+  let requestedHost = '';
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    requestedHost = url.hostname;
+    return new Response(JSON.stringify({ results: [{ title: 'Search result', url: 'https://publisher.example/story', content: 'Snippet' }] }), { headers: { 'content-type': 'application/json' } });
+  }) as unknown as typeof fetch;
+  const result = await webSearch('a general topic', 'en', {
+    env: { NODE_ENV: 'production' }, fetch: fetcher, lookup: async () => ['93.184.216.34'],
+  });
+  assert.equal(requestedHost, 'shrt.win');
+  assert.equal(result.results[0]?.url, 'https://publisher.example/story');
+});
+
+test('Arabic Russia-Ukraine war news gets English and Arabic live-search equivalents', async () => {
+  const query = 'ايه آخر أخبار حرب روسيا وأوكرانيا؟';
+  const queries = multilingualSearchQueries(query, 'ar');
+  assert.deepEqual(queries, ['latest Russia Ukraine war news updates today', query]);
+  const prompt = multilingualSearchPrompt(query, 'ar');
+  assert.match(prompt, /latest Russia Ukraine war news updates today/);
+  assert.match(prompt, /ايه آخر أخبار حرب روسيا وأوكرانيا؟/);
+
+  const iranQuery = 'قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية';
+  assert.deepEqual(multilingualSearchQueries(iranQuery, 'ar'), ['latest United States Iran war news today', iranQuery]);
+  assert.match(multilingualSearchPrompt(iranQuery, 'ar'), /latest United States Iran war news today/);
+
+  const searched: string[] = [];
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    if (url.hostname !== 'api.search.brave.com') throw new Error(`Unexpected search service: ${url.href}`);
+    searched.push(url.searchParams.get('q') || '');
+    return new Response(JSON.stringify({ web: { results: [{ title: `Coverage ${searched.length}`, url: `https://news.example/${searched.length}` }] } }), { headers: { 'content-type': 'application/json' } });
+  }) as unknown as typeof fetch;
+  const result = await webSearch(query, 'ar', { env: { BRAVE_SEARCH_API_KEY: 'brave-test-key' }, fetch: fetcher, live: true });
+  assert.deepEqual(searched, queries);
+  assert.equal(result.results.length, 2);
+  assert.equal(result.kind, 'web');
+});
+
+test('workspace search expands multilingual intent and combines every configured search platform', async () => {
+  for (const language of SUPPORTED_LANGUAGES) {
+    const prompt = multilingualSearchPrompt('اخبار حرب اميريكا والعراق ايه', language.code);
+    assert.match(prompt, /اخبار حرب اميريكا والعراق ايه/);
+    assert.match(prompt, /English/);
+    assert.match(prompt, /alternate spellings/);
+    assert.ok(prompt.includes(language.nativeName), `search response language: ${language.code}`);
+  }
+
+  const calls: string[] = [];
+  let googlePrompt = '';
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    calls.push(String(url));
+    if (String(url).includes('generativelanguage.googleapis.com')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { contents?: Array<{ parts?: Array<{ text?: string }> }> };
+      googlePrompt = body.contents?.[0]?.parts?.[0]?.text || '';
+      return new Response(JSON.stringify({ candidates: [{
+        content: { parts: [{ text: 'تغطية إخبارية موثقة من بحث Google.' }] },
+        groundingMetadata: { groundingChunks: [{ web: { title: 'Google result', uri: 'https://news.example/world' } }] },
+      }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    if (String(url).includes('api.search.brave.com')) {
+      return new Response(JSON.stringify({ web: { results: [{ title: 'Brave result', url: 'https://wire.example/iraq', description: 'Coverage from another provider.' }] } }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Unexpected search service: ${url}`);
+  }) as unknown as typeof fetch;
+  const result = await webSearch('اخبار حرب اميريكا والعراق ايه', 'ar', {
+    env: { GEMINI_API_KEY: 'google-test-key', BRAVE_SEARCH_API_KEY: 'brave-test-key' }, fetch: fetcher, live: true,
+  });
+  assert.match(googlePrompt, /original language and English/);
+  assert.ok(calls.some((url) => url.includes('generativelanguage.googleapis.com')));
+  assert.ok(calls.some((url) => url.includes('api.search.brave.com')));
+  assert.deepEqual(result.results.map((source) => source.url), ['https://news.example/world', 'https://wire.example/iraq']);
+  assert.equal(result.answer, 'تغطية إخبارية موثقة من بحث Google.');
+});
+
+test('workspace route: the reported Arabic Iraq news query is live-searched while source links stay hidden', async () => {
+  const seenSearches: string[] = [];
+  const fetcher = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes('api.search.brave.com')) {
+      seenSearches.push(decodeURIComponent(new URL(String(url)).searchParams.get('q') || ''));
+      return new Response(JSON.stringify({ web: { results: [{ title: 'Iraq coverage', url: 'https://news.example/iraq', description: 'Recent reporting about Iraq and the United States.' }] } }), { headers: { 'content-type': 'application/json' } });
+    }
+    if (String(url).includes('api.openai.com')) {
+      const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
+      assert.match(body.messages?.at(-1)?.content || '', /news\.example\/iraq/);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'دي آخر خلاصة من المصدر المتاح [1].' } }] }), { headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  }) as unknown as typeof fetch;
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789', BRAVE_SEARCH_API_KEY: 'brave-test-key' }, fetcher, async (base) => {
+    const status = await (await fetch(`${base}/status`)).json() as { search: string };
+    assert.equal(status.search, 'web', 'Brave configuration counts as web search availability');
+    const response = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'اخبار حرب اميريكا والعراق ايه' }], language: 'ar' });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.match(result.reply, /آخر خلاصة/);
+    assert.equal(result.sources[0]?.url, 'https://news.example/iraq');
+    assert.ok(seenSearches.some((query) => query.includes('اميريكا') && query.includes('العراق')));
   });
 });
 
@@ -308,3 +608,20 @@ test('workspace documents: Word and PowerPoint files are built and read back', a
   assert.match(deck, /## 1\n[\s\S]*تقرير/);
   for (const w of ['الأرقام', 'الخطة', 'عود']) assert.ok(deck.includes(w), w);
 });
+
+test('keyless agent search returns parsed public sources without a configured API key', async () => {
+  const requests: string[] = [];
+  const fetcher = (async (input: string | URL) => {
+    requests.push(String(input));
+    return new Response('<html><body><div class="result"><a class="result__a" href="https://perfume.example/oud">Oud guide</a><span class="result__snippet">A guide to agarwood and oud.</span></div></body></html>', {
+      headers: { 'content-type': 'text/html' },
+    });
+  }) as typeof fetch;
+  const result = await webSearch('معلومات عن العود', 'ar', { env: {}, fetch: fetcher, keylessOnly: true });
+  assert.equal(result.kind, 'web');
+  assert.deepEqual(result.results.map(({ title, url }) => ({ title, url })), [
+    { title: 'Oud guide', url: 'https://perfume.example/oud' },
+  ]);
+  assert.ok(requests.length > 0 && requests.every((url) => url.startsWith('https://html.duckduckgo.com/html/')));
+});
+

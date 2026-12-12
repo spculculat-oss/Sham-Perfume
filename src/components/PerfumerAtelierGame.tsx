@@ -7,7 +7,7 @@ import {
   Pause,
   Play,
   RotateCcw,
-  ShieldCheck,
+  Activity,
   Sparkles,
   Trophy,
   Undo2,
@@ -25,20 +25,20 @@ interface NoteIngredient {
   nameAr: string;
   nameEn: string;
   layer: LayerType;
-  ifraLoad: number;
+  challengePoints: number;
   color: string;
 }
 
 const GAME_INGREDIENTS: NoteIngredient[] = [
-  { id: 'bergamot', nameAr: 'برغموت كالابريا', nameEn: 'Bergamot', layer: 'top', ifraLoad: 4, color: 'bg-lime-500' },
-  { id: 'lemon', nameAr: 'قشر الليمون الأخضر', nameEn: 'Green Zest', layer: 'top', ifraLoad: 3, color: 'bg-yellow-400' },
-  { id: 'cardamom', nameAr: 'هيل أخضر', nameEn: 'Cardamom', layer: 'top', ifraLoad: 2, color: 'bg-emerald-500' },
-  { id: 'taif_rose', nameAr: 'ورد طائفي', nameEn: 'Taif Rose', layer: 'heart', ifraLoad: 4, color: 'bg-rose-500' },
-  { id: 'jasmine', nameAr: 'ياسمين شامي', nameEn: 'Damask Jasmine', layer: 'heart', ifraLoad: 6, color: 'bg-pink-400' },
-  { id: 'saffron', nameAr: 'زعفران ملكي', nameEn: 'Royal Saffron', layer: 'heart', ifraLoad: 3, color: 'bg-orange-500' },
-  { id: 'oud', nameAr: 'عود كمبودي معتق', nameEn: 'Aged Oud', layer: 'base', ifraLoad: 5, color: 'bg-amber-800' },
-  { id: 'frankincense', nameAr: 'لبان حوجري', nameEn: 'Hojari Resin', layer: 'base', ifraLoad: 2, color: 'bg-amber-600' },
-  { id: 'ambergris', nameAr: 'عنبر أبيض نقي', nameEn: 'White Amber', layer: 'base', ifraLoad: 1, color: 'bg-stone-600' },
+  { id: 'bergamot', nameAr: 'برغموت كالابريا', nameEn: 'Bergamot', layer: 'top', challengePoints: 4, color: 'bg-lime-500' },
+  { id: 'lemon', nameAr: 'قشر الليمون الأخضر', nameEn: 'Green Zest', layer: 'top', challengePoints: 3, color: 'bg-yellow-400' },
+  { id: 'cardamom', nameAr: 'هيل أخضر', nameEn: 'Cardamom', layer: 'top', challengePoints: 2, color: 'bg-emerald-500' },
+  { id: 'taif_rose', nameAr: 'ورد طائفي', nameEn: 'Taif Rose', layer: 'heart', challengePoints: 4, color: 'bg-rose-500' },
+  { id: 'jasmine', nameAr: 'ياسمين شامي', nameEn: 'Damask Jasmine', layer: 'heart', challengePoints: 6, color: 'bg-pink-400' },
+  { id: 'saffron', nameAr: 'زعفران ملكي', nameEn: 'Royal Saffron', layer: 'heart', challengePoints: 3, color: 'bg-orange-500' },
+  { id: 'oud', nameAr: 'عود كمبودي معتق', nameEn: 'Aged Oud', layer: 'base', challengePoints: 5, color: 'bg-amber-800' },
+  { id: 'frankincense', nameAr: 'لبان حوجري', nameEn: 'Hojari Resin', layer: 'base', challengePoints: 2, color: 'bg-amber-600' },
+  { id: 'ambergris', nameAr: 'عنبر أبيض نقي', nameEn: 'White Amber', layer: 'base', challengePoints: 1, color: 'bg-stone-600' },
 ];
 
 interface VipOrder {
@@ -51,7 +51,7 @@ interface VipOrder {
   targetHeart: number;
   targetBase: number;
   maxDrops: number;
-  ifraCeiling: number;
+  challengeCeiling: number;
   timeLimitSec: number;
 }
 
@@ -66,7 +66,7 @@ const VIP_ORDERS: VipOrder[] = [
     targetHeart: 40,
     targetBase: 40,
     maxDrops: 10,
-    ifraCeiling: 45,
+    challengeCeiling: 45,
     timeLimitSec: 45,
   },
   {
@@ -79,7 +79,7 @@ const VIP_ORDERS: VipOrder[] = [
     targetHeart: 30,
     targetBase: 20,
     maxDrops: 10,
-    ifraCeiling: 42,
+    challengeCeiling: 42,
     timeLimitSec: 40,
   },
   {
@@ -92,7 +92,7 @@ const VIP_ORDERS: VipOrder[] = [
     targetHeart: 30,
     targetBase: 60,
     maxDrops: 10,
-    ifraCeiling: 40,
+    challengeCeiling: 40,
     timeLimitSec: 40,
   },
   {
@@ -105,7 +105,7 @@ const VIP_ORDERS: VipOrder[] = [
     targetHeart: 40,
     targetBase: 30,
     maxDrops: 10,
-    ifraCeiling: 38,
+    challengeCeiling: 38,
     timeLimitSec: 35,
   },
 ];
@@ -123,7 +123,7 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
   const [streak, setStreak] = useState(0);
   const [lastRoundResult, setLastRoundResult] = useState<{
     accuracy: number;
-    ifraSafe: boolean;
+    withinChallengeLimit: boolean;
     earned: number;
   } | null>(null);
   const [muted, setMuted] = useState(false);
@@ -174,8 +174,8 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
     const topPct = total ? Math.round((topCount / total) * 100) : 0;
     const heartPct = total ? Math.round((heartCount / total) * 100) : 0;
     const basePct = total ? 100 - topPct - heartPct : 0;
-    const ifraLoad = drops.reduce((sum, d) => sum + d.ifraLoad, 0);
-    return { total, topPct, heartPct, basePct, ifraLoad };
+    const challengePoints = drops.reduce((sum, d) => sum + d.challengePoints, 0);
+    return { total, topPct, heartPct, basePct, challengePoints };
   }, [drops]);
 
   useEffect(() => {
@@ -235,23 +235,23 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
       Math.abs(stats.heartPct - currentOrder.targetHeart) +
       Math.abs(stats.basePct - currentOrder.targetBase);
     const accuracy = Math.max(0, Math.round(100 - diff / 2));
-    const ifraSafe = stats.ifraLoad <= currentOrder.ifraCeiling;
+    const withinChallengeLimit = stats.challengePoints <= currentOrder.challengeCeiling;
 
-    let earned = accuracy * (ifraSafe ? 2 : 1) + (accuracy >= 85 ? timeLeft * 3 : 0);
+    let earned = accuracy * (withinChallengeLimit ? 2 : 1) + (accuracy >= 85 ? timeLeft * 3 : 0);
     if (drops.length < currentOrder.maxDrops) {
       earned = Math.round(earned * (drops.length / currentOrder.maxDrops));
     }
 
-    const nextStreak = accuracy >= 75 && ifraSafe ? streak + 1 : 0;
+    const nextStreak = accuracy >= 75 && withinChallengeLimit ? streak + 1 : 0;
     const multiplier = 1 + Math.min(2, nextStreak * 0.25);
     const totalEarned = Math.round(earned * multiplier);
 
     setScore((s) => s + totalEarned);
     setStreak(nextStreak);
-    setLastRoundResult({ accuracy, ifraSafe, earned: totalEarned });
+    setLastRoundResult({ accuracy, withinChallengeLimit, earned: totalEarned });
     setGameState('ROUND_SUMMARY');
 
-    if (accuracy >= 75 && ifraSafe) {
+    if (accuracy >= 75 && withinChallengeLimit) {
       playTone(659.25, 0.12, 'triangle', 0.1);
       setTimeout(() => playTone(880, 0.18, 'triangle', 0.1), 110);
     } else {
@@ -283,7 +283,7 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
           </span>
           <div>
             <h2 className="text-base sm:text-lg font-black font-serif-luxury">
-              {txt('تحدي مختبر العطور — إتقان الهرم والإيفرا', 'Master Blender Challenge — Pyramid & IFRA')}
+              {txt('تحدي مختبر العطور — إتقان الهرم ونقاط التحدي', 'Master Blender Challenge — Pyramid & Challenge Points')}
             </h2>
             <p className="text-[11px] text-amber-300">
               {txt('المرحلة', 'Round')} #{roundIdx + 1} · {txt('أعلى نتيجة:', 'Best:')} <span className="font-mono font-bold">{highScore}</span>
@@ -341,9 +341,12 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
               </h3>
               <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
                 {txt(
-                  'أمامك طلبات كبار العملاء: قطّر 10 قطرات لمطابقة نسب القمة والقلب والقاعدة المطلوبة دون تجاوز سقف حساسية IFRA قبل انتهاء المؤقت!',
-                  'Fulfill VIP house briefs by dosing 10 fragrance drops to match the exact Top / Heart / Base pyramid ratios while staying under the IFRA safety ceiling.',
+                  'أمامك طلبات كبار العملاء: قطّر حتى 10 قطرات لمطابقة نسب القمة والقلب والقاعدة المطلوبة، مع مراعاة سقف نقاط التحدي قبل انتهاء المؤقت.',
+                  'Fulfill VIP house briefs by using up to 10 fragrance drops to match the Top / Heart / Base pyramid ratios while staying under the challenge-point ceiling for this round.',
                 )}
+              </p>
+              <p className="max-w-lg rounded-xl bg-amber-100 px-3 py-2 text-[11px] leading-5 text-amber-900">
+                {txt('ملاحظة: أرقام اللعبة نقاط تدريبية افتراضية، وليست تقييماً لسلامة الخامات أو حدود استخدام IFRA المعتمدة.', 'Note: these are fictional training points, not a safety assessment or official IFRA use limits.')}
               </p>
             </div>
             <button
@@ -396,15 +399,15 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
                 </div>
               </div>
 
-              {/* IFRA Safety & Flask Visual */}
+              {/* Training challenge points & flask visual */}
               <div className="lg:col-span-5 p-4 rounded-2xl bg-stone-900 text-white flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-1.5 font-bold text-amber-300">
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>{txt('مؤشر أمان IFRA', 'IFRA Safety Load')}</span>
+                    <Activity className="w-4 h-4" />
+                    <span>{txt('نقاط التحدي التدريبية', 'Training challenge points')}</span>
                   </span>
-                  <span className={`font-mono font-bold ${stats.ifraLoad > currentOrder.ifraCeiling ? 'text-rose-400' : 'text-emerald-400'}`}>
-                    {stats.ifraLoad} / {currentOrder.ifraCeiling}
+                  <span className={`font-mono font-bold ${stats.challengePoints > currentOrder.challengeCeiling ? 'text-rose-400' : 'text-emerald-400'}`}>
+                    {stats.challengePoints} / {currentOrder.challengeCeiling}
                   </span>
                 </div>
 
@@ -470,7 +473,7 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
                         </span>
                         <span className="text-[10px] font-mono text-stone-500 flex items-center gap-1">
                           <Droplets className="w-3 h-3 text-amber-700" />
-                          IFRA {ing.ifraLoad}
+                          {txt('نقاط', 'pts')} {ing.challengePoints}
                         </span>
                       </button>
                     ))}
@@ -508,7 +511,7 @@ export const PerfumerAtelierGame: React.FC<{ currentLang: SupportedLanguage }> =
               </h3>
               <p className="text-xs text-stone-600">
                 {txt('تطابق الهرم العطري:', 'Pyramid Match:')} <strong>{lastRoundResult.accuracy}%</strong> ·{' '}
-                {lastRoundResult.ifraSafe ? txt('مطابق لمعايير IFRA ✓', 'IFRA Compliant ✓') : txt('تجاوز سقف IFRA!', 'IFRA Limit Exceeded!')}
+                {lastRoundResult.withinChallengeLimit ? txt('داخل حدّ التحدي ✓', 'Within challenge limit ✓') : txt('تجاوزت حدّ التحدي!', 'Challenge limit exceeded!')}
               </p>
               <div className="text-lg font-black text-amber-800 font-mono">
                 +{lastRoundResult.earned} {txt('نقطة', 'pts')}
