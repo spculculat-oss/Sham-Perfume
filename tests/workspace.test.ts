@@ -269,6 +269,20 @@ test('SearXNG performs keyless web search only through the configured HTTPS inst
   assert.deepEqual(result.results, [{ title: 'Open web result', url: 'https://publisher.example/report', snippet: 'A real snippet from the configured search instance.' }]);
 });
 
+test('production defaults to the SearXNG instance the owner selected', async () => {
+  let requestedHost = '';
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    requestedHost = url.hostname;
+    return new Response(JSON.stringify({ results: [{ title: 'Search result', url: 'https://publisher.example/story', content: 'Snippet' }] }), { headers: { 'content-type': 'application/json' } });
+  }) as unknown as typeof fetch;
+  const result = await webSearch('a general topic', 'en', {
+    env: { NODE_ENV: 'production' }, fetch: fetcher, lookup: async () => ['93.184.216.34'],
+  });
+  assert.equal(requestedHost, 'shrt.win');
+  assert.equal(result.results[0]?.url, 'https://publisher.example/story');
+});
+
 test('Arabic Russia-Ukraine war news gets English and Arabic live-search equivalents', async () => {
   const query = 'ايه آخر أخبار حرب روسيا وأوكرانيا؟';
   const queries = multilingualSearchQueries(query, 'ar');

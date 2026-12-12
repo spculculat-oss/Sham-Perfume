@@ -37,6 +37,9 @@ import { adminSecret } from './core/adminSecret';
 
 type Env = Record<string, string | undefined>;
 type Lookup = (host: string) => Promise<string[]>;
+const DEFAULT_SEARXNG_URL = 'https://shrt.win';
+const searxConfigured = (env: Env) => env.SHAM_SEARXNG_URL?.trim().toLowerCase() !== 'off'
+  && Boolean(env.SHAM_SEARXNG_URL?.trim() || env.NODE_ENV === 'production');
 export interface WorkspaceWebGate {
   fetch(body: unknown): Promise<{
     answer?: string;
@@ -362,12 +365,13 @@ function publicNewsRssUrl(query: string, language: SupportedLanguage): string {
   return url.href;
 }
 
-/** Query an owner-configured SearXNG instance; never silently send visitor searches to a random public instance. */
+/** Query the instance the owner selected (shrt.win by default); `off` disables SearXNG. */
 async function searxLookup(query: string, language: SupportedLanguage, options: { env: Env; fetch: typeof fetch; lookup: Lookup }): Promise<SearchResult[]> {
   const configured = options.env.SHAM_SEARXNG_URL?.trim();
-  if (!configured) return [];
+  if (!searxConfigured(options.env)) return [];
+  const instance = configured || DEFAULT_SEARXNG_URL;
   try {
-    const base = new URL(configured);
+    const base = new URL(instance);
     if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) return [];
     base.pathname = `${base.pathname.replace(/\/+$/, '')}/search`;
     const endpoint = new URL(base);
@@ -942,7 +946,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
     const statuses = engineStatuses(env);
     res.json({
       ai: configuredEngines(env).length > 0,
-      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || env.SHAM_SEARXNG_URL?.trim() || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
+      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || searxConfigured(env) || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
       image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
