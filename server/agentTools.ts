@@ -257,7 +257,7 @@ export async function runTool(name: string, value: unknown, context: {
       if (resolution !== '1K' && resolution !== '2K') throw new ToolInputError('Unsupported image resolution.');
       if (args.transparent !== undefined && typeof args.transparent !== 'boolean') throw new ToolInputError('Invalid transparency setting.');
       const result = await drawImage(prompt, mode === 'edit' ? context.image : undefined, {
-        env: context.env, fetch: request, operation: mode, resolution, transparent: args.transparent === true,
+        env: context.env, fetch: request, operation: mode === 'new' ? 'generate' : 'edit', resolution, transparent: args.transparent === true,
         ...(style ? { style } : {}), ...(aspect ? { aspect } : {}),
       });
       if (!('image' in result)) {
