@@ -93,6 +93,63 @@ export function saveImaginationProject(project: ImaginationProject, storage?: Pi
   try { target.setItem(IMAGINATION_PROJECT_KEY, JSON.stringify(next)); return next; } catch { return []; }
 }
 
+export interface ImaginationMaskSurface {
+  baseImage: string;
+  width: number;
+  height: number;
+}
+
+/** Make a fully opaque PNG no larger than 2K so a binary mask can match its pixels exactly. */
+export function createImaginationMaskSurface(dataUrl: string, maxDimension = 2048): Promise<ImaginationMaskSurface> {
+  if (!/^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
+    return Promise.reject(new Error('INVALID_BASE_IMAGE'));
+  }
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onerror = () => reject(new Error('IMAGE_DECODE_FAILED'));
+    image.onload = () => {
+      if (!image.naturalWidth || !image.naturalHeight || !Number.isFinite(maxDimension) || maxDimension < 256) {
+        reject(new Error('INVALID_IMAGE_DIMENSIONS'));
+        return;
+      }
+      const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+      const width = Math.max(1, Math.round(image.naturalWidth * scale));
+      const height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      if (!context) { reject(new Error('CANVAS_UNAVAILABLE')); return; }
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, width, height);
+      context.drawImage(image, 0, 0, width, height);
+      resolve({ baseImage: canvas.toDataURL('image/png'), width, height });
+    };
+    image.src = dataUrl;
+  });
+}
+
+/** Export translucent on-screen strokes as a true binary mask: black=keep, white=edit. */
+export function exportImaginationBinaryMask(paintCanvas: HTMLCanvasElement): string | undefined {
+  const source = paintCanvas.getContext('2d');
+  if (!source || paintCanvas.width < 1 || paintCanvas.height < 1) return undefined;
+  const pixels = source.getImageData(0, 0, paintCanvas.width, paintCanvas.height).data;
+  let painted = false;
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] > 0) { painted = true; break; }
+  }
+  if (!painted) return undefined;
+  const output = document.createElement('canvas');
+  output.width = paintCanvas.width;
+  output.height = paintCanvas.height;
+  const context = output.getContext('2d');
+  if (!context) return undefined;
+  context.fillStyle = '#000';
+  context.fillRect(0, 0, output.width, output.height);
+  context.drawImage(paintCanvas, 0, 0);
+  return output.toDataURL('image/png');
+}
+
 export function readImageFile(file: File): Promise<string> {
   if (!/^image\/(?:png|jpeg|webp)$/.test(file.type) || file.size <= 0 || file.size > MAX_REFERENCE_BYTES) {
     return Promise.reject(new Error('INVALID_REFERENCE_IMAGE'));
