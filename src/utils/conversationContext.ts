@@ -9,8 +9,11 @@ export const CONTINUITY_INSTRUCTION = `اربط المتابعة بالسياق 
 export function isContextFollowUp(text: string): boolean {
   const folded = text.normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').toLowerCase().trim();
   if (/^(?:موضوع جديد|غير الموضوع|سيبك من|بعيدا عن|new topic|change (?:the )?subject)\b/i.test(folded)) return false;
+  // Explicit references like «هات كل الأخبار عن الموضوع ده» are contextual even when the request itself
+  // contains substantial words and therefore cannot be recognized by the short elliptical-phrase rule below.
+  if (/(?:الموضوع|الحادثة?|الواقعة|القصة|الحدث|الخبر|الاخبار)\s*(?:ده|دة|دا|دي|دول|ذلك|هذه|هذا|السابق|اللي فات)|(?:this|that)\s+(?:topic|incident|event|story|case)\b/i.test(folded)) return true;
   const residue = folded
-    .replace(/(?<![\p{L}\p{N}])(?:هاتلي|هاتلى|هات|وريني|ورينى|عايزه|عايز|عاوز|محتاج|ممكن|لو سمحت|من فضلك|وضحلي|وضحلى|وضح|اشرحلي|اشرحلى|اشرح|قارن|بينهم|بينها|طورها|طور|الفكره|الفكرة|اعرض|رتب|لخص|كمل|اكتر|اكثر|بالتفصيل|توضيحيه|توضيحية|توضيح|صور|صورة|صوره|رسومات|رسم|فيديو|جدول|مقارنه|مقارنة|الفرق|الاسباب|الحلول|امثله|امثلة|مثال|تحسين|ده|دي|دى|دول|عنها|عنه|عليها|فيهم|لهم|لها|ليه|ازاي|ازاى|طيب|طب|تمام|بالصور|للي|لللي|قولته|شرحته|الكلام|التوضيح|بصورة|على|ذلك|هذا|هذه|صورا|نفس|الموضوع|السابق|اللي فات)(?![\p{L}\p{N}])/gu, ' ')
+    .replace(/(?<![\p{L}\p{N}])(?:هاتلي|هاتلى|هات|وريني|ورينى|عايزه|عايز|عاوز|محتاج|ممكن|لو سمحت|من فضلك|وضحلي|وضحلى|وضح|اشرحلي|اشرحلى|اشرح|قارن|بينهم|بينها|طورها|طور|الفكره|الفكرة|اعرض|رتب|لخص|كمل|اكتر|اكثر|بالتفصيل|توضيحيه|توضيحية|توضيح|حللها|حللهالي|حلليها|تحليلها|تحليل|صور|صورة|صوره|رسومات|رسم|فيديو|جدول|مقارنه|مقارنة|الفرق|الاسباب|الحلول|امثله|امثلة|مثال|تحسين|ده|دي|دى|دول|عنها|عنه|عليها|فيهم|لهم|لها|ليه|ازاي|ازاى|طيب|طب|تمام|بالصور|للي|لللي|قولته|شرحته|الكلام|التوضيح|بصورة|على|ذلك|هذا|هذه|صورا|نفس|الموضوع|السابق|اللي فات)(?![\p{L}\p{N}])/gu, ' ')
     .replace(/\b(?:please|can|could|would|you|show|give|me|us|some|more|illustrative|illustrations?|pictures?|images?|photos?|diagrams?|videos?|explain|compare|comparison|between|them|these|those|this|that|it|improve|develop|idea|summari[sz]e|continue|examples?|details?|in|a|the|of|for|to|and|table|why|how|about)\b/gi, ' ')
     .replace(/[^\p{L}\p{N}]/gu, '');
   return folded.length > 0 && folded.length <= 240 && !residue;
@@ -35,6 +38,14 @@ export function conversationFocus(message: string, history: ConversationTurn[]) 
 }
 
 /** Appended to the user turn, not to the system prompt: history remains untrusted data. */
+export function contextualSearchText(message: string, history: ConversationTurn[]): string {
+  if (!isContextFollowUp(message)) return message;
+  // Only prior user turns are search context: earlier assistant claims may be wrong and must never become facts.
+  const prior = history.filter((turn) => turn.role === 'user').slice(-3)
+    .map((turn) => readable(turn.text, 500)).filter(Boolean);
+  return [...prior, message.trim()].join(' — ').slice(0, 1200);
+}
+
 export function contextualMessage(message: string, history: ConversationTurn[]): string {
   if (!isContextFollowUp(message)) return message;
   const focus = conversationFocus(message, history);

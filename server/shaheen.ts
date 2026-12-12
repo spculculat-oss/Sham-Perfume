@@ -1,6 +1,6 @@
 import { REAL_PHOTO_INSTRUCTION, realPhotoReply } from '../src/utils/realPhotos';
 import { IMAGE_CRAFT_INSTRUCTION, IMAGE_HONESTY_INSTRUCTION } from '../src/utils/imageCraft';
-import { CONTINUITY_INSTRUCTION, contextualMessage, isContextFollowUp } from '../src/utils/conversationContext';
+import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, isContextFollowUp } from '../src/utils/conversationContext';
 import { compareLegacyContext, createUnifiedConversationContext } from '../src/utils/unifiedConversationContext';
 import { NATURAL_TALK_INSTRUCTION, PRECISE_ANSWER_INSTRUCTION, needInstruction, polishReply } from '../src/utils/naturalTalk';
 import { THINKING_CRAFT_INSTRUCTION } from '../src/utils/thinkingCraft';
@@ -453,12 +453,13 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
   // «علم البيع»: a buying conversation tells the engine how this visitor should be spoken to (his style, motive…).
   // «شاهين والإنترنت»: today's news, a live price, «روح للنت» — searched on «بوابة الإنترنت» before any engine answers,
   // so he answers from what is on the internet now (with its links), never «I have no internet» or month-old news.
-  const liveAsk = Boolean(options.webGate) && !shopping && needsLiveWeb(input.message);
+  const liveAsk = Boolean(options.webGate) && !shopping && isLiveWebTalk(input.message, input.conversationHistory);
   const liveSources: ExternalSearchSource[] = [];
   let live = '';
   if (liveAsk) {
     const today = options.now?.() || new Date();
-    const found = await Promise.all(liveWebQueries(input.message, input.language, today).map((q) => gateSearch(options.webGate!, q, input.language, LIVE_SEARCH_MS, liveSources, true)));
+    const liveSearchQuestion = contextualSearchText(input.message, input.conversationHistory);
+    const found = await Promise.all(liveWebQueries(liveSearchQuestion, input.language, today).map((q) => gateSearch(options.webGate!, q, input.language, LIVE_SEARCH_MS, liveSources, true)));
     live = liveWebBlock(found, today, input.language);
   }
   const instruction = systemInstruction(input.language, settings.instructions, style, input) + PRECISE_ANSWER_INSTRUCTION
@@ -681,7 +682,8 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
   const answerFromGate = async (input: ChatRequest, mode: string, res: express.Response): Promise<boolean> => {
     const sources: ExternalSearchSource[] = [];
     const today = new Date();
-    const found = await Promise.all(liveWebQueries(input.message, input.language, today).map((q) => gateSearch(webGate, q, input.language, LIVE_SEARCH_MS, sources, true))).catch(() => []);
+    const liveSearchQuestion = contextualSearchText(input.message, input.conversationHistory);
+    const found = await Promise.all(liveWebQueries(liveSearchQuestion, input.language, today).map((q) => gateSearch(webGate, q, input.language, LIVE_SEARCH_MS, sources, true))).catch(() => []);
     const answers = found.map((f) => f.answer).filter((a): a is string => Boolean(a));
     if (!answers.length || res.destroyed) return false;
     const ar = input.language === 'ar';
@@ -959,14 +961,14 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       // «الربط المباشر» (S-10), platforms open: a question about the store is answered from the store itself (real
       // products, prices, notes — what no platform knows); the rest goes to the platforms and what they say is learned.
       // The supervisor's probes (memory:false) keep testing the platforms themselves.
-      if (linkOn && !own && shaheen.enabled && req.body?.memory !== false && mode !== 'council' && !needsLiveWeb(input.message)) {
+      if (linkOn && !own && shaheen.enabled && req.body?.memory !== false && mode !== 'council' && !isLiveWebTalk(input.message, input.conversationHistory)) {
         const mine = await ownAnswer(input, mode, true, opening, undefined, true);
         if (mine.done) return;
       }
       // With the platforms closed, «وكيل شاهين» (src/utils/shaheenAgent.ts) answers instead of the old-answer shortcut:
       // his memory is one source among the school's experts, not the answer by default.
       // A live question (today's news, «روح للنت») is never answered from what was saved before.
-      if (useMemory && memory && opening && !own && !needsLiveWeb(input.message)) {
+      if (useMemory && memory && opening && !own && !isLiveWebTalk(input.message, input.conversationHistory)) {
         // The usual answers first: the same question, or one worded almost the same («العطر بيثبت ازاي؟» after «ازاي
         // العطر يثبت؟») — the platforms are kept for questions that are really new.
         const hit = await memory.recall(input.message, input.language, mode).catch(() => undefined)
@@ -981,7 +983,7 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       let agent: AgentResult | undefined;
       let recorded = false;
       // Platforms closed, a live question: what the gate found is the answer (his own memory has no today).
-      if (own && needsLiveWeb(input.message) && await answerFromGate(input, mode, res)) { runtime?.record({ ms: Date.now() - started, status: 200, code: 'LIVE_GATE' }); return; }
+      if (own && isLiveWebTalk(input.message, input.conversationHistory) && await answerFromGate(input, mode, res)) { runtime?.record({ ms: Date.now() - started, status: 200, code: 'LIVE_GATE' }); return; }
       if (own) {
         const mine = await ownAnswer(input, mode, useMemory, opening);
         if (mine.done) return;
@@ -996,7 +998,7 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
       // «شاهين يقرا الصور»: a picture conversation may search «بوابة الإنترنت» and ask again — it gets more time.
       // «شاهين والإنترنت»: so does a live question (news, today's prices) — it is searched before the engines answer.
       const picture = isPictureTalk(input.message, input.conversationHistory);
-      const liveQuestion = needsLiveWeb(input.message);
+      const liveQuestion = isLiveWebTalk(input.message, input.conversationHistory);
       const run = (signal?: AbortSignal) => executeChat(input, { env, fetch: options.fetch, signal, settings: shaheen, council, gate, owner: visitor, health, selfBacked: auto, webGate,
         ...(picture || liveQuestion || isLiveWebTalk(input.message, input.conversationHistory) ? { timeoutMs: PICTURE_ENGINE_MS, totalTimeoutMs: liveQuestion ? LIVE_TOTAL_MS : PICTURE_TOTAL_MS }
           : auto ? { timeoutMs: options.autoEngineTimeoutMs ?? AUTO_ENGINE_MS, totalTimeoutMs: options.autoTotalTimeoutMs ?? AUTO_TOTAL_MS } : {}) });
@@ -1027,7 +1029,7 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
     } catch (error) {
       if (res.destroyed) return;
       // No platform answered a live question: what «بوابة الإنترنت» found is answered as it is, with its links.
-      if (error instanceof ChatError && OFFLINE_CODES.has(error.code) && chatInput && needsLiveWeb(chatInput.input.message)
+      if (error instanceof ChatError && OFFLINE_CODES.has(error.code) && chatInput && isLiveWebTalk(chatInput.input.message, chatInput.input.conversationHistory)
         && await answerFromGate(chatInput.input, chatInput.mode, res)) { runtime?.record({ ms: Date.now() - started, status: 200, code: `${error.code}+LIVE_GATE` }); return; }
       // «تلقائي»: the platforms were expected to answer and did not (a key, a balance, a limit, an outage) — Shaheen
       // answers on his own right away, exactly as when they are closed; the engine health parks the failing ones.
