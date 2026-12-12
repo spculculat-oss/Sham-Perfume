@@ -207,11 +207,10 @@ export async function runTool(name: string, value: unknown, context: {
     case 'web_search': {
       const query = text(args, 'query', 300);
       if (platformsOff(context.env) || context.env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') throw new ToolInputError('Live search is disabled by the site owner');
-      const request: typeof fetch = (input, init = {}) => context.fetch(input, {
-        ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
-      });
+      // webSearch applies bounded per-provider timeouts itself. Pass the injected transport directly:
+      // wrapping its timeout signal again here can make mock transports and some edge runtimes drop results.
       const result = await webSearch(query, context.language || 'ar', {
-        env: context.env, fetch: request, live: needsLiveWeb(query), keylessOnly: true,
+        env: context.env, fetch: context.fetch, live: needsLiveWeb(query), keylessOnly: true,
       });
       return {
         via: result.kind,
