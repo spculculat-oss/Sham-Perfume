@@ -159,9 +159,15 @@ test('autonomous web search is available without API keys and returns safe sourc
         headers: { 'content-type': 'text/html' },
       });
     }) as typeof fetch,
-    callModel: scripted([{ type: 'tool', tool: 'web_search', arguments: { query: 'private' } }, final]),
+    callModel: (async (request) => {
+      calls++;
+      if (calls === 1) return { reply: JSON.stringify({ type: 'tool', tool: 'web_search', arguments: { query: 'private' } }), engine };
+      assert.match(request.message, /Oud guide/);
+      assert.match(request.message, /https:\/\/perfume\.example\/oud/);
+      return { reply: JSON.stringify(final), engine };
+    }) as AgentModelCall,
   });
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
   assert.equal(result.agent.steps[0].status, 'completed');
   assert.deepEqual(result.sources, [{ title: 'Oud guide', url: 'https://perfume.example/oud' }]);
 });
