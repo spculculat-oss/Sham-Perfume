@@ -11,7 +11,7 @@ import type { GateAnswer } from '../src/utils/netGate';
 const TODAY = new Date('2026-11-16T12:00:00Z');
 
 test('a question about today (news, a live price, «روح للنت») is recognised; perfume, store and calculator questions are not', () => {
-  for (const q of ['روح للانترنت وحللى الاخبار انهاردة', 'ايه اخبار النهارده', 'أهم الأخبار', 'اخبار غزة ايه', 'الدولار بكام النهارده', 'سعر الدهب كام',
+  for (const q of ['روح للانترنت وحللى الاخبار انهاردة', 'ايه اخبار النهارده', 'أهم الأخبار', 'اخبار غزة ايه', 'اخبار حرب روسيا واوكرانيا اية', 'الدولار بكام النهارده', 'سعر الدهب كام',
     'دور على النت عن عطر سوفاج', 'ابحث في جوجل عن ديور', 'الجو عامل ايه النهارده', 'حصل ايه انهارده', 'قولي اخر اخبار العطور',
     'what is the news today', 'search the web for oud prices', 'gold price today']) assert.equal(needsLiveWeb(q), true, q);
   for (const q of ['ايه احسن عطر للجو الحار', 'طلبي وصل فين', 'فيه خصم النهارده؟', 'احسبلي تركيبة عود', 'العطر بيثبت ازاي', 'عايز عطر للشغل اليوم',
@@ -26,6 +26,7 @@ test('the searches: today\'s top news when no topic is named, the topic (dated t
   assert.match(general[0]!, /أهم الأخبار اليوم .*16 نوفمبر 2026.*مصر/);
   assert.match(general[1]!, /العالمية/);
   assert.deepEqual(liveWebQueries('اخبار غزة ايه', 'ar', TODAY), ['أخبار غزة (الاثنين، 16 نوفمبر 2026)']);
+  assert.deepEqual(liveWebQueries('اخبار حرب روسيا واوكرانيا اية', 'ar', TODAY), ['أخبار حرب روسيا واوكرانيا اية (الاثنين، 16 نوفمبر 2026)']);
   assert.deepEqual(liveWebQueries('search the web for oud prices', 'en', TODAY), ['oud prices (Monday, November 16, 2026)']);
   assert.match(liveWebQueries('what is the news today', 'en', TODAY)[0]!, /top news headlines today 2026-11-16/);
 });
@@ -71,6 +72,22 @@ test('«روح للنت وحللي الأخبار»: the gate is searched BEFORE
   assert.match(result.reply, /المصادر:/, 'a live answer shows its links');
   assert.match(result.reply, /rte\.ie/);
   assert.deepEqual(result.sources?.map((s) => s.url), ['https://www.rte.ie/news/business/oil', 'https://www.aljazeera.com/']);
+});
+
+test('the reported short Russia/Ukraine question takes the live-search path before Shaheen answers', async () => {
+  const asked: any[] = [];
+  const webGate = { fetch: async (body: any) => { asked.push(body); return news; } };
+  const engine = engineScript(['آخر أخبار الحرب: هذا رد تجريبي مبني على نتيجة البحث.']);
+  const question = 'اخبار حرب روسيا واوكرانيا اية';
+  const result = await executeChat(ask(question), { env, fetch: engine.request, webGate, now: () => TODAY });
+
+  assert.equal(asked.length, 1);
+  assert.match(asked[0].q, /أخبار حرب روسيا واوكرانيا اية/);
+  assert.equal(engine.bodies.length, 1);
+  assert.match(JSON.stringify(engine.bodies[0]), /بوابة الإنترنت/);
+  assert.match(JSON.stringify(engine.bodies[0]), /94 دولار/);
+  assert.match(result.reply, /المصادر:/);
+  assert.ok(result.sources?.length);
 });
 
 test('the gate failing: the engine is told to say so honestly (no invented news, no «I have no internet»)', async () => {

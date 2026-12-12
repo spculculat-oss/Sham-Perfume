@@ -15,6 +15,7 @@ const visitorId = `smoke-${Date.now().toString(36)}`;
 
 const CASES = [
   // Keep these first: GitHub caps the job's visible notice annotations, and these are the reported outage paths.
+  { title: 'Live war news · Russia/Ukraine (ar)', path: '/api/chat', pages: true, liveNews: true, body: { model: 'auto', language: 'ar', message: 'اخبار حرب روسيا واوكرانيا اية' } },
   { title: 'Shaheen workspace · chat (ar)', path: '/api/workspace/ask', workspace: true, body: { language: 'ar', task: 'chat', messages: [{ role: 'user', text: 'اشرح لي ببساطة إزاي أبدأ أتعلم لغة جديدة.' }] } },
   { title: 'Shaheen workspace · live stream (en)', path: '/api/workspace/ask/stream', workspace: true, stream: true, body: { language: 'en', task: 'chat', messages: [{ role: 'user', text: 'Write a brief, friendly thank-you note to a teacher.' }] } },
   { title: 'Auto · formula (ar)', path: '/api/chat', body: { model: 'auto', language: 'ar', message: 'عايز أعمل عطر 50 مل تركيز EDP بالعود والفانيليا والورد. اقترح عليّ النسب.' } },
@@ -72,7 +73,7 @@ if (VENDORS.test(JSON.stringify(modelsRes))) failures++;
 
 for (const [i, c] of CASES.entries()) {
   if (i) await sleep(GAP_MS);
-  const { status, data, ms, streamTypes, allowOrigin } = await post(c.path, c.body, visitorId, c.workspace ? PAGES_ORIGIN : SITE);
+  const { status, data, ms, streamTypes, allowOrigin } = await post(c.path, c.body, visitorId, c.workspace || c.pages ? PAGES_ORIGIN : SITE);
   const reply = typeof data.reply === 'string' ? data.reply : '';
   const question = c.body.message || c.body.messages?.at(-1)?.text || '';
   const engine = data.engine ? (typeof data.engine === 'string' ? data.engine : data.engine.id) : '';
@@ -89,7 +90,9 @@ for (const [i, c] of CASES.entries()) {
   if (VENDORS.test(reply)) problems.push(`vendor name in reply: «${reply.match(VENDORS)[0]}»`);
   if (data.engine && typeof data.engine === 'object' && VENDORS.test(JSON.stringify(data.engine))) problems.push('vendor name in engine field');
   if (c.path === '/api/chat' && status === 200 && data.mode !== c.body.model) problems.push(`mode ${data.mode} ≠ ${c.body.model}`);
-  if (c.workspace && status === 200 && allowOrigin !== PAGES_ORIGIN) problems.push(`CORS allow-origin ${allowOrigin || 'missing'} ≠ ${PAGES_ORIGIN}`);
+  if ((c.workspace || c.pages) && status === 200 && allowOrigin !== PAGES_ORIGIN) problems.push(`CORS allow-origin ${allowOrigin || 'missing'} ≠ ${PAGES_ORIGIN}`);
+  if (c.liveNews && status === 200 && (!Array.isArray(data.sources) || !data.sources.length)) problems.push('live-news answer did not include verifiable sources');
+  if (c.liveNews && status === 200 && ms >= 58_000) problems.push('answer arrived after the chat client deadline (58 s); the browser would time out first');
   if (c.stream && !streamTypes.includes('done')) problems.push(`SSE did not finish with a done event (${streamTypes.join(', ') || 'no events'})`);
   if (c.identity && status === 200 && !/شاهين|شام|Shahin|Shaheen|Sham/i.test(reply)) problems.push('identity answer does not present itself as Shahin/Sham');
   const notes = [];
@@ -101,7 +104,7 @@ for (const [i, c] of CASES.entries()) {
   if (c.table && status === 200 && !/^\s*\|.+\|\s*$/m.test(reply)) notes.push('comparison without a table');
   const ok = problems.length === 0;
   if (!ok) failures++;
-  const head = `${ok ? 'OK' : 'FAIL'} · HTTP ${status} · ${(ms / 1000).toFixed(1)}s${data.mode ? ` · mode=${data.mode}` : ''}${engine ? ` · engine=${engine}` : ''}${c.stream ? ` · SSE=${streamTypes.join(',') || 'none'}` : ''}`;
+  const head = `${ok ? 'OK' : 'FAIL'} · HTTP ${status} · ${(ms / 1000).toFixed(1)}s${data.mode ? ` · mode=${data.mode}` : ''}${engine ? ` · engine=${engine}` : ''}${c.stream ? ` · SSE=${streamTypes.join(',') || 'none'}` : ''}${c.liveNews ? ` · sources=${Array.isArray(data.sources) ? data.sources.length : 0}` : ''}`;
   annotate(!ok ? 'error' : notes.length ? 'warning' : 'notice', `${i + 1}. ${c.title}`, `${head}${problems.length ? `\nPROBLEMS: ${problems.join('; ')}` : ''}${notes.length ? `\nNOTE: ${notes.join('; ')}` : ''}\nQ: ${question}\nA: ${clip(reply || JSON.stringify(data))}`);
   summary.push(`| ${i + 1} | ${c.title} | ${status} | ${(ms / 1000).toFixed(1)}s | ${ok ? '✅' : '❌ ' + problems.join('; ').replace(/\|/g, '/')} |`);
   details.push(`### ${i + 1}. ${c.title}\n**Q:** ${question}\n\n${reply ? reply : '`' + JSON.stringify(data) + '`'}\n`);
