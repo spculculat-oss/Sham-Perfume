@@ -243,9 +243,12 @@ test('workspace chat, search and page reading all use the shared internet gatewa
 test('workspace route: current news never falls back to a model trained on stale information when live search is unavailable', async () => {
   let modelWasCalled = false;
   const fetcher = (async (url: string) => {
-    if (String(url).includes('generativelanguage.googleapis.com')) {
+    const target = new URL(String(url));
+    if (target.hostname === 'generativelanguage.googleapis.com') {
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'No grounded result' }] } }] }), { headers: { 'content-type': 'application/json' } });
     }
+    if (target.hostname === 'html.duckduckgo.com') return new Response('<html><body>No results</body></html>', { headers: { 'content-type': 'text/html' } });
+    if (target.hostname === 'news.google.com') return new Response('<?xml version="1.0"?><rss><channel></channel></rss>', { headers: { 'content-type': 'application/rss+xml' } });
     modelWasCalled = true;
     throw new Error(`Unexpected model request after live search failed: ${url}`);
   }) as unknown as typeof fetch;
