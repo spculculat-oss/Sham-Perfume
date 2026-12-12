@@ -1189,7 +1189,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
 
                 <button
                   onClick={() => setIsFullScreen(!isFullScreen)}
-                  className="p-1.5 text-stone-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                  className="p-1.5 text-stone-500 hover:text-stone-950 rounded-lg transition-colors cursor-pointer"
                   title={isFullScreen ? L('minimize') : L('fullscreen')}
                 >
                   {isFullScreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -1197,7 +1197,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
 
                 <button
                   onClick={closeChat}
-                  className="p-1.5 text-stone-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+                  className="p-1.5 text-stone-500 hover:text-stone-950 rounded-lg transition-colors cursor-pointer"
                   title={L('close')}
                 >
                   <X className="w-4 h-4" />
