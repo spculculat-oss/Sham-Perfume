@@ -1201,14 +1201,14 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
       const references = req.body?.references;
       const image = typeof req.body?.image === 'string' ? req.body.image : undefined;
       if (references !== undefined && (!Array.isArray(references) || references.length > 4 || references.some((item) =>
-        typeof item !== 'string' || item.length > 1_250_000 || !/^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(item)))) {
+        typeof item !== 'string' || item.length > 1_250_000 || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(item)))) {
         res.status(400).json({ error: 'Invalid references', code: 'BAD_REQUEST' }); return;
       }
-      if (image !== undefined && (image.length > 1_250_000 || !/^data:image\\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) {
+      if (image !== undefined && (image.length > 1_250_000 || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) {
         res.status(400).json({ error: 'Invalid base image', code: 'BAD_REQUEST' }); return;
       }
       const mask = typeof req.body?.mask === 'string' ? req.body.mask : undefined;
-      if (mask !== undefined && (mask.length > 1_250_000 || !/^data:image\\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(mask))) {
+      if (mask !== undefined && (mask.length > 1_250_000 || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(mask))) {
         res.status(400).json({ error: 'Invalid edit mask', code: 'BAD_REQUEST' }); return;
       }
       const totalInput = (image?.length || 0) + (mask?.length || 0) + (Array.isArray(references)
