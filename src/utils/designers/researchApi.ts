@@ -11,13 +11,15 @@ import type { SupportedLanguage } from '../../types/i18n';
 import { ApiError, ApiUnavailableError } from '../api';
 import { ask, search, serverReachable, type WsSource } from '../../workspace/workspaceApi';
 import {
-  certificateQuery, cleanSources, parseResearched, proseResearched, researchPrompt, researchQuery,
+  certificateQuery, cleanSources, parseResearched, proseResearched, researchPrompt, researchQueries,
+  RESEARCH_LIMITS,
   type ResearchSource, type ResearchedMaterial,
 } from './research';
 
 export type ResearchFailure = 'offline' | 'failed' | 'empty' | 'rate_limited';
-export interface ResearchOk { ok: true; material: ResearchedMaterial }
-export interface ResearchNo { ok: false; reason: ResearchFailure; sources?: ResearchSource[] }
+/** `queries`: what was actually searched, so the panel can show it and offer the Latin spelling next. */
+export interface ResearchOk { ok: true; material: ResearchedMaterial; queries: string[] }
+export interface ResearchNo { ok: false; reason: ResearchFailure; sources?: ResearchSource[]; queries: string[] }
 export type ResearchOutcome = ResearchOk | ResearchNo;
 
 /** The readable text of the gate's findings (what the answerer is allowed to use). */
@@ -33,38 +35,68 @@ export function foundText(found: { answer?: string; results: readonly WsSource[]
 const sourcesOf = (results: readonly WsSource[]): ResearchSource[] => results.map((r) => ({ title: r.title, url: r.url }));
 
 /**
- * Looks a name up on the web through the gate and reads the answer back as material data.
- * Two bounded requests at most (one search, one answer); nothing is stored here — the panel decides.
+ * The same page of links the gate returned, from every query tried: one list, no duplicates.
+ */
+function mergedSources(groups: readonly (readonly WsSource[])[]): WsSource[] {
+  const out: WsSource[] = [];
+  for (const group of groups) for (const r of group || []) {
+    if (!r || !r.url || out.some((x) => x.url === r.url)) continue;
+    out.push(r);
+  }
+  return out.slice(0, RESEARCH_LIMITS.sources + 2);
+}
+
+/**
+ * Looks a name up through the gate and reads the answer back as material data.
+ *
+ * Three bounded requests at most: up to two searches (the name as typed, then its Latin spelling — an Arabic trade
+ * name nothing indexes still answers to «Yara Candy») and one answer. When the gate brings no page at all, the answer
+ * step is asked to search for itself instead of being refused: a name is never left with «not found» just because the
+ * free encyclopedia has no article about it. Nothing is stored here — the panel decides, and an answer with no page
+ * behind it comes back `via: 'model'` so the page can say it is expertise, not proof.
  */
 export async function researchOnWeb(name: string, lang: SupportedLanguage, signal?: AbortSignal): Promise<ResearchOutcome> {
   const clean = name.trim();
-  if (!clean) return { ok: false, reason: 'empty' };
-  if (!serverReachable()) return { ok: false, reason: 'offline' };
-  let found: { answer?: string; results: WsSource[] };
-  try {
-    found = await search(researchQuery(clean, lang), lang, signal);
-  } catch (error) {
-    return { ok: false, reason: failureOf(error) };
+  if (!clean) return { ok: false, reason: 'empty', queries: [] };
+  if (!serverReachable()) return { ok: false, reason: 'offline', queries: [] };
+  const queries = researchQueries(clean, lang);
+  const groups: WsSource[][] = [];
+  const answers: string[] = [];
+  let failure: ResearchFailure = 'empty';
+  for (const query of queries) {
+    signal?.throwIfAborted();
+    try {
+      const found = await search(query, lang, signal);
+      groups.push(found.results || []);
+      if (found.answer?.trim()) answers.push(found.answer.trim());
+    } catch (error) {
+      failure = failureOf(error);
+      if (failure === 'rate_limited') break; // no point asking again: the gate is refusing requests right now
+    }
+    if (groups.some((g) => g.length)) break; // real pages: the other spellings are not needed
   }
-  const brief = foundText(found);
-  if (!brief) return { ok: false, reason: 'empty' };
+  const results = mergedSources(groups);
   const at = new Date().toISOString();
+  const deep = results.length === 0 && answers.length === 0;
+  const brief = foundText({ answer: answers.join('\n').slice(0, 2400), results });
   try {
     const answer = await ask({
-      messages: [{ role: 'user', text: researchPrompt(clean, lang) }],
+      messages: [{ role: 'user', text: researchPrompt(clean, lang, { deep }) }],
       language: lang,
-      search: false,
-      context: [{ name: lang === 'ar' ? 'نتايج بحث بوابة الإنترنت' : 'Internet gateway search results', text: brief }],
+      search: deep,
+      ...(brief ? { context: [{ name: lang === 'ar' ? 'نتايج بحث بوابة الإنترنت' : 'Internet gateway search results', text: brief }] } : {}),
     }, signal);
-    const parsed = parseResearched(answer.reply, clean, found.results, at)
-      || proseResearched(answer.reply, clean, found.results, at);
-    if (parsed) return { ok: true, material: parsed };
-    return { ok: false, reason: 'empty', sources: sourcesOf(found.results) };
+    const all = [...results, ...(answer.sources || [])];
+    const via = cleanSources(all).length ? 'web' : 'model';
+    const parsed = parseResearched(answer.reply, clean, all, at, via)
+      || proseResearched(answer.reply, clean, all, at, via);
+    if (parsed) return { ok: true, material: parsed, queries };
+    return { ok: false, reason: failure === 'empty' ? 'empty' : failure, sources: sourcesOf(all), queries };
   } catch (error) {
     // The search itself found real pages: show them as an unconfirmed finding instead of losing the work.
-    const fallback = proseResearched(brief, clean, found.results, at);
-    if (fallback) return { ok: true, material: fallback };
-    return { ok: false, reason: failureOf(error), sources: sourcesOf(found.results) };
+    const fallback = proseResearched(brief, clean, results, at, 'web');
+    if (fallback) return { ok: true, material: fallback, queries };
+    return { ok: false, reason: failureOf(error), sources: sourcesOf(results), queries };
   }
 }
 
