@@ -134,19 +134,24 @@ export function exportImaginationBinaryMask(paintCanvas: HTMLCanvasElement): str
   const source = paintCanvas.getContext('2d');
   if (!source || paintCanvas.width < 1 || paintCanvas.height < 1) return undefined;
   const pixels = source.getImageData(0, 0, paintCanvas.width, paintCanvas.height).data;
-  let painted = false;
-  for (let i = 3; i < pixels.length; i += 4) {
-    if (pixels[i] > 0) { painted = true; break; }
-  }
-  if (!painted) return undefined;
   const output = document.createElement('canvas');
   output.width = paintCanvas.width;
   output.height = paintCanvas.height;
   const context = output.getContext('2d');
   if (!context) return undefined;
-  context.fillStyle = '#000';
-  context.fillRect(0, 0, output.width, output.height);
-  context.drawImage(paintCanvas, 0, 0);
+  const binary = context.createImageData(output.width, output.height);
+  let painted = false;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const editable = pixels[i + 3] >= 96;
+    const value = editable ? 255 : 0;
+    binary.data[i] = value;
+    binary.data[i + 1] = value;
+    binary.data[i + 2] = value;
+    binary.data[i + 3] = 255;
+    if (editable) painted = true;
+  }
+  if (!painted) return undefined;
+  context.putImageData(binary, 0, 0);
   return output.toDataURL('image/png');
 }
 
