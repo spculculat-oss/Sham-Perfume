@@ -136,19 +136,55 @@ export async function runTool(name: string, value: unknown, context: {
       const bottles = number(args, 'bottles', 1, 10000);
       const markup = number(args, 'markupPercent', 0, 1000, 0);
       if (!Number.isInteger(bottles) || !Array.isArray(args.items) || !args.items.length || args.items.length > 50) throw new ToolInputError('Invalid items/bottles');
-      const cost = args.items.reduce((sum: number, item: unknown) => {
+      const items = args.items.map((item: unknown) => {
         const row = object(item);
-        return sum + number(row, 'quantity', 0, 100000) * number(row, 'unitCost', 0, 1000000);
-      }, 0);
-      return { batchCost: cost, costPerBottle: cost / bottles, suggestedPrice: cost / bottles * (1 + markup / 100),
-        warning: 'Markup is not profit margin; currency/units must be consistent, omitted expenses not included.' };
+        const quantity = number(row, 'quantity', 0, 100000);
+        const unitCost = number(row, 'unitCost', 0, 1000000);
+        const totalCost = quantity * unitCost;
+        return { ...(typeof row.name === 'string' && row.name.trim() ? { name: row.name.trim().slice(0, 100) } : {}),
+          quantity, unitCost, totalCost };
+      });
+      const cost = items.reduce((sum: number, item: { totalCost: number }) => sum + item.totalCost, 0);
+      const costPerBottle = cost / bottles;
+      const suggestedPrice = costPerBottle * (1 + markup / 100);
+      const profitPerBottle = suggestedPrice - costPerBottle;
+      return {
+        items, batchCost: cost, bottles, costPerBottle, markupOnCostPercent: markup, suggestedPrice,
+        profitPerBottle, grossMarginPercent: suggestedPrice > 0 ? profitPerBottle / suggestedPrice * 100 : 0,
+        batchRevenueAtSuggestedPrice: suggestedPrice * bottles,
+        batchProfitAtSuggestedPrice: profitPerBottle * bottles,
+        warning: 'Markup is an increase on cost, not gross-margin percent. Currency/units must be consistent; missing labor, taxes, losses and fees remain excluded.',
+      };
     }
     case 'search_materials': {
       const query = text(args, 'query').toLocaleLowerCase();
-      const matches = rawMaterials.filter((material) => `${material.nameAr} ${material.nameEn} ${material.casNumber}`.toLocaleLowerCase().includes(query)).slice(0, 6);
-      return { source: 'Bundled local reference, not live research or a safety certificate', matches: matches.map((m) => ({
-        id: m.id, nameAr: m.nameAr, nameEn: m.nameEn, cas: m.casNumber, family: m.olfactoryFamily, placement: m.pyramidPlacement,
-      })) };
+      const limit = number(args, 'limit', 1, 8, 6);
+      if (!Number.isInteger(limit)) throw new ToolInputError('Limit must be a whole number from 1 to 8');
+      const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase()
+        .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي')
+        .replace(/[^\\p{L}\\p{N}.-]+/gu, ' ').replace(/\\s+/g, ' ').trim();
+      const terms = normalize(query).split(' ').filter((term) => term.length > 1);
+      const ranked = rawMaterials.map((material) => {
+        const name = normalize(`${material.nameAr} ${material.nameEn} ${material.casNumber} ${material.id}`);
+        const detail = normalize(`${material.category} ${material.categoryAr} ${material.olfactoryFamily} ${material.scentProfile} ${material.pyramidPlacement} ${material.pyramidPlacementAr} ${material.roleInPerfume || ''} ${material.blendingPartners || ''}`);
+        const all = `${name} ${detail}`;
+        const hits = terms.filter((term) => all.includes(term)).length;
+        const score = (name.includes(normalize(query)) ? 12 : 0) +
+          terms.reduce((sum, term) => sum + (name.includes(term) ? 4 : detail.includes(term) ? 1 : 0), 0);
+        return { material, score, hits, allTermsMatched: hits === terms.length };
+      }).filter((item) => item.hits > 0)
+        .sort((a, b) => Number(b.allTermsMatched) - Number(a.allTermsMatched) || b.score - a.score);
+      return {
+        query,
+        source: 'Bundled local reference, not live research or an IFRA/safety certificate',
+        matches: ranked.slice(0, limit).map(({ material }) => ({
+          id: material.id, nameAr: material.nameAr, nameEn: material.nameEn, cas: material.casNumber,
+          category: material.category, family: material.olfactoryFamily, scentProfile: material.scentProfile,
+          placement: material.pyramidPlacement, recommendedUsage: material.recommendedUsagePercent,
+          role: material.roleInPerfume, blendingPartners: material.blendingPartners,
+          caution: material.precautions,
+        })),
+      };
     }
     case 'read_document': {
       const index = number(args, 'index', 0, 2);
