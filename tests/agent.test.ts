@@ -163,7 +163,7 @@ test('autonomous web search is available without API keys and returns safe sourc
   });
   assert.equal(calls, 1);
   assert.equal(result.agent.steps[0].status, 'completed');
-  assert.deepEqual(result.sources, [{ title: 'Source', url: 'https://example.com/article' }]);
+  assert.deepEqual(result.sources, [{ title: 'Oud guide', url: 'https://perfume.example/oud' }]);
 });
 
 test('agent image generation uses the configured Sham image engine and returns a validated session image', async () => {
