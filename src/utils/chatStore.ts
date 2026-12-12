@@ -61,6 +61,12 @@ interface SendOptions {
   text: string; model: ShaheenModelChoice; language: SupportedLanguage;
   errorText: (error: unknown) => string;
   agent?: boolean; documents?: AgentDocument[]; webSearch?: boolean;
+  /**
+   * «سؤال مش مهمة»: the message came from a page (the designers' material panel) that just wants Shaheen's answer as
+   * conversation. It must never be turned into an autonomous agent task — a long, structured question would burn the
+   * agent's step budget and come back as «الوكيل لم يكمل المهمة».
+   */
+  plain?: boolean;
   /** «شاهين يقرا الصور»: a picture with the question — `dataUrl` to read now, or `reading` already read (a retry). */
   image?: { dataUrl?: string; thumb: string; name?: string; reading?: ImageReading };
   /** «استقبال الملفات»: a document with the question — its text, or its scanned pages to read, or `reading` (a retry). */
@@ -345,7 +351,7 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       // Automatic agent routing is for explicit research and multi-step tool tasks. Simple current-fact questions
       // use /api/chat, whose server-side live-search gate already retrieves and cites news before answering.
       // Greetings, local quick calculations and ordinary one-step chat stay on the faster normal route.
-      const autonomousTask = !attached && shouldUseAutonomousAgent(text);
+      const autonomousTask = !attached && !options.plain && shouldUseAutonomousAgent(text);
       const imageEditTask = Boolean(picture?.dataUrl && needsImageEdit(text));
       const agentMode = options.agent || ((options.model !== 'council' && autonomousTask) || needsImageGeneration(text) || imageEditTask);
       // «تطبيقات شاهين السريعة»: a simple, complete task (alcohol dilution, oil amounts, oz↔ml, thanks…) is

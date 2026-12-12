@@ -266,7 +266,7 @@ const WORLD: WorldReference[] = WORLD_PERFUMES.map((w) => ({ id: w.id, name: { a
  * (ShamAssistant, «مساعد شاهين»). A designer asks about a material, a layer, an IFRA limit or a formula: that is the
  * master perfumer's ground, and he is the one who can name an unknown material and its constituents.
  */
-const askText = (text: string) => window.dispatchEvent(new CustomEvent('open-ai-chat-with-prompt', { detail: text }));
+const askText = (text: string) => window.dispatchEvent(new CustomEvent('open-ai-chat-with-prompt', { detail: { text, plain: true } }));
 const PERFUME_DRAFT = 'sham_designer_draft_perfume';
 const COSMETIC_DRAFT = 'sham_designer_draft_cosmetic';
 const readDraft = <D,>(key: string, fallback: D): D => { try { const raw = localStorage.getItem(key); return raw ? { ...fallback, ...(JSON.parse(raw) as D) } : fallback; } catch { return fallback; } };

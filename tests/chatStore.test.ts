@@ -375,6 +375,21 @@ test('explicit current research questions automatically use the agent without th
   assert.equal(store.getSnapshot().messages.at(-1)?.toolReport?.steps[0].tool, 'web_search');
 });
 
+test('a question handed over by another page stays normal chat even when it reads like research', async () => {
+  // «شاهين يوضّح المادة» from the designers' panel: a long, structured question. It used to be routed to the autonomous
+  // agent, which ran out of steps and answered «الوكيل لم يكمل المهمة». A page that just wants an answer says so.
+  let endpoint = ''; let body: any;
+  const store = createChatStore((async (url, init) => {
+    endpoint = url; body = JSON.parse(String(init?.body));
+    return { reply: 'المادة أكورد حلو فاكهي، طبقتها القلب.' };
+  }) as typeof requestApi);
+  const text = 'شاهين، أنا في قسم المصممين وفيها مادة اسمها «ياراكاندى». البحث على الإنترنت ماجابش تفاصيل. محتاج منك تحللها وتديني المصادر.';
+  await store.send({ ...options, text, plain: true });
+  assert.ok(!endpoint.includes('/api/agent/'), `a plain question must not become an agent task: ${endpoint}`);
+  assert.ok(!JSON.stringify(body).includes('tool'), 'and it asks for no tools');
+  assert.match(store.getSnapshot().messages.at(-1)?.text || '', /أكورد/);
+});
+
 test('image creation prompts automatically use the agent and preserve the generated image in the live reply', async () => {
   let endpoint = ''; let body: any;
   const store = createChatStore((async (url, init) => {

@@ -36,6 +36,8 @@ export const RESEARCH_LIMITS = {
   allergens: 12,
   /** The most web queries one lookup may spend before it stops (each one can take seconds). */
   searches: 2,
+  /** The longest handoff message the chat box accepts (it refuses anything longer, silently). */
+  handoff: 3900,
 } as const;
 
 const LAYERS: Layer[] = ['top', 'heart', 'base'];
@@ -340,67 +342,78 @@ export interface HandoffInput {
 export function researchHandoff({ name, lang, design, lines = [], queries = [], material }: HandoffInput): string {
   const clean = clip(name, RESEARCH_LIMITS.nameChars);
   const latin = latinGuess(clean);
-  const recipe = design.lines.map((l) => `${clip(l.label, 40) || '…'} ${formatLocalizedNumber(lang, l.pct)}%`)
-    .filter((line) => line && !line.startsWith('… '));
   /** A query already carries «» around the name: it is quoted again in the message, so the inner ones go. */
-  const asked = queries.map((q) => clip(q, 90).replace(/[«»"]/g, '').trim()).filter(Boolean);
+  const asked = queries.map((q) => clip(q, 90).replace(/[«»"]/g, '').trim()).filter(Boolean).slice(0, 3);
+  const recipe = design.lines.slice(0, 12)
+    .map((l) => `${clip(l.label, 40)} ${formatLocalizedNumber(lang, l.pct)}%`.trim());
   const total = design.lines.reduce((sum, l) => sum + (Number.isFinite(l.pct) ? l.pct : 0), 0);
-  const recipeText = recipe.length ? recipe.join(lang === 'ar' ? '، ' : ', ') : lang === 'ar' ? 'لسه فاضية' : 'empty';
   const share = design.lines.filter((l) => nameKey(l.label) === nameKey(clean)).map((l) => l.pct);
-  if (lang === 'ar') {
-    return [
-      `شاهين، أنا في قسم المصممين وبشتغل على تركيبة عطر، وفيها مادة اسمها «${clean}»${latin ? ` (${latin})` : ''} مش في بنك المعمل.`,
-      'البحث على الإنترنت ماجابش تفاصيل مؤكدة عنها، فمحتاج منك تفهمها لي صح علشان أدخّلها في حسابات التركيبة.',
-      '',
-      '**تركيبتي دلوقتي**',
-      design.title.trim() ? `- اسم التركيبة: «${clip(design.title, 60)}».` : '',
-      `- النوع: ${loc(lang, TYPE_LABEL[design.type])} · تركيز الزيت ${formatLocalizedNumber(lang, design.concentration)}% · ماء ${formatLocalizedNumber(lang, design.water)}% · مثبت ${formatLocalizedNumber(lang, design.fixative)}% · زجاجة ${formatLocalizedNumber(lang, design.bottleMl)} مل · ${formatLocalizedNumber(lang, design.bottles)} زجاجة.`,
-      `- السطور: ${recipeText} — الإجمالي ${formatLocalizedNumber(lang, Math.round(total * 10) / 10)}%.`,
-      share.length ? `- «${clean}» واخد ${share.map((p) => `${formatLocalizedNumber(lang, p)}%`).join(' + ')} من التركيبة.` : '',
-      lines.length ? `- المواد التانية اللي في التركيبة: ${lines.slice(0, 12).join('، ')}.` : '',
-      asked.length ? `- اللي جربناه في البحث ومارجعش صفحات: ${asked.map((q) => `«${q}»`).join(' · ')}.` : '',
-      material?.note ? `- أقرب اللي وصلناه: ${clip(material.note, 300)}` : '',
-      '',
-      '**محتاج منك بالترتيب**',
-      `1) المادة دي عبارة عن إيه بالظبط: زيت أو مطلق أو جزيء أو أكورد (اسمها العلمي/INCI)، ولا اسم تجاري لمادة، ولا عطر جاهز أو ماركة؟`,
-      '2) طبقتها في الهرم: قمة ولا قلب ولا قاعدة؟ وعائلاتها العطرية.',
-      '3) حد IFRA للفئة 4 بالـ % لو معروف، ومسببات الحساسية اللي جوه المادة نفسها **وكسر كل واحد فيها**: مثال Limonene 0.35 يعني 35% من المادة — الأرقام دي هي اللي بتدخل حسابات IFRA والملصق.',
-      '4) لو هي عطر جاهز أو أكورد تجاري: قولّي إيه المواد من بنك المعمل اللي بتشيل ريحته، وده يخلّيني «أفكّكها» على مواد البنك.',
-      '5) لو مش متأكد من رقم، اكتب «مش متأكد» وسيبه فاضي — ماتخترعش أرقام ولا لينكات.',
-      '',
-      'وفي آخر ردك اكتب بلوك JSON لوحده بالشكل ده علشان ألزقه في الصفحة وأضيف المادة للمعمل بضغطة:',
-      researchedShape(),
-      'قيم families من دول بس: ' + TAGS.join(', ') + '.',
-      'بنك المعمل (id — الاسم — الطبقة):',
-      bankCatalogue(),
-    ].filter(Boolean).join('\n');
-  }
-  return [
-    `Shaheen, I am in the designers’ section working on a perfume formula, and it holds a material called «${clean}»${latin ? ` (${latin})` : ''} that the lab bank does not know.`,
-    'The web search brought no trustworthy detail, so I need you to understand it properly so it goes into the formula’s numbers correctly.',
-    '',
-    '**My formula now**',
-    design.title.trim() ? `- Formula: «${clip(design.title, 60)}».` : '',
-    `- Type: ${loc(lang, TYPE_LABEL[design.type])} · oil ${formatLocalizedNumber(lang, design.concentration)}% · water ${formatLocalizedNumber(lang, design.water)}% · fixative ${formatLocalizedNumber(lang, design.fixative)}% · bottle ${formatLocalizedNumber(lang, design.bottleMl)} ml · ${formatLocalizedNumber(lang, design.bottles)} bottles.`,
-    `- Lines: ${recipeText} — total ${formatLocalizedNumber(lang, Math.round(total * 10) / 10)}%.`,
-    share.length ? `- «${clean}» takes ${share.map((p) => `${formatLocalizedNumber(lang, p)}%`).join(' + ')} of the formula.` : '',
-    lines.length ? `- The other materials: ${lines.slice(0, 12).join(', ')}.` : '',
-    asked.length ? `- Already searched, with no pages: ${asked.map((q) => `«${q}»`).join(' · ')}.` : '',
-    material?.note ? `- The closest we got: ${clip(material.note, 300)}` : '',
-    '',
-    '**What I need, in order**',
-    '1) What this material actually is: an oil, an absolute, a molecule or an accord (its scientific/INCI name), a trade name for one, or a finished perfume or brand?',
-    '2) Its layer in the pyramid (top/heart/base) and its scent families.',
-    '3) The IFRA Category 4 limit in % when known, and the allergens inside the material itself **with each one’s fraction**: Limonene 0.35 means 35 % of the material — those numbers are what the IFRA and label maths uses.',
-    '4) If it is a finished perfume or a trade accord: which lab-bank materials carry its scent — so I can break it onto the bank.',
-    '5) When you are not sure of a number, write “not sure” and leave it empty — never invent a number or a link.',
-    '',
-    'End your reply with one JSON block in this shape, so I can paste it back into the page and add the material in one press:',
-    researchedShape(),
-    `families must be from: ${TAGS.join(', ')}.`,
-    'The lab bank (id — name — layer):',
-    bankCatalogue(),
-  ].filter(Boolean).join('\n');
+  const others = lines.slice(0, 8);
+
+  /**
+   * The message is assembled in layers and cut to fit the chat's own limit (`RESEARCH_LIMITS.handoff`): a longer one
+   * is silently refused by the box, so the bank catalogue and the long lists go first, and the JSON at the end — the
+   * part the page reads back — is never the part that gets dropped.
+   */
+  const build = (withCatalogue: boolean, withLists: boolean): string => {
+    const common: string[] = [
+      design.title.trim() ? (lang === 'ar' ? `- اسم التركيبة: «${clip(design.title, 60)}».` : `- Formula: «${clip(design.title, 60)}».`) : '',
+      lang === 'ar'
+        ? `- النوع: ${loc(lang, TYPE_LABEL[design.type])} · تركيز الزيت ${formatLocalizedNumber(lang, design.concentration)}% · ماء ${formatLocalizedNumber(lang, design.water)}% · مثبت ${formatLocalizedNumber(lang, design.fixative)}% · زجاجة ${formatLocalizedNumber(lang, design.bottleMl)} مل · ${formatLocalizedNumber(lang, design.bottles)} زجاجة.`
+        : `- Type: ${loc(lang, TYPE_LABEL[design.type])} · oil ${formatLocalizedNumber(lang, design.concentration)}% · water ${formatLocalizedNumber(lang, design.water)}% · fixative ${formatLocalizedNumber(lang, design.fixative)}% · bottle ${formatLocalizedNumber(lang, design.bottleMl)} ml · ${formatLocalizedNumber(lang, design.bottles)} bottles.`,
+      recipe.length ? (lang === 'ar' ? `- السطور: ${recipe.join('، ')} — الإجمالي ${formatLocalizedNumber(lang, Math.round(total * 10) / 10)}%.` : `- Lines: ${recipe.join(', ')} — total ${formatLocalizedNumber(lang, Math.round(total * 10) / 10)}%.`) : '',
+      share.length
+        ? (lang === 'ar' ? `- «${clean}» واخد ${share.map((p) => `${formatLocalizedNumber(lang, p)}%`).join(' + ')} من التركيبة.` : `- «${clean}» takes ${share.map((p) => `${formatLocalizedNumber(lang, p)}%`).join(' + ')} of the formula.`)
+        : '',
+      withLists && others.length ? (lang === 'ar' ? `- المواد التانية: ${others.join('، ')}.` : `- The other materials: ${others.join(', ')}.`) : '',
+      withLists && asked.length ? (lang === 'ar' ? `- اللي جربناه في البحث ومارجعش صفحات: ${asked.map((q) => `«${q}»`).join(' · ')}.` : `- Already searched, with no pages: ${asked.map((q) => `«${q}»`).join(' · ')}.`) : '',
+      withLists && material?.note ? (lang === 'ar' ? `- أقرب اللي وصلناه: ${clip(material.note, 200)}` : `- The closest we got: ${clip(material.note, 200)}`) : '',
+    ];
+    const asks: string[] = lang === 'ar'
+      ? [
+        '1) المادة دي عبارة عن إيه بالظبط: زيت أو مطلق أو جزيء أو أكورد (اسمها العلمي/INCI)، ولا اسم تجاري لمادة، ولا عطر جاهز أو ماركة؟',
+        '2) طبقتها في الهرم: قمة ولا قلب ولا قاعدة؟ وعائلاتها العطرية.',
+        '3) حد IFRA للفئة 4 بالـ % لو معروف، ومسببات الحساسية اللي جوه المادة **وكسر كل واحد فيها** (Limonene 0.35 = 35%) — الأرقام دي هي اللي بتدخل حسابات IFRA والملصق.',
+        '4) لو هي عطر جاهز أو أكورد تجاري: قولّي مواد بنك المعمل اللي بتشيل ريحته (بالـ id) علشان أفكّكها.',
+        '5) مش متأكد من رقم؟ اكتب «مش متأكد» وسيبه فاضي — ماتخترعش أرقام ولا لينكات.',
+        '',
+        'وفي آخر ردك اكتب بلوك JSON لوحده بالشكل ده علشان ألزقه في الصفحة وأضيف المادة للمعمل بضغطة:',
+        researchedShape(),
+        `قيم families من دول بس: ${TAGS.join(', ')}.`,
+      ]
+      : [
+        '1) What is this material exactly: an oil, an absolute, a molecule or an accord (its scientific/INCI name), a trade name for one, or a finished perfume or brand?',
+        '2) Its layer in the pyramid (top/heart/base) and its scent families.',
+        '3) The IFRA Category 4 limit in % when known, and the allergens inside the material **with each one’s fraction** (Limonene 0.35 = 35 %) — those numbers are what the IFRA and label maths uses.',
+        '4) If it is a finished perfume or a trade accord: the lab-bank materials that carry its scent (by id), so I can break it down.',
+        '5) Not sure of a number? Write “not sure” and leave it empty — never invent a number or a link.',
+        '',
+        'End your reply with one JSON block in this shape, so I can paste it back and add the material in one press:',
+        researchedShape(),
+        `families must be from: ${TAGS.join(', ')}.`,
+      ];
+    const head: string[] = lang === 'ar'
+      ? [
+        `شاهين، أنا في قسم المصممين وبشتغل على تركيبة عطر، وفيها مادة اسمها «${clean}»${latin ? ` (${latin})` : ''} مش في بنك المعمل.`,
+        'سؤال عطر، مش مهمة: عايزك تفهمها لي صح علشان أدخّلها في حسابات التركيبة.',
+        '',
+        '**تركيبتي دلوقتي**',
+      ]
+      : [
+        `Shaheen, I am in the designers’ section working on a perfume formula, and it holds a material called «${clean}»${latin ? ` (${latin})` : ''} that the lab bank does not know.`,
+        'A perfumery question, not a task: I need you to understand it so it goes into the formula’s numbers correctly.',
+        '',
+        '**My formula now**',
+      ];
+    const needs: string[] = lang === 'ar' ? ['', '**محتاج منك بالترتيب**', ...asks] : ['', '**What I need, in order**', ...asks];
+    const catalogue: string[] = withCatalogue ? (lang === 'ar' ? ['', 'بنك المعمل (id — الاسم — الطبقة):', bankCatalogue()] : ['', 'The lab bank (id — name — layer):', bankCatalogue()]) : [];
+    return [...head, ...common, ...needs, ...catalogue].filter(Boolean).join('\n');
+  };
+
+  let text = build(true, true);
+  if (text.length > RESEARCH_LIMITS.handoff) text = build(true, false); // the long lists go first, the bank stays
+  if (text.length > RESEARCH_LIMITS.handoff) text = build(false, false); // then the bank, never the JSON at the end
+  return text.slice(0, RESEARCH_LIMITS.handoff);
 }
 
 /** Reads the JSON out of the workspace reply (a fenced block, or bare JSON between the first and last braces). */

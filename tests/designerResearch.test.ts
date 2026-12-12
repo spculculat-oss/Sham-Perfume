@@ -335,6 +335,14 @@ test('handing the material to Shaheen carries the formula, the share, what was s
   assert.ok(message.includes('أقرب تقدير'), 'the unconfirmed finding travels with it');
   assert.ok(message.includes(PERFUME_MATERIALS[0].id), 'the bank is listed so a finished perfume can be mapped');
 
+  // The chat box refuses a message longer than 4000 characters (silently), so the handoff cuts itself to fit — and the
+  // JSON the page reads back is the last thing it would ever drop.
+  const { RESEARCH_LIMITS } = await import('../src/utils/designers/research');
+  const huge: PerfumeDesign = { ...design, lines: Array.from({ length: 40 }, (_, i) => ({ label: `مادة طويلة ${i}`, pct: 2 })) };
+  const wide = researchHandoff({ design: huge, name: 'مادة طويلة 5', lang: 'ar' });
+  assert.ok(wide.length <= RESEARCH_LIMITS.handoff, `a huge formula still fits: ${wide.length}`);
+  assert.ok(wide.includes('"kind"'), 'the JSON survives the trim');
+
   const english = researchHandoff({ design, name: 'Yara Candy', lang: 'en' });
   assert.ok(english.includes('Yara Candy') && english.includes('"kind"') && english.includes('never invent'));
   assert.ok(!/تركيبتي|بنك المعمل/.test(english), 'the English handoff is not the Arabic one');
@@ -386,4 +394,6 @@ test('a designer’s question goes to the master perfumer (Shaheen), not to the 
   const source = readFileSync(fileURLToPath(new URL('../src/components/DesignersStudio.tsx', import.meta.url)), 'utf8');
   assert.ok(source.includes("CustomEvent('open-ai-chat-with-prompt'"), 'the perfumery chat is the one that opens');
   assert.ok(!source.includes("CustomEvent('open-sham-assistant'"), 'the store/services assistant is never the one asked');
+  // A question, not a task: otherwise the agent loop runs and answers «الوكيل لم يكمل المهمة».
+  assert.ok(source.includes('{ text, plain: true }'), 'the handoff is marked as a plain question');
 });
