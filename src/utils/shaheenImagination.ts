@@ -68,7 +68,7 @@ export function composeImaginationPrompt(input: {
   if (input.style && input.style !== 'auto') rows.push(`ART DIRECTION: ${input.style}. Keep this visual language consistent.`);
   if (input.aspect) rows.push(`FRAME: ${input.aspect}. Compose deliberately for this frame; do not crop away the subject.`);
   rows.push(
-    'IMAGINATION METHOD: infer only the details the user left open. Give the scene a clear focal subject, believable spatial depth, a readable foreground/midground/background, intentional camera distance and angle, coherent lighting, purposeful color design, and tactile material detail.',
+    input.operation === 'edit' ? 'EDIT MODE: Change only what the user asks for in the attached base image. Preserve all unrelated objects, identity, face, pose, clothing, camera, layout, color palette and visual style. Keep the original image recognizable.' : 'IMAGINATION METHOD: infer only the details the user left open. Give the scene a clear focal subject, believable spatial depth, a readable foreground/midground/background, intentional camera distance and angle, coherent lighting, purposeful color design, and tactile material detail.',
     'COMPOSITION: one strong visual idea, deliberate hierarchy, no accidental clutter, no duplicate limbs or objects, no unrelated text.',
     'CONTINUITY: when reference images are attached, treat them as visual facts for identity, proportions, product shape, palette, and style. Use them as references rather than copying their layout unless requested.',
     'QUALITY: polished, coherent, high-detail image appropriate to the stated use. Render only requested text, exactly as supplied. No captions, signatures, watermarks, fake logos, or provider marks.',
