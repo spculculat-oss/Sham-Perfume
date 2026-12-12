@@ -43,10 +43,10 @@ export function agentCapabilities(env: Record<string, string | undefined> = proc
     version: 1, maxSteps: 5, maxDocuments: 3, maxDocumentCharacters: 12000,
     tools: ['calculate', 'perfume_batch', 'alcohol_dilution', 'batch_cost', 'search_materials', 'read_document', 'validate_formula', 'create_file',
       ...(!platformsOff(env) && env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? ['web_search', 'read_url'] : []),
-      ...(!platformsOff(env) && env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? ['generate_image'] : [])],
+      ...(!platformsOff(env) && (env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(env)) && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? ['generate_image'] : [])],
     unavailable: ['shell_execution', 'repository_write', 'arbitrary_url_fetch', 'account_connectors', 'image_generation', 'audio_generation',
       ...(platformsOff(env) || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? ['web_search', 'read_url'] : []),
-      ...(platformsOff(env) || !env.GEMINI_API_KEY?.trim() || env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off' ? ['generate_image'] : [])],
+      ...(platformsOff(env) || (!env.GEMINI_API_KEY?.trim() && !hasNanoBanana3Credentials(env)) || env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() === 'off' ? ['generate_image'] : [])],
   };
 }
 export const toolInstructions = `Available tools (one at a time; strict numeric input; never invent arguments):
