@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { INTELLIGENCE_SCHEMA } from '../intelligence/schema';
 /**
  * «مجتمع شام» — PostgreSQL. Production: any Postgres URL (Neon from the Vercel dashboard → Storage, or
  * Supabase) in `DATABASE_URL` / `POSTGRES_URL` / `SHAM_DATABASE_URL`. Tests and local dev: PGlite (the real
@@ -85,7 +86,7 @@ export async function connectPglite(dataDir?: string): Promise<Sql> {
   return wrap(db);
 }
 
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS community_meta (key text PRIMARY KEY, value text NOT NULL)`,
@@ -598,6 +599,8 @@ export const SCHEMA: string[] = [
   `CREATE INDEX IF NOT EXISTS moderation_appeals_status ON moderation_appeals (status, created_at DESC)`,
   /* v17 — capture the formula on the post so its calculator action survives card edits or deletion. */
   `ALTER TABLE posts ADD COLUMN IF NOT EXISTS formula_snapshot jsonb`,
+  /* v18 — SHAM INTELLIGENCE: جداول طبقة الذكاء (Formula + Admin) — server/intelligence/schema.ts */
+  ...INTELLIGENCE_SCHEMA,
 ];
 
 /** Creates the tables (idempotent) and records the schema version. */

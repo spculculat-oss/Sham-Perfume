@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import express from 'express';
 import { Vault } from '../server/community/crypto';
-import { connectPglite, migrate, type Sql } from '../server/community/db';
+import { SCHEMA_VERSION, connectPglite, migrate, type Sql } from '../server/community/db';
 import * as svc from '../server/community/service';
 import * as social from '../server/community/social';
 import * as hub from '../server/community/hub';
@@ -219,7 +219,7 @@ test('HTTP: reviews are public to read, stories and discussions need an account'
 });
 
 
-test('schema v17 upgrades an existing v13 community database without losing threads', async () => {
+test('the current schema upgrades an existing v13 community database without losing threads', async () => {
   const legacy = await connectPglite();
   try {
     await migrate(legacy);
@@ -232,7 +232,7 @@ test('schema v17 upgrades an existing v13 community database without losing thre
     const [column] = await legacy.query(`SELECT column_name FROM information_schema.columns WHERE table_name = 'threads' AND column_name = 'recipe_id'`);
     const [version] = await legacy.query(`SELECT value FROM community_meta WHERE key = 'schema'`);
     assert.ok(column, 'the additive migration restores the formula reference column');
-    assert.equal(Number(version.value), 17);
+    assert.equal(Number(version.value), SCHEMA_VERSION);
     const [thread] = await legacy.query(`SELECT title, body FROM threads WHERE id = 'legacy-thread'`);
     assert.deepEqual(thread, { title: 'Old discussion survives', body: 'Keep this thread' }, 'existing discussion data survives the additive migration');
   } finally {
