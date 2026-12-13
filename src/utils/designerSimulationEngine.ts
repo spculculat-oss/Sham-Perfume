@@ -2,7 +2,11 @@ import { RAW_MATERIALS_DATABASE, type RawMaterialItem } from '../data/rawMateria
 import type { CalculationResult, FormulationState, PyramidNote } from '../types/perfume';
 import { calculatePerfumeFormulation } from './calculations';
 
-export type SafetyStatus = 'pass' | 'caution' | 'fail';
+/**
+ * Intelligence Phase 1 (R1): `unknown` means the material was NOT evaluated against a verified
+ * rule — it must never be collapsed into `pass`. `pass` is only for evaluated-and-within-limit.
+ */
+export type SafetyStatus = 'pass' | 'caution' | 'fail' | 'unknown';
 
 export interface IfraRuleSpec {
   id: string;
@@ -328,6 +332,9 @@ export function evaluateDesignerTrial(input: DesignerTrialInput): DesignerSimula
     if (effectiveCap !== null) {
       if (finalPct > effectiveCap) status = 'fail';
       else if (finalPct >= effectiveCap * 0.8) status = 'caution';
+    } else if (!matchedRule) {
+      // لا قاعدة موثقة مطابقة → غير مُقيَّم، لا «pass». (Intelligence Phase 1 / R1)
+      status = 'unknown';
     }
 
     return {
@@ -345,12 +352,16 @@ export function evaluateDesignerTrial(input: DesignerTrialInput): DesignerSimula
         ? 'نسخة FCF منزوعة البرغابتين — آمنة ضد التحسس الضوئي.'
         : matchedRule
         ? matchedRule.concernAr
-        : meta?.ifraLimitPercent || 'ضمن الحدود القياسية لزيوت العطور.',
+        : meta?.ifraLimitPercent
+        ? `حد وارد بقاعدة المواد (${meta.ifraLimitPercent}%) — غير مُقيَّم ضد مجموعة قواعد IFRA الحالية؛ لا يُعتمد كحد سلامة.`
+        : 'لا توجد قاعدة IFRA موثقة لهذه المادة — تحتاج مراجعة بمصدر المورد/IFRA قبل أي ادعاء سلامة.',
       noteEn: isBergamotFcf
         ? 'FCF grade — phototoxicity risk eliminated.'
         : matchedRule
         ? matchedRule.concernEn
-        : 'Within standard Category 4 fine-fragrance tolerance.',
+        : meta?.ifraLimitPercent
+        ? `Limit listed in the materials database (${meta.ifraLimitPercent}%) — not evaluated against the current IFRA rule set; not a safety clearance.`
+        : 'No verified IFRA rule matched this material — needs supplier/IFRA source review before any safety claim.',
     };
   });
 
@@ -422,11 +433,13 @@ export function evaluateDesignerTrial(input: DesignerTrialInput): DesignerSimula
 
   const failedRows = ifraRows.filter((r) => r.status === 'fail').length;
   const cautionRows = ifraRows.filter((r) => r.status === 'caution').length;
+  const unknownRows = ifraRows.filter((r) => r.status === 'unknown').length;
   const failedCarriers = carrierChecks.filter((c) => c.status === 'fail').length;
   const cautionCarriers = carrierChecks.filter((c) => c.status === 'caution').length;
 
+  // مواد غير مقيّمة لا تُحتسب «امتثالًا» — خصم متوسط يعكس أن الدليل ناقص (Phase 1 / R1).
   const ifraComplianceScore = clamp(
-    100 - failedRows * 26 - cautionRows * 9 - failedCarriers * 16 - cautionCarriers * 6,
+    100 - failedRows * 26 - cautionRows * 9 - unknownRows * 5 - failedCarriers * 16 - cautionCarriers * 6,
     0,
     100,
   );
@@ -435,6 +448,8 @@ export function evaluateDesignerTrial(input: DesignerTrialInput): DesignerSimula
       ? 'fail'
       : cautionRows > 0 || cautionCarriers > 0
       ? 'caution'
+      : unknownRows > 0
+      ? 'unknown'
       : 'pass';
 
   // 3. Pyramid Balance & Radar Evaluation
@@ -764,7 +779,10 @@ export function evaluateDesignerTrial(input: DesignerTrialInput): DesignerSimula
       ? 'caution'
       : safetyVerdict === 'fail' || clarityStatus === 'fail'
       ? 'fail'
-      : safetyVerdict === 'caution' || clarityStatus === 'caution' || hasBridgeGap
+      : safetyVerdict === 'caution' ||
+        safetyVerdict === 'unknown' ||
+        clarityStatus === 'caution' ||
+        hasBridgeGap
       ? 'caution'
       : 'pass';
 

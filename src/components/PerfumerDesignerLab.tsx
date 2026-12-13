@@ -217,6 +217,7 @@ const S = {
   status_pass: { ar: 'مطابق ومستقر', en: 'Nominal', fr: 'Conforme', es: 'Conforme', it: 'Conforme', de: 'Konform', ru: 'Норма', zh: '合规稳定', tr: 'Uygun', fa: 'ایمن و پایدار' },
   status_caution: { ar: 'تحتاج معايرة', en: 'Calibration Needed', fr: 'À calibrer', es: 'Requiere ajuste', it: 'Da calibrare', de: 'Prüfen', ru: 'Внимание', zh: '需微调', tr: 'Kontrol Gerekli', fa: 'نیازمند تنظیم' },
   status_fail: { ar: 'تعديل حرج مطلوب', en: 'Action Required', fr: 'Action requise', es: 'Acción requerida', it: 'Azione richiesta', de: 'Kritisch', ru: 'Превышение', zh: '需立即修正', tr: 'Müdahale Gerekli', fa: 'نیازمند اصلاح فوری' },
+  status_unknown: { ar: 'غير مقيَّم — يحتاج مصدراً', en: 'Not Evaluated — Source Needed', fr: 'Non évalué — source requise', es: 'Sin evaluar — requiere fuente', it: 'Non valutato — richiede fonte', de: 'Nicht bewertet — Quelle nötig', ru: 'Не оценено — нужен источник', zh: '未评估 — 需数据来源', tr: 'Değerlendirilmedi — kaynak gerekli', fa: 'ارزونشده — نیازمند منبع' },
   clarity_title: { ar: 'محاكاة الذوبانية والكتل الفيزيائية (قبل الخلط)', en: 'Solubility, Clarity & Gravimetric Pre-Batch Forecast', fr: 'Solubilité, limpidité et bilan massique', es: 'Solubilidad, claridad y masa', it: 'Solubilità, limpidezza e masse', de: 'Löslichkeit, Klarheit & Masse', ru: 'Растворимость и гравиметрия', zh: '溶解度、澄清度与称重预测', tr: 'Çözünürlük, Berraklık ve Kütle', fa: 'شبیه‌سازی حلالیت، شفافیت و جرم' },
   evap_title: { ar: 'محاكاة التبخر والانتشار على مدار 12 ساعة', en: '12-Hour Evaporation & Sillage Envelope Simulation', fr: 'Cinétique d’évaporation et sillage (12h)', es: 'Curva de evaporación y estela (12h)', it: 'Cinetica di evaporazione e scia (12h)', de: '12h-Verdunstungs- & Sillage-Kurve', ru: 'Кривая испарения и шлейфа (12ч)', zh: '12 小时挥发与扩散包络线模拟', tr: '12 Saatlik Buharlaşma ve Yayılım Eğrisi', fa: 'شبیه‌سازی تبخیر و پخش بو در ۱۲ ساعت' },
   toggle_3d_ar: { ar: 'عرض محاكي الرش ثلاثي الأبعاد والواقع المعزز (3D / AR)', en: 'Interactive 3D / AR Atomization Preview', fr: 'Aperçu 3D / RA de pulvérisation', es: 'Vista 3D / RA de atomización', it: 'Anteprima 3D / AR atomizzazione', de: '3D-/AR-Zerstäubungsvorschau', ru: '3D / AR визуализация спрея', zh: '3D / AR 雾化喷洒实时预览', tr: '3D / AR Püskürtme Önizlemesi', fa: 'نمایش سه‌بعدی و واقعیت افزوده اسپری' },
@@ -241,6 +242,15 @@ function statusTone(status: SafetyStatus) {
       text: 'text-amber-700',
       stroke: '#d97706',
       glyph: '▲',
+    };
+  }
+  if (status === 'unknown') {
+    // غير مُقيَّم: لا قاعدة موثقة — يُعرض بلون محايد لا كنجاح أخضر (Phase 1 / R1)
+    return {
+      pill: 'bg-slate-50 border-slate-300 text-slate-900',
+      text: 'text-slate-700',
+      stroke: '#64748b',
+      glyph: '◇',
     };
   }
   return {
@@ -374,7 +384,13 @@ export const PerfumerDesignerLab: React.FC<PerfumerDesignerLabProps> = ({
   }, [materialQuery]);
 
   const statusLabel = (s: SafetyStatus) =>
-    s === 'pass' ? L('status_pass') : s === 'caution' ? L('status_caution') : L('status_fail');
+    s === 'pass'
+      ? L('status_pass')
+      : s === 'caution'
+      ? L('status_caution')
+      : s === 'unknown'
+      ? L('status_unknown')
+      : L('status_fail');
 
   const tierLabel = (cat: 'top' | 'heart' | 'base') =>
     cat === 'top' ? L('tier_top') : cat === 'heart' ? L('tier_heart') : L('tier_base');
@@ -546,6 +562,8 @@ export const PerfumerDesignerLab: React.FC<PerfumerDesignerLabProps> = ({
     setAiError(null);
     const safetySummary = `IFRA Score=${sim.ifraComplianceScore}/100, Clarity=${sim.clarityStatus}, Effective ABV=${sim.effectiveAbv}%, Failed IFRA notes=${
       sim.ifraRows.filter((r) => r.status === 'fail').map((r) => r.nameEn).join(', ') || 'None'
+    }, Unevaluated IFRA notes=${
+      sim.ifraRows.filter((r) => r.status === 'unknown').map((r) => r.nameEn).join(', ') || 'None'
     }`;
     try {
       const res = await requestApi<AiOptimizerResponse>(

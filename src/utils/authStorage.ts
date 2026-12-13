@@ -3,6 +3,26 @@ import { CLOCK_TOOLS_CLEARED, CLOCK_TOOLS_KEY, decodeClockTools } from './clockT
 import { clearDeviceAdhan } from './deviceAdhan';
 import { PRAYER_CLAIM_KEY, PRAYER_CLEARED, PRAYER_PREFS_KEY, decodePrayerPreferences } from './prayerConfig';
 import { CommunityApiError, cx, getSessionToken, setSessionToken, type AuthResult, type Me, type PendingLogin } from '../community/api';
+import { PROJECTS_STORAGE_KEY, ACTIVE_PROJECT_STORAGE_KEY } from './fragranceProjects';
+import { SAVED_FORMULAS_STORAGE_KEY } from './formulaPersistence';
+
+/** Intelligence Phase 1 (R2): يجمع كل المفاتيح التي تبدأ ببادئ معيّنة (النسخ الاحتياطية للمشاريع والوصفات). */
+function collectKeysByPrefix(prefix: string): string[] {
+  const found: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(prefix)) found.push(key);
+    }
+  } catch { /* private mode */ }
+  return found;
+}
+
+function removeKeysByPrefix(prefix: string): void {
+  for (const key of collectKeysByPrefix(prefix)) {
+    try { localStorage.removeItem(key); } catch { /* private mode */ }
+  }
+}
 
 /**
  * Accounts live on the server («مجتمع شام»: hashed passwords, encrypted private data, one account on every
@@ -281,7 +301,14 @@ export async function wipeAllUserData(): Promise<void> {
   try {
     localStorage.removeItem(USER_AUTH_STORAGE_KEY);
     localStorage.removeItem(REGISTERED_USERS_KEY);
-    localStorage.removeItem('miyaar_perfume_saved_formulas');
+    localStorage.removeItem(SAVED_FORMULAS_STORAGE_KEY);
+    // Intelligence Phase 1 (R2): مشاريع المعمل + المكتبة القديمة + نسخها الاحتياطية —
+    // كانت المساحة تغطي المكتبة القديمة فقط وتترك المشاريع والنسخ الاحتياطية (فجوة تصدير/مسح).
+    localStorage.removeItem(PROJECTS_STORAGE_KEY);
+    localStorage.removeItem(ACTIVE_PROJECT_STORAGE_KEY);
+    removeKeysByPrefix(PROJECTS_STORAGE_KEY);
+    removeKeysByPrefix('sham_perfume_active_project');
+    removeKeysByPrefix(SAVED_FORMULAS_STORAGE_KEY);
     localStorage.removeItem('sham_perfume_user_detailed_address');
     localStorage.removeItem('sham_perfume_user_environment_profile');
     // L-24 Fix: مسح إضافي لضمان حق النسيان الكامل
@@ -305,30 +332,49 @@ export async function wipeAllUserData(): Promise<void> {
   }
 }
 
+/** حمولة التصدير المحلية كدالة قابلة للاختبار — تشمل مشاريع المعمل والمكتبة القديمة ونسخها (Phase 1 / R2). */
+export function buildLocalExportPayload(user: UserProfile): Record<string, unknown> {
+  const parse = (raw: string | null): unknown => {
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch { return null; }
+  };
+  const rawFormulas = localStorage.getItem(SAVED_FORMULAS_STORAGE_KEY);
+  const rawAddress = localStorage.getItem('sham_perfume_user_detailed_address');
+  const rawEnv = localStorage.getItem('sham_perfume_user_environment_profile');
+  const rawClock = localStorage.getItem(CLOCK_TOOLS_KEY);
+  const rawPrayer = localStorage.getItem(PRAYER_PREFS_KEY);
+  const rawProjects = localStorage.getItem(PROJECTS_STORAGE_KEY);
+  const rawActiveProject = localStorage.getItem(ACTIVE_PROJECT_STORAGE_KEY);
+  const rawCommunity = (() => {
+    try { return localStorage.getItem('sham_community_session_v1') ? '[session active — export via /api/community/export]' : null; } catch { return null; }
+  })();
+  const formulaBackups: Record<string, unknown> = {};
+  for (const key of collectKeysByPrefix(SAVED_FORMULAS_STORAGE_KEY)) {
+    if (key === SAVED_FORMULAS_STORAGE_KEY) continue;
+    formulaBackups[key] = parse(localStorage.getItem(key));
+  }
+  return {
+    user,
+    exportedAt: new Date().toISOString(),
+    // L-24: تصدير شامل — نذكر أن المجتمع يُصدّر من الخادم
+    noticeAr: 'هذا التصدير يشمل البيانات المحلية. بيانات المجتمع (منشورات/رسائل/أصدقاء) تُصدّر عبر الخادم: /api/community/export',
+    noticeEn: 'Local export. Community data (posts/messages/friends) via server: /api/community/export',
+    formulas: parse(rawFormulas) ?? [],
+    labProjects: parse(rawProjects) ?? [],
+    activeLabProjectId: rawActiveProject || null,
+    savedFormulaBackups: formulaBackups,
+    detailedAddress: parse(rawAddress),
+    environmentProfile: parse(rawEnv),
+    clockTools: rawClock ? decodeClockTools(rawClock) : null,
+    prayerPreferences: rawPrayer ? decodePrayerPreferences(rawPrayer) : null,
+    hasCommunitySession: !!rawCommunity,
+    legalBasis: 'GDPR Art.20 / مصر 151/2020 / SA PDPL — حق نقل البيانات',
+  };
+}
+
 export function exportAllUserData(user: UserProfile): void {
   try {
-    const rawFormulas = localStorage.getItem('miyaar_perfume_saved_formulas');
-    const rawAddress = localStorage.getItem('sham_perfume_user_detailed_address');
-    const rawEnv = localStorage.getItem('sham_perfume_user_environment_profile');
-    const rawClock = localStorage.getItem(CLOCK_TOOLS_KEY);
-    const rawPrayer = localStorage.getItem(PRAYER_PREFS_KEY);
-    const rawCommunity = (() => {
-      try { return localStorage.getItem('sham_community_session_v1') ? '[session active — export via /api/community/export]' : null; } catch { return null; }
-    })();
-    const exportData = {
-      user,
-      exportedAt: new Date().toISOString(),
-      // L-24: تصدير شامل — نذكر أن المجتمع يُصدّر من الخادم
-      noticeAr: 'هذا التصدير يشمل البيانات المحلية. بيانات المجتمع (منشورات/رسائل/أصدقاء) تُصدّر عبر الخادم: /api/community/export',
-      noticeEn: 'Local export. Community data (posts/messages/friends) via server: /api/community/export',
-      formulas: rawFormulas ? JSON.parse(rawFormulas) : [],
-      detailedAddress: rawAddress ? JSON.parse(rawAddress) : null,
-      environmentProfile: rawEnv ? JSON.parse(rawEnv) : null,
-      clockTools: rawClock ? decodeClockTools(rawClock) : null,
-      prayerPreferences: rawPrayer ? decodePrayerPreferences(rawPrayer) : null,
-      hasCommunitySession: !!rawCommunity,
-      legalBasis: 'GDPR Art.20 / مصر 151/2020 / SA PDPL — حق نقل البيانات',
-    };
+    const exportData = buildLocalExportPayload(user);
     const blob = new Blob([JSON.stringify(exportData, null, 2)], {
       type: 'application/json',
     });

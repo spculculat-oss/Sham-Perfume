@@ -56,3 +56,52 @@ test('evaluateDesignerTrial detects IFRA violations, louching risk, and generate
   assert.ok(risky.suggestions.some((s) => s.area === 'safety' && s.severity === 'critical'));
   assert.ok(risky.suggestions.some((s) => s.area === 'solubility'));
 });
+
+// Intelligence Phase 1 (R1): مادة بلا قاعدة موثقة لا تُعرض كـ pass أبدًا — «غير مقيَّم» فقط.
+test('unevaluated materials are reported as unknown, never pass (Phase 1 / R1)', () => {
+  const formulation: FormulationState = {
+    bottleVolumeMl: 50,
+    batchCount: 1,
+    concentrationPercent: 25,
+    concentrationType: 'extrait',
+    alcoholPercentage: 96,
+    waterPercent: 1,
+    fixativePercent: 1.5,
+    oilDensity: 0.92,
+    alcoholDensity: 0.8,
+    unitMode: 'grams',
+  };
+
+  // مادتان خياليتان لا تطابقان أي نمط في IFRA_RULES
+  const allUnknown = evaluateDesignerTrial({
+    formulation,
+    pyramidNotes: [
+      { id: 'u1', nameAr: 'كستوريلا تجريبية', nameEn: 'Qluxoril Fragment', category: 'base', percentageOfOil: 60 },
+      { id: 'u2', nameAr: 'ثيرابيل تجريبية', nameEn: 'Therabil Isomer', category: 'heart', percentageOfOil: 40 },
+    ],
+    macerationDays: 10,
+    ambientTempC: 25,
+    humidityPct: 40,
+  });
+  assert.ok(allUnknown.ifraRows.every((r) => r.status === 'unknown'));
+  assert.equal(allUnknown.safetyVerdict, 'unknown');
+  assert.equal(allUnknown.readinessStatus, 'caution');
+  assert.ok(allUnknown.ifraComplianceScore < 100, 'مواد غير مقيّمة لا تُحتسب امتثالًا كاملًا');
+  const unknownRow = allUnknown.ifraRows.find((r) => r.nameEn === 'Qluxoril Fragment');
+  assert.match(unknownRow?.noteEn || '', /not evaluated|No verified IFRA rule/i);
+
+  // مادة مقيَّمة تُقيَّم فعليًا: Iso E Super سقفه 21.4% من المنتج النهائي → pass بعد التقييم لا قبله
+  const mixed = evaluateDesignerTrial({
+    formulation,
+    pyramidNotes: [
+      { id: 'm1', nameAr: 'كستوريلا تجريبية', nameEn: 'Qluxoril Fragment', category: 'base', percentageOfOil: 50 },
+      { id: 'm2', nameAr: 'إيزو إي سوبر', nameEn: 'Iso E Super', category: 'base', percentageOfOil: 50 },
+    ],
+    macerationDays: 10,
+    ambientTempC: 25,
+    humidityPct: 40,
+  });
+  const knownRow = mixed.ifraRows.find((r) => r.nameEn === 'Iso E Super');
+  assert.equal(knownRow?.status, 'pass');
+  assert.notEqual(knownRow?.status, 'unknown');
+});
