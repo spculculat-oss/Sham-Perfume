@@ -5,6 +5,19 @@ export type FragranceProjectStatus = 'active' | 'archived';
 export type IngredientRole = 'oil' | 'alcohol' | 'water' | 'fixative' | 'other';
 export type CostLedgerCategory = 'materials' | 'packaging' | 'labor' | 'shipping' | 'other';
 export type PricingBasis = 'markup' | 'gross_margin';
+export type MacerationVessel = 'amber_glass' | 'dark_cupboard' | 'aluminum_flacon';
+
+export interface ProjectMacerationPlan {
+  startDate: string;
+  durationDays: number;
+  vessel: MacerationVessel;
+}
+
+export interface AlcoholDilutionSettings {
+  sourceStrengthPercent: number;
+  targetStrengthPercent: number;
+  finalVolumeMl: number;
+}
 
 export interface ProjectCostLedgerLine {
   id: string;
@@ -69,6 +82,8 @@ export interface ProjectVersion {
     experiments?: ProjectExperiment[];
     costing?: CostingState;
     costLedger?: ProjectCostLedger;
+    macerationPlan?: ProjectMacerationPlan;
+    alcoholDilution?: AlcoholDilutionSettings;
   };
 }
 
@@ -89,6 +104,8 @@ export interface FragranceProject {
   favoriteMaterialIds: string[];
   costing?: CostingState;
   costLedger?: ProjectCostLedger;
+  macerationPlan?: ProjectMacerationPlan;
+  alcoholDilution?: AlcoholDilutionSettings;
   experiments: ProjectExperiment[];
   versions: ProjectVersion[];
   /** Retained to support audited round-trip conversion back to the old library record. */
