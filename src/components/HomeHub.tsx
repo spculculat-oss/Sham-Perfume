@@ -262,6 +262,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
   const SUBTITLE_EN_MAP: Record<string, string> = {
     portal_concentration: 'Gravimetric molecular weight calculation at 0.01g precision',
+    portal_formula_intel: 'Formula audit, true cost, and batch planning — free local analysis',
     portal_news: 'Master Shahin’s daily illustrated briefing from Milan, Paris & Dubai fairs',
     portal_world_perfumes: 'Inspired educational accords; illustrative proportions, not verified original formulas',
     portal_raw_materials: 'Detailed catalog of 28+ pure ingredients with CAS numbers & safety',
@@ -525,6 +526,40 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           metric: currentEnvironment.currencyCode,
           timestamp: 'تحديث المناخ اللحظي',
           actionHint: 'تطبيق التوصية في المعمل',
+        },
+      ],
+    },
+
+    // 1b. Formula Intelligence Portal — ذكاء التركيبات (المرحلة4)
+    {
+      id: 'portal_formula_intel',
+      targetTab: 'formula_intelligence',
+      category: 'lab',
+      titleAr: 'ذكاء التركيبات',
+      titleEn: 'Formula Intelligence',
+      subtitleAr: 'تدقيق التركيبة وتكلفتها الحقيقية وتخطيط الدفعة — تحليل محلي مجاني',
+      accentColor: 'from-emerald-600 to-teal-700 text-emerald-500 bg-emerald-500/10',
+      borderGlow: 'hover:border-emerald-500/50 hover:shadow-emerald-900/10',
+      icons: [Beaker, FlaskConical, Scale],
+      statsBadge: pickArEn(currentLang, 'تحليل محلي مجاني · بلا رصيد', 'Free local analysis · no credits'),
+      news: [
+        {
+          id: 'fi1',
+          badge: pickArEn(currentLang, 'تدقيق ذكي', 'Smart audit'),
+          title: pickArEn(currentLang, 'افحص تركيبتك: المجموع، النسب، المذيبات، والروابط', 'Audit your formula: totals, percents, solvents, links'),
+          description: pickArEn(currentLang, 'تحذيرات قبل الإنتاج دون لمس تركيبتك الأصلية.', 'Warnings before production — your original formula is never touched.'),
+          metric: pickArEn(currentLang, 'مجاني محليًا', 'Free & local'),
+          timestamp: pickArEn(currentLang, 'المرحلة 4', 'Phase 4'),
+          actionHint: pickArEn(currentLang, 'افتح التدقيق', 'Open the audit'),
+        },
+        {
+          id: 'fi2',
+          badge: pickArEn(currentLang, 'تكلفة ودفعة', 'Cost & batch'),
+          title: pickArEn(currentLang, 'التكلفة لكل جرام + خطط الدفعة مع الفاقد', 'Cost per gram + batch plans with loss'),
+          description: pickArEn(currentLang, 'أرقام صريحة: ما لا سعر له لا يُخمَّن، وما لا كثافة له يُعلَم.', 'Honest numbers: unknown prices are never guessed; missing density is flagged.'),
+          metric: pickArEn(currentLang, 'سيناريوهات مستقلة', 'Independent scenarios'),
+          timestamp: pickArEn(currentLang, 'محلي وفوري', 'Instant & local'),
+          actionHint: pickArEn(currentLang, 'جرّب الحاسبة', 'Try the calculator'),
         },
       ],
     },

@@ -174,6 +174,13 @@ const HOME_PROMO = makeTabPromo('home', 'home', {
 
 /** Existing app pages that do not have a dedicated, indexable SEO route. */
 const ADDITIONAL_PAGE_PROMOS: PlatformPromo[] = [
+  // «ذكاء التركيبات» (المرحلة4): تدقيق التركيبة وتكلفتها وتخطيط الدفعة — شاشة مستقلة بعرضها الخاص.
+  makeTabPromo('formula_intelligence', 'formula_intelligence', {
+    tag: { ar: 'ذكاء التركيبات', en: 'Formula intelligence' },
+    title: { ar: 'دقّق تركيبتك واحسب تكلفتها وخطة الدفعة', en: 'Audit your formula, price it, and plan the batch' },
+    description: { ar: 'تدقيق النسب والمجموع والمذيبات، تكلفة صريحة بحسب ما تملكه من أسعار، وسيناريوهات مستقلة لا تمس تركيبتك الأصلية.', en: 'Check totals and solvents, an honest cost from the prices you actually have, and independent scenarios that never touch your original formula.' },
+    visual: 'analysis',
+  }),
   // «جديد من جوجل استوديو»: the designer lab and the 3D flacon studio get their own promotion like every page.
   makeTabPromo('designer', 'designer', PAGE_COPY.designer),
   makeTabPromo('studio_3d', 'studio_3d', PAGE_COPY.studio_3d),

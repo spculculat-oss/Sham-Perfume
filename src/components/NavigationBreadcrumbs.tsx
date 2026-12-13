@@ -89,6 +89,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
     home: { label: t('nav_home', currentLang), icon: Home },
     studio: { label: currentLang === 'ar' ? 'استوديو المشاريع' : 'Project Studio', icon: FlaskConical },
     concentration: { label: t('nav_calc', currentLang), icon: FlaskConical },
+    formula_intelligence: { label: pickArEn(currentLang, 'ذكاء التركيبات', 'Formula Intelligence'), icon: FlaskConical },
     molecule_studio: { label: uiLabel('molecule_studio', currentLang), icon: Atom },
     perfume_news: { label: t('nav_news', currentLang), icon: Newspaper },
     world_perfumes: { label: t('nav_world_perfumes', currentLang), icon: Compass },
@@ -121,6 +122,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
 
   const quickLinks = [
     { id: 'concentration', label: L('ql_concentration'), icon: FlaskConical },
+    { id: 'formula_intelligence', label: pickArEn(currentLang, 'ذكاء التركيبات', 'Formula Intelligence'), icon: FlaskConical },
     { id: 'molecule_studio', label: uiLabel('molecule_studio', currentLang), icon: Atom },
     { id: 'perfume_designers', label: designersText(currentLang, 'hubButton'), icon: PenLine },
     { id: 'maceration_simulator', label: L('ql_maceration'), icon: Hourglass },

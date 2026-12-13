@@ -141,6 +141,8 @@ const CosmeticsHub = lazyWithReload(() => import('./components/CosmeticsHub'));
 const CosmeticsStudio = lazyWithReload(() => import('./components/CosmeticsStudio').then((m) => ({ default: m.CosmeticsStudio })));
 const DesignersStudio = lazyWithReload(() => import('./components/DesignersStudio'));
 const IslamicLibrary = lazyWithReload(() => import('./library/islamic/IslamicLibrary'));
+// «ذكاء التركيبات» (المرحلة4): تدقيق التركيبة وتكلفتها وتخطيط الدفعة — شاشة مستقلة تتحمّل وحدها.
+const FormulaIntelligence = lazyWithReload(() => import('./components/FormulaIntelligence').then((m) => ({ default: m.FormulaIntelligence })));
 // «مساحة شاهين»: the general assistant (loaded only when opened — its document and code tools are heavy).
 const ShaheenWorkspace = lazyWithReload(() => import('./workspace/ShaheenWorkspace'));
 const EngineeringCalculator = lazyWithReload(() => import('./components/EngineeringCalculator'));
@@ -1483,6 +1485,12 @@ export default function App() {
             />
             </Suspense>
           )}
+
+        {activeTab === 'formula_intelligence' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" /></div>}>
+            <FormulaIntelligence currentLang={currentLang} />
+          </Suspense>
+        )}
 
         {inNews && (
           <>
