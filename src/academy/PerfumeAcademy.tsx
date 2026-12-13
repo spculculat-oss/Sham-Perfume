@@ -39,9 +39,19 @@ import {
   FINAL_EXAM,
   ODOR_STRENGTH_BANDS,
   PROJECT_STEPS,
+  ALLERGEN_WATCHLIST,
+  CAREER_TRACKS,
+  CONCENTRATION_BANDS,
+  CREDENTIAL_NOTE,
+  CREDENTIAL_TRACKS,
+  HAZARD_LABEL_FIELDS,
+  MATERIAL_REFERENCE,
+  PROFESSIONAL_STANDARDS,
+  QC_TEST_MATRIX,
   SAMPLE_CARDS,
   SCENT_DESCRIPTORS,
   SCENT_FAMILIES,
+  SKILL_LADDER,
   SUPPLIER_QUESTIONS,
 } from './index';
 import type { AcademyLesson, AcademyModule } from './types';
@@ -81,7 +91,7 @@ function saveProgress(progress: Progress) {
   }
 }
 
-type AcademyView = 'curriculum' | 'dossier' | 'families' | 'project' | 'exam';
+type AcademyView = 'curriculum' | 'dossier' | 'families' | 'standards' | 'project' | 'exam';
 
 interface Props {
   currentLang: SupportedLanguage;
@@ -104,6 +114,7 @@ export function PerfumeAcademy({ currentLang, onNavigate }: Props) {
   const [openLesson, setOpenLesson] = useState<string | null>(null);
   const [openCard, setOpenCard] = useState<string>('card-citrus');
   const [openFamily, setOpenFamily] = useState<string | null>(null);
+  const [noteFilter, setNoteFilter] = useState<'all' | 'قمة' | 'قلب' | 'قاعدة'>('all');
 
   useEffect(() => {
     saveProgress(progress);
@@ -116,6 +127,7 @@ export function PerfumeAcademy({ currentLang, onNavigate }: Props) {
   const examCorrect = FINAL_EXAM.filter((item, index) => progress.exam[index] === item.answer).length;
 
   const n = (value: number) => formatLocalizedNumber(currentLang, value);
+  const familyName = (familyId: string) => SCENT_FAMILIES.find((family) => family.id === familyId)?.nameAr ?? familyId;
 
   const toggleLessonDone = (lessonId: string) => {
     setProgress((current) => {
@@ -140,6 +152,7 @@ export function PerfumeAcademy({ currentLang, onNavigate }: Props) {
     { id: 'curriculum', label: pickArEn(currentLang, 'المنهج', 'Curriculum'), icon: BookOpen },
     { id: 'dossier', label: pickArEn(currentLang, 'بطاقة المادة', 'Material sheet'), icon: ClipboardList },
     { id: 'families', label: pickArEn(currentLang, 'العائلات والواصفات', 'Families & descriptors'), icon: Layers },
+    { id: 'standards', label: pickArEn(currentLang, 'المعايير والبيانات', 'Standards & data'), icon: ShieldCheck },
     { id: 'project', label: pickArEn(currentLang, 'مشروع التخرج', 'Final project'), icon: Target },
     { id: 'exam', label: pickArEn(currentLang, 'المراجعة النهائية', 'Final review'), icon: ListChecks },
   ];
@@ -171,6 +184,7 @@ export function PerfumeAcademy({ currentLang, onNavigate }: Props) {
             { label: pickArEn(currentLang, 'دروس', 'Lessons'), value: n(ACADEMY_LESSON_COUNT) },
             { label: pickArEn(currentLang, 'تدريبات عملية', 'Hands-on drills'), value: n(ACADEMY_DRILL_COUNT) },
             { label: pickArEn(currentLang, 'دقائق دراسة', 'Study minutes'), value: n(ACADEMY_MINUTES) },
+            { label: pickArEn(currentLang, 'خامة في المرجع', 'Materials in reference'), value: n(MATERIAL_REFERENCE.length) },
           ].map((item) => (
             <div key={item.label} className="rounded-2xl border border-amber-300/25 bg-white/5 px-3 py-2">
               <dt className="text-[11px] font-semibold text-amber-100/70">{item.label}</dt>
@@ -587,10 +601,264 @@ export function PerfumeAcademy({ currentLang, onNavigate }: Props) {
         </div>
       )}
 
+      {view === 'standards' && (
+        <div className="space-y-5">
+          <SectionIntro
+            title={pickArEn(currentLang, 'المعايير والبيانات المهنية', 'Professional standards & data')}
+            text={pickArEn(
+              currentLang,
+              'الطبقة اللي بتحوّل الشرح لنظام شغل: تراكيز كل نوع منتج، مرجع خامات بالجرع والثبات والسعر، قائمة الإفصاح، بطاقة الخطر، مصفوفة فحص الجودة، مجالات الممارسة، سلّم المهارة، والمسارات والشهادات. كل الأرقام نطاقات شائعة للتدريب، والحد النهائي من بطاقة الدفعة.',
+              'The layer that turns explanation into a working system: concentration ranges per product, a material reference with doses, tenacity and price, the disclosure list, hazard labelling, a QC matrix, practice areas, the skill ladder, tracks and credentials. Every number is a typical training range; the final limit comes from the batch sheet.',
+            )}
+          />
+
+          <section className="rounded-3xl border border-stone-200 bg-white p-4">
+            <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
+              <Droplets className="h-4 w-4 text-amber-700" aria-hidden />
+              {pickArEn(currentLang, 'تركيز كل نوع منتج', 'Concentration by product')}
+            </h3>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[34rem] border-collapse text-xs">
+                <thead>
+                  <tr className="text-start text-[11px] font-black text-stone-500">
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'المنتج', 'Product')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'نسبة الزيت', 'Oil %')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'المذيب', 'Carrier')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'ملاحظة', 'Note')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {CONCENTRATION_BANDS.map((band) => (
+                    <tr key={band.productEn} className="border-t border-stone-100 align-top">
+                      <th scope="row" className="p-2 text-start font-black text-stone-900">
+                        {band.product}
+                        <span className="block text-[10px] font-semibold text-stone-400">{band.productEn}</span>
+                      </th>
+                      <td className="p-2 font-bold text-amber-800">{band.oilPercent}</td>
+                      <td className="p-2 text-stone-600">{band.solvent}</td>
+                      <td className="p-2 leading-relaxed text-stone-600">{band.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-stone-200 bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
+                <Leaf className="h-4 w-4 text-amber-700" aria-hidden />
+                {pickArEn(currentLang, `مرجع ${n(MATERIAL_REFERENCE.length)} خامة`, `Reference: ${n(MATERIAL_REFERENCE.length)} materials`)}
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
+                {(['all', 'قمة', 'قلب', 'قاعدة'] as const).map((filterValue) => (
+                  <button
+                    key={filterValue}
+                    type="button"
+                    onClick={() => setNoteFilter(filterValue)}
+                    aria-pressed={noteFilter === filterValue}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-black transition-colors cursor-pointer ${
+                      noteFilter === filterValue
+                        ? 'border-amber-800 bg-amber-800 text-white'
+                        : 'border-stone-200 bg-white text-stone-600 hover:border-stone-400'
+                    }`}
+                  >
+                    {filterValue === 'all' ? pickArEn(currentLang, 'كل النوتات', 'All notes') : filterValue}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[44rem] border-collapse text-xs">
+                <thead>
+                  <tr className="text-[11px] font-black text-stone-500">
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'الخامة', 'Material')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'العائلة', 'Family')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'النوتة', 'Note')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'الجرعة', 'Dose')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'الثبات', 'Tenacity')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'السعر', 'Price')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'الدور', 'Role')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {MATERIAL_REFERENCE.filter((material) => noteFilter === 'all' || material.note === noteFilter).map((material) => (
+                    <tr key={material.nameEn} className="border-t border-stone-100 align-top">
+                      <th scope="row" className="p-2 text-start font-black text-stone-900">
+                        {material.nameAr}
+                        <span className="block text-[10px] font-semibold text-stone-400">{material.nameEn}</span>
+                      </th>
+                      <td className="p-2 text-stone-600">{familyName(material.familyId)}</td>
+                      <td className="p-2 text-stone-600">{material.note}</td>
+                      <td className="p-2 font-bold text-amber-800">{material.dose}</td>
+                      <td className="p-2 text-stone-600">{material.tenacity}</td>
+                      <td className="p-2 text-stone-600">{'●'.repeat(material.priceBand)}</td>
+                      <td className="p-2 leading-relaxed text-stone-600">
+                        {material.role}
+                        {material.caution ? <span className="mt-1 block text-[10px] font-semibold text-rose-700">{material.caution}</span> : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-stone-500">
+              {pickArEn(currentLang, 'الجرعة نسبة من مركز العطر، والثبات تقريبي على البطاقة، والسعر فئة من ١ (رخيص) لـ٥ (نادر).', 'Dose is a share of the concentrate, tenacity is approximate on the sheet, and price is a band from 1 (cheap) to 5 (rare).')}
+            </p>
+          </section>
+
+          <section className="rounded-3xl border border-stone-200 bg-white p-4">
+            <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
+              <ShieldCheck className="h-4 w-4 text-amber-700" aria-hidden />
+              {pickArEn(currentLang, `قائمة الإفصاح: ${n(ALLERGEN_WATCHLIST.length)} مادة`, `Disclosure list: ${n(ALLERGEN_WATCHLIST.length)} entries`)}
+            </h3>
+            <p className="mt-1 text-[11px] leading-relaxed text-stone-500">
+              {pickArEn(currentLang, 'لو المادة عدّت الحد المعلن للإفصاح، اسمها بيتكتب على البطاقة. الحد بيتحدد من بطاقة الدفعة والتشريع في سوق البيع.', 'When an entry exceeds the declared disclosure limit, its name must appear on the label. The limit comes from the batch sheet and the market’s rules.')}
+            </p>
+            <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+              {ALLERGEN_WATCHLIST.map((entry) => (
+                <li key={entry.nameEn} className="rounded-xl border border-stone-100 bg-stone-50 px-2.5 py-1.5 text-[11px] leading-relaxed">
+                  <b className="text-stone-900">{entry.nameAr}</b>
+                  <span className="block text-[10px] text-stone-500">{entry.nameEn} · {entry.whereFound}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded-3xl border border-stone-200 bg-white p-4">
+            <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
+              <ClipboardList className="h-4 w-4 text-amber-700" aria-hidden />
+              {pickArEn(currentLang, 'بطاقة الخطر: ٨ حقول', 'Hazard label: 8 fields')}
+            </h3>
+            <ul className="mt-3 space-y-1.5">
+              {HAZARD_LABEL_FIELDS.map((field, index) => (
+                <li key={field.field} className="rounded-xl border border-stone-100 p-2 text-[11px] leading-relaxed">
+                  <b className="text-stone-900">{n(index + 1)}. {field.field}</b>
+                  <span className="mt-0.5 block text-stone-600">{field.example}</span>
+                  <span className="mt-0.5 block text-[10px] text-stone-500">{field.why}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded-3xl border border-stone-200 bg-white p-4">
+            <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
+              <Beaker className="h-4 w-4 text-amber-700" aria-hidden />
+              {pickArEn(currentLang, 'مصفوفة فحص الجودة', 'QC test matrix')}
+            </h3>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[38rem] border-collapse text-xs">
+                <thead>
+                  <tr className="text-[11px] font-black text-stone-500">
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'الفحص', 'Test')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'الطريقة', 'Method')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'التكرار', 'Frequency')}</th>
+                    <th scope="col" className="p-2 text-start">{pickArEn(currentLang, 'معيار المرور', 'Pass')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {QC_TEST_MATRIX.map((row) => (
+                    <tr key={row.test} className="border-t border-stone-100 align-top">
+                      <th scope="row" className="p-2 text-start font-black text-stone-900">{row.test}</th>
+                      <td className="p-2 text-stone-600">{row.method}</td>
+                      <td className="p-2 text-stone-600">{row.frequency}</td>
+                      <td className="p-2 text-stone-600">{row.pass}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-stone-200 bg-white p-4">
+            <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
+              <CheckCircle2 className="h-4 w-4 text-amber-700" aria-hidden />
+              {pickArEn(currentLang, '١٢ مجال ممارسة مهنية', '12 practice areas')}
+            </h3>
+            <ul className="mt-3 space-y-1.5">
+              {PROFESSIONAL_STANDARDS.map((standard) => (
+                <li key={standard.area} className="rounded-xl border border-stone-100 bg-stone-50 p-2 text-[11px] leading-relaxed">
+                  <b className="text-stone-900">{standard.area}</b>
+                  <span className="mt-0.5 block text-stone-600">{standard.requirement}</span>
+                  <span className="mt-0.5 block text-[10px] text-stone-500">
+                    {pickArEn(currentLang, 'الإثبات: ', 'Evidence: ')}{standard.evidence}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded-3xl border border-stone-200 bg-white p-4">
+            <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
+              <Target className="h-4 w-4 text-amber-700" aria-hidden />
+              {pickArEn(currentLang, 'سلّم المهارة: ٥ مستويات', 'Skill ladder: 5 levels')}
+            </h3>
+            <ol className="mt-3 space-y-1.5">
+              {SKILL_LADDER.map((level) => (
+                <li key={level.level} className="rounded-xl border border-stone-100 p-2 text-[11px] leading-relaxed">
+                  <b className="text-stone-900">{n(level.level)} · {level.name}</b>
+                  <span className="mt-0.5 block text-stone-600">{level.can}</span>
+                  <span className="mt-0.5 block text-[10px] font-semibold text-amber-800">
+                    {pickArEn(currentLang, 'الاختبار: ', 'Test: ')}{level.test}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="rounded-3xl border border-stone-200 bg-white p-4">
+            <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
+              <GraduationCap className="h-4 w-4 text-amber-700" aria-hidden />
+              {pickArEn(currentLang, 'المسارات المهنية', 'Career tracks')}
+            </h3>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {CAREER_TRACKS.map((track) => (
+                <article key={track.track} className="rounded-2xl border border-stone-200 p-3">
+                  <p className="text-xs font-black text-stone-900">{track.track}</p>
+                  <p className="text-[11px] font-semibold text-amber-800">{track.role}</p>
+                  <ul className="mt-1.5 space-y-0.5 text-[10px] text-stone-600">
+                    {track.skills.map((skill) => (
+                      <li key={skill}>• {skill}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-1.5 text-[10px] leading-relaxed text-stone-500">
+                    {pickArEn(currentLang, 'الملف: ', 'Portfolio: ')}{track.portfolio}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-3xl border border-amber-200 bg-amber-50/60 p-4">
+            <h3 className="flex items-center gap-2 text-sm font-black text-stone-900">
+              <Sparkles className="h-4 w-4 text-amber-700" aria-hidden />
+              {pickArEn(currentLang, 'مسارات الشهادة الداخلية', 'Internal credential tracks')}
+            </h3>
+            <ol className="mt-3 space-y-2">
+              {CREDENTIAL_TRACKS.map((track) => (
+                <li key={track.id} className="rounded-2xl border border-amber-200 bg-white p-3 text-[11px] leading-relaxed">
+                  <p className="text-xs font-black text-stone-900">{track.name} <span className="font-semibold text-stone-500">· {track.hours}</span></p>
+                  <ul className="mt-1 space-y-0.5 text-stone-600">
+                    {track.requires.map((item) => (
+                      <li key={item}>• {item}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-[10px] font-semibold text-amber-900">{pickArEn(currentLang, 'التقييم: ', 'Assessment: ')}{track.assessment}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-3 rounded-xl border border-amber-300 bg-white p-2.5 text-[11px] leading-relaxed text-amber-950">
+              <Info className="mb-0.5 inline h-3.5 w-3.5 text-amber-700" aria-hidden />{' '}
+              {pickArEn(currentLang, CREDENTIAL_NOTE.ar, CREDENTIAL_NOTE.en)}
+            </p>
+          </section>
+        </div>
+      )}
+
       {view === 'exam' && (
         <div className="space-y-4">
           <SectionIntro
-            title={pickArEn(currentLang, 'المراجعة النهائية: ١٠ أسئلة', 'Final review: 10 questions')}
+            title={pickArEn(currentLang, `المراجعة النهائية: ${n(FINAL_EXAM.length)} سؤالاً`, `Final review: ${FINAL_EXAM.length} questions`)}
             text={pickArEn(
               currentLang,
               'أسئلة بتغطي المنهج كله. اختار إجابتك وشوف التفسير فوراً — مش امتحان رسمي، هو مراجعة بتثبّت اللي اتعلمته.',

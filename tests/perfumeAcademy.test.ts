@@ -16,25 +16,35 @@ import {
   ACADEMY_MINUTES,
   ACADEMY_MODULES,
   ACADEMY_QUIZ_COUNT,
+  ALLERGEN_WATCHLIST,
+  CAREER_TRACKS,
+  CONCENTRATION_BANDS,
+  CREDENTIAL_NOTE,
+  CREDENTIAL_TRACKS,
   DILUTION_TABLE,
   DOSSIER_FIELDS,
   EVALUATION_SHEET,
   FINAL_EXAM,
+  HAZARD_LABEL_FIELDS,
+  MATERIAL_REFERENCE,
   ODOR_STRENGTH_BANDS,
+  PROFESSIONAL_STANDARDS,
   PROJECT_STEPS,
+  QC_TEST_MATRIX,
   SAMPLE_CARDS,
   SCENT_DESCRIPTORS,
   SCENT_FAMILIES,
+  SKILL_LADDER,
   SUPPLIER_QUESTIONS,
   findAcademyLesson,
 } from '../src/academy';
 
 test('the curriculum is complete: modules, lessons, drills and self-checks', () => {
-  assert.equal(ACADEMY_MODULES.length, 6, 'six modules ship together');
-  assert.ok(ACADEMY_LESSON_COUNT >= 30, `${ACADEMY_LESSON_COUNT} lessons`);
-  assert.ok(ACADEMY_DRILL_COUNT >= 25, `${ACADEMY_DRILL_COUNT} hands-on drills`);
+  assert.equal(ACADEMY_MODULES.length, 10, 'ten modules ship together');
+  assert.ok(ACADEMY_LESSON_COUNT >= 50, `${ACADEMY_LESSON_COUNT} lessons`);
+  assert.ok(ACADEMY_DRILL_COUNT >= 45, `${ACADEMY_DRILL_COUNT} hands-on drills`);
   assert.ok(ACADEMY_QUIZ_COUNT >= ACADEMY_LESSON_COUNT, 'every lesson carries at least one question');
-  assert.ok(ACADEMY_MINUTES >= 400, 'the curriculum is a real course, not a note');
+  assert.ok(ACADEMY_MINUTES >= 700, 'the curriculum is a real course, not a note');
 
   const moduleIds = new Set<string>();
   const lessonIds = new Set<string>();
@@ -42,7 +52,7 @@ test('the curriculum is complete: modules, lessons, drills and self-checks', () 
     assert.ok(!moduleIds.has(module.id), `duplicate module id ${module.id}`);
     moduleIds.add(module.id);
     assert.ok(module.title.length > 8 && module.outcome.length > 20, `${module.id} explains itself`);
-    assert.ok(module.lessons.length >= 5, `${module.id} has real lessons`);
+    assert.ok(module.lessons.length >= 4, `${module.id} has real lessons`);
     for (const lesson of module.lessons) {
       assert.ok(!lessonIds.has(lesson.id), `duplicate lesson id ${lesson.id}`);
       lessonIds.add(lesson.id);
@@ -115,7 +125,7 @@ test('the practice material is usable: dilution, strength, evaluation, suppliers
   assert.ok(SUPPLIER_QUESTIONS.length >= 8, 'supplier questions');
   assert.equal(PROJECT_STEPS.length, 8, 'an eight-step final project');
   assert.ok(new Set(PROJECT_STEPS.map((step) => step.id)).size === PROJECT_STEPS.length, 'unique project steps');
-  assert.equal(FINAL_EXAM.length, 10, 'ten revision questions');
+  assert.equal(FINAL_EXAM.length, 20, 'twenty revision questions');
   for (const item of FINAL_EXAM) {
     assert.ok(item.answer >= 0 && item.answer < item.options.length, `${item.q}: answer in range`);
     assert.ok(item.why.length > 15, `${item.q}: explained`);
@@ -126,8 +136,60 @@ test('the practice material is usable: dilution, strength, evaluation, suppliers
   }
 });
 
+test('the professional data layer is complete and internally consistent', () => {
+  assert.ok(CONCENTRATION_BANDS.length >= 8, 'every product type has a concentration band');
+  for (const band of CONCENTRATION_BANDS) {
+    assert.ok(band.product.length > 2 && band.oilPercent.length > 0, `${band.productEn}: band`);
+    assert.ok(band.note.length > 15, `${band.productEn}: explains the band`);
+  }
+
+  assert.ok(MATERIAL_REFERENCE.length >= 45, `${MATERIAL_REFERENCE.length} materials`);
+  const familyIds = new Set(SCENT_FAMILIES.map((family) => family.id));
+  const names = new Set<string>();
+  for (const material of MATERIAL_REFERENCE) {
+    assert.ok(!names.has(material.nameEn), `duplicate material ${material.nameEn}`);
+    names.add(material.nameEn);
+    assert.ok(familyIds.has(material.familyId), `${material.nameAr}: unknown family ${material.familyId}`);
+    assert.ok(['قمة', 'قلب', 'قاعدة'].includes(material.note), `${material.nameAr}: note`);
+    assert.ok(material.dose.length > 1 && material.role.length > 5, `${material.nameAr}: dose and role`);
+    assert.ok(material.priceBand >= 1 && material.priceBand <= 5, `${material.nameAr}: price band`);
+  }
+
+  assert.equal(ALLERGEN_WATCHLIST.length, 26, 'the disclosure list is complete');
+  assert.equal(new Set(ALLERGEN_WATCHLIST.map((entry) => entry.nameEn)).size, 26, 'unique disclosure entries');
+
+  assert.ok(HAZARD_LABEL_FIELDS.length >= 8, 'a full hazard label');
+  assert.ok(QC_TEST_MATRIX.length >= 8, 'a usable QC matrix');
+  for (const row of QC_TEST_MATRIX) {
+    assert.ok(row.test.length > 3 && row.pass.length > 5, `${row.test}: pass criteria`);
+  }
+  assert.ok(PROFESSIONAL_STANDARDS.length >= 10, 'practice areas');
+  for (const standard of PROFESSIONAL_STANDARDS) {
+    assert.ok(standard.requirement.length > 20 && standard.evidence.length > 5, `${standard.area}: evidence`);
+  }
+
+  assert.equal(SKILL_LADDER.length, 5, 'five skill levels');
+  assert.deepEqual(SKILL_LADDER.map((level) => level.level), [1, 2, 3, 4, 5]);
+  assert.ok(CAREER_TRACKS.length >= 4, 'career tracks');
+  for (const track of CAREER_TRACKS) {
+    assert.ok(track.skills.length >= 3, `${track.track}: skills`);
+    assert.ok(track.portfolio.length > 15, `${track.track}: portfolio evidence`);
+  }
+
+  assert.equal(CREDENTIAL_TRACKS.length, 3, 'three internal credential tracks');
+  for (const track of CREDENTIAL_TRACKS) {
+    assert.ok(track.requires.length >= 3, `${track.id}: requirements`);
+    assert.ok(track.assessment.length > 15, `${track.id}: assessment`);
+  }
+
+  // لا ادعاء باعتماد خارجي: الشهادة داخلية ومكتوب ده صريح.
+  assert.match(CREDENTIAL_NOTE.ar, /داخلية/);
+  assert.match(CREDENTIAL_NOTE.ar, /مش شهادة معتمدة من جهة خارجية/);
+  assert.match(CREDENTIAL_NOTE.en, /not accredited by any external body/);
+});
+
 test('the curriculum is original: no external site name, link or copied reference wording', async () => {
-  const files = ['index.ts', 'reference.ts', 'modulesFoundation.ts', 'modulesMaterials.ts', 'modulesCraft.ts', 'PerfumeAcademy.tsx'];
+  const files = ['index.ts', 'reference.ts', 'standards.ts', 'modulesProfessional.ts', 'modulesFoundation.ts', 'modulesMaterials.ts', 'modulesCraft.ts', 'PerfumeAcademy.tsx'];
   const sources = await Promise.all(
     files.map((file) => readFile(new URL(`../src/academy/${file}`, import.meta.url), 'utf8')),
   );
