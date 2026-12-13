@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-09T16:29:03.873Z",
+ "updatedAt": "2026-12-13T00:11:03.361Z",
  "entries": [
   {
    "id": "ar|auto|ازاي اخلي ريحة العطر تثبت علي الهدوم",
@@ -36,22 +36,12 @@
    "lastUsed": "2026-10-22T11:05:06.645Z"
   },
   {
-   "id": "ar|auto|ايه افضل خلطة شتوية دافية",
-   "question": "ايه أفضل خلطة شتوية دافية؟",
-   "lang": "ar",
-   "style": "auto",
-   "answer": "الخلطة الشتوية المضبوطة بتقوم على قاعدة خشبية دافية مع لمسة عود ولمسة عنبر تحسسك بالدفا، زي خلطة العود بالعنبر والباتشولي اللي بتدّي حضور قوي وثبات عالي في الجو البارد.\n\n### مقترحات التركيبة الشتوية (زجاجة 50 مل، تركيز EDP بنسبة 20%)\nكمية الزيت العطري = 10 مل، وكمية الكحول 96 = 40 مل (المجموع 50 مل تماماً).\n\n| المكون | الفئة | نسبة من الزيت | الكمية بالمل (لـ 10 مل زيت) |\n|:--- |:--- |:--- |:--- |\n| زيت العود الهندي | قاعدة | 35% | 3.5 مل |\n| مسك العنبر | قاعدة | 30% | 3.0 مل |\n| باتشولي إندونيسي | قلب العطر | 20% | 2.0 مل |\n| فانيليا مدغشقر | مقدمة | 15% | 1.5 مل |\n\n```sham-formula\n{\n  \"title\": \"خلطة الشتاء الدافئة\",\n  \"author\": \"شاهين — مقترح تجريبي\",\n  \"concentrationPercent\": 20,\n  \"concentrationType\": \"edp\",\n  \"bottleVolumeMl\": 50,\n  \"alcoholPercentage\": 96,\n  \"waterPercent\": 0,\n  \"fixativePercent\": 0,\n  \"macerationDays\": 30,\n  \"summary\": \"مقترح يحتاج مراجعة السلامة\",\n  \"pyramidNotes\": [\n    {\n      \"id\": \"note-1\",\n      \"nameAr\": \"زيت العود الهندي\",\n      \"nameEn\": \"Indian Agarwood Oil\",\n      \"category\": \"base\",\n      \"percentageOfOil\": 35\n    },\n    {\n      \"id\": \"note-2\",\n      \"nameAr\": \"مسك العنبر\",\n      \"nameEn\": \"Amber Musk\",\n      \"category\": \"base\",\n      \"percentageOfOil\": 30\n    },\n    {\n      \"id\": \"note-3\",\n      \"nameAr\": \"باتشولي إندونيسي\",\n      \"nameEn\": \"Indonesian Patchouli\",\n      \"category\": \"heart\",\n      \"percentageOfOil\": 20\n    },\n    {\n      \"id\": \"note-4\",\n      \"nameAr\": \"فانيليا مدغشقر\",\n      \"nameEn\": \"Madagascar Vanilla\",\n      \"category\": \"top\",\n      \"percentageOfOil\": 15\n    }\n  ]\n}\n```\n\nتحب نزود نسبة الفانيليا عشان تكون سويت أكتر، ولا نخليها مركزة أكتر على العود والخشب؟",
-   "at": "2026-12-09T16:29:03.873Z",
-   "hits": 0,
-   "source": "chat"
-  },
-  {
    "id": "ar|auto|صمم لي عطر شرقي بالعود والورد 50 مل تركيز edp",
    "question": "صمم لي عطر شرقي بالعود والورد 50 مل تركيز EDP",
    "lang": "ar",
    "style": "auto",
-   "answer": "التركيبة المقترحة لعطر شرقي بلمسة فخمة من العود والورد بحجم 50 مل وبتركيز 20 بالمئة EDP:\n\n- زيت العطر الأساسي = 10 مل\n- الكحول العطري 96 = 38.5 مل\n- الماء المقطر = 1.5 مل\n- المثبت = 0 مل\n\n### تفاصيل النوتات العطرية\n- ورد طائفي أو بلغاري = 5 مل (قلب العطر)\n- خشب العود المعتق = 3 مل (قاعدة العطر)\n- مسك أبيض = 2 مل (قاعدة العطر)\n\n```sham-formula\n{\n  \"title\": \"عطر شرقي بالعود والورد\",\n  \"author\": \"شاهين — مقترح تجريبي\",\n  \"concentrationPercent\": 20,\n  \"concentrationType\": \"edp\",\n  \"bottleVolumeMl\": 50,\n  \"alcoholPercentage\": 96,\n  \"waterPercent\": 3,\n  \"fixativePercent\": 0,\n  \"macerationDays\": 30,\n  \"summary\": \"مقترح يحتاج مراجعة السلامة\",\n  \"pyramidNotes\": [\n    {\n      \"id\": \"note-1\",\n      \"nameAr\": \"ورد طائفي\",\n      \"nameEn\": \"Taif Rose\",\n      \"category\": \"heart\",\n      \"percentageOfOil\": 50\n    },\n    {\n      \"id\": \"note-2\",\n      \"nameAr\": \"خشب العود\",\n      \"nameEn\": \"Agarwood\",\n      \"category\": \"base\",\n      \"percentageOfOil\": 30\n    },\n    {\n      \"id\": \"note-3\",\n      \"nameAr\": \"مسك أبيض\",\n      \"nameEn\": \"White Musk\",\n      \"category\": \"base\",\n      \"percentageOfOil\": 20\n    }\n  ]\n}\n```\n\nتحب نضيف لمسة زعفران أو برغموت في المقدمة تكسر حدة العود شوية؟",
-   "at": "2026-12-09T16:29:03.873Z",
+   "answer": "ده مقترح تجريبي لعطر شرقي راقي يجمع بين فخامة العود ورقة الورد، بحجم 50 مل وتركيز 20% (EDP).\n\n### المكونات والنسب:\n- إجمالي زيت العطر = 10 مل\n- الكحول العطري (96) = 40 مل\n\n### هرم العطر (10 مل من الزيت):\n- النفحات العليا (Top): برغموت وزعفران (1.5 مل)\n- قلب العطر (Heart): ورد طائفي وياسمين (4.5 مل)\n- قاعدة العطر (Base): عود هندي، عنبر، وخشب ساندل (4 مل)\n\nطريقة التحضير باختصار: نخلط الزيوت العطرية الأول، وبعدين نضيف الكحول بالتدريج، ونرج القزازة كويس، ونسيبها تتعتق في مكان ظلام وبارد لمدة 30 يوم عشان النوتات تندمج وتاخد حقها.\n\n```sham-formula\n{\n  \"title\": \"شرقي العود والورد\",\n  \"author\": \"شاهين — مقترح تجريبي\",\n  \"concentrationPercent\": 20,\n  \"concentrationType\": \"edp\",\n  \"bottleVolumeMl\": 50,\n  \"alcoholPercentage\": 96,\n  \"waterPercent\": 0,\n  \"fixativePercent\": 0,\n  \"macerationDays\": 30,\n  \"summary\": \"مقترح تجريبي يجمع العود والورد بنسب متوازنة\",\n  \"pyramidNotes\": [\n    {\n      \"id\": \"note-1\",\n      \"nameAr\": \"برغموت وزعفران\",\n      \"nameEn\": \"Bergamot and Saffron\",\n      \"category\": \"top\",\n      \"percentageOfOil\": 15\n    },\n    {\n      \"id\": \"note-2\",\n      \"nameAr\": \"ورد طائفي وياسمين\",\n      \"nameEn\": \"Taif Rose and Jasmine\",\n      \"category\": \"heart\",\n      \"percentageOfOil\": 45\n    },\n    {\n      \"id\": \"note-3\",\n      \"nameAr\": \"عود هندي وعنبر وساندل\",\n      \"nameEn\": \"Indian Oud, Amber and Sandalwood\",\n      \"category\": \"base\",\n      \"percentageOfOil\": 40\n    }\n  ]\n}\n```\n\n```sham-tool\n{\n  \"tools\": [\n    {\n      \"tool\": \"concentration\",\n      \"bottleVolumeMl\": 50,\n      \"concentrationPercent\": 20,\n      \"concentrationType\": \"edp\",\n      \"alcoholPercentage\": 96,\n      \"waterPercent\": 0,\n      \"fixativePercent\": 0\n    },\n    {\n      \"tool\": \"maceration\",\n      \"macerationDays\": 30\n    }\n  ]\n}\n```\n\nتحب نزود لمسة بخورية في القواعد ولالا؟",
+   "at": "2026-12-13T00:11:03.361Z",
    "hits": 0,
    "source": "chat"
   },
@@ -61,6 +51,26 @@
    "lang": "ar",
    "style": "auto",
    "answer": "تحط 166.7 مل مية على 333.3 مل من الكحول.\n\n```sham-tool\n{\"tools\":[{\"tool\":\"alcohol\",\"alcoholFrom\":96,\"alcoholTo\":80,\"finalVolumeMl\":500}]}\n```",
+   "at": "2026-12-13T00:11:03.361Z",
+   "hits": 0,
+   "source": "chat"
+  },
+  {
+   "id": "ar|auto|كم يوم اعتق عطر فيه مسك وعنبر وعود",
+   "question": "كم يوم أعتق عطر فيه مسك وعنبر وعود؟",
+   "lang": "ar",
+   "style": "auto",
+   "answer": "عطر فيه مسك وعنبر وعود محتاج تعتيق مش أقل من 6 لـ 8 أسابيع (يعني من 45 لـ 60 يوم)، عشان المكونات الثقيلة دي تندمج كويس مع الكحول وتطلع ريحتها الهادية والعميقة من غير أي حدة.\n\n```sham-tool\n{\"tools\":[{\"tool\":\"maceration\",\"macerationDays\":60}]}\n```",
+   "at": "2026-12-13T00:11:03.361Z",
+   "hits": 0,
+   "source": "chat"
+  },
+  {
+   "id": "ar|auto|ايه افضل خلطة شتوية دافية",
+   "question": "ايه أفضل خلطة شتوية دافية؟",
+   "lang": "ar",
+   "style": "auto",
+   "answer": "الخلطة الشتوية المضبوطة بتقوم على قاعدة خشبية دافية مع لمسة عود ولمسة عنبر تحسسك بالدفا، زي خلطة العود بالعنبر والباتشولي اللي بتدّي حضور قوي وثبات عالي في الجو البارد.\n\n### مقترحات التركيبة الشتوية (زجاجة 50 مل، تركيز EDP بنسبة 20%)\nكمية الزيت العطري = 10 مل، وكمية الكحول 96 = 40 مل (المجموع 50 مل تماماً).\n\n| المكون | الفئة | نسبة من الزيت | الكمية بالمل (لـ 10 مل زيت) |\n|:--- |:--- |:--- |:--- |\n| زيت العود الهندي | قاعدة | 35% | 3.5 مل |\n| مسك العنبر | قاعدة | 30% | 3.0 مل |\n| باتشولي إندونيسي | قلب العطر | 20% | 2.0 مل |\n| فانيليا مدغشقر | مقدمة | 15% | 1.5 مل |\n\n```sham-formula\n{\n  \"title\": \"خلطة الشتاء الدافئة\",\n  \"author\": \"شاهين — مقترح تجريبي\",\n  \"concentrationPercent\": 20,\n  \"concentrationType\": \"edp\",\n  \"bottleVolumeMl\": 50,\n  \"alcoholPercentage\": 96,\n  \"waterPercent\": 0,\n  \"fixativePercent\": 0,\n  \"macerationDays\": 30,\n  \"summary\": \"مقترح يحتاج مراجعة السلامة\",\n  \"pyramidNotes\": [\n    {\n      \"id\": \"note-1\",\n      \"nameAr\": \"زيت العود الهندي\",\n      \"nameEn\": \"Indian Agarwood Oil\",\n      \"category\": \"base\",\n      \"percentageOfOil\": 35\n    },\n    {\n      \"id\": \"note-2\",\n      \"nameAr\": \"مسك العنبر\",\n      \"nameEn\": \"Amber Musk\",\n      \"category\": \"base\",\n      \"percentageOfOil\": 30\n    },\n    {\n      \"id\": \"note-3\",\n      \"nameAr\": \"باتشولي إندونيسي\",\n      \"nameEn\": \"Indonesian Patchouli\",\n      \"category\": \"heart\",\n      \"percentageOfOil\": 20\n    },\n    {\n      \"id\": \"note-4\",\n      \"nameAr\": \"فانيليا مدغشقر\",\n      \"nameEn\": \"Madagascar Vanilla\",\n      \"category\": \"top\",\n      \"percentageOfOil\": 15\n    }\n  ]\n}\n```\n\nتحب نزود نسبة الفانيليا عشان تكون سويت أكتر، ولا نخليها مركزة أكتر على العود والخشب؟",
    "at": "2026-12-09T16:29:03.873Z",
    "hits": 0,
    "source": "chat"
@@ -1234,16 +1244,6 @@
    "at": "2026-11-13T03:31:27.670Z",
    "hits": 0,
    "source": "study"
-  },
-  {
-   "id": "ar|auto|كم يوم اعتق عطر فيه مسك وعنبر وعود",
-   "question": "كم يوم أعتق عطر فيه مسك وعنبر وعود؟",
-   "lang": "ar",
-   "style": "auto",
-   "answer": "عطر يجمع بين المسك والعنبر والعود هو عطر شرقي غني وعميق، ومكوناته الثقيلة دي بتحتاج وقت كويس عشان تمتزج بانسجام وتبان ريحته الحقيقية.\n\nأفضل فترة تعتيق للخلطة دي هي **من 6 إلى 8 أسابيع** (يعني حوالي 40 إلى 60 يوم) في مكان ظلام وبارد، وكل ما زادت الوقت، كل ما بقت الريحة أنعم وأثبت على الهدوم.\n\n---\n\n### جدول مقترح لفترة التعتيق والاستخدام:\n| المرحلة | المدة الزمنية | حالة العطر |\n|:--- |:--- |:--- |\n| **البداية** | أول أسبوعين | الكحول لسه ظاهر والمكونات منفصلة. |\n| **النضج (المثالية)** | من 4 إلى 6 أسابيع | بتبدأ الريحة تتداخل ويبان عمق العود والعنبر. |\n| **الذروة** | 8 أسابيع فأكثر | استقرار كامل وثبات عالي ونعومة في المسك. |\n\n---\n\nهل حابب نظبط تركيبة معينة بالكميات والنسب عشان تبدأ تعتيقها؟",
-   "at": "2026-11-11T18:38:33.702Z",
-   "hits": 0,
-   "source": "chat"
   },
   {
    "id": "ar|auto|حطهالي في قسم التصميم",
