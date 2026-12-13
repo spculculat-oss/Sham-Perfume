@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle, BarChart3, Beaker, CheckCircle2, ClipboardList, Download, GitCompare,
-  Info, Package, Plus, Printer, Save, Search, Trash2, Upload,
+  AlertTriangle, BarChart3, Beaker, CheckCircle2, ClipboardList, Download, Factory, GitCompare,
+  Info, Package, Play, Plus, Printer, Save, Search, ShoppingCart, Target, Trash2, Upload,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { loc, makeT } from '../لغات/localize';
@@ -17,6 +17,7 @@ import {
   type FormulaScenario,
 } from '../utils/intelligence/scenarios';
 import { LegalDisclaimer } from './LegalDisclaimer';
+import { runOptimize, type OptimizeResult } from '../utils/intelligence/optimizeApi';
 
 /**
  * SHAM FORMULA INTELLIGENCE — واجهة المرحلة4: إدخال التركيبة (يدوي/موسوعة/CSV)،
@@ -124,6 +125,63 @@ const S = {
     ar: 'أمانة النتائج: التكلفة وحدها لا تعني تكافؤًا شمسيًا، وتحذير السلامة لا يعني مطابقة IFRA — التحقق من المصادر واجب.',
     en: 'Result honesty: cost math alone never means olfactory equivalence, and a safety warning is not IFRA compliance — verify sources.',
   },
+
+  tabOptimize: { ar: 'التحسين', en: 'Optimize' },
+  optIntro: {
+    ar: 'المسائل تُحل على الخادم (LP/MILP) — النتائج عرضية: لا شراء ولا تغيير سعر أو مخزون.',
+    en: 'Problems are solved on the server (LP/MILP) — results are advisory: no purchases, no price or stock changes.',
+  },
+  optUnavailable: {
+    ar: 'هذه النسخة ثابتة بلا خادم — التحسين يحتاج واجهة الخادم (شغّلها عبر Vercel/الخادم).',
+    en: 'This static build has no API server — optimization needs the endpoint (run it via Vercel/the server).',
+  },
+  optSupHead: { ar: 'تحسين تكلفة المشتريات', en: 'Purchase cost optimization' },
+  optSupHint: {
+    ar: 'لكل خامة: الكمية المطلوبة وخيارات الموردين بسعر الوحدة — الحد الأدنى للإجمالي، أو ضع ميزانية كقيد.',
+    en: 'Per material: required qty and supplier options with unit price — minimize the total, or add a budget cap.',
+  },
+  optBatchHead: { ar: 'تخطيط الإنتاج والأرباح', en: 'Production & profit planning' },
+  optBatchHint: {
+    ar: 'منتجات بأرباح وحدوية وموارد محدودة — أقصى ربح ممكن ضمن الرصيد المتاح.',
+    en: 'Products with unit profit and limited resources — maximum profit within available capacity.',
+  },
+  optMaterial: { ar: 'الخامة', en: 'Material' },
+  optQty: { ar: 'الكمية المطلوبة', en: 'Required qty' },
+  optSupplierCol: { ar: 'المورد', en: 'Supplier' },
+  optPriceCol: { ar: 'سعر الوحدة', en: 'Unit price' },
+  optLead: { ar: 'أيام التوريد (اختياري)', en: 'Lead days (optional)' },
+  optAddReq: { ar: 'خامة', en: 'Material' },
+  optAddOpt: { ar: 'مورد', en: 'Supplier' },
+  optBudget: { ar: 'ميزانية قصوى (اختياري)', en: 'Max budget (optional)' },
+  optSingle: { ar: 'مصدر واحد لكل خامة (MILP)', en: 'Single source per material (MILP)' },
+  optRun: { ar: 'حلّ المسألة', en: 'Solve' },
+  optBusy: { ar: 'جارٍ الحل…', en: 'Solving…' },
+  optProduct: { ar: 'المنتج', en: 'Product' },
+  optProfit: { ar: 'ربح الوحدة', en: 'Profit / unit' },
+  optResource: { ar: 'المورد', en: 'Resource' },
+  optAvailable: { ar: 'المتاح', en: 'Available' },
+  optUseOf: { ar: 'استهلاك الوحدة من', en: 'Per-unit use of' },
+  optInteger: { ar: 'وحدات صحيحة (زجاجات كاملة)', en: 'Integer units (whole bottles)' },
+  optAddProduct: { ar: 'منتج', en: 'Product' },
+  optAddResource: { ar: 'مورد', en: 'Resource' },
+  optObjectiveMin: { ar: 'إجمالي التكلفة', en: 'Total cost' },
+  optObjectiveMax: { ar: 'الربح المتوقع', en: 'Expected profit' },
+  optAssignments: { ar: 'القيم الحالية', en: 'Assignments' },
+  optActive: { ar: 'القيود المؤثرة', en: 'Active constraints' },
+  optProof: { ar: 'الإثبات', en: 'Proof' },
+  optProven: { ar: 'الأمثلية مُثبتة رياضيًا', en: 'Optimality proven' },
+  optNotProven: { ar: 'حل قابل للتطبيق — الأمثلية غير مُثبتة', en: 'Feasible — optimality not proven' },
+  optNotes: { ar: 'ملاحظات بناء المسألة', en: 'Problem notes' },
+  optAdvisory: {
+    ar: 'حساب عرضي فقط: لا يُنفَّذ أي شراء ولا يُغيَّر سعر أو مخزون — القرار لك.',
+    en: 'Computational advisory only: no purchase is executed and no price or stock changes — the decision is yours.',
+  },
+  optFill: { ar: 'أكمل الحقول أولًا: ', en: 'Complete the fields first: ' },
+  optDupProduct: { ar: 'اسم منتج مكرر', en: 'Duplicate product name' },
+  stOptimal: { ar: 'أمثل مُثبت', en: 'Proven optimal' },
+  stFeasible: { ar: 'قابل للتطبيق (غير مُثبت)', en: 'Feasible (not proven)' },
+  stInfeasible: { ar: 'غير ممكن ضمن القيود', en: 'Infeasible within constraints' },
+  stUnbounded: { ar: 'الدالة غير مقيدة', en: 'Unbounded' },
 } as const;
 
 const ROLES: Array<{ key: NoteRole; label: keyof typeof S }> = [
@@ -145,12 +203,30 @@ const GOALS = [
 ] as const;
 
 type Goal = (typeof GOALS)[number]['key'];
-type View = 'entry' | 'results' | 'scenarios';
+type View = 'entry' | 'results' | 'scenarios' | 'optimize';
 
 let seq = 1;
 const newLine = (): FormulaLine => ({
   id: `f-${Date.now().toString(36)}-${seq++}`,
   nameAr: '', nameEn: '', percentage: 0,
+});
+
+/* مفاتيح ثابتة لصفوف نماذج التحسين (React keys + تتبع الحالة). */
+const newKey = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${seq++}`;
+
+interface SupOptionState { key: string; supplier: string; price: string; lead: string }
+interface SupReqState { key: string; material: string; qty: string; options: SupOptionState[] }
+interface BatProductState { key: string; name: string; profit: string }
+interface BatResourceState { key: string; name: string; available: string; use: Record<string, string> }
+
+const newSupReq = (): SupReqState => ({
+  key: newKey('req'), material: '', qty: '',
+  options: [{ key: newKey('opt'), supplier: '', price: '', lead: '' }],
+});
+const newBatProduct = (name = '', profit = ''): BatProductState => ({ key: newKey('prod'), name, profit });
+const newBatResource = (productKeys: string[]): BatResourceState => ({
+  key: newKey('res'), name: '', available: '',
+  use: Object.fromEntries(productKeys.map((k) => [k, ''])),
 });
 
 const num = (v: string): number | null => {
@@ -180,6 +256,20 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
   const [scenarios, setScenarios] = useState<FormulaScenario[]>(() => loadScenarios(globalThis.localStorage));
   const [compareA, setCompareA] = useState('');
   const [compareB, setCompareB] = useState('');
+
+  /* ── التحسين (المرحلة 5): نماذج المشتريات والإنتاج + نتائج الخادم ── */
+  const [supReqs, setSupReqs] = useState<SupReqState[]>(() => [newSupReq()]);
+  const [supBudget, setSupBudget] = useState('');
+  const [supSingle, setSupSingle] = useState(false);
+  const [supBusy, setSupBusy] = useState(false);
+  const [supResult, setSupResult] = useState<OptimizeResult | null>(null);
+  const [supError, setSupError] = useState('');
+  const [batProducts, setBatProducts] = useState<BatProductState[]>(() => [newBatProduct('A', '5'), newBatProduct('B', '4')]);
+  const [batResources, setBatResources] = useState<BatResourceState[]>(() => [newBatResource([])]);
+  const [batInteger, setBatInteger] = useState(false);
+  const [batBusy, setBatBusy] = useState(false);
+  const [batResult, setBatResult] = useState<OptimizeResult | null>(null);
+  const [batError, setBatError] = useState('');
 
   /* صفوف "مسودة" بلا اسم وبلا نسبة تُستبعد من التحليل حتى يملأها المستخدم. */
   const active = useMemo(
@@ -254,6 +344,95 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
     window.setTimeout(() => setSaveMessage(''), 2500);
   };
 
+  /* ── محرّكات التحسين: تحقق محلي مبسط ثم استدعاء الخادم ── */
+  const updateReq = (key: string, patch: Partial<SupReqState>) =>
+    setSupReqs((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const updateSupOption = (reqKey: string, optKey: string, patch: Partial<SupOptionState>) =>
+    setSupReqs((prev) => prev.map((r) => (r.key === reqKey
+      ? { ...r, options: r.options.map((o) => (o.key === optKey ? { ...o, ...patch } : o)) }
+      : r)));
+  const updateProduct = (key: string, patch: Partial<BatProductState>) =>
+    setBatProducts((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)));
+  const updateResource = (key: string, patch: Partial<BatResourceState>) =>
+    setBatResources((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const updateResourceUse = (resKey: string, prodKey: string, value: string) =>
+    setBatResources((prev) => prev.map((r) => (r.key === resKey ? { ...r, use: { ...r.use, [prodKey]: value } } : r)));
+
+  const optimizeFailMessage = (e: unknown): string => {
+    const err = e as { code?: string; message?: string };
+    if (err?.code === 'OPTIMIZE_NOT_CONFIGURED') return L('optUnavailable');
+    return err?.message || 'NETWORK';
+  };
+
+  const handleRunSupplier = async () => {
+    setSupError(''); setSupResult(null);
+    for (const r of supReqs) {
+      if (!r.material.trim()) { setSupError(L('optFill') + L('optMaterial')); return; }
+      const q = num(r.qty);
+      if (q === null || q <= 0) { setSupError(L('optFill') + `${r.material}: ${L('optQty')}`); return; }
+      for (const o of r.options) {
+        if (!o.supplier.trim()) { setSupError(L('optFill') + `${r.material}: ${L('optSupplierCol')}`); return; }
+        const p = num(o.price);
+        if (p === null || p < 0) { setSupError(L('optFill') + `${o.supplier}: ${L('optPriceCol')}`); return; }
+      }
+    }
+    const budget = num(supBudget);
+    if (supBudget.trim() && (budget === null || budget <= 0)) { setSupError(L('optFill') + L('optBudget')); return; }
+    setSupBusy(true);
+    try {
+      const result = await runOptimize('supplier', {
+        requirements: supReqs.map((r) => ({
+          material: r.material.trim(),
+          requiredQty: num(r.qty),
+          options: r.options.map((o) => {
+            const lead = num(o.lead);
+            return { supplier: o.supplier.trim(), price: num(o.price), ...(lead !== null && lead >= 0 ? { leadTimeDays: lead } : {}) };
+          }),
+        })),
+        ...(budget !== null && budget > 0 ? { budget } : {}),
+        ...(supSingle ? { singleSource: true } : {}),
+      });
+      setSupResult(result);
+    } catch (e) {
+      setSupError(optimizeFailMessage(e));
+    } finally {
+      setSupBusy(false);
+    }
+  };
+
+  const handleRunBatch = async () => {
+    setBatError(''); setBatResult(null);
+    const names = batProducts.map((p) => p.name.trim());
+    if (names.some((n) => !n)) { setBatError(L('optFill') + L('optProduct')); return; }
+    if (new Set(names).size !== names.length) { setBatError(L('optDupProduct')); return; }
+    for (const p of batProducts) {
+      if (num(p.profit) === null) { setBatError(L('optFill') + `${p.name}: ${L('optProfit')}`); return; }
+    }
+    if (batResources.length === 0) { setBatError(L('optFill') + L('optResource')); return; }
+    for (const r of batResources) {
+      if (!r.name.trim()) { setBatError(L('optFill') + L('optResource')); return; }
+      const av = num(r.available);
+      if (av === null || av < 0) { setBatError(L('optFill') + `${r.name}: ${L('optAvailable')}`); return; }
+    }
+    setBatBusy(true);
+    try {
+      const result = await runOptimize('batch', {
+        products: batProducts.map((p) => ({ name: p.name.trim(), profitPerUnit: num(p.profit) })),
+        resources: batResources.map((r) => ({
+          name: r.name.trim(),
+          available: num(r.available),
+          perUnitUse: Object.fromEntries(batProducts.map((p) => [p.name.trim(), num(r.use[p.key]) ?? 0])),
+        })),
+        ...(batInteger ? { integerUnits: true } : {}),
+      });
+      setBatResult(result);
+    } catch (e) {
+      setBatError(optimizeFailMessage(e));
+    } finally {
+      setBatBusy(false);
+    }
+  };
+
   const scenarioById = (id: string) => scenarios.find((s) => s.id === id);
   const compA = scenarioById(compareA);
   const compB = scenarioById(compareB);
@@ -273,6 +452,72 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
   const btnGhost = 'rounded-xl px-3 py-2 text-sm border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors';
 
   const severityMeta = { error: { Icon: AlertTriangle, cls: 'text-red-600' }, warning: { Icon: AlertTriangle, cls: 'text-amber-600' }, info: { Icon: Info, cls: 'text-sky-600' } };
+
+  const statusTone: Record<OptimizeResult['status'], string> = {
+    optimal: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
+    feasible: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+    infeasible: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+    unbounded: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+  };
+  const statusText = (s: OptimizeResult['status']) =>
+    L(s === 'optimal' ? 'stOptimal' : s === 'feasible' ? 'stFeasible' : s === 'infeasible' ? 'stInfeasible' : 'stUnbounded');
+
+  /** بطاقة نتيجة واحدة مشتركة: الحالة، القيمة الحدية، الحلول، القيود المؤثرة، الإثبات، ثم سطر الأمانة. */
+  const renderOptResult = (r: OptimizeResult, sense: 'min' | 'max') => {
+    const entries = Object.entries(r.assignments).filter(([, v]) => Math.abs(v) > 1e-9);
+    return (
+      <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 mt-3 space-y-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${statusTone[r.status]}`}>{statusText(r.status)}</span>
+          {r.objectiveValue !== null && (
+            <span className="font-semibold">
+              {sense === 'min' ? L('optObjectiveMin') : L('optObjectiveMax')}:{' '}
+              <span dir="ltr" className="font-mono">{r.objectiveValue.toFixed(4)}</span>
+            </span>
+          )}
+          <span className="text-[11px] text-neutral-500 font-mono" dir="ltr">{r.engine} · {r.method}</span>
+        </div>
+        <p className="text-neutral-700 dark:text-neutral-300">{r.messageAr}</p>
+        {entries.length > 0 && (
+          <div>
+            <div className="text-xs font-semibold text-neutral-500 mb-1">{L('optAssignments')}</div>
+            <ul className="grid sm:grid-cols-2 gap-x-4">
+              {entries.map(([k, v]) => (
+                <li key={k} className="flex justify-between border-b border-neutral-100 dark:border-neutral-800 py-0.5">
+                  <span dir="ltr" className="font-mono text-xs">{k}</span>
+                  <span dir="ltr" className="font-mono">{Number(v.toFixed(6))}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {r.activeConstraints.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 items-center">
+            <span className="text-xs font-semibold text-neutral-500">{L('optActive')}:</span>
+            {r.activeConstraints.map((c) => (
+              <span key={c} dir="ltr" className="px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-[11px] font-mono">
+                {c}
+              </span>
+            ))}
+          </div>
+        )}
+        <p className="text-xs">
+          <span className="font-semibold">{L('optProof')}:</span>{' '}
+          {r.provenOptimal ? L('optProven') : L('optNotProven')}
+          <span className="text-neutral-500"> · {r.iterations} iter{typeof r.nodes === 'number' ? ` · ${r.nodes} nodes` : ''}</span>
+        </p>
+        {r.notes.length > 0 && (
+          <details className="text-xs text-neutral-500">
+            <summary className="cursor-pointer">{L('optNotes')}</summary>
+            <ul className="mt-1 list-disc ps-5 space-y-0.5">
+              {r.notes.map((n, i) => <li key={i}>{n}</li>)}
+            </ul>
+          </details>
+        )}
+        <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{L('optAdvisory')}</p>
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-neutral-50 to-neutral-100 dark:from-neutral-950 dark:to-neutral-900">
@@ -294,6 +539,7 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
           {([
             ['entry', 'tabEntry', ClipboardList],
             ['results', 'tabResults', BarChart3],
+            ['optimize', 'tabOptimize', Target],
             ['scenarios', 'tabScenarios', GitCompare],
           ] as Array<[View, keyof typeof S, typeof ClipboardList]>).map(([key, label, Icon]) => (
             <button
@@ -599,6 +845,196 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
             </div>
 
             <LegalDisclaimer type="chemical" />
+          </div>
+        )}
+
+        {view === 'optimize' && (
+          <div className="space-y-4">
+            <p className="text-xs text-neutral-500">{L('optIntro')}</p>
+
+            {/* تحسين المشتريات */}
+            <div className={card}>
+              <h2 className="font-semibold flex items-center gap-2 mb-1">
+                <ShoppingCart size={16} className="text-emerald-600" /> {L('optSupHead')}
+              </h2>
+              <p className="text-xs text-neutral-500 mb-3">{L('optSupHint')}</p>
+
+              <div className="space-y-3">
+                {supReqs.map((req) => (
+                  <div key={req.key} className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+                    <div className="flex flex-wrap gap-2 items-end">
+                      <label className="flex-1 min-w-[160px] text-xs text-neutral-500 space-y-1">
+                        {L('optMaterial')}
+                        <input className={inputCls} value={req.material} onChange={(e) => updateReq(req.key, { material: e.target.value })} />
+                      </label>
+                      <label className="w-32 text-xs text-neutral-500 space-y-1">
+                        {L('optQty')}
+                        <input type="number" min={0} step="any" className={inputCls} value={req.qty} onChange={(e) => updateReq(req.key, { qty: e.target.value })} />
+                      </label>
+                      {supReqs.length > 1 && (
+                        <button
+                          className={btnGhost} aria-label={L('scenDelete')}
+                          onClick={() => setSupReqs((p) => p.filter((x) => x.key !== req.key))}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="mt-2 space-y-1.5">
+                      {req.options.map((o) => (
+                        <div key={o.key} className="grid grid-cols-[1fr_90px_96px_auto] gap-2 items-end">
+                          <input
+                            className={inputCls} placeholder={L('optSupplierCol')} value={o.supplier}
+                            onChange={(e) => updateSupOption(req.key, o.key, { supplier: e.target.value })}
+                          />
+                          <input
+                            type="number" min={0} step="any"
+                            className={inputCls} placeholder={L('optPriceCol')} value={o.price}
+                            onChange={(e) => updateSupOption(req.key, o.key, { price: e.target.value })}
+                          />
+                          <input
+                            type="number" min={0} step="any"
+                            className={inputCls} placeholder={L('optLead')} value={o.lead}
+                            onChange={(e) => updateSupOption(req.key, o.key, { lead: e.target.value })}
+                          />
+                          <button
+                            className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 disabled:opacity-30"
+                            aria-label={L('scenDelete')} disabled={req.options.length === 1}
+                            onClick={() => updateReq(req.key, { options: req.options.filter((x) => x.key !== o.key) })}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      ))}
+                      <button
+                        className={btnGhost}
+                        onClick={() => updateReq(req.key, { options: [...req.options, { key: newKey('opt'), supplier: '', price: '', lead: '' }] })}
+                      >
+                        <span className="flex items-center gap-1"><Plus size={13} /> {L('optAddOpt')}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button className={`${btnGhost} mt-3`} onClick={() => setSupReqs((p) => [...p, newSupReq()])}>
+                <span className="flex items-center gap-1"><Plus size={14} /> {L('optAddReq')}</span>
+              </button>
+
+              <div className="grid sm:grid-cols-2 gap-3 mt-3">
+                <label className="text-xs text-neutral-500 space-y-1">
+                  {L('optBudget')}
+                  <input type="number" min={0} step="any" className={inputCls} value={supBudget} onChange={(e) => setSupBudget(e.target.value)} />
+                </label>
+                <label className="flex items-center gap-2 text-sm self-end pb-2">
+                  <input type="checkbox" checked={supSingle} onChange={(e) => setSupSingle(e.target.checked)} />
+                  {L('optSingle')}
+                </label>
+              </div>
+
+              {supError && <p className="text-xs text-red-600 mt-2">{supError}</p>}
+              <button className={`${btnCls} mt-3`} disabled={supBusy} onClick={handleRunSupplier}>
+                <span className="flex items-center gap-1">
+                  <Play size={14} /> {supBusy ? L('optBusy') : L('optRun')}
+                </span>
+              </button>
+              {supResult && renderOptResult(supResult, 'min')}
+            </div>
+
+            {/* تخطيط الإنتاج */}
+            <div className={card}>
+              <h2 className="font-semibold flex items-center gap-2 mb-1">
+                <Factory size={16} className="text-sky-600" /> {L('optBatchHead')}
+              </h2>
+              <p className="text-xs text-neutral-500 mb-3">{L('optBatchHint')}</p>
+
+              <div className="text-xs font-semibold text-neutral-500 mb-1">{L('optProduct')}</div>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {batProducts.map((p) => (
+                  <div key={p.key} className="flex gap-2 items-end">
+                    <label className="flex-1 text-xs text-neutral-500 space-y-1">
+                      {L('optProduct')}
+                      <input className={inputCls} value={p.name} onChange={(e) => updateProduct(p.key, { name: e.target.value })} />
+                    </label>
+                    <label className="w-28 text-xs text-neutral-500 space-y-1">
+                      {L('optProfit')}
+                      <input type="number" step="any" className={inputCls} value={p.profit} onChange={(e) => updateProduct(p.key, { profit: e.target.value })} />
+                    </label>
+                    <button
+                      className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 disabled:opacity-30"
+                      aria-label={L('scenDelete')} disabled={batProducts.length === 1}
+                      onClick={() => {
+                        setBatProducts((prev) => prev.filter((x) => x.key !== p.key));
+                        setBatResources((prev) => prev.map((r) => {
+                          const use = { ...r.use };
+                          delete use[p.key];
+                          return { ...r, use };
+                        }));
+                      }}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button className={`${btnGhost} mt-2`} onClick={() => setBatProducts((prev) => [...prev, newBatProduct()])}>
+                <span className="flex items-center gap-1"><Plus size={14} /> {L('optAddProduct')}</span>
+              </button>
+
+              <div className="text-xs font-semibold text-neutral-500 mt-4 mb-1">{L('optResource')}</div>
+              <div className="space-y-2">
+                {batResources.map((r) => (
+                  <div key={r.key} className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+                    <div className="flex flex-wrap gap-2 items-end">
+                      <label className="flex-1 min-w-[140px] text-xs text-neutral-500 space-y-1">
+                        {L('optResource')}
+                        <input className={inputCls} value={r.name} onChange={(e) => updateResource(r.key, { name: e.target.value })} />
+                      </label>
+                      <label className="w-32 text-xs text-neutral-500 space-y-1">
+                        {L('optAvailable')}
+                        <input type="number" min={0} step="any" className={inputCls} value={r.available} onChange={(e) => updateResource(r.key, { available: e.target.value })} />
+                      </label>
+                      {batResources.length > 1 && (
+                        <button
+                          className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600"
+                          aria-label={L('scenDelete')}
+                          onClick={() => setBatResources((prev) => prev.filter((x) => x.key !== r.key))}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+                      {batProducts.map((p) => (
+                        <label key={p.key} className="text-[11px] text-neutral-500 space-y-0.5">
+                          {L('optUseOf')} {p.name || '—'}
+                          <input
+                            type="number" min={0} step="any"
+                            className={inputCls} value={r.use[p.key] ?? ''}
+                            onChange={(e) => updateResourceUse(r.key, p.key, e.target.value)}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button className={`${btnGhost} mt-2`} onClick={() => setBatResources((prev) => [...prev, newBatResource(batProducts.map((p) => p.key))])}>
+                <span className="flex items-center gap-1"><Plus size={14} /> {L('optAddResource')}</span>
+              </button>
+
+              <label className="flex items-center gap-2 text-sm mt-4">
+                <input type="checkbox" checked={batInteger} onChange={(e) => setBatInteger(e.target.checked)} />
+                {L('optInteger')}
+              </label>
+
+              {batError && <p className="text-xs text-red-600 mt-2">{batError}</p>}
+              <button className={`${btnCls} mt-3`} disabled={batBusy} onClick={handleRunBatch}>
+                <span className="flex items-center gap-1">
+                  <Play size={14} /> {batBusy ? L('optBusy') : L('optRun')}
+                </span>
+              </button>
+              {batResult && renderOptResult(batResult, 'max')}
+            </div>
           </div>
         )}
 

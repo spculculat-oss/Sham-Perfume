@@ -15,6 +15,7 @@ import { articlesFromCollected } from './newsFallback';
 import { RateLimiter, clientKey } from './core/rateLimit';
 import { createWorkspaceRouter } from './workspace';
 import { createCalculatorTutorRouter } from './calculatorTutor';
+import { createIntelligenceRouter } from './intelligence/router';
 import { createNewsRouter } from './newsExplain';
 import { createVoiceRouter } from './voiceSpeak';
 import { createStudioVoiceRouter } from './studioVoice';
@@ -50,6 +51,8 @@ app.use('/api/shaheen/agent', express.json({ limit: '5mb' }));
 app.use('/api/workspace', express.json({ limit: '4mb' }));
 app.use('/api/admin/owner-room', express.json({ limit: '512kb' })); // the files Shaheen reads in the owner's room
 app.use('/api/calculator', express.json({ limit: '6kb' }));
+// «ذكاء التركيبات»: مدخلات المسائل صغيرة — حدّ صارم قبل المحلّل العام (128kb).
+app.use('/api/intelligence', express.json({ limit: '32kb' }));
 // «أدوات الاستوديو الصوتية»: a visitor's recording travels as base64 with the request (server/studioVoice.ts).
 app.use('/api/ai', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '128kb' }));
@@ -98,6 +101,8 @@ app.use('/api', createMediaRouter());
 // «مساحة شاهين»: Shaheen as a general assistant (any subject) — search, reading pages and PDFs, images, the owner's Notion/Slack.
 app.use('/api/workspace', createWorkspaceRouter({ health: shamCore.runtime.health, webGate: sharedNetGate(process.env) }));
 app.use('/api/calculator', createCalculatorTutorRouter({ health: shamCore.runtime.health }));
+// «ذكاء التركيبات»: محرك التحسين LP/MILP (server/intelligence) — حساب فقط، بلا شراء أو تعديل مخزون.
+app.use('/api/intelligence', createIntelligenceRouter());
 // «نشرة شاهين — شاهين يشرحلك الخبر»: POST /api/news/explain (server/newsExplain.ts).
 app.use('/api/news', createNewsRouter());
 // «صوت شاهين البشري»: replies in a human man's or woman's voice — POST /api/voice/speak (server/voiceSpeak.ts).
