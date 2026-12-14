@@ -14,9 +14,10 @@ import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { ShaheenMarkdown } from '../components/ShaheenMarkdown';
 import { readAloud } from '../utils/readAloud';
 import {
-  askAgent, askStream, errorKey, serverReachable, imageErrorKey, isGeneratedImageData,
+  askAgent, askStream, errorKey, pulse30, serverReachable, imageErrorKey, isGeneratedImageData,
   type WsContextFile, type WsSource,
 } from './workspaceApi';
+import { parsePulse30Command } from '../utils/pulse30Command';
 import { imageRequest, segments, stripImageRequest, type CodeBlock } from './codeBlocks';
 import { parseImageRequest } from '../utils/imageCraft';
 import { drawOrPaint } from './paint';
@@ -321,10 +322,24 @@ export function ChatPanel({
       // Bound expensive markdown/live-info parsing and rendering to ~20 updates per second.
       const draftBatch = createStreamBatch(flushDraft, 50);
       const dropDraft = () => { draftBatch.cancel(); setItems((prev) => prev.filter((m) => m.id !== draftId)); };
-      setStage(useWeb ? 'searching_web' : deep ? 'deep_thinking' : 'thinking');
+      const pulseCmd = parsePulse30Command(text);
+      setStage(pulseCmd || useWeb ? 'searching_web' : deep ? 'deep_thinking' : 'thinking');
       let out: { reply: string; sources: WsSource[] };
       try {
-        if (useWeb) {
+        if (pulseCmd) {
+          const report = await pulse30(
+            { topic: pulseCmd.topic, language: replyLanguage, days: pulseCmd.days },
+            controller.signal,
+          );
+          out = {
+            reply: report.briefMarkdown,
+            sources: report.items.map((it) => ({
+              title: `${it.title} (${it.community || it.source} · ${it.metricLabel})`,
+              url: it.url,
+              snippet: it.quote || it.snippet,
+            })),
+          };
+        } else if (useWeb) {
           // Research turns use the same bounded autonomous tool loop as Shahin's main chat:
           // the agent chooses searches, reads public sources and returns citations.
           setStage('searching_web');

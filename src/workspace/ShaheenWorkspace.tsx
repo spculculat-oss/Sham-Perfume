@@ -7,13 +7,14 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { lazyWithReload } from '../utils/lazyRetry';
 import {
-  Blocks, Code2, FolderOpen, Image as ImageIcon, Link2, Loader2, Maximize2, MessageSquare,
+  Blocks, Code2, Flame, FolderOpen, Image as ImageIcon, Link2, Loader2, Maximize2, MessageSquare,
   Minimize2, Moon, PanelLeft, PanelRight, Radio, Search, SquarePen, Sun, Trash2, Wand2, Workflow, X,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { formatLocalizedNumber } from '../لغات/numerals';
 import { ChatPanel, loadChat, type ChatItem } from './ChatPanel';
 import { SearchPanel } from './SearchPanel';
+import { Pulse30Panel } from './Pulse30Panel';
 import { CodePanel, STARTERS, type EditorState } from './CodePanel';
 import { FilesPanel } from './FilesPanel';
 import { ImagesPanel } from './ImagesPanel';
@@ -37,9 +38,10 @@ import { wsText, type WsKey } from './strings';
 const BlocksPanel = lazyWithReload(() => import('./BlocksPanel'));
 const StudioPanel = lazyWithReload(() => import('../studio/StudioPanel'));
 
-type Tab = 'chat' | 'blocks' | 'studio' | 'search' | 'code' | 'files' | 'images' | 'auto' | 'connect';
+type Tab = 'chat' | 'pulse30' | 'blocks' | 'studio' | 'search' | 'code' | 'files' | 'images' | 'auto' | 'connect';
 const TABS: Array<{ id: Tab; key: WsKey; icon: typeof MessageSquare }> = [
   { id: 'chat', key: 'tab_chat', icon: MessageSquare },
+  { id: 'pulse30', key: 'tab_pulse30', icon: Flame },
   { id: 'blocks', key: 'tab_blocks', icon: Blocks },
   { id: 'studio', key: 'tab_studio', icon: Wand2 },
   { id: 'search', key: 'tab_search', icon: Search },
@@ -553,6 +555,7 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
                       <StudioPanel lang={lang} ai={Boolean(status?.ai) && !offline} onOpenCode={(code) => openEditor({ lang: 'html', code })} />
                     </Suspense>
                   )}
+                  {tab === 'pulse30' && <Pulse30Panel lang={lang} onToChat={useInChat} />}
                   {tab === 'search' && <SearchPanel lang={lang} onToChat={useInChat} />}
                   {tab === 'blocks' && (
                     <Suspense fallback={<p className="flex items-center gap-2 p-4 text-sm text-[var(--ws-muted)]"><Loader2 className="h-4 w-4 animate-spin" />…</p>}>

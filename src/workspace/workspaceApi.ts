@@ -128,6 +128,47 @@ export function readUrl(url: string, signal?: AbortSignal) {
   return requestApi<{ url: string; title: string; text: string; kind: 'html' | 'pdf' | 'text'; truncated: boolean }>('/api/workspace/read', { ...json({ url }), signal }, 40_000);
 }
 
+export type PulseSourceId = 'reddit' | 'hackernews' | 'github' | 'polymarket' | 'arxiv' | 'devto' | 'web';
+export interface PulseItem {
+  id: string;
+  source: PulseSourceId;
+  title: string;
+  url: string;
+  snippet: string;
+  quote?: string;
+  author?: string;
+  community?: string;
+  publishedAt: string | null;
+  ageDays: number | null;
+  metricLabel: string;
+  score: number;
+  scoreBreakdown: { engagement: number; recency: number; relevance: number };
+}
+export interface PulseSourceStat {
+  source: PulseSourceId;
+  status: 'ok' | 'empty' | 'unavailable';
+  count: number;
+  totalEngagement: number;
+}
+export interface Pulse30Report {
+  topic: string;
+  mode: 'general' | 'compare' | 'discover' | 'howto';
+  comparedSides?: [string, string];
+  window: { days: 7 | 14 | 30; from: string; to: string };
+  items: PulseItem[];
+  sourceStats: PulseSourceStat[];
+  briefMarkdown: string;
+  copyPrompt: string;
+  followUps: string[];
+  synthesizedBy: 'shaheen' | 'deterministic';
+}
+export function pulse30(
+  body: { topic: string; language: SupportedLanguage; days?: 7 | 14 | 30; sources?: PulseSourceId[]; synthesize?: boolean },
+  signal?: AbortSignal,
+) {
+  return requestApi<Pulse30Report>('/api/workspace/last30days', { ...json(body), signal }, 65_000);
+}
+
 export const isGeneratedImageData = (src: unknown): src is string => typeof src === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(src);
 
 /** Only the configured server image engine. Never switch silently to a branded third-party URL. */

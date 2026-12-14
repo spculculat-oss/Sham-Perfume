@@ -37,6 +37,7 @@ import { cleanVideoRequest, dailyLimit, DailyBudget, readJob, signJob, startVide
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../src/types/i18n';
 import { SEARXNG_INSTANCE } from '../src/data/searxngInstance';
 import { adminSecret } from './core/adminSecret';
+import { runPulse30 } from './workspace/last30days';
 
 type Env = Record<string, string | undefined>;
 type Lookup = (host: string) => Promise<string[]>;
@@ -1093,7 +1094,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
   const lookup = options.lookup || defaultLookup;
   const router = express.Router();
   router.use(express.json({ limit: '4mb' }));
-  const limits = { ask: new RateLimiter(30, 60_000), search: new RateLimiter(20, 60_000), read: new RateLimiter(20, 60_000), image: new RateLimiter(8, 60_000), vision: new RateLimiter(10, 60_000), owner: new RateLimiter(30, 60_000), video: new RateLimiter(3, 60 * 60_000), videoPoll: new RateLimiter(120, 60_000) };
+  const limits = { ask: new RateLimiter(30, 60_000), search: new RateLimiter(20, 60_000), pulse30: new RateLimiter(15, 60_000), read: new RateLimiter(20, 60_000), image: new RateLimiter(8, 60_000), vision: new RateLimiter(10, 60_000), owner: new RateLimiter(30, 60_000), video: new RateLimiter(3, 60 * 60_000), videoPoll: new RateLimiter(120, 60_000) };
   const budget = options.videoBudget || new DailyBudget();
   const fail = (res: express.Response, error: unknown) => {
     if (error instanceof VideoError && error.detail) console.warn(`[workspace] video engine: ${error.code} ${error.detail}`);
@@ -1148,6 +1149,30 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
         ? await workspaceGatewaySearch(options.webGate, q, language, { live: needsLiveWeb(q) })
         : await webSearch(q, language, { env, fetch: request, lookup, live: needsLiveWeb(q) });
       res.json(result);
+    } catch (error) { fail(res, error); }
+  });
+  router.post('/last30days', limited('pulse30'), async (req, res) => {
+    const topic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : '';
+    if (!topic) { res.status(400).json({ error: 'Empty topic', code: 'BAD_REQUEST' }); return; }
+    const controller = new AbortController();
+    res.on('close', () => { if (!res.writableFinished) controller.abort(); });
+    try {
+      const configured = configuredEngines(env);
+      const engines = options.health ? options.health.order(configured) : configured;
+      const report = await runPulse30(req.body || {}, {
+        env,
+        fetch: request,
+        signal: controller.signal,
+        health: options.health,
+        engines,
+        webLookup: async (q, lang) => {
+          const found = options.webGate
+            ? await workspaceGatewaySearch(options.webGate, q, lang, { live: true })
+            : await webSearch(q, lang, { env, fetch: request, lookup, live: true });
+          return found.results;
+        },
+      });
+      res.json(report);
     } catch (error) { fail(res, error); }
   });
   router.post('/read', limited('read'), async (req, res) => {
