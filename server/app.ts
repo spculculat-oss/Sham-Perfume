@@ -16,6 +16,7 @@ import { RateLimiter, clientKey } from './core/rateLimit';
 import { createWorkspaceRouter } from './workspace';
 import { createCalculatorTutorRouter } from './calculatorTutor';
 import { createIntelligenceRouter } from './intelligence/router';
+import { createAdminIntelligenceRouter } from './intelligence/adminRouter';
 import { createNewsRouter } from './newsExplain';
 import { createVoiceRouter } from './voiceSpeak';
 import { createStudioVoiceRouter } from './studioVoice';
@@ -51,8 +52,8 @@ app.use('/api/shaheen/agent', express.json({ limit: '5mb' }));
 app.use('/api/workspace', express.json({ limit: '4mb' }));
 app.use('/api/admin/owner-room', express.json({ limit: '512kb' })); // the files Shaheen reads in the owner's room
 app.use('/api/calculator', express.json({ limit: '6kb' }));
-// «ذكاء التركيبات»: مدخلات المسائل صغيرة — حدّ صارم قبل المحلّل العام (128kb).
-app.use('/api/intelligence', express.json({ limit: '32kb' }));
+// «ذكاء التركيبات والإدارة»: مدخلات المسائل والقرارات صغيرة — حدّ صارم قبل المحلّل العام (128kb).
+app.use(['/api/intelligence', '/api/admin/intelligence'], express.json({ limit: '32kb' }));
 // «أدوات الاستوديو الصوتية»: a visitor's recording travels as base64 with the request (server/studioVoice.ts).
 app.use('/api/ai', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '128kb' }));
@@ -126,6 +127,8 @@ export const community = createCommunity();
 app.use('/api', createCommunityRouter(community));
 // «مسؤول التعاقدات»: supplier agreements with electronic consent (decision L-40, server/contracts) — same database.
 app.use('/api', createContractsRouter(community, { env: process.env, finance: shamCore.finance }));
+// «ذكاء الإدارة والقرارات»: قراءة مبيعات/مخزون + مركز قرارات بموافقة بشرية وسجل تدقيق — بلا شراء أو تعديل سعر تلقائي.
+app.use('/api', createAdminIntelligenceRouter(community, { env: process.env, finance: shamCore.finance }));
 app.use('/api', createCheckoutRouter({
   finance: shamCore.finance,
   bank: shamCore.bank,

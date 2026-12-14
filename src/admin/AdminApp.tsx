@@ -25,6 +25,7 @@ import OwnerControlPanel from './OwnerControlPanel';
 import PlatformCensusPanel from './PlatformCensusPanel';
 import VisitorInsightsPanel from './VisitorInsightsPanel';
 import ShaheenCouncilPanel from './ShaheenCouncilPanel';
+import AdminIntelligencePanel from './AdminIntelligencePanel';
 import { ErrorBoundary } from '../utils/lazyRetry';
 import type {
   Conversation, CoreSettings, CouncilMember, CouncilRole, CouncilTranscript, EngineId, KnowledgeDoc, KnowledgeGap, ModelEngineId, Product, RequestStatus, ServiceDef, ServiceRequest, ShaheenSettings,
@@ -37,7 +38,7 @@ import { parseDoctorIssue, type DoctorReport } from './doctorReport';
 import { LocalizedNumberInput } from '../components/LocalizedNumberInput';
 import { formatAdminClock } from './adminClock';
 
-type Tab = 'owner' | 'census' | 'insights' | 'finance' | 'overview' | 'opsmap' | 'community' | 'contracts' | 'agent' | 'quality' | 'requests' | 'conversations' | 'products' | 'knowledge' | 'services' | 'engines' | 'shaheen' | 'design' | 'emails' | 'doctor' | 'supervisor' | 'seo' | 'sandbox' | 'updates';
+type Tab = 'owner' | 'intelligence' | 'census' | 'insights' | 'finance' | 'overview' | 'opsmap' | 'community' | 'contracts' | 'agent' | 'quality' | 'requests' | 'conversations' | 'products' | 'knowledge' | 'services' | 'engines' | 'shaheen' | 'design' | 'emails' | 'doctor' | 'supervisor' | 'seo' | 'sandbox' | 'updates';
 interface EngineStatus { id: EngineId; name: string; model: string; configured: boolean; kind: string }
 /** GET /assistant/pages — «مراجعة الصفحات» (server/core/pageReview.ts). */
 interface PageCheckView { page: string; pageLabel: string; question: string; expected: string; actual: string; ok: boolean; fix: string }
@@ -65,6 +66,7 @@ interface FeedbackItem { conversationId: string; messageId?: string; rating: 'up
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: 'overview', label: T('نظرة عامة'), icon: <LayoutDashboard className="w-4 h-4" /> },
+  { id: 'intelligence', label: T('ذكاء الإدارة والقرارات'), icon: <Brain className="w-4 h-4" /> },
   { id: 'owner', label: T('مركز تحكم صاحب الموقع'), icon: <Crown className="w-4 h-4" /> },
   { id: 'census', label: T('التعداد وخريطة العالم'), icon: <Globe className="w-4 h-4" /> },
   { id: 'insights', label: T('خزنة فهم الزوار والتحليل'), icon: <Brain className="w-4 h-4" /> },
@@ -192,6 +194,7 @@ export default function AdminApp() {
         <main className="flex-1 p-4 lg:p-6 min-w-0">
           <ErrorBoundary key={tab} area={`admin:${tab}`} compact ar>
           {tab === 'overview' && <OverviewPanel go={setTab} />}
+          {tab === 'intelligence' && <AdminIntelligencePanel />}
           {tab === 'finance' && <FinancePanel />}
           {tab === 'community' && <CommunityPanel />}
           {tab === 'contracts' && <ContractsPanel />}

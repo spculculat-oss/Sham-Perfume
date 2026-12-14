@@ -1911,6 +1911,7 @@ export const ADMIN_STRINGS: Record<string, AdminDict> = {
   'عكس القرار وإعادة المنشور': { en: 'Reverse decision and restore post' },
   'سبب عكس قرار الرقابة (إجباري):': { en: 'Reason for reversing the moderation decision (required):' },
   'ملاحظة تأكيد القرار (إجباري):': { en: 'Note confirming the decision (required):' },
+  'ذكاء الإدارة والقرارات': { en: 'Admin intelligence & decisions' },
 
 };
 
