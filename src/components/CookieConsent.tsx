@@ -92,69 +92,69 @@ export const CookieConsent: React.FC<{ currentLang?: SupportedLanguage; onOpenPo
   const handleSaveCustom = () => { saveConsent({ analytics, marketing }); setVisible(false); };
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[90] p-3 sm:p-4 flex justify-center pointer-events-none" dir={rtl ? 'rtl' : 'ltr'}>
-      <div className="pointer-events-auto w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-stone-200 overflow-hidden animate-in slide-in-from-bottom-2">
-        <div className="p-4 sm:p-5 flex gap-3">
-          <div className="shrink-0 w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center hidden sm:flex">
-            <Cookie className="w-5 h-5 text-amber-700" />
+    <div className="fixed inset-x-0 bottom-0 z-[90] p-2.5 sm:p-3.5 flex justify-center pointer-events-none" dir={rtl ? 'rtl' : 'ltr'}>
+      <div className="pointer-events-auto w-full max-w-3xl bg-[#120e0b]/95 text-[#f4ece2] backdrop-blur-md rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.85)] border border-[#2a211b] overflow-hidden animate-in slide-in-from-bottom-2">
+        <div className="p-3 sm:p-4 flex gap-3">
+          <div className="shrink-0 w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center hidden sm:flex">
+            <Cookie className="w-4 h-4 text-amber-400" />
           </div>
-          <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex-1 min-w-0 space-y-1.5">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="font-bold text-stone-900 text-sm flex items-center gap-2">
-                <Cookie className="w-4 h-4 sm:hidden text-amber-600" />
+              <h3 className="font-bold text-[#f4ece2] text-xs sm:text-sm flex items-center gap-2">
+                <Cookie className="w-4 h-4 sm:hidden text-amber-400" />
                 {L('banner_title')}
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-normal bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-200">
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-normal bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">
                   <ShieldCheck className="w-3 h-3" /> GDPR/ePrivacy
                 </span>
               </h3>
-              <button onClick={() => setVisible(false)} className="p-1 text-stone-400 hover:text-stone-600"><X className="w-4 h-4" /></button>
+              <button onClick={() => setVisible(false)} className="p-1 text-[#a39787] hover:text-[#f4ece2] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <p className="text-xs text-stone-600 leading-relaxed">
+            <p className="text-[11px] sm:text-xs text-[#c8bcb0] leading-relaxed">
               {L('banner_msg')}{' '}
               {onOpenPolicy && (
-                <button onClick={onOpenPolicy} className="text-amber-700 underline font-semibold">{L('policy_link')}</button>
+                <button onClick={onOpenPolicy} className="text-amber-400 hover:text-amber-300 underline font-semibold cursor-pointer">{L('policy_link')}</button>
               )}
             </p>
 
             {showCustomize && (
-              <div className="pt-2 space-y-2 bg-stone-50 rounded-xl p-3 border border-stone-200">
+              <div className="pt-2 space-y-2 bg-[#1a1410] rounded-xl p-3 border border-[#2a211b] text-[#e7ddd1]">
                 <label className="flex items-center justify-between text-xs">
-                  <span className="flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />{L('essential')}</span>
+                  <span className="flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />{L('essential')}</span>
                   <input type="checkbox" checked disabled className="rounded" />
                 </label>
                 <label className="flex items-center justify-between text-xs">
                   <span>{L('analytics')}</span>
-                  <input type="checkbox" checked={analytics} onChange={e => setAnalytics(e.target.checked)} className="rounded text-amber-600" />
+                  <input type="checkbox" checked={analytics} onChange={e => setAnalytics(e.target.checked)} className="rounded text-amber-500" />
                 </label>
                 <label className="flex items-center justify-between text-xs">
                   <span>{L('marketing')}</span>
-                  <input type="checkbox" checked={marketing} onChange={e => setMarketing(e.target.checked)} className="rounded text-amber-600" />
+                  <input type="checkbox" checked={marketing} onChange={e => setMarketing(e.target.checked)} className="rounded text-amber-500" />
                 </label>
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button onClick={handleAcceptAll} className="px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-xl text-xs font-bold transition">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button onClick={handleAcceptAll} className="sham-bone-pill px-4 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer">
                 {L('accept_all')}
               </button>
-              <button onClick={handleRejectAll} className="px-4 py-2 bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 rounded-xl text-xs font-semibold transition">
+              <button onClick={handleRejectAll} className="px-4 py-1.5 bg-[#1b1510] hover:bg-[#241c15] text-[#e7ddd1] border border-[#3a2e25] rounded-full text-xs font-semibold transition cursor-pointer">
                 {L('reject_all')}
               </button>
               {!showCustomize ? (
-                <button onClick={() => setShowCustomize(true)} className="px-3 py-2 text-xs text-stone-600 hover:text-stone-900 flex items-center gap-1">
+                <button onClick={() => setShowCustomize(true)} className="px-3 py-1.5 text-xs text-[#a39787] hover:text-[#f4ece2] flex items-center gap-1 cursor-pointer">
                   <Settings className="w-3.5 h-3.5" /> {L('customize')}
                 </button>
               ) : (
-                <button onClick={handleSaveCustom} className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition">
+                <button onClick={handleSaveCustom} className="px-4 py-1.5 bg-[#ff5a1f] hover:bg-amber-500 text-[#0b0907] rounded-full text-xs font-extrabold transition cursor-pointer">
                   {L('save')}
                 </button>
               )}
             </div>
           </div>
         </div>
-        <div className="px-4 py-2 bg-stone-50 border-t border-stone-200 text-[11px] text-stone-500 flex items-center justify-between">
+        <div className="px-4 py-1.5 bg-[#0b0907]/90 border-t border-[#2a211b] text-[10px] text-[#8a7d70] flex items-center justify-between">
           <span>{L('record_note')}</span>
-          <span className="hidden sm:inline text-[10px]">{L('no_trackers')}</span>
+          <span className="hidden sm:inline text-[10px] text-emerald-400/90">{L('no_trackers')}</span>
         </div>
       </div>
     </div>

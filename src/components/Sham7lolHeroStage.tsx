@@ -136,9 +136,9 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
     },
     {
       id: '#S-0312',
-      title: pickArEn(currentLang, 'فحص حدود السلامة IFRA 51', 'IFRA 51 Dermal Limit Check'),
+      title: pickArEn(currentLang, 'مراجعة الحدود المرجعية للخامات العطرية', 'Reference Material Limits Review'),
       val: 'Cat 4',
-      status: pickArEn(currentLang, 'اتراجع ✓', 'Audited ✓'),
+      status: pickArEn(currentLang, 'استرشادي ✓', 'Reference ✓'),
       tab: 'formula_intelligence',
     },
     {
@@ -272,7 +272,7 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
           }`}
         >
           {/* Top-End WhatsApp Client Fragrance Request */}
-          <div className="sham-7lol-wa sham-7lol-float-1 absolute top-20 end-8 z-10 max-w-[255px] px-3.5 py-2.5 text-xs leading-relaxed">
+          <div className="sham-7lol-wa sham-7lol-float-1 absolute top-28 end-8 z-10 max-w-[255px] px-3.5 py-2.5 text-xs leading-relaxed">
             <p className="font-medium">
               {pickArEn(currentLang, 'عايز ١٠٠ زجاجة عود عنبري ٥٠ مل ثبات ٢٤ ساعة.. التكلفة كام؟', 'Need 100 bottles 50ml Amber Oud, 24h longevity — batch quote?')}
             </p>
@@ -282,14 +282,14 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
           </div>
 
           {/* Top-Start Broken Excel Formula Sheet */}
-          <div dir="ltr" className="sham-7lol-cell sham-7lol-float-2 absolute top-24 start-8 z-10 grid grid-cols-[auto_1fr] rounded-md overflow-hidden font-mono text-xs">
+          <div dir="ltr" className="sham-7lol-cell sham-7lol-float-2 absolute top-32 start-8 z-10 grid grid-cols-[auto_1fr] rounded-md overflow-hidden font-mono text-xs">
             <span className="bg-[#d5dccf] px-2.5 py-1.5 text-[10px] text-[#55624f] border-e border-[#9aa894]">B14</span>
             <span className="px-3 py-1.5 font-bold text-[#c0392b]">#REF! formula_final_v3.xlsx</span>
           </div>
 
           {/* Bottom-End Sticky Note */}
           <div className="sham-7lol-note sham-7lol-float-3 absolute bottom-28 end-10 z-10 max-w-[215px] rounded-md px-3.5 py-3 text-xs font-bold leading-snug -rotate-2">
-            {pickArEn(currentLang, 'نسبة الكحول والمثبت وحدود IFRA للياسمين اتراجعت ولا لسه؟؟', 'Did anyone verify alcohol dilution & IFRA jasmine cap yet?!')}
+            {pickArEn(currentLang, 'نسبة الكحول والمثبت وحدود الياسمين المرجعية اتراجعت ولا لسه؟؟', 'Did anyone verify alcohol dilution & reference jasmine cap yet?!')}
           </div>
 
           {/* Bottom-Start Payment / Batch Receipt */}
@@ -304,7 +304,7 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
           </div>
 
           {/* Top-Center Missed Call Alert (7lol .call signature) */}
-          <div className="sham-7lol-call sham-7lol-float-1 absolute top-16 start-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2.5 px-4 py-2 text-xs">
+          <div className="sham-7lol-call sham-7lol-float-1 absolute top-24 start-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2.5 px-4 py-2 text-xs">
             <span className="h-2.5 w-2.5 rounded-full bg-[#ff453a] sham-signal-dot shrink-0" />
             <span className="font-bold text-[#f4ece2]">
               {pickArEn(currentLang, 'مكالمة فائتة (٣) — عميل جملة دبي يسأل عن شهادة التعتيق', 'Missed Call (3) — Dubai wholesale client asking for batch COA')}
@@ -313,7 +313,7 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
         </div>
 
         {/* Center Grid: Monumental 7lol Typography + Live Connected System Hub */}
-        <div className="relative z-20 my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-6">
+        <div className="relative z-20 my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-6 xl:pt-14">
           {/* Monumental Display Headline & Actions */}
           <div className="lg:col-span-7 space-y-5">
             <h1 className="text-4xl sm:text-6xl lg:text-[68px] font-black tracking-tight text-[#f4ece2] leading-[1.12]">
@@ -333,7 +333,7 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
               <span className="text-[#ff5a1f]">←</span>
               <span>{pickArEn(currentLang, 'مختبر النسب والهرم', 'Ratio & Pyramid')}</span>
               <span className="text-[#ff5a1f]">←</span>
-              <span>{pickArEn(currentLang, 'تدقيق IFRA والتكلفة', 'IFRA & Costing')}</span>
+              <span>{pickArEn(currentLang, 'مراجعة الحدود والتكلفة', 'Limits & Costing')}</span>
               <span className="text-[#ff5a1f]">←</span>
               <em className="not-italic text-[#ff8a4c]">{pickArEn(currentLang, 'وصفة جاهزة للإنتاج.', 'Production Ready.')}</em>
             </div>
@@ -421,7 +421,7 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
                   {pickArEn(currentLang, 'لوحة التشغيل الذكية', 'Live Control Board')}
                 </b>
                 <small className="mt-0.5 block text-[11px] text-[#a39787]">
-                  {pickArEn(currentLang, 'التكلفة · الثبات · IFRA · التصدير', 'Cost · Longevity · IFRA · Export')}
+                  {pickArEn(currentLang, 'التكلفة · الثبات · الحدود المرجعية · التصدير', 'Cost · Longevity · Limits · Export')}
                 </small>
                 <div className="mt-2.5 flex flex-wrap gap-1">
                   {[
@@ -566,14 +566,14 @@ export const Sham7lolEngineStack: React.FC<Sham7lolEngineStackProps> = ({
     },
     {
       num: '03',
-      name: pickArEn(currentLang, 'محرك الذكاء والتحسين الرياضي IFRA', 'AI Intelligence & IFRA Solver'),
+      name: pickArEn(currentLang, 'محرك الذكاء والتحسين الرياضي للتركيبات', 'AI Intelligence & Formula Optimizer'),
       desc: pickArEn(
         currentLang,
-        'تدقيق حدود الأمان IFRA 51، وتحسين التكلفة بالبرمجة الخطية (Simplex + Branch & Bound) دون مساس بالهوية.',
-        'IFRA 51 compliance auditing and Simplex + Branch & Bound cost optimization with full guardrails.',
+        'مراجعة الحدود المرجعية للخامات استرشادياً، وتحسين التكلفة بالبرمجة الخطية (Simplex + Branch & Bound) دون مساس بالهوية.',
+        'Reference material guidance and Simplex + Branch & Bound cost optimization with full guardrails.',
       ),
       chips: [
-        { label: pickArEn(currentLang, 'تدقيق الذكاء', 'Formula Audit'), tab: 'formula_intelligence' },
+        { label: pickArEn(currentLang, 'تحليل الذكاء', 'Formula Analysis'), tab: 'formula_intelligence' },
         { label: pickArEn(currentLang, 'محرك التحسين', 'Optimizer'), tab: 'formula_optimize' },
         { label: pickArEn(currentLang, 'الخبير شاهين', 'Master AI'), tab: 'master_ai' },
       ],

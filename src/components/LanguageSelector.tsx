@@ -615,7 +615,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       <button
         type="button"
         onClick={() => (isOpen ? close() : setIsOpen(true))}
-        className={`flex items-center gap-1.5 rounded-xl border transition-all cursor-pointer select-none shadow-xs ${triggerSize} ${
+        className={`sham-lang-trigger flex items-center gap-1.5 rounded-xl border transition-all cursor-pointer select-none shadow-xs ${triggerSize} ${
           isOpen
             ? 'bg-amber-50/90 border-amber-400 ring-2 ring-amber-300/40 text-stone-900'
             : 'bg-white hover:bg-stone-50 border-stone-200 hover:border-amber-300 text-stone-800'

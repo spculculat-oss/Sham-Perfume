@@ -1382,8 +1382,8 @@ export default function App() {
           )}
 
           {/* «شارك في المجتمع»: what the visitor made or asks in this section → a post, a discussion or a story. */}
-{SHARE_SECTIONS[activeTab] && !inNews && (
-            <Suspense fallback={null}>inNews && (
+          {SHARE_SECTIONS[activeTab] && !inNews && (
+            <Suspense fallback={null}>
             <CommunityShareBar
               tab={activeTab}
               lang={currentLang}
@@ -1693,8 +1693,8 @@ export default function App() {
           </Suspense>
         )}
 
-{activeTab === 'master_ai' && (
-          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>_ai' && (
+        {activeTab === 'master_ai' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <PerfumerMasterLabView
             currentLang={currentLang}
             onApplyToConcentrationCalculator={handleApplyToConcentrationCalculator}
@@ -1829,7 +1829,7 @@ export default function App() {
 
       {/* Save Formula Modal */}
       {isSaveModalOpen && (
-        <Suspense fallback={null}>(
+        <Suspense fallback={null}>
         <div
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={handleCloseSaveModal}
@@ -1939,8 +1939,8 @@ export default function App() {
       )}
 
       {/* Printable Manufacturing Specification Sheet Modal */}
-{isSpecModalOpen && (
-        <Suspense fallback={null}>en && (
+      {isSpecModalOpen && (
+        <Suspense fallback={null}>
         <ManufacturingSpecSheet
           formulaTitle={formulaTitle}
           author={formulaAuthor}
@@ -1959,7 +1959,7 @@ export default function App() {
 
       {/* User Profile Page */}
       {showProfilePage && profileUser && (
-          <Suspense fallback={null}>(
+          <Suspense fallback={null}>
         <UserProfilePage
           user={profileUser}
           currentLang={currentLang}

@@ -437,7 +437,7 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
 .sham-7lol-shell > div > header,
 .sham-7lol-shell > header,
 .sham-7lol-home-root header {
-  background: rgba(11, 9, 7, 0.9) !important;
+  background: rgba(11, 9, 7, 0.92) !important;
   border-bottom-color: #2a211b !important;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -445,32 +445,101 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.85);
 }
 
-.sham-7lol-shell header > div > div > button .text-stone-950,
-.sham-7lol-shell header nav > div > button.text-stone-950,
-.sham-7lol-shell header nav > div > div > button .text-stone-800,
-.sham-7lol-home-root header .text-stone-900,
-.sham-7lol-home-root header .text-stone-800 {
+/* Brand title & subtitle */
+.sham-7lol-shell header > div > div > button .text-stone-950 {
   color: #f4ece2;
 }
-
-.sham-7lol-shell header nav > div > button.text-stone-600,
-.sham-7lol-shell header nav > div > div > button.text-stone-600,
-.sham-7lol-home-root header .text-stone-600,
-.sham-7lol-home-root header .text-stone-500,
-.sham-7lol-home-root header .text-stone-700 {
+.sham-7lol-shell header > div > div > button:hover .text-stone-950 {
+  color: #fbbf24;
+}
+.sham-7lol-shell header > div > div > button .text-amber-700 {
   color: #a39787;
 }
 
-.sham-7lol-shell header nav > .from-white\/95 {
-  --tw-gradient-from: rgba(11, 9, 7, 0.92) var(--tw-gradient-from-position);
+/* Desktop primary nav items (never mutating dropdown menus #desktop-nav-menu-*) */
+.sham-7lol-shell header nav > div > button.text-stone-950,
+.sham-7lol-shell header nav > div > div > button.text-stone-950 {
+  background-color: #1c1510;
+  border-color: #4a3728;
+  color: #f4ece2;
+}
+.sham-7lol-shell header nav > div > div > button .text-stone-800 {
+  color: #f4ece2;
+}
+.sham-7lol-shell header nav > div > button.text-stone-600,
+.sham-7lol-shell header nav > div > div > button.text-stone-600 {
+  color: #c8bcb0;
+}
+.sham-7lol-shell header nav > div > button.text-stone-600:hover,
+.sham-7lol-shell header nav > div > div > button.text-stone-600:hover {
+  background-color: #17120d;
+  color: #f4ece2;
+}
+.sham-7lol-shell header nav > div > button.bg-rose-50\/80 {
+  background-color: rgba(136, 19, 55, 0.25);
+  border-color: rgba(244, 63, 94, 0.38);
+  color: #fecdd3;
 }
 
-.sham-7lol-shell header nav > div > button.bg-stone-100,
-.sham-7lol-shell header nav > div > div > button.bg-stone-100,
-.sham-7lol-home-root header .bg-stone-100,
-.sham-7lol-home-root header .bg-stone-50 {
-  background-color: #16110c;
+/* Scrollable mobile/tablet row-2 nav pills & edge fades */
+.sham-7lol-shell header nav > div.border-stone-100 {
+  border-top-color: #221a14;
+}
+.sham-7lol-shell header nav [role='region'] > button.bg-stone-100\/90 {
+  background-color: #17120d;
+  border: 1px solid #2e231c;
+  color: #e7ddd1;
+}
+.sham-7lol-shell header nav [role='region'] > button.bg-stone-100\/90:hover {
+  background-color: #211a13;
+  color: #f4ece2;
+}
+.sham-7lol-shell header nav [role='region'] > button.bg-rose-50 {
+  background-color: rgba(136, 19, 55, 0.28);
+  border-color: rgba(244, 63, 94, 0.4);
+  color: #fecdd3;
+}
+.sham-7lol-shell header nav [role='region'] > button .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+.sham-7lol-shell header nav .from-white\/95 {
+  --tw-gradient-from: rgba(11, 9, 7, 0.94) var(--tw-gradient-from-position);
+}
+
+/* Global controls in Zone 3: Language trigger, Country/Currency, Privacy, Print */
+.sham-7lol-shell header .sham-lang-trigger {
+  background-color: #17120d;
+  border-color: #3a2e25;
+  color: #f4ece2;
+}
+.sham-7lol-shell header .sham-lang-trigger:hover {
+  background-color: #211912;
+  border-color: #f59e0b;
+}
+.sham-7lol-shell header .sham-lang-trigger .text-stone-900,
+.sham-7lol-shell header .sham-lang-trigger .text-stone-700 {
+  color: #f4ece2;
+}
+.sham-7lol-shell header .sham-lang-trigger .text-stone-400 {
+  color: #a39787;
+}
+.sham-7lol-shell header > div > div:last-child > button.bg-amber-50\/90 {
+  background-color: #17120d;
+  border-color: #4a3728;
+  color: #f4ece2;
+}
+.sham-7lol-shell header > div > div:last-child > button.bg-amber-50\/90 .bg-amber-200\/80 {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+.sham-7lol-shell header > div > div:last-child > button.border-stone-200 {
+  background-color: #17120d;
   border-color: #352920;
+  color: #d9cfc3;
+}
+.sham-7lol-shell header > div > div:last-child > button.border-stone-200:hover {
+  background-color: #221b14;
   color: #f4ece2;
 }
 
