@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle, BarChart3, Beaker, CheckCircle2, ClipboardList, Download, Factory, GitCompare,
+  AlertTriangle, BarChart3, Beaker, CheckCircle2, ClipboardList, Cloud, CreditCard, Download, Factory, GitCompare,
   Info, Package, Play, Plus, Printer, Save, Search, ShoppingCart, Target, Trash2, Upload,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -17,6 +17,7 @@ import {
   type FormulaScenario,
 } from '../utils/intelligence/scenarios';
 import { LegalDisclaimer } from './LegalDisclaimer';
+import { FormulaCloudVaultTab, FormulaWorldFirstTab } from './FormulaCloudAndWorldFirst';
 import { runOptimize, type OptimizeResult } from '../utils/intelligence/optimizeApi';
 
 /**
@@ -37,12 +38,15 @@ const S = {
     en: 'Enter your formula, pick a goal, and get an audit, cost, and batch plan — free local analysis.',
   },
   localNote: {
-    ar: 'هذه التحليلات تُنفَّذ محليًا في متصفحك ولا تستهلك رصيدًا (الترخيص يُفعَّل لاحقًا عبر الخادم).',
-    en: 'These analyses run locally in your browser and consume no credits (licensing activates later via the server).',
+    ar: 'التحليلات الأساسية محلية ومجانية دائماً؛ أما محرك التحسين المتقدم والخزنة السحابية فيعملان عبر بنك شام / WorldFirst.',
+    en: 'Core formula analyses run locally for free; advanced optimization & private cloud vault run via Sham Bank / WorldFirst.',
   },
   tabEntry: { ar: 'التركيبة', en: 'Formula' },
   tabResults: { ar: 'النتائج', en: 'Results' },
   tabScenarios: { ar: 'السيناريوهات', en: 'Scenarios' },
+  tabVault: { ar: 'الخزنة السحابية', en: 'Cloud Vault' },
+  tabWorldFirst: { ar: 'رصيد WorldFirst', en: 'WorldFirst Credits' },
+  optWalletLeft: { ar: 'الرصيد المتبقي بعد التحسين:', en: 'Remaining credits after optimization:' },
 
   goal: { ar: 'هدف التحليل', en: 'Analysis goal' },
   goalProduce: { ar: 'إنتاج جديد (تكلفة وناتج)', en: 'New production (cost & output)' },
@@ -203,7 +207,7 @@ const GOALS = [
 ] as const;
 
 type Goal = (typeof GOALS)[number]['key'];
-type View = 'entry' | 'results' | 'scenarios' | 'optimize';
+type View = 'entry' | 'results' | 'scenarios' | 'optimize' | 'vault' | 'worldfirst';
 
 let seq = 1;
 const newLine = (): FormulaLine => ({
@@ -514,6 +518,11 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
             </ul>
           </details>
         )}
+        {r.wallet && (
+          <p className="text-xs font-mono text-amber-700 dark:text-amber-300">
+            {L('optWalletLeft')} {r.wallet.creditsRemaining}
+          </p>
+        )}
         <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{L('optAdvisory')}</p>
       </div>
     );
@@ -535,12 +544,14 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
         </div>
 
         {/* تبويبات */}
-        <div className="flex gap-2" role="tablist">
+        <div className="flex flex-wrap gap-2" role="tablist">
           {([
             ['entry', 'tabEntry', ClipboardList],
             ['results', 'tabResults', BarChart3],
             ['optimize', 'tabOptimize', Target],
             ['scenarios', 'tabScenarios', GitCompare],
+            ['vault', 'tabVault', Cloud],
+            ['worldfirst', 'tabWorldFirst', CreditCard],
           ] as Array<[View, keyof typeof S, typeof ClipboardList]>).map(([key, label, Icon]) => (
             <button
               key={key}
@@ -1129,6 +1140,28 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
               </div>
             )}
           </div>
+        )}
+
+        {view === 'vault' && (
+          <FormulaCloudVaultTab
+            lang={lang}
+            activeLines={active}
+            onLoadLines={(loaded) => {
+              setLines(loaded.map((l) => ({
+                id: `vault-${Date.now().toString(36)}-${seq++}`,
+                nameAr: l.name,
+                nameEn: l.name,
+                percentage: l.percentage,
+                costPerGram: l.costPerGram,
+                noteRole: l.role,
+              })));
+              setView('entry');
+            }}
+          />
+        )}
+
+        {view === 'worldfirst' && (
+          <FormulaWorldFirstTab lang={lang} />
         )}
       </div>
     </div>

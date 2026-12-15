@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle, Boxes, Brain, CheckCircle2, ClipboardCheck, Download,
+  AlertTriangle, Boxes, Brain, CheckCircle2, ClipboardCheck, CreditCard, Download,
   FileSpreadsheet, Loader2, Plus, Printer, RefreshCw, ShieldAlert, TrendingUp, XCircle,
 } from 'lucide-react';
 import { AdminApiError, adminRequest, send } from './adminApi';
@@ -24,7 +24,30 @@ const num = (n: number) => new Intl.NumberFormat(adminLocale(), { maximumFractio
 const when = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString(adminLocale(), { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Cairo' }) : '—';
 
-type SubTab = 'sales' | 'inventory' | 'decisions' | 'audit';
+type SubTab = 'sales' | 'inventory' | 'decisions' | 'worldfirst' | 'audit';
+
+interface AdminWorldFirstOrderRow {
+  id: string;
+  userId: string;
+  userHandle: string;
+  userName: string;
+  planId: string;
+  planKind: 'credits' | 'monthly';
+  creditsGranted: number;
+  durationDays: number;
+  currency: string;
+  amountMajor: string;
+  receivingRegion: string;
+  state: 'awaiting_transfer' | 'claimed' | 'confirmed' | 'rejected' | 'cancelled';
+  payerName: string | null;
+  transferRef: string | null;
+  paidAt: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionNote: string;
+  worldfirstSettlementId: string | null;
+  createdAt: string;
+}
 
 function loadOperator(): string {
   try { return sessionStorage.getItem(OPERATOR_STORAGE_KEY) || ''; } catch { return ''; }
@@ -87,14 +110,20 @@ export default function AdminIntelligencePanel() {
   const [propReason, setPropReason] = useState('');
   const [decisionFilter, setDecisionFilter] = useState<'pending' | 'all'>('pending');
   const [decideNotes, setDecideNotes] = useState<Record<string, string>>({});
+  const [wfOrders, setWfOrders] = useState<AdminWorldFirstOrderRow[]>([]);
+  const [wfNotes, setWfNotes] = useState<Record<string, string>>({});
 
   const reload = useCallback(async () => {
     setLoading(true);
     setError('');
     setDbMissing(false);
     try {
-      const res = await adminRequest<AdminIntelligenceDashboard>('/intelligence/dashboard');
+      const [res, wfRes] = await Promise.all([
+        adminRequest<AdminIntelligenceDashboard>('/intelligence/dashboard'),
+        adminRequest<{ items: AdminWorldFirstOrderRow[] }>('/intelligence/billing/orders').catch(() => ({ items: [] })),
+      ]);
       setData(res);
+      setWfOrders(wfRes.items || []);
       if (res.inventory.items.length > 0) {
         setMovItemId((prev) => prev || res.inventory.items[0]!.id);
         setPropItemId((prev) => prev || res.inventory.items[0]!.id);
@@ -302,6 +331,7 @@ export default function AdminIntelligencePanel() {
           <div className="flex flex-wrap gap-2">
             {([
               ['decisions', f('مركز القرارات', 'Decision Center'), <ClipboardCheck key="d" className="w-4 h-4" />],
+              ['worldfirst', f('تحويلات أرصدة WorldFirst', 'WorldFirst Credit Orders'), <CreditCard key="wf" className="w-4 h-4" />],
               ['inventory', f('المخزون والتوريد', 'Inventory & Supply'), <Boxes key="i" className="w-4 h-4" />],
               ['sales', f('المبيعات والربحية', 'Sales & Profitability'), <TrendingUp key="s" className="w-4 h-4" />],
               ['audit', f('سجل التدقيق', 'Audit Trail'), <FileSpreadsheet key="a" className="w-4 h-4" />],
@@ -774,6 +804,104 @@ export default function AdminIntelligencePanel() {
                   )}
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* 3.5) تحويلات أرصدة واشتراكات WorldFirst */}
+          {sub === 'worldfirst' && (
+            <div className={`${card} space-y-3`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-bold text-sm">{f('طلبات شحن ذكاء التركيبات عبر بنك شام / WorldFirst', 'Formula Intelligence WorldFirst Credit Orders')}</h2>
+                  <p className="text-xs text-stone-500">
+                    {f('لا تؤكّد أي طلب قبل التحقق من وصول المبلغ فعلياً في حساب استقبال WorldFirst. عند التأكيد يُضاف الرصيد وتُسجَّل تسوية WorldFirst في الخلفية.', 'Never confirm an order before verifying actual receipt in WorldFirst. Confirming credits the member and queues the WorldFirst settlement.')}
+                  </p>
+                </div>
+              </div>
+
+              {wfOrders.length === 0 ? (
+                <p className="text-xs text-stone-500 py-3">{f('لا توجد طلبات تحويل مسجّلة حتى الآن.', 'No WorldFirst orders recorded yet.')}</p>
+              ) : (
+                <div className="space-y-3">
+                  {wfOrders.map((o) => {
+                    const noteVal = wfNotes[o.id] || '';
+                    return (
+                      <div key={o.id} className="rounded-xl border border-stone-200 p-3.5 space-y-2 bg-stone-50/50">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono font-bold" dir="ltr">{o.id}</span>
+                            <span className="font-mono bg-amber-100 text-amber-950 px-2 py-0.5 rounded-full" dir="ltr">
+                              {o.amountMajor} {o.currency} ({o.receivingRegion})
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-stone-200 text-stone-800 font-semibold">
+                              {o.state}
+                            </span>
+                          </div>
+                          <span className="text-stone-500">{when(o.createdAt)}</span>
+                        </div>
+                        <div className="text-xs text-stone-700">
+                          <b>{o.userName || o.userHandle || o.userId}</b> · {o.planId} (+{o.creditsGranted} credits{o.durationDays > 0 ? ` + ${o.durationDays}d` : ''})
+                          {o.transferRef && (
+                            <span className="ms-2 font-mono text-emerald-800" dir="ltr">
+                              Ref: {o.transferRef} ({o.payerName || '—'})
+                            </span>
+                          )}
+                        </div>
+
+                        {(o.state === 'claimed' || o.state === 'awaiting_transfer') ? (
+                          <div className="pt-2 border-t border-stone-200 flex flex-col sm:flex-row gap-2">
+                            <input
+                              className={field}
+                              value={noteVal}
+                              onChange={(e) => setWfNotes((prev) => ({ ...prev, [o.id]: e.target.value }))}
+                              placeholder={f('ملاحظة المطابقة أو سبب الرفض…', 'Verification note or rejection reason…')}
+                            />
+                            <div className="flex gap-2 shrink-0">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void act(
+                                  () => adminRequest(`/intelligence/billing/orders/${encodeURIComponent(o.id)}/confirm`, send('POST', {
+                                    seenInWorldFirst: true,
+                                    operator,
+                                    note: noteVal,
+                                  })),
+                                  f('تم تأكيد وصول تحويل WorldFirst وتفعيل الرصيد.', 'WorldFirst receipt confirmed and credits activated.'),
+                                )}
+                                className={`${button} bg-emerald-700 text-white hover:bg-emerald-800`}
+                              >
+                                <CheckCircle2 className="w-4 h-4" />
+                                {f('تأكيد وصول المبلغ في WorldFirst', 'Confirm WorldFirst Receipt')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void act(
+                                  () => adminRequest(`/intelligence/billing/orders/${encodeURIComponent(o.id)}/reject`, send('POST', {
+                                    operator,
+                                    reason: noteVal,
+                                  })),
+                                  f('تم رفض طلب التحويل وتوثيق السبب.', 'Order rejected and reason logged.'),
+                                )}
+                                className={`${button} bg-red-700 text-white hover:bg-red-800`}
+                              >
+                                <XCircle className="w-4 h-4" />
+                                {f('رفض', 'Reject')}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-stone-600 pt-1 border-t border-stone-200">
+                            {f('حُسم بواسطة:', 'Decided by:')} <b>{o.decidedBy || '—'}</b> · {when(o.decidedAt)}
+                            {o.worldfirstSettlementId ? ` · Settlement: ${o.worldfirstSettlementId}` : ''}
+                            {o.decisionNote ? ` — ${o.decisionNote}` : ''}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 

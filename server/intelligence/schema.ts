@@ -68,11 +68,18 @@ export const INTELLIGENCE_SCHEMA: string[] = [
     privacy text NOT NULL DEFAULT 'private',
     version integer NOT NULL DEFAULT 1,
     parent_version_id text REFERENCES formulas(id) ON DELETE SET NULL,
+    root_formula_id text,
+    share_token text UNIQUE,
+    notes text NOT NULL DEFAULT '',
     status text NOT NULL DEFAULT 'active',
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
   )`,
+  `ALTER TABLE formulas ADD COLUMN IF NOT EXISTS root_formula_id text`,
+  `ALTER TABLE formulas ADD COLUMN IF NOT EXISTS share_token text UNIQUE`,
+  `ALTER TABLE formulas ADD COLUMN IF NOT EXISTS notes text NOT NULL DEFAULT ''`,
   `CREATE INDEX IF NOT EXISTS formulas_owner ON formulas (owner_id, updated_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS formulas_root_owner ON formulas (owner_id, root_formula_id, version DESC)`,
 
   `CREATE TABLE IF NOT EXISTS formula_lines (
     id text PRIMARY KEY,
@@ -85,8 +92,10 @@ export const INTELLIGENCE_SCHEMA: string[] = [
     unit text NOT NULL DEFAULT 'g',
     note_role text NOT NULL DEFAULT 'other',
     dilution_factor numeric,
+    unit_cost numeric CHECK (unit_cost IS NULL OR unit_cost >= 0),
     created_at timestamptz NOT NULL DEFAULT clock_timestamp()
   )`,
+  `ALTER TABLE formula_lines ADD COLUMN IF NOT EXISTS unit_cost numeric CHECK (unit_cost IS NULL OR unit_cost >= 0)`,
   `CREATE INDEX IF NOT EXISTS formula_lines_formula ON formula_lines (formula_id, line_no)`,
 
   /* كل سيناريو نسخة مستقلة — لا يُعدَّل عليه أبدًا (شرط البريف) */
@@ -119,16 +128,64 @@ export const INTELLIGENCE_SCHEMA: string[] = [
   )`,
   `CREATE INDEX IF NOT EXISTS analysis_runs_formula ON formula_analysis_runs (formula_id, ran_at DESC)`,
 
-  /* الاشتراك بالرصيد (القرار3): رصيد لكل تحليل متقدم — لا اشتراك شهري في هذا النطاق */
+  /* الاشتراك والرصيد عبر بنك شام / WorldFirst (المرحلة 7): باقات رصيد دائمة + باقة المختبر الشهرية */
   `CREATE TABLE IF NOT EXISTS formula_subscriptions (
     user_id text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     plan text NOT NULL DEFAULT 'free',
     credits_remaining integer NOT NULL DEFAULT 0 CHECK (credits_remaining >= 0),
+    credits_total_purchased integer NOT NULL DEFAULT 0 CHECK (credits_total_purchased >= 0),
+    monthly_optimizations_used integer NOT NULL DEFAULT 0 CHECK (monthly_optimizations_used >= 0),
+    last_worldfirst_ref text,
     period_start timestamptz,
     period_end timestamptz,
     status text NOT NULL DEFAULT 'active',
     updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
   )`,
+  `ALTER TABLE formula_subscriptions ADD COLUMN IF NOT EXISTS credits_total_purchased integer NOT NULL DEFAULT 0 CHECK (credits_total_purchased >= 0)`,
+  `ALTER TABLE formula_subscriptions ADD COLUMN IF NOT EXISTS monthly_optimizations_used integer NOT NULL DEFAULT 0 CHECK (monthly_optimizations_used >= 0)`,
+  `ALTER TABLE formula_subscriptions ADD COLUMN IF NOT EXISTS last_worldfirst_ref text`,
+
+  /* طلبات شحن الرصيد والاشتراك عبر بنك شام ومسار تسوية WorldFirst (بلا Kashier نهائياً) */
+  `CREATE TABLE IF NOT EXISTS formula_worldfirst_orders (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    plan_id text NOT NULL,
+    plan_kind text NOT NULL DEFAULT 'credits',
+    credits_granted integer NOT NULL DEFAULT 0 CHECK (credits_granted >= 0),
+    duration_days integer NOT NULL DEFAULT 0 CHECK (duration_days >= 0),
+    currency text NOT NULL,
+    amount_minor bigint NOT NULL CHECK (amount_minor > 0),
+    amount_major text NOT NULL,
+    visible_bank text NOT NULL DEFAULT 'sham',
+    settlement_institution text NOT NULL DEFAULT 'worldfirst',
+    receiving_region text NOT NULL DEFAULT 'SG',
+    state text NOT NULL DEFAULT 'awaiting_transfer',
+    payer_name text,
+    transfer_ref text,
+    paid_at timestamptz,
+    claimed_at timestamptz,
+    decided_by text,
+    decided_at timestamptz,
+    decision_note text NOT NULL DEFAULT '',
+    worldfirst_settlement_id text,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    expires_at timestamptz NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS formula_wf_orders_user ON formula_worldfirst_orders (user_id, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS formula_wf_orders_state ON formula_worldfirst_orders (state, created_at DESC)`,
+
+  /* دفتر حركات الرصيد غير القابل للتعديل — يمنع التكرار المزدوج عبر فهرس عدم التكرار الجزئي */
+  `CREATE TABLE IF NOT EXISTS formula_credit_ledger (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    delta integer NOT NULL,
+    balance_after integer NOT NULL CHECK (balance_after >= 0),
+    reason text NOT NULL,
+    ref_id text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+  )`,
+  `CREATE INDEX IF NOT EXISTS formula_credit_ledger_user ON formula_credit_ledger (user_id, created_at DESC)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS formula_credit_ledger_idem ON formula_credit_ledger (user_id, reason, ref_id) WHERE ref_id <> ''`,
 
   /* ─── Admin Intelligence ─── */
   `CREATE TABLE IF NOT EXISTS inventory_items (

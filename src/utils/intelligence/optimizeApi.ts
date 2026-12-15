@@ -1,13 +1,21 @@
 /**
- * SHAM INTELLIGENCE — عميل محرك التححسين في المتصفح.
+ * SHAM INTELLIGENCE — عميل محرك التحسين في المتصفح.
  *
- * يرسل المسألة إلى POST /api/intelligence/optimize ويعيد نتيجة solve() كما هي.
- * في بناء الصفحات الثابتة (GitHub Pages بلا خادم) يُرفض الطلب بوضوح — لا نتائج وهمية.
- * لا مفاتيح ولا أسرار هنا: كل الحساب على الخادم (قاعدة البريف).
+ * يرسل المسألة إلى POST /api/intelligence/optimize مع رمز جلسة العضو (إن وُجد) ويعيد نتيجة solve()
+ * وحالة رصيد WorldFirst بعد العملية. في بناء الصفحات الثابتة (GitHub Pages بلا خادم) يُرفض الطلب بوضوح.
+ * لا مفاتيح ولا أسرار هنا: كل الحساب والتحقق من الرصيد على الخادم.
  */
+import { getSessionToken } from '../../community/api';
 import { apiUrl, isStaticHosting } from '../api';
 
 export type OptimizeProblemKind = 'supplier' | 'batch';
+
+export interface OptimizeWalletCharge {
+  source: 'monthly_pass' | 'credit_wallet';
+  creditsRemaining: number;
+  monthlyActive: boolean;
+  monthlyRemaining: number | null;
+}
 
 /** مرآة حقل الاستجابة في server/intelligence/router.ts — عدّل معًا عند التغيير. */
 export interface OptimizeResult {
@@ -25,6 +33,7 @@ export interface OptimizeResult {
   iterations: number;
   nodes?: number;
   messageAr: string;
+  wallet?: OptimizeWalletCharge;
 }
 
 export class OptimizeApiError extends Error {
@@ -34,19 +43,23 @@ export class OptimizeApiError extends Error {
   }
 }
 
-/** يشغّل التحسين على الخادم. يرمي OptimizeApiError عند الفشل/السقف/الاستضافة الثابتة. */
+/** يشغّل التحسين على الخادم. يرمي OptimizeApiError عند الفشل/السقف/نفاد الرصيد/الاستضافة الثابتة. */
 export async function runOptimize(
   problem: OptimizeProblemKind,
   input: unknown,
   timeoutMs = 20_000,
 ): Promise<OptimizeResult> {
   if (isStaticHosting) throw new OptimizeApiError(503, 'OPTIMIZE_NOT_CONFIGURED');
+  const token = getSessionToken();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(apiUrl('/api/intelligence/optimize'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify({ problem, input }),
       signal: controller.signal,
     });

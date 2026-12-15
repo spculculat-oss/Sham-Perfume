@@ -102,8 +102,6 @@ app.use('/api', createMediaRouter());
 // «مساحة شاهين»: Shaheen as a general assistant (any subject) — search, reading pages and PDFs, images, the owner's Notion/Slack.
 app.use('/api/workspace', createWorkspaceRouter({ health: shamCore.runtime.health, webGate: sharedNetGate(process.env) }));
 app.use('/api/calculator', createCalculatorTutorRouter({ health: shamCore.runtime.health }));
-// «ذكاء التركيبات»: محرك التحسين LP/MILP (server/intelligence) — حساب فقط، بلا شراء أو تعديل مخزون.
-app.use('/api/intelligence', createIntelligenceRouter());
 // «نشرة شاهين — شاهين يشرحلك الخبر»: POST /api/news/explain (server/newsExplain.ts).
 app.use('/api/news', createNewsRouter());
 // «صوت شاهين البشري»: replies in a human man's or woman's voice — POST /api/voice/speak (server/voiceSpeak.ts).
@@ -127,6 +125,8 @@ export const community = createCommunity();
 app.use('/api', createCommunityRouter(community));
 // «مسؤول التعاقدات»: supplier agreements with electronic consent (decision L-40, server/contracts) — same database.
 app.use('/api', createContractsRouter(community, { env: process.env, finance: shamCore.finance }));
+// «ذكاء التركيبات والخزنة السحابية وأرصدة WorldFirst»: محرك التحسين LP/MILP + الخزنة المعزولة + تسوية WorldFirst.
+app.use('/api/intelligence', createIntelligenceRouter({ community, finance: shamCore.finance, env: process.env }));
 // «ذكاء الإدارة والقرارات»: قراءة مبيعات/مخزون + مركز قرارات بموافقة بشرية وسجل تدقيق — بلا شراء أو تعديل سعر تلقائي.
 app.use('/api', createAdminIntelligenceRouter(community, { env: process.env, finance: shamCore.finance }));
 app.use('/api', createCheckoutRouter({

@@ -19,6 +19,12 @@ import {
   recordInventoryMovement,
   upsertInventoryItem,
 } from './adminService';
+import {
+  IntelligenceBillingError,
+  confirmWorldFirstOrder,
+  listAdminWorldFirstOrders,
+  rejectWorldFirstOrder,
+} from './worldFirstBilling';
 
 type Env = Record<string, string | undefined>;
 type Handler = (req: express.Request, res: express.Response) => Promise<void>;
@@ -45,7 +51,7 @@ export function createAdminIntelligenceRouter(
 
   const sendError = (res: express.Response, err: unknown) => {
     if (res.headersSent) return;
-    if (err instanceof AdminIntelligenceError) {
+    if (err instanceof AdminIntelligenceError || err instanceof IntelligenceBillingError) {
       res.status(err.status).json({ ok: false, code: err.code, error: err.message });
       return;
     }
@@ -146,6 +152,29 @@ export function createAdminIntelligenceRouter(
   router.post('/admin/intelligence/decisions/:id/decide', guard(async (sql, req) => {
     const id = String(req.params.id || '');
     const result = await decideProposal(sql, id, withOperator(req));
+    return { ok: true, ...result };
+  }));
+
+  /* ─── مراجعة واعتماد تحويلات WorldFirst لأرصدة واشتراكات ذكاء التركيبات ─── */
+  router.get('/admin/intelligence/billing/orders', guard(async (sql, req) => {
+    const state = typeof req.query.state === 'string' ? req.query.state : undefined;
+    const items = await listAdminWorldFirstOrders(sql, state);
+    return { ok: true, visibleBank: 'sham', settlementInstitution: 'worldfirst', items };
+  }));
+
+  router.post('/admin/intelligence/billing/orders/:id/confirm', guard(async (sql, req) => {
+    const id = String(req.params.id || '');
+    const result = await confirmWorldFirstOrder(sql, id, withOperator(req), {
+      finance: options.finance,
+      env,
+      now: options.now,
+    });
+    return { ok: true, ...result };
+  }));
+
+  router.post('/admin/intelligence/billing/orders/:id/reject', guard(async (sql, req) => {
+    const id = String(req.params.id || '');
+    const result = await rejectWorldFirstOrder(sql, id, withOperator(req), { now: options.now });
     return { ok: true, ...result };
   }));
 
