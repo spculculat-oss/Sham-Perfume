@@ -5,9 +5,11 @@ import { ShaheenMedia } from '../components/ShaheenMedia';
 import { MotionCard } from './MotionCard';
 import { canvasBlob, fitForUpload, signCanvas } from './motion';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, FlipHorizontal, ImagePlus, Loader2, RotateCw, Save, Sparkles, Undo2, Wand2 } from 'lucide-react';
+import { Download, FlipHorizontal, ImagePlus, Loader2, RotateCw, Save, Search, Sparkles, Undo2, Wand2 } from 'lucide-react';
 import type { SupportedLanguage } from '../types/i18n';
 import { imageErrorKey, makeImage } from './workspaceApi';
+import { isStaticHosting } from '../utils/api';
+import type { MediaRequest } from '../utils/shaheenMedia';
 import { drawOrPaint } from './paint';
 import { IMAGE_STYLES, type ImageAspect, type ImageStyleId } from '../utils/imageCraft';
 import { saveFile } from './fileStore';
@@ -34,6 +36,7 @@ export function ImagesPanel({ lang, aiImages, incoming, onIncomingUsed }: { lang
   const [aspect, setAspect] = useState<ImageAspect | undefined>();
   const [busy, setBusy] = useState<'' | 'make' | 'edit'>('');
   const [photoReply, setPhotoReply] = useState('');
+  const [webImageRequest, setWebImageRequest] = useState<MediaRequest | null>(null);
   const [gallery, setGallery] = useState<string[]>([]);
   const [source, setSource] = useState<HTMLImageElement | null>(null);
   const [adjust, setAdjust] = useState<Adjust>(START);
@@ -94,8 +97,15 @@ export function ImagesPanel({ lang, aiImages, incoming, onIncomingUsed }: { lang
     signCanvas(ctx, c.width, c.height);
   }, [source, adjust]);
 
+  const searchOnline = () => {
+    const query = prompt.trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (!query || busy) return;
+    setNote(''); setSource(null); setGallery([]); setPhotoReply('');
+    setWebImageRequest({ images: [query], videos: [] });
+  };
   const generate = async () => {
     if (!prompt.trim() || busy) return;
+    setWebImageRequest(null);
     const found = realPhotoReply(prompt, [], lang);
     if (found) { setPhotoReply(found); setNote(stripMediaBlock(found)); setSource(null); setGallery([]); setMotionSource(''); return; }
     setPhotoReply('');
@@ -137,10 +147,16 @@ export function ImagesPanel({ lang, aiImages, incoming, onIncomingUsed }: { lang
       <div className="flex gap-2">
         <input value={prompt} onChange={(e) => setPrompt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void generate(); }} dir="auto" placeholder={w('image_ph')}
           className="flex-1 rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:border-amber-500" />
+        <button type="button" onClick={searchOnline} disabled={!prompt.trim() || Boolean(busy)} className="inline-flex items-center gap-1 rounded-xl border border-amber-800 bg-white px-3 py-2 text-xs font-black text-amber-900 disabled:opacity-50 cursor-pointer">
+          <Search className="h-4 w-4" />{w('image_search_web')}
+        </button>
         <button type="button" onClick={() => { void generate(); }} disabled={!prompt.trim() || Boolean(busy)} className="inline-flex items-center gap-1 rounded-xl bg-amber-800 px-4 py-2 text-sm font-black text-white disabled:opacity-50 cursor-pointer">
           {busy === 'make' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{w('generate')}
         </button>
       </div>
+      {webImageRequest && (isStaticHosting
+        ? <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{w('image_search_unavailable')}</p>
+        : <ShaheenMedia key={webImageRequest.images.join('|')} request={webImageRequest} lang={lang} />)}
       <div className="space-y-1.5" data-testid="ws-image-look">
         <div role="group" aria-label={w('style_label')} className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-black text-stone-500">{w('style_label')}</span>

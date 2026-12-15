@@ -34,6 +34,10 @@ test('every tab the visitor can open has a page guide with realistic questions',
     assert.ok(tabs.has(base), `page “${page.id}” is not a tab in src/App.tsx`);
     assert.ok(page.questions.length >= 2, `${page.id}: needs real questions`);
     assert.ok(page.what.ar.length > 30 && page.offer.ar.length > 20, `${page.id}: explain what the visitor sees`);
+    if (page.id === 'workspace') {
+      assert.match(page.what.ar, /مراجع تصميم.*أدوات GitHub.*إرفاقها بالمحادثة/);
+      assert.match(page.what.en, /design references and GitHub tool projects.*attached to chat/);
+    }
     const feature = pageFeature(page.id);
     if (feature) assert.ok(platformFeature(feature), `${page.id}: feature “${feature}” is not in PLATFORM_FEATURES`);
   }
