@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -71,8 +72,24 @@ test('HomeHub renders numbered 7lol-style live stage windows (.sham-stage-vis) a
         onOpenPrivacyModal: () => {},
         onOpenAuthModal: () => {},
         onOpenSpecModal: () => {},
+        gatewaySlot: React.createElement(SectionsGateway, { currentLang: 'ar', onNavigate: () => {} }),
       }),
     );
+    // Act 1: 7lol.online full-viewport chaos-to-order stage + floating fragments + live SVG wires + ledger
+    assert.match(html, /data-testid="sham-7lol-hero-stage"/);
+    assert.match(html, /data-testid="sham-7lol-chapter"/);
+    assert.match(html, /data-testid="sham-7lol-order-toggle"/);
+    assert.match(html, /sham-7lol-wa/);
+    assert.match(html, /sham-7lol-cell/);
+    assert.match(html, /sham-7lol-note/);
+    assert.match(html, /sham-7lol-rcpt/);
+    assert.match(html, /sham-7lol-node/);
+    assert.match(html, /sham-7lol-rec/);
+    // Act 2: Gateway slot rendered right after Act 1
+    assert.match(html, /data-testid="sections-gateway"/);
+    // Act 3: 6-layer perfumery engine stack
+    assert.match(html, /data-testid="sham-7lol-stack"/);
+    // Act 4: Live portal stage windows
     assert.match(html, /SHAM · LIVE PORTAL STAGE/);
     assert.match(html, /sham-stage-vis/);
     assert.match(html, /sham-wire-dash/);
@@ -80,6 +97,10 @@ test('HomeHub renders numbered 7lol-style live stage windows (.sham-stage-vis) a
     assert.match(html, /data-portal-id="portal_concentration"/);
     assert.match(html, /data-testid="home-journey-01"/);
     assert.match(html, /data-testid="home-journey-04"/);
+
+    const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+    assert.match(appSource, /sham-7lol-home-root bg-\[#0b0907\]/);
+    assert.match(appSource, /startCollapsed=\{isHomeStage\}/);
   } finally {
     console.error = originalConsoleError;
   }

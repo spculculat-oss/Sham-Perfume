@@ -105,6 +105,7 @@ import { lazy, Suspense } from 'react';
 const HomeARPortals = lazy(() => import('./HomeARPortals').then((m) => ({ default: m.HomeARPortals })));
 import type { ARPortalItem } from './HomeARPortals';
 import { PortalLiveStageWindow } from './PortalLiveStageWindow';
+import { Sham7lolHeroStage, Sham7lolEngineStack } from './Sham7lolHeroStage';
 import { loadLiveNews, relativeTime, type NewsFile } from '../utils/liveNews';
 import { PORTAL_L10N as PORTAL_L10N_BASE, NEWS_L10N_A, NewsL10N } from '../لغات/hubL10n';
 
@@ -233,6 +234,7 @@ interface HomeHubProps {
   onOpenPrivacyModal: () => void;
   onOpenAuthModal: () => void;
   onOpenSpecModal: () => void;
+  gatewaySlot?: React.ReactNode;
 }
 
 export const HomeHub: React.FC<HomeHubProps> = ({
@@ -248,6 +250,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
   onOpenPrivacyModal,
   onOpenAuthModal,
   onOpenSpecModal,
+  gatewaySlot,
 }) => {
   const isRtl = isRTL(currentLang);
   const L = makeT(currentLang, S);
@@ -1444,165 +1447,42 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     <MotionConfig reducedMotion="user">
     <div className="space-y-8 animate-in fade-in duration-500">
       
-      {/* ===================== ZONE 1: TOP LUXURY HERO SHOWCASE & BRAND HUB ===================== */}
-      <section className="relative rounded-3xl overflow-hidden bg-gradient-to-b from-stone-900 via-stone-900 to-stone-950 text-white border border-amber-900/30 shadow-2xl p-6 sm:p-10">
-        
-        {/* Subtle Ambient Glows */}
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-amber-600/10 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute bottom-0 left-10 w-80 h-80 bg-emerald-800/10 rounded-full blur-[90px] pointer-events-none" />
+      {/* ===================== ACT 1: 7LOL.ONLINE LIVE CHAOS-TO-SYSTEM STAGE ===================== */}
+      <Sham7lolHeroStage
+        currentLang={currentLang}
+        isRtl={isRtl}
+        portalCount={portalCount}
+        savedCount={savedFormulas.length}
+        heroBadge={L('hero_badge')}
+        heroTitle={L('hero_title')}
+        heroSub={L('hero_sub')}
+        heroP={L('hero_p')}
+        openLabCalc={L('open_lab_calc')}
+        globalTrends={L('global_trends')}
+        consultAi={L('consult_ai')}
+        liveStatusLbl={L('live_status_lbl')}
+        liveStatusVal={L('live_status_val')}
+        climateLbl={L('climate_lbl')}
+        countryFlag={currentEnvironment.countryFlag}
+        countryLabel={isRtl ? currentEnvironment.countryNameAr.split('(')[0] : currentEnvironment.countryNameEn}
+        savedLbl={L('saved_lbl')}
+        formulasWord={L('formulas_word')}
+        userLbl={L('user_lbl')}
+        userName={currentUser ? currentUser.name : L('guest')}
+        designersBtnLabel={`${designersText(currentLang, 'hubButton')} — ${designersText(currentLang, 'hubButtonSub')}`}
+        onNavigate={(tabId) => (tabId === 'molecule_studio' ? onNavigate('molecule_studio') : onNavigate(tabId))}
+        onOpenEnvironmentModal={onOpenEnvironmentModal}
+      />
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          
-          {/* Main Copy */}
-          <div className="lg:col-span-7 space-y-4">
-            
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-semibold border border-amber-500/30">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>{L('hero_badge')}</span>
-            </div>
+      {/* ===================== ACT 2: 02 — CORE GATEWAYS & LIVE CODE MAP ===================== */}
+      {gatewaySlot}
 
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight font-serif-luxury text-white leading-tight">
-              {L('hero_title')}
-              <span className="block text-lg sm:text-2xl text-amber-400 font-sans font-medium mt-1">
-                {L('hero_sub')}
-              </span>
-            </h1>
-
-            <p className="text-stone-300 text-xs sm:text-sm leading-relaxed max-w-2xl font-light">
-              {L('hero_p')}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('molecule_studio')}
-              className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-xs font-bold text-amber-100 transition hover:border-amber-300 hover:bg-amber-300/20 focus:outline-none focus:ring-2 focus:ring-amber-300"
-            >
-              <Atom className="h-4 w-4 text-amber-300" />
-              <span>{pickArEn(currentLang, 'افتح مختبر تركيب وتحليل العطور', 'Open the perfume composition studio')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('perfume_designers')}
-              data-testid="home-designers"
-              className="ms-2 inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-xs font-bold text-amber-100 transition hover:border-amber-300 hover:bg-amber-300/20 focus:outline-none focus:ring-2 focus:ring-amber-300"
-            >
-              <PenLine className="h-4 w-4 text-amber-300" />
-              <span>{designersText(currentLang, 'hubButton')} — {designersText(currentLang, 'hubButtonSub')}</span>
-            </button>
-
-            {/* Quick Live Stats Strip */}
-            <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-stone-300">
-              <div className="flex items-center gap-1.5">
-                <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-                <span className="text-stone-400">{L('live_status_lbl')}</span>
-                <span className="font-bold text-white">{L('live_status_val')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-stone-400">{L('climate_lbl')}</span>
-                <button
-                  onClick={onOpenEnvironmentModal}
-                  className="font-bold text-amber-300 hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <span>{currentEnvironment.countryFlag}</span>
-                  <span>{isRtl ? currentEnvironment.countryNameAr.split('(')[0] : currentEnvironment.countryNameEn}</span>
-                </button>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-stone-400">{L('saved_lbl')}</span>
-                <span className="font-bold text-white">{savedFormulas.length} {L('formulas_word')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-stone-400">{L('user_lbl')}</span>
-                <span className="font-bold text-amber-200">
-                  {currentUser ? currentUser.name : L('guest')}
-                </span>
-              </div>
-            </div>
-
-            {/* Direct Quick Launch Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-3">
-              <button
-                onClick={() => onNavigate('concentration')}
-                className="flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold text-stone-950 bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:from-amber-300 hover:to-amber-200 rounded-xl shadow-lg shadow-amber-900/30 transition-all hover:scale-[1.02] cursor-pointer"
-              >
-                <FlaskConical className="w-4 h-4 text-stone-900" />
-                <span>{L('open_lab_calc')}</span>
-                {isRtl ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
-              </button>
-
-              <button
-                onClick={() => onNavigate('perfume_news')}
-                className="flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-stone-200 bg-stone-800/90 hover:bg-stone-700/90 border border-stone-700 rounded-xl transition-all cursor-pointer"
-              >
-                <Newspaper className="w-4 h-4 text-amber-400" />
-                <span>{L('global_trends')}</span>
-              </button>
-
-              <button
-                onClick={() => onNavigate('master_ai')}
-                className="flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-stone-200 bg-stone-800/90 hover:bg-stone-700/90 border border-stone-700 rounded-xl transition-all cursor-pointer"
-              >
-                <Bot className="w-4 h-4 text-emerald-400" />
-                <span>{L('consult_ai')}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right Showcase Card — «جديد من جوجل استوديو»: معرض بطل تفاعلي بأربعة إطارات */}
-          <div className="lg:col-span-5 relative">
-            <div className="relative rounded-2xl overflow-hidden border border-amber-600/30 shadow-xl aspect-16/10 group bg-stone-950 flex flex-col">
-              {/* Frame selector tabs */}
-              <div className="px-3 py-2 bg-stone-900/95 border-b border-stone-800 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-amber-300 truncate">{L('network_badge')}</span>
-                <div className="flex items-center gap-1 shrink-0">
-                  {HERO_SHOWCASE_FRAMES.map((frame, idx) => (
-                    <button
-                      key={frame.id}
-                      type="button"
-                      onClick={() => setHeroShowcaseIdx(idx)}
-                      className={`px-2 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        heroShowcaseIdx === idx
-                          ? 'bg-amber-400 text-stone-950'
-                          : 'text-stone-400 hover:text-white hover:bg-stone-800'
-                      }`}
-                    >
-                      {frame.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {/* Showcase viewport */}
-              <div
-                onClick={() => onNavigate(activeHeroFrame.target)}
-                className="relative flex-1 min-h-[170px] overflow-hidden cursor-pointer"
-              >
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeHeroFrame.id}
-                    initial={{ opacity: 0, scale: 1.03 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.25, ease: 'easeOut' }}
-                    className="absolute inset-0"
-                  >
-                    <img decoding="async" fetchPriority="high"
-                      src={activeHeroFrame.img}
-                      alt={`${L('alt_hero')} — ${activeHeroFrame.label}`}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-end p-4">
-                      <p className="text-[11px] sm:text-xs font-medium text-stone-200 font-serif-luxury line-clamp-2">
-                        {activeHeroFrame.caption}
-                      </p>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ===================== ACT 3: 03 — 6-LAYER SHAM PERFUMERY STACK ===================== */}
+      <Sham7lolEngineStack
+        currentLang={currentLang}
+        isRtl={isRtl}
+        onNavigate={onNavigate}
+      />
 
       {/* Guided fragrance journey: 7lol-inspired connected obsidian pipeline stage (01 → 02 → 03 → 04). */}
       <section aria-labelledby="sham-journey-title" className="sham-stage-shell relative overflow-hidden rounded-[26px] p-5 sm:p-6 shadow-2xl">
@@ -1955,28 +1835,28 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         )}
       </AnimatePresence>
 
-      {/* «جديد من جوجل استوديو»: تبويب تقييمات العطور — بطاقات التقييمات الإيجابية بتأثير نبض ناعم. */}
+      {/* «جديد من جوجل استوديو»: تبويب تقييمات العطور — بطاقات التقييمات الإيجابية بتأثير نبض ناعم على المسرح الداكن. */}
       {selectedCategory === 'perfume_reviews' && (
-        <section className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-stone-200 pb-4">
+        <section className="sham-stage-shell rounded-[26px] p-5 sm:p-7 space-y-5 shadow-2xl">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#2a211b] pb-4">
             <div>
-              <h2 className="flex items-center gap-2 text-xl font-bold font-serif-luxury text-stone-900 sm:text-2xl">
-                <Star className="h-5 w-5 text-amber-600 fill-amber-500" />
+              <h2 className="flex items-center gap-2 text-xl font-bold font-serif-luxury text-[#f4ece2] sm:text-2xl">
+                <Star className="h-5 w-5 text-amber-400 fill-amber-400" />
                 <span>{L('reviews_title')}</span>
               </h2>
-              <p className="mt-0.5 text-xs text-stone-500">{L('reviews_sub')}</p>
+              <p className="mt-0.5 text-xs text-[#a39787]">{L('reviews_sub')}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700">
-                <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+              <span className="flex items-center gap-1.5 rounded-full border border-[#3a2e25] bg-[#14100c] px-3 py-1.5 text-xs font-bold text-[#f4ece2]">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 {L('reviews_avg_lbl')}: {avgReviewRating.toFixed(1)}★
               </span>
-              <div className="flex items-center gap-1 rounded-xl border border-stone-200/80 bg-stone-100 p-1">
+              <div className="flex items-center gap-1 rounded-full border border-[#2e241c] bg-[#140f0b] p-1">
                 <button
                   type="button"
                   onClick={() => setReviewStarFilter('all')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    reviewStarFilter === 'all' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600 hover:text-stone-900'
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    reviewStarFilter === 'all' ? 'bg-[#f4ece2] text-[#0b0907] shadow-xs' : 'text-[#a39787] hover:text-[#f4ece2]'
                   }`}
                 >
                   {L('reviews_all_pos')}
@@ -1984,8 +1864,8 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 <button
                   type="button"
                   onClick={() => setReviewStarFilter('5')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    reviewStarFilter === '5' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600 hover:text-stone-900'
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    reviewStarFilter === '5' ? 'bg-[#f4ece2] text-[#0b0907] shadow-xs' : 'text-[#a39787] hover:text-[#f4ece2]'
                   }`}
                 >
                   {L('reviews_only_5')}
@@ -1995,9 +1875,9 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               <button
                 type="button"
                 onClick={() => setShowReviewComposer((prev) => !prev)}
-                className="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-4 py-2 text-xs font-bold whitespace-nowrap text-amber-100 transition-colors hover:bg-amber-900 cursor-pointer"
+                className="sham-bone-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer"
               >
-                <MessageSquarePlus className="h-4 w-4 text-amber-400" />
+                <MessageSquarePlus className="h-4 w-4" />
                 <span>{L('reviews_add_btn')}</span>
               </button>
             </div>
@@ -2019,10 +1899,10 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 key={fam.id}
                 type="button"
                 onClick={() => setReviewFamilyFilter(fam.id)}
-                className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   reviewFamilyFilter === fam.id
-                    ? 'border-amber-800 bg-amber-800 text-white'
-                    : 'border-stone-200 bg-white text-stone-700 hover:border-amber-400'
+                    ? 'border-[#ff5a1f] bg-[#ff5a1f] text-[#0b0907]'
+                    : 'border-[#3a2e25] bg-[#14100c] text-[#d9cfc3] hover:border-amber-400'
                 }`}
               >
                 {fam.label}
@@ -2034,15 +1914,15 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           {showReviewComposer && (
             <form
               onSubmit={handleSubmitFormulaReview}
-              className="space-y-4 rounded-2xl border border-amber-500/35 bg-[#fffdf8] p-5 shadow-sm sm:p-6"
+              className="space-y-4 rounded-2xl border border-[#3a2e25] bg-[#120e0b] p-5 shadow-sm sm:p-6"
             >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <label className="block space-y-1">
-                  <span className="text-xs font-bold text-stone-700">{L('reviews_select_formula')}</span>
+                  <span className="text-xs font-bold text-[#d9cfc3]">{L('reviews_select_formula')}</span>
                   <select
                     value={draftFormulaId}
                     onChange={(e) => setDraftFormulaId(e.target.value)}
-                    className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none focus:border-amber-600 cursor-pointer"
+                    className="w-full rounded-xl border border-[#3a2e25] bg-[#0b0907] px-3 py-2 text-xs text-[#f4ece2] outline-none focus:border-[#ff5a1f] cursor-pointer"
                   >
                     {availableFormulaOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -2053,18 +1933,18 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 </label>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-bold text-stone-700">{L('reviews_your_name')}</span>
+                  <span className="text-xs font-bold text-[#d9cfc3]">{L('reviews_your_name')}</span>
                   <input
                     type="text"
                     value={draftReviewerName}
                     onChange={(e) => setDraftReviewerName(e.target.value)}
                     placeholder={pickArEn(currentLang, 'مثال: م. سارة الحسن', 'e.g. Eng. Sara')}
-                    className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none focus:border-amber-600"
+                    className="w-full rounded-xl border border-[#3a2e25] bg-[#0b0907] px-3 py-2 text-xs text-[#f4ece2] outline-none focus:border-[#ff5a1f]"
                   />
                 </label>
 
                 <div className="space-y-1">
-                  <span className="block text-xs font-bold text-stone-700">{L('reviews_avg_lbl')}</span>
+                  <span className="block text-xs font-bold text-[#d9cfc3]">{L('reviews_avg_lbl')}</span>
                   <div className="flex items-center gap-2">
                     {([5, 4] as const).map((stars) => (
                       <button
@@ -2073,15 +1953,15 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                         onClick={() => setDraftRating(stars)}
                         className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer ${
                           draftRating === stars
-                            ? 'border-amber-600 bg-amber-50 text-amber-900'
-                            : 'border-stone-200 bg-white text-stone-600'
+                            ? 'border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#f4ece2]'
+                            : 'border-[#3a2e25] bg-[#0b0907] text-[#a39787]'
                         }`}
                       >
-                        <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                         <span className="font-mono-numbers tabular-nums">{stars}.0</span>
                       </button>
                     ))}
-                    <label className="ms-auto flex items-center gap-1.5 text-xs text-stone-700">
+                    <label className="ms-auto flex items-center gap-1.5 text-xs text-[#d9cfc3]">
                       <LocalizedNumberInput
                         lang={currentLang}
                         integer
@@ -2089,7 +1969,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                         max={36}
                         value={draftLongevity}
                         onValue={(n) => setDraftLongevity(Math.max(2, Math.min(36, Math.trunc(n) || 8)))}
-                        className="w-16 rounded-xl border border-stone-200 bg-white px-2 py-1.5 text-xs font-mono-numbers tabular-nums text-stone-900"
+                        className="w-16 rounded-xl border border-[#3a2e25] bg-[#0b0907] px-2 py-1.5 text-xs font-mono-numbers tabular-nums text-[#f4ece2]"
                       />
                       <span>{L('reviews_longevity_unit')}</span>
                     </label>
@@ -2102,7 +1982,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 value={draftHeadline}
                 onChange={(e) => setDraftHeadline(e.target.value)}
                 placeholder={L('reviews_headline_ph')}
-                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none focus:border-amber-600"
+                className="w-full rounded-xl border border-[#3a2e25] bg-[#0b0907] px-3 py-2 text-xs text-[#f4ece2] outline-none focus:border-[#ff5a1f]"
               />
 
               <textarea
@@ -2111,21 +1991,21 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 value={draftComment}
                 onChange={(e) => setDraftComment(e.target.value)}
                 placeholder={L('reviews_comment_ph')}
-                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 outline-none focus:border-amber-600"
+                className="w-full rounded-xl border border-[#3a2e25] bg-[#0b0907] px-3 py-2 text-xs text-[#f4ece2] outline-none focus:border-[#ff5a1f]"
               />
 
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowReviewComposer(false)}
-                  className="rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 cursor-pointer"
+                  className="rounded-full border border-[#3a2e25] bg-[#14100c] px-4 py-2 text-xs font-semibold text-[#a39787] hover:text-[#f4ece2] cursor-pointer"
                 >
                   {L('reviews_cancel_btn')}
                 </button>
                 <button
                   type="submit"
                   disabled={!availableFormulaOptions.length}
-                  className="rounded-xl bg-amber-800 px-5 py-2 text-xs font-bold text-white hover:bg-amber-900 disabled:opacity-50 cursor-pointer"
+                  className="sham-bone-pill rounded-full px-5 py-2 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
                 >
                   {L('reviews_submit_btn')}
                 </button>
@@ -2133,7 +2013,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             </form>
           )}
           {!visibleReviews.length ? (
-            <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/60 p-10 text-center text-sm text-stone-500">
+            <div className="rounded-2xl border border-dashed border-[#3a2e25] bg-[#0b0907] p-10 text-center text-sm text-[#a39787]">
               {pickArEn(currentLang, 'لا تقييمات بعد — ستظهر هنا أول تجربة تُنشر.', 'No reviews yet — the first published experience will appear here.')}
             </div>
           ) : (
@@ -2144,46 +2024,46 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                     key={r.id}
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="soft-pulse-hover group relative flex flex-col justify-between rounded-2xl border border-amber-900/15 bg-gradient-to-b from-[#fffdf8] via-white to-[#f8f3ea] p-4 shadow-sm transition-shadow hover:shadow-lg hover:border-amber-600/40"
+                    className="soft-pulse-hover sham-stage-card group relative flex flex-col justify-between rounded-[20px] p-4"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-black text-stone-900">{pickArEn(currentLang, r.formulaTitleAr, r.formulaTitleEn)}</p>
-                          <p className="truncate text-[11px] text-stone-500">{r.olfactoryFamily} · {r.concentrationLabel} · {r.batchCode}</p>
+                          <p className="truncate text-sm font-black text-[#f4ece2]">{pickArEn(currentLang, r.formulaTitleAr, r.formulaTitleEn)}</p>
+                          <p className="truncate text-[11px] text-[#a39787]">{r.olfactoryFamily} · {r.concentrationLabel} · {r.batchCode}</p>
                         </div>
                         <span className="flex shrink-0 items-center gap-0.5">
                           {Array.from({ length: r.rating }).map((_, i) => (
-                            <Star key={i} className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                            <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                           ))}
                         </span>
                       </div>
-                      <p className="text-sm font-bold text-stone-800">{pickArEn(currentLang, r.headlineAr, r.headlineEn)}</p>
-                      <p className="line-clamp-3 text-xs text-stone-600">{pickArEn(currentLang, r.commentAr, r.commentEn)}</p>
+                      <p className="text-sm font-bold text-amber-200">{pickArEn(currentLang, r.headlineAr, r.headlineEn)}</p>
+                      <p className="line-clamp-3 text-xs text-[#a39787]">{pickArEn(currentLang, r.commentAr, r.commentEn)}</p>
                     </div>
                     {/* «تكملة من جوجل استوديو»: تصويت مفيد (مرة واحدة) + فتح التركيبة في قسمها. */}
-                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-amber-900/10 pt-2.5">
-                      <span className="flex min-w-0 items-center gap-2 text-[11px] text-stone-500">
-                        <span className="truncate font-semibold">{pickArEn(currentLang, r.reviewerNameAr, r.reviewerNameEn)}</span>
-                        <span className="shrink-0 font-mono-numbers font-bold text-amber-800">{r.longevityHours || '—'} {L('reviews_longevity_unit')}</span>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#2a211b] pt-2.5">
+                      <span className="flex min-w-0 items-center gap-2 text-[11px] text-[#a39787]">
+                        <span className="truncate font-semibold text-[#d9cfc3]">{pickArEn(currentLang, r.reviewerNameAr, r.reviewerNameEn)}</span>
+                        <span className="shrink-0 font-mono-numbers font-bold text-amber-300">{r.longevityHours || '—'} {L('reviews_longevity_unit')}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleVoteFormulaHelpful(r.id)}
                           disabled={votedReviewIds.includes(r.id)}
-                          className={`inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default ${
-                            votedReviewIds.includes(r.id) ? 'text-emerald-700' : 'text-stone-600 hover:bg-amber-100 hover:text-amber-800'
+                          className={`inline-flex items-center gap-1 rounded-full border border-[#3a2e25] bg-[#14100c] px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:cursor-default ${
+                            votedReviewIds.includes(r.id) ? 'text-emerald-400' : 'text-[#a39787] hover:border-amber-400 hover:text-[#f4ece2]'
                           }`}
                         >
-                          <ThumbsUp className={`h-3 w-3 ${votedReviewIds.includes(r.id) ? 'fill-emerald-600 text-emerald-600' : ''}`} />
+                          <ThumbsUp className={`h-3 w-3 ${votedReviewIds.includes(r.id) ? 'fill-emerald-400 text-emerald-400' : ''}`} />
                           {L('reviews_helpful_btn')} {r.helpfulCount || 0}
                         </button>
                         <button
                           type="button"
                           onClick={() => onNavigate(r.sourceTab === 'formulas' ? 'library' : r.sourceTab)}
                           title={L('reviews_open_formula')}
-                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-amber-800 hover:text-amber-950 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-amber-300 hover:text-[#ff8a4c] cursor-pointer"
                         >
                           <span>{L('reviews_open_formula')}</span>
                           {isRtl ? <ArrowLeft className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
@@ -2236,31 +2116,31 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         </section>
       )}
 
-      {/* ===================== ZONE 5: BOTTOM LUXURY PERFUMERY TIPS STRIP ===================== */}
-      <section className="bg-gradient-to-r from-stone-900 via-stone-900 to-amber-950 text-white rounded-3xl p-6 sm:p-8 border border-amber-800/30 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="space-y-2 text-center md:text-right">
-          <div className="inline-flex items-center gap-2 text-amber-400 text-xs font-bold">
+      {/* ===================== ACT 5: 05 — START YOUR FORMULA (7LOL FINALE) ===================== */}
+      <section className="sham-stage-shell rounded-[28px] p-7 sm:p-10 shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="space-y-3">
+          <div className="inline-flex items-center gap-2 font-mono text-xs font-bold text-[#ff5a1f]">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{L('golden_std')}</span>
+            <span>05 — {L('golden_std')}</span>
           </div>
-          <h3 className="text-lg sm:text-xl font-bold font-serif-luxury text-stone-100">
+          <h3 className="text-2xl sm:text-4xl font-black text-[#f4ece2] leading-tight">
             {L('zone5_quote')}
           </h3>
-          <p className="text-xs text-stone-300 max-w-2xl font-light">
+          <p className="text-xs sm:text-sm text-[#a39787] max-w-2xl leading-relaxed">
             {L('zone5_p')}
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           <button
             onClick={() => onNavigate('concentration')}
-            className="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-xs shadow-md transition-all cursor-pointer"
+            className="sham-bone-pill px-6 py-3 rounded-full font-extrabold text-xs sm:text-sm shadow-md cursor-pointer"
           >
             {L('start_new')}
           </button>
           <button
             onClick={onOpenSpecModal}
-            className="px-4 py-3 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 font-semibold text-xs transition-all cursor-pointer"
+            className="px-5 py-3 rounded-full bg-[#15100c] hover:border-[#ff5a1f] text-[#f4ece2] border border-[#3a2e25] font-bold text-xs sm:text-sm transition-all cursor-pointer"
           >
             {L('print_spec')}
           </button>

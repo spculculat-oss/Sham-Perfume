@@ -94,25 +94,50 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
   };
 
   return (
-    <section className="sham-stage-shell mb-8 rounded-[28px] p-5 sm:p-7 space-y-5 shadow-2xl" data-testid="sections-gateway">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#2a211b] pb-4">
+    <section className="sham-stage-shell relative overflow-hidden rounded-[28px] p-5 sm:p-7 space-y-6 shadow-2xl" data-testid="sections-gateway">
+      {/* 7lol.online Act 2 Constellation Code-Map Background */}
+      <svg
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-45"
+        viewBox="0 0 1100 420"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <line x1="120" y1="68" x2="310" y2="124" stroke="#ff5a1f" strokeOpacity="0.35" strokeWidth="1" />
+        <line x1="310" y1="124" x2="540" y2="76" stroke="#f59e0b" strokeOpacity="0.32" strokeWidth="1" />
+        <line x1="540" y1="76" x2="820" y2="138" stroke="#ff5a1f" strokeOpacity="0.35" strokeWidth="1" />
+        <line x1="820" y1="138" x2="990" y2="64" stroke="#f59e0b" strokeOpacity="0.3" strokeWidth="1" />
+        <circle cx="120" cy="68" r="3.5" fill="#ff5a1f" className="sham-signal-dot" />
+        <circle cx="310" cy="124" r="3" fill="#fbbf24" />
+        <circle cx="540" cy="76" r="4" fill="#ff5a1f" className="sham-signal-dot" />
+        <circle cx="820" cy="138" r="3" fill="#fbbf24" />
+        <circle cx="990" cy="64" r="3.5" fill="#ff5a1f" className="sham-signal-dot" />
+      </svg>
+
+      <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[#2a211b] pb-5">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] text-amber-400">
-            <span className="h-px w-6 bg-amber-500" />
-            <span>00 — SHAM COMMAND STAGE</span>
+          <div className="inline-flex items-center gap-2 font-mono text-xs font-bold text-[#ff5a1f]">
+            <span className="h-2 w-2 rounded-full bg-[#ff5a1f] sham-signal-dot" />
+            <span>02 — {pickArEn(currentLang, 'الأبواب الكبرى وخريطة المحرك', 'CORE GATEWAYS & LIVE CODE MAP')}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#f4ece2]">{ct('homeTitle')}</h1>
+          <h2 className="text-2xl sm:text-4xl font-black text-[#f4ece2]">{ct('homeTitle')}</h2>
           <p className="text-xs sm:text-sm text-[#a39787] max-w-2xl">{ct('homeSubtitle')}</p>
         </div>
-        <div dir="ltr" className="flex items-center gap-4 font-mono text-xs text-[#a39787]">
+
+        {/* 7lol.online .codemap tabular readout */}
+        <div className="rounded-2xl border border-[#2a211b] bg-[#120e0b]/95 px-4 py-3 flex items-center gap-5">
           <div>
-            <b className="block text-lg text-[#f4ece2]">04</b>
-            <span className="text-[10px]">DOMAINS</span>
+            <b dir="ltr" className="block font-mono text-xl font-semibold tabular-nums text-[#f4ece2] leading-none">04</b>
+            <span className="mt-1 block text-[11px] text-[#a39787]">{pickArEn(currentLang, 'قطاعات رئيسية', 'Core Sectors')}</span>
           </div>
-          <span className="h-7 w-px bg-[#2a211b]" />
+          <span className="h-8 w-px bg-[#2a211b]" />
           <div>
-            <b className="block text-lg text-amber-400">24/7</b>
-            <span className="text-[10px]">LIVE SYNC</span>
+            <b dir="ltr" className="block font-mono text-xl font-semibold tabular-nums text-[#ff5a1f] leading-none">36+</b>
+            <span className="mt-1 block text-[11px] text-[#a39787]">{pickArEn(currentLang, 'مسار تشغيل حي', 'Live Flows')}</span>
+          </div>
+          <span className="h-8 w-px bg-[#2a211b]" />
+          <div>
+            <b dir="ltr" className="block font-mono text-xl font-semibold tabular-nums text-amber-400 leading-none">100</b>
+            <span className="mt-1 block text-[11px] text-[#a39787]">{pickArEn(currentLang, 'لغة مدعومة', 'Languages')}</span>
           </div>
         </div>
       </div>

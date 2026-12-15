@@ -419,8 +419,126 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
 }
 
 .sham-bone-pill:hover {
-  background: #f59e0b;
+  background: #ff5a1f;
   color: #0b0907;
+}
+
+/* ── Full-Page 7lol.online Obsidian Stage Root & Header Glass ── */
+.sham-7lol-home-root {
+  background-color: #0b0907;
+  color: #f4ece2;
+}
+
+.sham-7lol-home-root header {
+  background: rgba(11, 9, 7, 0.88) !important;
+  border-bottom-color: #2a211b !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f4ece2;
+}
+
+.sham-7lol-home-root header .text-stone-900,
+.sham-7lol-home-root header .text-stone-800 {
+  color: #f4ece2;
+}
+
+.sham-7lol-home-root header .text-stone-600,
+.sham-7lol-home-root header .text-stone-500,
+.sham-7lol-home-root header .text-stone-700 {
+  color: #a39787;
+}
+
+.sham-7lol-home-root header .bg-stone-100,
+.sham-7lol-home-root header .bg-stone-50 {
+  background-color: #16110c;
+  border-color: #352920;
+  color: #f4ece2;
+}
+
+@keyframes sham-7lol-float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
+}
+
+@keyframes sham-7lol-cue {
+  0% { transform: scaleY(0); opacity: 1; }
+  55% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+@keyframes sham-7lol-packet {
+  0% { stroke-dashoffset: 240; opacity: 0.25; }
+  50% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0.25; }
+}
+
+.sham-7lol-float-1 { animation: sham-7lol-float-slow 5.6s ease-in-out infinite; }
+.sham-7lol-float-2 { animation: sham-7lol-float-slow 6.4s ease-in-out 0.8s infinite; }
+.sham-7lol-float-3 { animation: sham-7lol-float-slow 5.1s ease-in-out 1.4s infinite; }
+
+.sham-7lol-cue-line {
+  background: linear-gradient(180deg, #ff5a1f 0%, #f59e0b 50%, transparent 100%);
+  transform-origin: top;
+  animation: sham-7lol-cue 1.8s ease-in-out infinite;
+}
+
+.sham-7lol-wire-packet {
+  stroke-dasharray: 14 226;
+  animation: sham-7lol-packet 3.2s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(255, 90, 31, 0.9));
+}
+
+.sham-7lol-scrim {
+  background: radial-gradient(64% 58% at 50% 48%, rgba(11, 9, 7, 0.92) 0%, rgba(11, 9, 7, 0.72) 48%, rgba(11, 9, 7, 0.15) 82%);
+}
+
+.sham-7lol-wa {
+  color: #1b1511;
+  background: #efe6d8;
+  border-radius: 14px;
+  border-start-start-radius: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+.sham-7lol-cell {
+  color: #1c241c;
+  background: #eef1ea;
+  border: 1px solid #4b5a4b;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+.sham-7lol-note {
+  color: #3a2410;
+  background: #f3d9a8;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.7);
+}
+
+.sham-7lol-rcpt {
+  background: #14100d;
+  border: 1px solid #3a2e25;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+}
+
+.sham-7lol-call {
+  color: #f4ece2;
+  background: #1d1612;
+  border: 1px solid #3b2a22;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+}
+
+.sham-7lol-node {
+  background: #120c08;
+  border: 1px solid rgba(255, 90, 31, 0.52);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px -18px rgba(255, 90, 31, 0.35), 0 10px 30px rgba(0, 0, 0, 0.8);
+}
+
+.sham-7lol-rec {
+  background: #141009;
+  border: 1px solid #2a211b;
+  border-radius: 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -429,7 +547,12 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   .sham-spec-bar-1,
   .sham-spec-bar-2,
   .sham-spec-bar-3,
-  .sham-spec-bar-4 {
+  .sham-spec-bar-4,
+  .sham-7lol-float-1,
+  .sham-7lol-float-2,
+  .sham-7lol-float-3,
+  .sham-7lol-cue-line,
+  .sham-7lol-wire-packet {
     animation: none !important;
   }
   .sham-stage-card:hover {

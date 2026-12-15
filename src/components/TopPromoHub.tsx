@@ -61,6 +61,8 @@ interface TopPromoHubProps {
   onSelectProduct?: (productId: number | string) => void;
   /** Keep platform-page ads off the main hub, where the same destinations already have dedicated discovery sections. */
   showPlatformPromos?: boolean;
+  /** Start collapsed as a sleek telemetry bar on the 7lol-style live homepage stage. */
+  startCollapsed?: boolean;
 }
 
 interface CommercialScene {
@@ -143,6 +145,7 @@ export const TopPromoHub: React.FC<TopPromoHubProps> = ({
   onOpenPrivacyModal,
   onSelectProduct,
   showPlatformPromos = true,
+  startCollapsed = false,
 }) => {
   const rtl = isRTL(currentLang);
   const L = makeBannerT(currentLang);
@@ -157,7 +160,10 @@ export const TopPromoHub: React.FC<TopPromoHubProps> = ({
     })) : []),
   ], [platformPromos, showPlatformPromos]);
 
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(!startCollapsed);
+  useEffect(() => {
+    setExpanded(!startCollapsed);
+  }, [startCollapsed]);
   const [reelIndex, setReelIndex] = useState(0);
   const [previousReelIndex, setPreviousReelIndex] = useState<number | null>(null);
   const reelFadeTimerRef = useRef<number | null>(null);

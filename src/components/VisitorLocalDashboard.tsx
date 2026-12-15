@@ -81,6 +81,7 @@ const TEXT = {
   permission_note: { ar: 'موقع الجهاز مش هيتحدد إلا بموافقتك؛ الطقس يستخدم إحداثيات تقريبية', en: 'Device location is used only with permission; weather uses rounded coordinates' },
   powered_by: { ar: 'بيانات الطقس من', en: 'Weather data by' },
   sky_hint: { ar: 'المس الزجاج أو اسحبه يغيّر ضوء البار', en: 'Tap the glass or drag it to change the light' },
+  home_telemetry_toggle: { ar: 'لوحة الساعة والطقس والصلاة', en: 'Clock, Weather & Prayer Board' },
 } satisfies Record<string, LText>;
 
 const WEATHER_ICONS: Record<WeatherKind, LucideIcon> = {
@@ -143,6 +144,7 @@ export function VisitorLocalDashboard({ currentLang, showHomeDetails, calculator
   const deviceLocation = useRef<VisitorEntryLocation | undefined>(undefined);
   const sky = useClockSky(now, timeZone || 'UTC');
   const label = makeT(currentLang, TEXT);
+  const [homeBoardExpanded, setHomeBoardExpanded] = useState(false);
   useEffect(() => { if (showHomeDetails) setCompactTools(false); }, [showHomeDetails]);
 
   useEffect(() => {
@@ -407,8 +409,29 @@ export function VisitorLocalDashboard({ currentLang, showHomeDetails, calculator
       data-testid="visitor-local-dashboard"
       data-clock-layout="home"
       aria-label={label('local_info')}
-      className="mx-auto w-full max-w-7xl px-4 pt-3 sm:px-8"
+      className="mx-auto w-full max-w-7xl px-4 pt-2 sm:px-8"
     >
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-[#2a211b] bg-[#120e0b]/95 px-3.5 py-1.5 text-[11px] text-[#f4ece2]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-[#ff5a1f] sham-signal-dot" />
+          <time dateTime={now?.toISOString()} dir="ltr" className="font-mono font-bold tabular-nums text-[#f4ece2]">{digitalTime}</time>
+          <span className="hidden sm:inline text-[#6b6158]">·</span>
+          <span className="hidden sm:inline truncate text-[#a39787]">{placeText}</span>
+          <span className="text-[#6b6158]">·</span>
+          <span dir="ltr" className="font-mono text-amber-300">{temperatureText}</span>
+        </div>
+        <button
+          type="button"
+          aria-expanded={homeBoardExpanded}
+          onClick={() => setHomeBoardExpanded((open) => !open)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#3a2e25] bg-[#1a1410] px-3 py-1 text-[11px] font-bold text-[#f4ece2] transition hover:border-[#ff5a1f] hover:text-amber-300 cursor-pointer"
+        >
+          <Clock3 className="h-3 w-3 text-[#ff5a1f]" aria-hidden="true" />
+          <span>{label('home_telemetry_toggle')}</span>
+          <ChevronDown className={`h-3 w-3 transition-transform ${homeBoardExpanded ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      </div>
+      <div hidden={!homeBoardExpanded} className="mt-3 space-y-2">
       <HomeHeadlineBriefing lang={currentLang} />
       <div
         className="clock-glass overflow-hidden rounded-[28px] border border-amber-100/25 bg-gradient-to-br from-[#735844] via-[#3e2f25] to-[#4f3627] text-white shadow-[0_18px_45px_rgba(73,45,25,0.3)]"
@@ -470,6 +493,7 @@ export function VisitorLocalDashboard({ currentLang, showHomeDetails, calculator
           </div>
         </div>
         {locationStrip}
+      </div>
       </div>
     </section>}
   </PrayerToolsProvider>;

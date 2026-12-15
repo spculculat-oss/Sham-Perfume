@@ -1279,12 +1279,13 @@ export default function App() {
   };
 
   const inNews = activeTab === 'perfume_news';
+  const isHomeStage = activeTab === 'home' || activeTab === 'perfumes';
   const clockDashboard = <VisitorLocalDashboard currentLang={currentLang} showHomeDetails={activeTab === 'home'} calculatorState={calculator} onOpenCalculator={openCalculator} onNavigate={navigateToTab} />;
 
   return (
     <LanguageProvider initialLang={currentLang} onLanguageChange={handleSelectLanguage}>
       <ClockToolsProvider lang={currentLang}>
-      <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 selection:bg-amber-200">
+      <div className={`min-h-screen flex flex-col ${isHomeStage ? 'sham-7lol-home-root bg-[#0b0907] text-[#f4ece2] selection:bg-[#ff5a1f] selection:text-[#0b0907]' : 'bg-stone-50 text-stone-900 selection:bg-amber-200'}`}>
         {/* Bound the workspace and the shared clock together, not the global footer. */}
         <div className={activeTab === 'workspace' ? 'flex h-dvh shrink-0 flex-col overflow-y-auto' : 'contents'}>
         
@@ -1345,6 +1346,7 @@ export default function App() {
             onOpenEnvironmentModal={handleOpenEnvironmentModal}
             onOpenPrivacyModal={handleOpenPrivacyModal}
             showPlatformPromos={activeTab !== 'home' && activeTab !== 'perfumes'}
+            startCollapsed={isHomeStage}
           />
         )}
 
@@ -1359,9 +1361,9 @@ export default function App() {
         )}
 
         {/* Main Container */}
-        <main className={activeTab === 'workspace' ? 'flex-1 min-h-72 flex flex-col max-w-[96rem] w-full mx-auto px-2 sm:px-4 py-2 sm:py-3' : inNews ? 'flex-1 max-w-7xl min-w-0 w-full mx-auto px-3 sm:px-7 pb-3 sm:pb-5' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10'}>
+        <main className={activeTab === 'workspace' ? 'flex-1 min-h-72 flex flex-col max-w-[96rem] w-full mx-auto px-2 sm:px-4 py-2 sm:py-3' : inNews ? 'flex-1 max-w-7xl min-w-0 w-full mx-auto px-3 sm:px-7 pb-3 sm:pb-5' : isHomeStage ? 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-7 py-3 sm:py-6' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10'}>
           {/* Universal Navigation Breadcrumbs Bar with Back to Home & Back to Previous */}
-          {activeTab !== 'workspace' && (
+          {activeTab !== 'workspace' && activeTab !== 'home' && (
             <NavigationBreadcrumbs
               activeTab={activeTab}
               onNavigate={(tab) => navigateToTab(tab)}
@@ -1396,9 +1398,7 @@ export default function App() {
             </Suspense>
           )}
 
-          {/* The home page mixes the two sections; «العطور» opens the perfume hub on its own. */}
-          {activeTab === 'home' && <SectionsGateway currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)} />}
-
+          {/* The home page mixes the two sections inside Act 2 right after the 7lol Hero Stage; «العطور» opens the perfume hub on its own. */}
           {activeTab === 'cosmetics' && (
             <Suspense fallback={<div className="py-16 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-rose-700" /></div>}>
               {/* المصنع البسيط (الموجود) والاستوديو المتقدم (إضافة جوجل استوديو) — وضعان في نفس القسم، لا يحذف أحدهما الآخر. */}
@@ -1464,6 +1464,7 @@ export default function App() {
               onOpenPrivacyModal={handleOpenPrivacyModal}
               onOpenAuthModal={handleOpenAuthModal}
               onOpenSpecModal={handleOpenSpecModal}
+              gatewaySlot={activeTab === 'home' ? <SectionsGateway currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)} /> : null}
             />
           )}
 
