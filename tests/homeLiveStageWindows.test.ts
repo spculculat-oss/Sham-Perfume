@@ -107,7 +107,7 @@ test('HomeHub renders numbered 7lol-style live stage windows (.sham-stage-vis) a
 
     const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
     assert.match(appSource, /sham-7lol-home-root bg-\[#0b0907\]/);
-    assert.match(appSource, /startCollapsed=\{isHomeStage\}/);
+    assert.match(appSource, /startCollapsed=\{activeTab !== 'store'\}/);
   } finally {
     console.error = originalConsoleError;
   }

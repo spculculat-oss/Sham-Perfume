@@ -1347,7 +1347,7 @@ export default function App() {
             onOpenEnvironmentModal={handleOpenEnvironmentModal}
             onOpenPrivacyModal={handleOpenPrivacyModal}
             showPlatformPromos={activeTab !== 'home' && activeTab !== 'perfumes'}
-            startCollapsed={isHomeStage}
+            startCollapsed={activeTab !== 'store'}
           />
         )}
 

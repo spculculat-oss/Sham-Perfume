@@ -304,7 +304,7 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
           </div>
 
           {/* Top-Center Missed Call Alert (7lol .call signature) */}
-          <div className="sham-7lol-call sham-7lol-float-1 absolute top-24 start-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2.5 px-4 py-2 text-xs">
+          <div className="sham-7lol-call sham-7lol-float-1 absolute top-20 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2.5 px-4 py-2 text-xs whitespace-nowrap">
             <span className="h-2.5 w-2.5 rounded-full bg-[#ff453a] sham-signal-dot shrink-0" />
             <span className="font-bold text-[#f4ece2]">
               {pickArEn(currentLang, 'مكالمة فائتة (٣) — عميل جملة دبي يسأل عن شهادة التعتيق', 'Missed Call (3) — Dubai wholesale client asking for batch COA')}
