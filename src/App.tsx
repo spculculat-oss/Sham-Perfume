@@ -1286,7 +1286,7 @@ export default function App() {
   return (
     <LanguageProvider initialLang={currentLang} onLanguageChange={handleSelectLanguage}>
       <ClockToolsProvider lang={currentLang}>
-      <div className={`min-h-screen flex flex-col ${isHomeStage ? 'sham-7lol-home-root bg-[#0b0907] text-[#f4ece2] selection:bg-[#ff5a1f] selection:text-[#0b0907]' : 'bg-stone-50 text-stone-900 selection:bg-amber-200'}`}>
+      <div className={`sham-7lol-shell min-h-screen flex flex-col ${isHomeStage ? 'sham-7lol-home-root bg-[#0b0907] text-[#f4ece2] selection:bg-[#ff5a1f] selection:text-[#0b0907]' : 'bg-[#f8f5f0] text-stone-900 selection:bg-amber-200'}`}>
         {/* Bound the workspace and the shared clock together, not the global footer. */}
         <div className={activeTab === 'workspace' ? 'flex h-dvh shrink-0 flex-col overflow-y-auto' : 'contents'}>
         
@@ -1312,8 +1312,8 @@ export default function App() {
 
         {/* On the news route, put the shared clock below the desk so the first story is easy to reach. */}
         {!inNews && clockDashboard}
-{activeTab === 'studio' && (
-          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>dio' && (
+        {activeTab === 'studio' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <ProjectStudio
             lang={currentLang}
             projects={projects}

@@ -5,7 +5,7 @@ import type { SavedFormula } from '../types/perfume';
 import type { SupportedLanguage } from '../types/i18n';
 import { LocalizedNumberInput } from './LocalizedNumberInput';
 import { WORLD_CURRENCIES } from '../data/worldCurrencies';
-import { calculateProjectIngredientAmounts, exportProjectCollection, importProjectExport } from '../utils/fragranceProjects';
+import { buildOptInShaheenProjectBrief, calculateProjectIngredientAmounts, compareProjectVersions, exportProjectCollection, importProjectExport, projectToSnapshot } from '../utils/fragranceProjects';
 import { calculatePerfumeCosting, calculatePerfumeFormulation } from '../utils/calculations';
 import { calculateProjectCostLedger, createProjectCostLedger, validateProjectCostLedger } from '../utils/projectCostLedger';
 import { addProjectExperiment, createProjectExperiment, deleteProjectExperiment, updateProjectExperiment, type ProjectExperimentInput } from '../utils/projectJournal';
@@ -57,6 +57,8 @@ export function ProjectStudio(props: Props) {
   const [journalConditions, setJournalConditions] = useState('');
   const [journalObservation, setJournalObservation] = useState('');
   const [journalEvaluation, setJournalEvaluation] = useState('');
+  const [compareVersionId, setCompareVersionId] = useState<string>('');
+  const [shaheenOptIn, setShaheenOptIn] = useState(false);
   const [message, setMessage] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const active = projects.find((item) => item.id === activeProjectId);
@@ -431,7 +433,49 @@ export function ProjectStudio(props: Props) {
               <input value={versionNote} onChange={(event) => setVersionNote(event.target.value)} placeholder={text('ملاحظة النسخة (اختياري)', 'Version note (optional)')} className="min-w-0 flex-1 rounded-xl border border-stone-300 px-3 py-2 text-sm" />
               <button className="inline-flex items-center gap-1 rounded-xl bg-stone-900 px-3 py-2 text-xs font-bold text-white"><History className="h-4 w-4" />{text('حفظ نسخة', 'Save version')}</button>
             </form>
-            {active.versions.length > 0 && <div className="space-y-2"><h3 className="text-sm font-bold">{text('سجل النسخ', 'Version history')}</h3>{[...active.versions].reverse().map((version) => <div key={version.id} className="flex items-center gap-2 rounded-lg border p-2 text-xs"><span className="flex-1">{version.note} · {new Date(version.createdAt).toLocaleString(lang)}</span><button type="button" onClick={() => props.onRestoreVersion(active, version.id)} className="rounded-lg border px-2 py-1">{text('استعادة', 'Restore')}</button></div>)}</div>}
+            {active.versions.length > 0 && <div className="space-y-2"><h3 className="text-sm font-bold">{text('سجل النسخ والمقارنة الوصفية', 'Version history & descriptive comparison')}</h3>{[...active.versions].reverse().map((version) => <div key={version.id} className="flex flex-wrap items-center gap-2 rounded-lg border p-2 text-xs"><span className="flex-1">{version.note} · {new Date(version.createdAt).toLocaleString(lang)}</span><button type="button" onClick={() => setCompareVersionId((prev) => prev === version.id ? '' : version.id)} className={`rounded-lg border px-2 py-1 ${compareVersionId === version.id ? 'border-amber-600 bg-amber-50 font-bold text-amber-900' : ''}`}>{compareVersionId === version.id ? text('إخفاء المقارنة', 'Hide diff') : text('قارن مع الحالة الحالية', 'Compare to current')}</button><button type="button" onClick={() => props.onRestoreVersion(active, version.id)} className="rounded-lg border px-2 py-1">{text('استعادة', 'Restore')}</button></div>)}
+              {(() => {
+                const chosen = active.versions.find((v) => v.id === compareVersionId);
+                if (!chosen) return null;
+                const diff = compareProjectVersions(chosen.snapshot, projectToSnapshot(active));
+                return (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-xs space-y-1.5" role="region" aria-label={text('مقارنة النسخة المختارة بالحالة الحالية', 'Selected version vs current project comparison')}>
+                    <div className="font-bold text-amber-950">{text(`مقارنة «${chosen.note}» بالحالة الحالية (فروق رقمية وصفية فقط):`, `Comparing "${chosen.note}" to current state (descriptive numeric deltas only):`)}</div>
+                    <p>{text('فرق الحجم/التركيز/العبوات:', 'Volume / concentration / batch delta:')} <strong>{diff.bottleVolumeDeltaMl >= 0 ? `+${diff.bottleVolumeDeltaMl}` : diff.bottleVolumeDeltaMl} ml</strong> · <strong>{diff.concentrationDeltaPercent >= 0 ? `+${diff.concentrationDeltaPercent}` : diff.concentrationDeltaPercent}%</strong> · <strong>{diff.batchCountDelta >= 0 ? `+${diff.batchCountDelta}` : diff.batchCountDelta}</strong></p>
+                    {diff.ingredients.length > 0 ? (
+                      <ul className="list-disc ps-4 space-y-0.5">
+                        {diff.ingredients.map((ing) => (
+                          <li key={ing.key}>{ing.name}: <strong>{ing.status === 'added' ? text(`أُضيف (${ing.toPercentage}%)`, `added (${ing.toPercentage}%)`) : ing.status === 'removed' ? text(`حُذف (${ing.fromPercentage}%)`, `removed (${ing.fromPercentage}%)`) : `${ing.fromPercentage}% → ${ing.toPercentage}% (${ing.deltaPercentage >= 0 ? `+${ing.deltaPercentage}` : ing.deltaPercentage}%)`}</strong></li>
+                        ))}
+                      </ul>
+                    ) : <p className="text-stone-600">{text('لا تغيير في أسطر مكوّنات المركز.', 'No ingredient line changes.')}</p>}
+                    {diff.costLedger.status === 'comparable' && <p>{text('فرق تكلفة الوحدة بسجل الدفعة:', 'Batch ledger unit-cost delta:')} <strong>{diff.costLedger.costPerUnitDelta! >= 0 ? `+${diff.costLedger.costPerUnitDelta}` : diff.costLedger.costPerUnitDelta} {diff.costLedger.currency}</strong></p>}
+                    {diff.costLedger.status === 'different_currencies' && <p className="text-amber-800">{text('عملة سجل التكلفة تغيرت بين النسختين؛ لا يُجرى تحويل عملات تلقائي.', 'Cost ledger currency changed between versions; no automatic FX conversion is performed.')}</p>}
+                  </div>
+                );
+              })()}
+            </div>}
+            <section className="space-y-2 rounded-xl border border-stone-200 bg-stone-50/80 p-3 text-xs" aria-label={text('سياق شاهين الاختياري', 'Optional Shaheen context')}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <strong className="text-stone-900">{text('إرسال ملخص المشروع لشاهين (اختياري بموافقة صريحة فقط)', 'Share project brief with Shaheen (explicit opt-in only)')}</strong>
+                  <p className="text-stone-600 mt-0.5">{text('الوضع الافتراضي محلي تمامًا: لا يُرسل أي نص من مشروعك لأي نموذج ذكاء إلا إذا فعّلت المعاينة أدناه ونسخت الملخص بنفسك.', 'Local-only by default: zero project text is ever sent to any AI model unless you explicitly preview and copy the brief yourself.')}</p>
+                </div>
+                <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+                  <input type="checkbox" checked={shaheenOptIn} onChange={(e) => setShaheenOptIn(e.target.checked)} />
+                  <span>{text('معاينة الملخص للاستشارة', 'Preview brief for consultation')}</span>
+                </label>
+              </div>
+              {shaheenOptIn && (
+                <div className="space-y-2 pt-1">
+                  <pre className="whitespace-pre-wrap rounded-lg border bg-white p-2.5 text-[11px] text-stone-800">{buildOptInShaheenProjectBrief(active, ar ? 'ar' : 'en')}</pre>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => { void navigator.clipboard?.writeText?.(buildOptInShaheenProjectBrief(active, ar ? 'ar' : 'en')); setMessage(text('تم نسخ الملخص؛ افتح شاهين والصقه إذا رغبت في استشارته.', 'Brief copied; open Shaheen and paste it if you want to consult him.')); }} className="rounded-lg bg-stone-900 px-3 py-1.5 font-bold text-white inline-flex items-center gap-1"><Copy className="h-3.5 w-3.5" />{text('نسخ الملخص فقط', 'Copy brief only')}</button>
+                    <button type="button" onClick={() => props.onNavigate('workspace')} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 font-semibold text-stone-800">{text('فتح مساحة شاهين', 'Open Shaheen Workspace')}</button>
+                  </div>
+                </div>
+              )}
+            </section>
           </>}
         </div>
       </div>

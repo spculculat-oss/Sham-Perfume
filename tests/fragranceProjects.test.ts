@@ -241,3 +241,40 @@ test('project local adapter validates writes, reads failures as empty, and backs
   assert.equal(persistProjects(storage, [{ id: 'invalid' } as never]), false);
   assert.equal(storage.getItem(ACTIVE_PROJECT_STORAGE_KEY), null);
 });
+
+test('Phase 3 version comparison computes descriptive ingredient and ledger deltas without cross-currency guessing', async () => {
+  const { compareProjectVersions, projectToSnapshot, buildOptInShaheenProjectBrief, updateProjectCostLedger } = await import('../src/utils/fragranceProjects');
+  let p = createFragranceProject({ name: 'Amber Trial', formulation, idFactory: ids('cmp') });
+  p = addProjectIngredient(p, { id: 'i1', materialId: 'bergamot', name: 'Bergamot', role: 'oil', percentage: 30 });
+  p = addProjectIngredient(p, { id: 'i2', materialId: 'labdanum', name: 'Labdanum', role: 'oil', percentage: 70 });
+  p = updateProjectCostLedger(p, {
+    currency: 'USD', batchUnits: 10, inputTaxPercent: 0, pricingBasis: 'markup', targetPercent: 100,
+    lines: [{ id: 'l1', label: 'Oils', category: 'materials', batchAmount: 100 }],
+  });
+  p = snapshotProject(p, 'v1 baseline', ids('ver1'));
+
+  p = updateProjectIngredients(p, [
+    { id: 'i1', materialId: 'bergamot', name: 'Bergamot', role: 'oil', percentage: 25 },
+    { id: 'i3', materialId: 'vanilla', name: 'Vanilla Abs', role: 'oil', percentage: 75 },
+  ]);
+  p = updateProjectCostLedger(p, {
+    currency: 'USD', batchUnits: 10, inputTaxPercent: 0, pricingBasis: 'markup', targetPercent: 100,
+    lines: [{ id: 'l1', label: 'Oils', category: 'materials', batchAmount: 150 }],
+  });
+
+  const diff = compareProjectVersions(p.versions[0]!.snapshot, projectToSnapshot(p));
+  assert.equal(diff.ingredients.find((x) => x.name === 'Bergamot')?.deltaPercentage, -5);
+  assert.equal(diff.ingredients.find((x) => x.name === 'Vanilla Abs')?.status, 'added');
+  assert.equal(diff.ingredients.find((x) => x.name === 'Labdanum')?.status, 'removed');
+  assert.equal(diff.costLedger.status, 'comparable');
+  assert.equal(diff.costLedger.costPerUnitDelta, 5);
+
+  const pEur = updateProjectCostLedger(p, { ...p.costLedger!, currency: 'EUR' });
+  assert.equal(compareProjectVersions(p.versions[0]!.snapshot, projectToSnapshot(pEur)).costLedger.status, 'different_currencies');
+
+  const brief = buildOptInShaheenProjectBrief(p, 'ar');
+  assert.match(brief, /موافقة صريحة/);
+  assert.match(brief, /دون ادعاء سلامة أو مطابقة IFRA/);
+  assert.match(brief, /Vanilla Abs/);
+});
+

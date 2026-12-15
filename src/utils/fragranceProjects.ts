@@ -1,7 +1,7 @@
 import type { FormulationState, PyramidNote, SavedFormula } from '../types/perfume';
-import type { AlcoholDilutionSettings, FragranceProject, IngredientRole, ProjectFormula, ProjectIngredient, ProjectMacerationPlan } from '../types/fragranceProject';
+import type { AlcoholDilutionSettings, FragranceProject, IngredientRole, ProjectFormula, ProjectIngredient, ProjectMacerationPlan, ProjectVersion } from '../types/fragranceProject';
 import { calculateComposition } from './calculationContract';
-import { validateProjectCostLedger } from './projectCostLedger';
+import { calculateProjectCostLedger, validateProjectCostLedger } from './projectCostLedger';
 import { validateProjectExperimentInput } from './projectJournal';
 import { isValidAlcoholDilutionSettings, isValidMacerationPlan } from './labSettings';
 
@@ -419,3 +419,159 @@ export function importLegacyFormulas(projects: FragranceProject[], formulas: Sav
   }
   return { projects: [...projects, ...migrated], importedCount: migrated.length, skippedCount };
 }
+
+export interface IngredientVersionDelta {
+  key: string;
+  name: string;
+  status: 'added' | 'removed' | 'changed';
+  fromPercentage?: number;
+  toPercentage?: number;
+  deltaPercentage: number;
+  fromRole?: IngredientRole;
+  toRole?: IngredientRole;
+}
+
+export interface ProjectVersionComparison {
+  bottleVolumeDeltaMl: number;
+  concentrationDeltaPercent: number;
+  batchCountDelta: number;
+  macerationDaysDelta: number | null;
+  experimentCountDelta: number;
+  ingredients: IngredientVersionDelta[];
+  pyramidNotesAdded: string[];
+  pyramidNotesRemoved: string[];
+  costLedger: {
+    status: 'none' | 'comparable' | 'different_currencies' | 'partial';
+    currency?: string;
+    totalBatchCostDelta?: number;
+    costPerUnitDelta?: number;
+    pricePerUnitDelta?: number;
+  };
+}
+
+export function projectToSnapshot(project: FragranceProject): ProjectVersion['snapshot'] {
+  return {
+    name: project.name,
+    description: project.description,
+    family: project.family,
+    targetProductType: project.targetProductType,
+    formula: structuredClone(project.formula),
+    pyramid: structuredClone(project.pyramid),
+    favoriteMaterialIds: structuredClone(project.favoriteMaterialIds),
+    experiments: structuredClone(project.experiments),
+    ...(project.costing ? { costing: structuredClone(project.costing) } : {}),
+    ...(project.costLedger ? { costLedger: structuredClone(project.costLedger) } : {}),
+    ...(project.macerationPlan ? { macerationPlan: structuredClone(project.macerationPlan) } : {}),
+    ...(project.alcoholDilution ? { alcoholDilution: structuredClone(project.alcoholDilution) } : {}),
+  };
+}
+
+/**
+ * Pure descriptive comparison between two project snapshots (or a saved version vs current state).
+ * Never converts across currencies and never implies olfactory or regulatory equivalence.
+ */
+export function compareProjectVersions(
+  base: ProjectVersion['snapshot'],
+  target: ProjectVersion['snapshot'],
+): ProjectVersionComparison {
+  const ingKey = (line: ProjectIngredient) => (line.materialId ? `mat:${line.materialId}` : `name:${line.name.trim().toLowerCase()}`);
+  const baseMap = new Map<string, ProjectIngredient>();
+  for (const line of base.formula.ingredientLines) baseMap.set(ingKey(line), line);
+  const targetMap = new Map<string, ProjectIngredient>();
+  for (const line of target.formula.ingredientLines) targetMap.set(ingKey(line), line);
+
+  const ingredients: IngredientVersionDelta[] = [];
+  for (const [key, toLine] of targetMap.entries()) {
+    const fromLine = baseMap.get(key);
+    if (!fromLine) {
+      ingredients.push({
+        key, name: toLine.name, status: 'added',
+        toPercentage: toLine.percentage, deltaPercentage: toLine.percentage, toRole: toLine.role,
+      });
+    } else if (Math.abs(toLine.percentage - fromLine.percentage) > 1e-6 || toLine.role !== fromLine.role) {
+      ingredients.push({
+        key, name: toLine.name, status: 'changed',
+        fromPercentage: fromLine.percentage, toPercentage: toLine.percentage,
+        deltaPercentage: Number((toLine.percentage - fromLine.percentage).toFixed(4)),
+        fromRole: fromLine.role, toRole: toLine.role,
+      });
+    }
+  }
+  for (const [key, fromLine] of baseMap.entries()) {
+    if (!targetMap.has(key)) {
+      ingredients.push({
+        key, name: fromLine.name, status: 'removed',
+        fromPercentage: fromLine.percentage, deltaPercentage: -fromLine.percentage, fromRole: fromLine.role,
+      });
+    }
+  }
+
+  const basePyr = new Set(base.pyramid.map((n) => (n.nameAr || n.nameEn || '').trim()).filter(Boolean));
+  const targetPyr = new Set(target.pyramid.map((n) => (n.nameAr || n.nameEn || '').trim()).filter(Boolean));
+  const pyramidNotesAdded = [...targetPyr].filter((n) => !basePyr.has(n));
+  const pyramidNotesRemoved = [...basePyr].filter((n) => !targetPyr.has(n));
+
+  let costLedger: ProjectVersionComparison['costLedger'] = { status: 'none' };
+  if (base.costLedger && target.costLedger) {
+    if (base.costLedger.currency !== target.costLedger.currency) {
+      costLedger = { status: 'different_currencies' };
+    } else {
+      const a = calculateProjectCostLedger(base.costLedger);
+      const b = calculateProjectCostLedger(target.costLedger);
+      costLedger = {
+        status: 'comparable',
+        currency: b.currency,
+        totalBatchCostDelta: Number((b.totalBatchCost - a.totalBatchCost).toFixed(2)),
+        costPerUnitDelta: Number((b.costPerUnit - a.costPerUnit).toFixed(2)),
+        pricePerUnitDelta: Number((b.pricePerUnit - a.pricePerUnit).toFixed(2)),
+      };
+    }
+  } else if (base.costLedger || target.costLedger) {
+    costLedger = { status: 'partial' };
+  }
+
+  const macerationDaysDelta = base.macerationPlan && target.macerationPlan
+    ? target.macerationPlan.durationDays - base.macerationPlan.durationDays
+    : null;
+
+  return {
+    bottleVolumeDeltaMl: Number((target.formula.formulation.bottleVolumeMl - base.formula.formulation.bottleVolumeMl).toFixed(3)),
+    concentrationDeltaPercent: Number((target.formula.formulation.concentrationPercent - base.formula.formulation.concentrationPercent).toFixed(3)),
+    batchCountDelta: target.formula.formulation.batchCount - base.formula.formulation.batchCount,
+    macerationDaysDelta,
+    experimentCountDelta: (target.experiments?.length ?? 0) - (base.experiments?.length ?? 0),
+    ingredients,
+    pyramidNotesAdded,
+    pyramidNotesRemoved,
+    costLedger,
+  };
+}
+
+/**
+ * Builds an explicit, human-readable project summary ONLY when the user opts in to consult Shaheen.
+ * Excludes personal account credentials, raw cost supplier identities, and never makes safety claims.
+ */
+export function buildOptInShaheenProjectBrief(project: FragranceProject, lang: 'ar' | 'en' = 'ar'): string {
+  const f = project.formula.formulation;
+  const ingredients = project.formula.ingredientLines.map((l) => `- ${l.name} (${l.role}): ${l.percentage}%`).join('\n');
+  const pyramid = project.pyramid.map((n) => `- [${n.category}] ${n.nameAr || n.nameEn}: ${n.percentageOfOil}%`).join('\n');
+  if (lang === 'ar') {
+    return [
+      `ملخص مشروع عطري محلي (مشاركة اختيارية بموافقة صريحة من المستخدم — للاستشارة التعليمية فقط دون ادعاء سلامة أو مطابقة IFRA):`,
+      `• اسم المشروع: ${project.name}`,
+      `• الحجم والتركيز: ${f.bottleVolumeMl} مل · تركيز ${f.concentrationPercent}% (${f.concentrationType}) · عدد العبوات: ${f.batchCount}`,
+      project.macerationPlan ? `• خطة التعتيق المسجلة: ${project.macerationPlan.durationDays} يوم (${project.macerationPlan.vessel})` : '',
+      ingredients ? `• مكوّنات المركز العطري:\n${ingredients}` : '• مكوّنات المركز العطري: لم تُسجّل بعد',
+      pyramid ? `• الهرم العطري الوصفي:\n${pyramid}` : '',
+    ].filter(Boolean).join('\n');
+  }
+  return [
+    `Local fragrance project summary (explicit user opt-in — educational consultation only, not safety or IFRA validation):`,
+    `• Project: ${project.name}`,
+    `• Formulation: ${f.bottleVolumeMl} ml · ${f.concentrationPercent}% (${f.concentrationType}) · Batch count: ${f.batchCount}`,
+    project.macerationPlan ? `• Planned maceration: ${project.macerationPlan.durationDays} days (${project.macerationPlan.vessel})` : '',
+    ingredients ? `• Concentrate ingredients:\n${ingredients}` : '• Concentrate ingredients: none recorded yet',
+    pyramid ? `• Descriptive scent pyramid:\n${pyramid}` : '',
+  ].filter(Boolean).join('\n');
+}
+

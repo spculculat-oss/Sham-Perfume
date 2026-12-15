@@ -125,6 +125,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
   const quickLinks = [
     { id: 'concentration', label: L('ql_concentration'), icon: FlaskConical },
     { id: 'formula_intelligence', label: pickArEn(currentLang, 'ذكاء التركيبات', 'Formula Intelligence'), icon: FlaskConical },
+    { id: 'studio', label: pickArEn(currentLang, 'استوديو المشاريع', 'Project Studio'), icon: FlaskConical },
     { id: 'molecule_studio', label: uiLabel('molecule_studio', currentLang), icon: Atom },
     { id: 'perfume_designers', label: designersText(currentLang, 'hubButton'), icon: PenLine },
     { id: 'maceration_simulator', label: L('ql_maceration'), icon: Hourglass },
@@ -136,6 +137,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
     { id: 'raw_materials', label: L('ql_raw'), icon: Scale },
     { id: 'master_ai', label: L('ql_ai'), icon: Bot },
     { id: 'workspace', label: wsText(currentLang, 'title'), icon: Wand2 },
+    { id: 'developer_level', label: pickArEn(currentLang, 'مستوى المطور', 'Dev Hub'), icon: Code2 },
     { id: 'library', label: L('ql_library'), icon: BookMarked },
     { id: 'guide', label: L('ql_guide'), icon: BookOpen },
   ];
@@ -156,16 +158,16 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
   );
 
   return (
-    <div className="mb-6 bg-white/90 backdrop-blur-md border border-stone-200/90 rounded-2xl p-3 sm:p-4 shadow-xs">
+    <div className="sham-stage-card mb-6 rounded-2xl border border-[#2a211b] bg-[#120e0b] p-3 sm:p-4 text-[#f4ece2] shadow-lg">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Home Button */}
+          {/* Home Button — 7lol warm bone pill */}
           <button
             onClick={() => onNavigate('home')}
-            className="px-3.5 py-2 bg-stone-900 hover:bg-amber-900 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-xs transition-all cursor-pointer group"
+            className="sham-bone-pill px-3.5 py-2 rounded-full text-xs font-extrabold flex items-center gap-2 shadow-xs transition-all cursor-pointer group"
             title={L('home_tooltip')}
           >
-            <Home className="w-3.5 h-3.5 text-amber-400 group-hover:scale-110 transition-transform" />
+            <Home className="w-3.5 h-3.5 text-[#ff5a1f] group-hover:text-[#0b0907] group-hover:scale-110 transition-transform" />
             <span>{L('home_btn')}</span>
           </button>
 
@@ -173,13 +175,13 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
           {canGoBack && (
             <button
               onClick={onGoBack}
-              className="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border border-stone-200"
+              className="px-3 py-2 bg-[#1a1410] hover:bg-[#241b15] text-[#f4ece2] rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border border-[#3a2e25]"
               title={L('back_tooltip')}
             >
-              <BackIcon className="w-3.5 h-3.5 text-stone-600" />
+              <BackIcon className="w-3.5 h-3.5 text-[#f59e0b]" />
               <span>{L('back_btn')}</span>
               {previousTabLabel && (
-                <span className="hidden md:inline text-stone-500 text-[11px]">
+                <span className="hidden md:inline text-[#a39787] text-[11px]">
                   ({configFor(previousTabLabel)?.label || prettify(previousTabLabel)})
                 </span>
               )}
@@ -187,16 +189,17 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
           )}
 
           {/* Breadcrumb Trail */}
-          <div className="flex items-center gap-1.5 text-xs text-stone-500 font-medium mr-2">
+          <div className="flex items-center gap-1.5 text-xs text-[#a39787] font-medium mr-2">
             <button
               onClick={() => onNavigate('home')}
-              className="hover:text-amber-800 cursor-pointer flex items-center gap-1"
+              className="hover:text-[#f59e0b] cursor-pointer flex items-center gap-1 transition-colors"
             >
               <span>{L('home_trail')}</span>
             </button>
-            <Separator className="w-3.5 h-3.5 text-stone-400" />
-            <div className="flex items-center gap-1.5 font-bold text-stone-900 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60">
-              <TabIcon className="w-3.5 h-3.5 text-amber-700" />
+            <Separator className="w-3.5 h-3.5 text-[#6b6158]" />
+            <div className="flex items-center gap-1.5 font-bold text-[#f4ece2] bg-[#1a1410] px-2.5 py-1 rounded-lg border border-[#ff5a1f]/40">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#ff5a1f] shadow-[0_0_8px_#ff5a1f]" aria-hidden="true" />
+              <TabIcon className="w-3.5 h-3.5 text-[#f59e0b]" />
               <span className="max-w-[55vw] truncate">{currentConfig.label}</span>
             </div>
           </div>
@@ -207,10 +210,10 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={onOpenPrintModal}
-              className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors border border-stone-200 cursor-pointer"
+              className="px-3 py-1.5 bg-[#1a1410] hover:bg-[#241b15] text-[#f4ece2] rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors border border-[#3a2e25] cursor-pointer"
               title={L('print_tooltip')}
             >
-              <Printer className="w-3.5 h-3.5 text-amber-800" />
+              <Printer className="w-3.5 h-3.5 text-[#f59e0b]" />
               <span>{L('print_btn')}</span>
             </button>
           </div>
@@ -218,8 +221,8 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
       </div>
 
       {/* Jump To Bar */}
-      {!compact && <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
-        <span className="text-[11px] font-bold text-stone-400 shrink-0 ml-1">
+      {!compact && <div className="mt-3 pt-2.5 border-t border-[#2a211b] flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+        <span className="text-[11px] font-bold font-mono text-[#a39787] shrink-0 ml-1">
           {L('jump_to')}
         </span>
         {quickLinks.map((link) => {
@@ -231,11 +234,11 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
               onClick={() => onNavigate(link.id)}
               className={`whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
                 isActive
-                  ? 'bg-amber-100 text-amber-950 font-bold border border-amber-300'
-                  : 'bg-stone-50 text-stone-600 hover:bg-stone-100 hover:text-stone-900 border border-stone-200/60'
+                  ? 'bg-[#ff5a1f]/20 text-[#f4ece2] font-bold border border-[#ff5a1f]/60'
+                  : 'bg-[#1a1410] text-[#a39787] hover:bg-[#241b15] hover:text-[#f4ece2] border border-[#2a211b]'
               }`}
             >
-              <Icon className={`w-3 h-3 ${isActive ? 'text-amber-800' : 'text-stone-500'}`} />
+              <Icon className={`w-3 h-3 ${isActive ? 'text-[#ff5a1f]' : 'text-[#f59e0b]/80'}`} />
               <span>{link.label}</span>
             </button>
           );
