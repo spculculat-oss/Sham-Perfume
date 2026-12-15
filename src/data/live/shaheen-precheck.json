@@ -1,15 +1,15 @@
 {
  "version": 1,
- "updatedAt": "2026-11-18T14:50:02.011Z",
- "meetingAt": "2026-11-19T08:15:00.000Z",
- "health": 86,
+ "updatedAt": "2026-12-13T03:41:31.228Z",
+ "meetingAt": "2026-12-13T08:15:00.000Z",
+ "health": 81,
  "counts": {
-  "ok": 45,
+  "ok": 42,
   "warn": 12,
-  "fail": 2,
-  "idle": 16
+  "fail": 5,
+  "idle": 17
  },
- "summaryAr": "الفحص الشامل قبل الاجتماع: 45 سليمة، 12 محتاجة انتباه، 2 فيها عطل، 16 بدون بيانات — صحة الأدوات 86% — 6 طلب مساعدة بين الأدوات.",
+ "summaryAr": "الفحص الشامل قبل الاجتماع: 42 سليمة، 12 محتاجة انتباه، 5 فيها عطل، 17 بدون بيانات — صحة الأدوات 81% — 6 طلب مساعدة بين الأدوات.",
  "bots": [
   {
    "id": "librarian",
@@ -29,29 +29,32 @@
    "lastRun": {
     "conclusion": "skipped",
     "status": "completed",
-    "at": "2026-11-18T14:49:43Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44328561977"
+    "at": "2026-12-13T03:39:56Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49062650963"
    },
    "reportAt": "2026-11-05T09:23:31.319Z",
-   "ageHours": 317.4
+   "ageHours": 906.3
   },
   {
    "id": "census",
-   "status": "ok",
-   "problems": [],
-   "fixes": [],
+   "status": "warn",
+   "problems": [
+    "التقرير متأخر (25 ساعة، المفروض كل 12)"
+   ],
+   "fixes": [
+    "إعادة تشغيل الروبوت"
+   ],
    "ideas": [
-    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل",
-    "الكشف العلني يرصد 121 زيارة من 5 دولة حول العالم"
+    "الكشف العلني يرصد 1264 زيارة من 13 دولة حول العالم"
    ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-12T08:25:57Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/43182518005"
+    "at": "2026-12-12T02:26:27Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/48918879917"
    },
-   "reportAt": "2026-11-12T08:23:38.470Z",
-   "ageHours": 150.4
+   "reportAt": "2026-12-12T02:24:02.675Z",
+   "ageHours": 25.3
   },
   {
    "id": "owner_desk",
@@ -62,8 +65,8 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:48:12Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44328189657"
+    "at": "2026-12-13T03:40:08Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49062650928"
    }
   },
   {
@@ -88,32 +91,38 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-12T08:26:50Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/43182683261"
+    "at": "2026-11-19T18:52:42Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44590868937"
    },
-   "reportAt": "2026-11-12T08:24:50.617Z",
-   "ageHours": 150.4
+   "reportAt": "2026-11-19T18:46:38.121Z",
+   "ageHours": 560.9
   },
   {
    "id": "secretary",
-   "status": "warn",
+   "status": "fail",
    "problems": [
-    "أدوات ذكاء اصطناعي ضعيفة: مستورد شاهين + مراجع الصفحات (5.6)، منارة شاهين — المندوب الإعلامي (4.8)، خبير التصميم متعدد التخصصات (0)"
+    "آخر تشغيل فشل",
+    "أدوات ذكاء اصطناعي ضعيفة: المترجم الذكي (وكيل اللغات) (5.6)"
    ],
    "fixes": [
+    "أصلح سبب الفشل: اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)",
     "المجلس يحوّلها لمهمة تطوير، والمشرف يشد توجيهاتها"
    ],
    "ideas": [
-    "رفع المترجم الذكي (وكيل اللغات)، مقالات مرصد العطور، نشرة شاهين للأخبار الحقيقية لـ 8/10 أو أكتر"
+    "رفع أمين شاهين — الإدارة المالية، نشرة شاهين للأخبار الحقيقية، دروس تدريب مساعد شام لـ 8/10 أو أكتر"
    ],
    "lastRun": {
-    "conclusion": "success",
+    "conclusion": "failure",
     "status": "completed",
-    "at": "2026-11-18T14:19:08Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44319980249"
+    "at": "2026-12-13T00:14:40Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49043792906",
+    "failedStep": "Regression tests with the new data"
    },
-   "reportAt": "2026-11-18T14:12:20.155Z",
-   "ageHours": 0.6
+   "cause": [
+    "اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)"
+   ],
+   "reportAt": "2026-12-13T00:11:03.361Z",
+   "ageHours": 3.5
   },
   {
    "id": "precheck",
@@ -124,8 +133,8 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-05T09:49:59Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/42005559795"
+    "at": "2026-11-18T14:50:09Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44328474153"
    }
   },
   {
@@ -134,36 +143,37 @@
    "problems": [],
    "fixes": [],
    "ideas": [
+    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل",
     "بوابة الدفع الحية مش مضبوطة في التشغيل — الصفحات بتقول «الدفع الإلكتروني مش متاح»، ومفيش عملة بتتفرض."
    ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:45:17Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44327621056"
+    "at": "2026-11-18T14:52:21Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44328919357"
    },
-   "reportAt": "2026-11-18T14:45:09.559Z",
-   "ageHours": 0.1
+   "reportAt": "2026-11-18T14:52:12.054Z",
+   "ageHours": 588.8
   },
   {
    "id": "patrol",
    "status": "warn",
    "problems": [
-    "2 عطل الدورية ماقدرتش تصلحه آلياً"
+    "5 عطل الدورية ماقدرتش تصلحه آلياً"
    ],
    "fixes": [
     "شاهين يشخصه أو يتحول لمهمة تطوير"
    ],
    "ideas": [
-    "1 شغل اترفض من خبير الفحص آخر 24 ساعة — يتصلح قبل أي تطوير"
+    "4 شغل اترفض من خبير الفحص آخر 24 ساعة — يتصلح قبل أي تطوير"
    ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:49:18Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44328263630"
+    "at": "2026-12-13T03:40:57Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49062678344"
    },
-   "reportAt": "2026-11-18T14:48:39.238Z",
+   "reportAt": "2026-12-13T03:40:31.793Z",
    "ageHours": 0
   },
   {
@@ -177,26 +187,30 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-05T08:40:49Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41995973681"
+    "at": "2026-11-19T18:50:48Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44591693428"
    },
-   "reportAt": "2026-11-05T08:38:20.738Z",
-   "ageHours": 318.2
+   "reportAt": "2026-11-19T18:49:06.171Z",
+   "ageHours": 560.9
   },
   {
    "id": "finance",
-   "status": "ok",
-   "problems": [],
-   "fixes": [],
+   "status": "warn",
+   "problems": [
+    "الإدارة المالية تحتاج مراجعة خاصة"
+   ],
+   "fixes": [
+    "راجع آخر فحص وبلاغات لوحة المالية"
+   ],
    "ideas": [],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:47:48Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44328080818"
+    "at": "2026-11-18T20:50:23Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44395097230"
    },
-   "reportAt": "2026-11-18T14:12:20.155Z",
-   "ageHours": 0.6
+   "reportAt": "2026-12-13T00:11:03.361Z",
+   "ageHours": 3.5
   },
   {
    "id": "legal",
@@ -227,15 +241,17 @@
    "status": "ok",
    "problems": [],
    "fixes": [],
-   "ideas": [],
+   "ideas": [
+    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل"
+   ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:47:30Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44326991817"
+    "at": "2026-11-18T14:57:02Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44328974075"
    },
-   "reportAt": "2026-11-18T14:41:57.700Z",
-   "ageHours": 0.1
+   "reportAt": "2026-11-18T14:52:12.800Z",
+   "ageHours": 588.8
   },
   {
    "id": "importer",
@@ -253,23 +269,23 @@
    "lastRun": {
     "conclusion": "failure",
     "status": "completed",
-    "at": "2026-11-18T14:37:51Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44325144017",
+    "at": "2026-12-13T00:11:46Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49043790795",
     "failedStep": "Regression tests with the new products",
     "errors": [
      "test —     + actual - expected",
-     "test — not ok 893 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
-     "test — not ok 599 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
+     "test — not ok 1253 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
+     "test — not ok 846 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
     ]
    },
    "cause": [
     "اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)",
     "test —     + actual - expected",
-    "test — not ok 893 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
-    "test — not ok 599 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
+    "test — not ok 1253 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
+    "test — not ok 846 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
    ],
    "reportAt": "2026-11-11T18:28:04.341Z",
-   "ageHours": 164.4,
+   "ageHours": 753.2,
    "legal": [
     "L-03: نقل منتجات جديدة من المتاجر متوقف بقرار المدير القانوني لحد ما يوصل إذن مكتوب من المورد؛ الكتالوج الحالي شغال ويتراجع عادي. الإذن بيوصل عن طريق «مسؤول التعاقدات»: المتجر اللي وقّع الاتفاقية إلكترونياً واعتمده المدير القانوني بس هو اللي يتنقل (L-40)."
    ]
@@ -289,40 +305,49 @@
    "lastRun": {
     "conclusion": "failure",
     "status": "completed",
-    "at": "2026-11-18T14:37:51Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44325144017",
+    "at": "2026-12-13T00:11:46Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49043790795",
     "failedStep": "Regression tests with the new products",
     "errors": [
      "test —     + actual - expected",
-     "test — not ok 893 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
-     "test — not ok 599 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
+     "test — not ok 1253 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
+     "test — not ok 846 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
     ]
    },
    "cause": [
     "اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)",
     "test —     + actual - expected",
-    "test — not ok 893 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
-    "test — not ok 599 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
+    "test — not ok 1253 - the owner’s gift set: a merchant’s pitch, not a label — no junk, no weakness first, no planted objection",
+    "test — not ok 846 - the server asks the rates service itself, at most every 6 hours, and keeps the newest table"
    ],
    "reportAt": "2026-11-11T18:28:56+00:00",
-   "ageHours": 164.4
+   "ageHours": 753.2
   },
   {
    "id": "catalog",
-   "status": "ok",
-   "problems": [],
-   "fixes": [],
+   "status": "fail",
+   "problems": [
+    "آخر تشغيل فشل"
+   ],
+   "fixes": [
+    "أصلح سبب الفشل: اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)"
+   ],
    "ideas": [
+    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل",
     "8 ملاحظة بيانات في الكتالوج تتصلح في الجولات الجاية"
    ],
    "lastRun": {
-    "conclusion": "success",
+    "conclusion": "failure",
     "status": "completed",
-    "at": "2026-11-18T14:19:08Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44319980249"
+    "at": "2026-12-13T00:14:40Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49043792906",
+    "failedStep": "Regression tests with the new data"
    },
-   "reportAt": "2026-11-18T14:08:15.187Z",
-   "ageHours": 0.7
+   "cause": [
+    "اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)"
+   ],
+   "reportAt": "2026-11-20T19:17:57.374Z",
+   "ageHours": 536.4
   },
   {
    "id": "inventory",
@@ -337,11 +362,11 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-13T03:29:02Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/43359206964"
+    "at": "2026-12-02T21:25:12Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/46974009575"
    },
-   "reportAt": "2026-11-13T03:28:52.785Z",
-   "ageHours": 131.4
+   "reportAt": "2026-12-02T21:25:05.832Z",
+   "ageHours": 246.3
   },
   {
    "id": "catalog_review",
@@ -359,7 +384,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41988712288"
    },
    "reportAt": "2026-11-13T12:49:21.645Z",
-   "ageHours": 122
+   "ageHours": 710.9
   },
   {
    "id": "trade_lanes",
@@ -389,7 +414,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41982512594"
    },
    "reportAt": "2026-11-05T06:45:19.030Z",
-   "ageHours": 320.1
+   "ageHours": 908.9
   },
   {
    "id": "carriers",
@@ -412,7 +437,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41987223675"
    },
    "reportAt": "2026-11-05T07:26:39.078Z",
-   "ageHours": 319.4
+   "ageHours": 908.2
   },
   {
    "id": "synapse",
@@ -420,16 +445,17 @@
    "problems": [],
    "fixes": [],
    "ideas": [
+    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل",
     "الشبكة فيها 2523 عقدة و5076 حافة — كل حافة جديدة بتزود قدرة شاهين على الاستنتاج"
    ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:42:52Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44327100641"
+    "at": "2026-11-18T15:10:40Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44332406071"
    },
-   "reportAt": "2026-11-18T14:42:42.929Z",
-   "ageHours": 0.1
+   "reportAt": "2026-11-18T15:10:30.672Z",
+   "ageHours": 588.5
   },
   {
    "id": "immune",
@@ -440,15 +466,17 @@
    "fixes": [
     "كل تعارض في تقرير المناعة بيسمّي طرفيه والإصلاح"
    ],
-   "ideas": [],
+   "ideas": [
+    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل"
+   ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:42:52Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44327100641"
+    "at": "2026-11-18T15:10:40Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44332406071"
    },
-   "reportAt": "2026-11-18T14:42:42.929Z",
-   "ageHours": 0.1
+   "reportAt": "2026-11-18T15:10:30.672Z",
+   "ageHours": 588.5
   },
   {
    "id": "tutor",
@@ -467,7 +495,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41975328690"
    },
    "reportAt": "2026-11-05T05:39:15.361Z",
-   "ageHours": 321.2
+   "ageHours": 910
   },
   {
    "id": "examiner",
@@ -491,7 +519,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41975328690"
    },
    "reportAt": "2026-11-05T05:39:15.361Z",
-   "ageHours": 321.2
+   "ageHours": 910
   },
   {
    "id": "reflex",
@@ -509,7 +537,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41975328690"
    },
    "reportAt": "2026-11-11T18:28:57.145Z",
-   "ageHours": 164.4
+   "ageHours": 753.2
   },
   {
    "id": "ears",
@@ -530,7 +558,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41975328690"
    },
    "reportAt": "2026-11-05T05:39:15.361Z",
-   "ageHours": 321.2
+   "ageHours": 910
   },
   {
    "id": "senses_site",
@@ -547,7 +575,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41986630805"
    },
    "reportAt": "2026-11-05T07:21:31.286Z",
-   "ageHours": 319.5
+   "ageHours": 908.3
   },
   {
    "id": "senses_world",
@@ -564,7 +592,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41986630805"
    },
    "reportAt": "2026-11-05T07:21:31.286Z",
-   "ageHours": 319.5
+   "ageHours": 908.3
   },
   {
    "id": "weaver",
@@ -581,7 +609,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41981392313"
    },
    "reportAt": "2026-11-05T06:35:26.910Z",
-   "ageHours": 320.2
+   "ageHours": 909.1
   },
   {
    "id": "curator",
@@ -598,7 +626,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41981392313"
    },
    "reportAt": "2026-11-05T06:35:26.910Z",
-   "ageHours": 320.2
+   "ageHours": 909.1
   },
   {
    "id": "product_pages",
@@ -609,8 +637,8 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-17T19:22:02Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44157329942"
+    "at": "2026-12-13T03:11:52Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49060062183"
    }
   },
   {
@@ -618,24 +646,32 @@
    "status": "ok",
    "problems": [],
    "fixes": [],
-   "ideas": [
-    "رفع مستشار التسوق «اسأل شاهين» في المتجر من 7.4/10"
-   ]
+   "ideas": []
   },
   {
    "id": "news",
-   "status": "ok",
-   "problems": [],
-   "fixes": [],
-   "ideas": [],
+   "status": "fail",
+   "problems": [
+    "آخر تشغيل فشل"
+   ],
+   "fixes": [
+    "أصلح سبب الفشل: اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)"
+   ],
+   "ideas": [
+    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل"
+   ],
    "lastRun": {
-    "conclusion": "success",
+    "conclusion": "failure",
     "status": "completed",
-    "at": "2026-11-18T14:19:08Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44319980249"
+    "at": "2026-12-13T00:14:40Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49043792906",
+    "failedStep": "Regression tests with the new data"
    },
-   "reportAt": "2026-11-18T14:03:07.181Z",
-   "ageHours": 0.8
+   "cause": [
+    "اختبارات الجودة رفضت النتيجة قبل النشر (الحماية منعت نشر حاجة مكسورة)"
+   ],
+   "reportAt": "2026-11-20T19:17:35.456Z",
+   "ageHours": 536.4
   },
   {
    "id": "seo",
@@ -648,26 +684,28 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-11T18:40:28Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/43079616111"
+    "at": "2026-11-20T14:00:16Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44748781664"
    },
-   "reportAt": "2026-11-11T18:38:20.144Z",
-   "ageHours": 164.2
+   "reportAt": "2026-11-20T13:57:06.107Z",
+   "ageHours": 541.7
   },
   {
    "id": "teacher",
    "status": "ok",
    "problems": [],
    "fixes": [],
-   "ideas": [],
+   "ideas": [
+    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل"
+   ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:47:30Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44326991817"
+    "at": "2026-11-18T14:57:02Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44328974075"
    },
-   "reportAt": "2026-11-18T14:42:35.838Z",
-   "ageHours": 0.1
+   "reportAt": "2026-11-18T14:52:48.779Z",
+   "ageHours": 588.8
   },
   {
    "id": "researcher",
@@ -681,7 +719,9 @@
    "status": "ok",
    "problems": [],
    "fixes": [],
-   "ideas": [],
+   "ideas": [
+    "رفع مساحة شاهين — المساعد الشامل من 7/10"
+   ],
    "legal": [
     "L-06: كل رد ذكاء اصطناعي عليه إفصاح إنه مولد بالذكاء الاصطناعي، من غير ذكر أسماء المزودين للزوار."
    ]
@@ -709,22 +749,23 @@
   },
   {
    "id": "languages",
-   "status": "ok",
-   "problems": [],
+   "status": "warn",
+   "problems": [
+    "المحركات مردتش على المترجم الذكي في آخر دورة"
+   ],
    "fixes": [],
    "ideas": [
     "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل",
-    "رفع نتيجة اللغات من 54/100: 0 تنسيق أرقام/تواريخ بلا لغة صريحة",
-    "المترجم الذكي لسه قدامه 278701 نص × لغة بالإنجليزي — بيكمل كل دورة"
+    "رفع نتيجة اللغات من 47/100: 0 تنسيق أرقام/تواريخ بلا لغة صريحة"
    ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-05T10:11:18Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/42008321636"
+    "at": "2026-12-09T16:28:24Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/48348542091"
    },
-   "reportAt": "2026-11-05T10:09:39.065Z",
-   "ageHours": 316.7
+   "reportAt": "2026-12-09T16:24:45.197Z",
+   "ageHours": 83.3
   },
   {
    "id": "localization_audit",
@@ -749,7 +790,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41815997286"
    },
    "reportAt": "2026-11-04T10:43:39.755Z",
-   "ageHours": 340.1
+   "ageHours": 929
   },
   {
    "id": "scent_behavior",
@@ -768,7 +809,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41972557957"
    },
    "reportAt": "2026-11-05T05:13:00.352Z",
-   "ageHours": 321.6
+   "ageHours": 910.5
   },
   {
    "id": "design_audit",
@@ -789,14 +830,19 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/42005646721"
    },
    "reportAt": "2026-11-04T06:07:22.242Z",
-   "ageHours": 344.7
+   "ageHours": 933.6
   },
   {
    "id": "design_expert",
-   "status": "warn",
-   "problems": [
-    "تقييم خبير التصميم متعدد التخصصات: 0/10"
-   ],
+   "status": "ok",
+   "problems": [],
+   "fixes": [],
+   "ideas": []
+  },
+  {
+   "id": "workspace_dev",
+   "status": "idle",
+   "problems": [],
    "fixes": [],
    "ideas": []
   },
@@ -816,7 +862,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/42005646721"
    },
    "reportAt": "2026-11-05T00:53:29.992Z",
-   "ageHours": 325.9
+   "ageHours": 914.8
   },
   {
    "id": "inspect",
@@ -840,7 +886,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41990058443"
    },
    "reportAt": "2026-11-05T07:50:50.590Z",
-   "ageHours": 319
+   "ageHours": 907.8
   },
   {
    "id": "service",
@@ -857,37 +903,41 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41985646005"
    },
    "reportAt": "2026-11-05T07:13:15.732Z",
-   "ageHours": 319.6
+   "ageHours": 908.5
   },
   {
    "id": "school",
    "status": "ok",
    "problems": [],
    "fixes": [],
-   "ideas": [],
+   "ideas": [
+    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل"
+   ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:47:30Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44326991817"
+    "at": "2026-11-18T14:57:02Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44328974075"
    },
-   "reportAt": "2026-11-18T14:42:35.838Z",
-   "ageHours": 0.1
+   "reportAt": "2026-11-18T14:52:48.779Z",
+   "ageHours": 588.8
   },
   {
    "id": "academy",
    "status": "ok",
    "problems": [],
    "fixes": [],
-   "ideas": [],
+   "ideas": [
+    "بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل"
+   ],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
     "at": "2026-11-05T09:52:31Z",
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/42004257870"
    },
-   "reportAt": "2026-11-18T14:42:35.838Z",
-   "ageHours": 0.1
+   "reportAt": "2026-11-18T14:52:48.779Z",
+   "ageHours": 588.8
   },
   {
    "id": "lab",
@@ -904,26 +954,22 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41987608256"
    },
    "reportAt": "2026-11-05T07:30:02.637Z",
-   "ageHours": 319.3
+   "ageHours": 908.2
   },
   {
    "id": "brain",
-   "status": "warn",
-   "problems": [
-    "التقرير متأخر (467 ساعة، المفروض كل 168)"
-   ],
-   "fixes": [
-    "إعادة تشغيل الروبوت"
-   ],
+   "status": "ok",
+   "problems": [],
+   "fixes": [],
    "ideas": [],
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-10-30T04:10:39Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/41001176679"
+    "at": "2026-12-09T12:51:46Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/48305482877"
    },
-   "reportAt": "2026-10-30T04:08:32.415Z",
-   "ageHours": 466.7
+   "reportAt": "2026-12-09T12:49:27.871Z",
+   "ageHours": 86.9
   },
   {
    "id": "doctor",
@@ -934,8 +980,8 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T13:16:47Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44312006395"
+    "at": "2026-11-19T19:15:17Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44596287175"
    }
   },
   {
@@ -957,7 +1003,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/42005646721"
    },
    "reportAt": "2026-11-02T10:26:46.359Z",
-   "ageHours": 388.4
+   "ageHours": 977.2
   },
   {
    "id": "live_check",
@@ -968,8 +1014,8 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:44:56Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44327242193"
+    "at": "2026-12-12T21:32:24Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49028628770"
    }
   },
   {
@@ -981,11 +1027,11 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-17T19:13:52Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44156198277"
+    "at": "2026-12-13T03:02:52Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49059445454"
    },
-   "reportAt": "2026-11-18T14:10:03.446Z",
-   "ageHours": 0.7
+   "reportAt": "2026-12-09T16:25:49.771Z",
+   "ageHours": 83.3
   },
   {
    "id": "intake",
@@ -996,11 +1042,11 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-17T19:20:04Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44157329728"
+    "at": "2026-12-13T03:10:10Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49060062137"
    },
-   "reportAt": "2026-10-18T09:51:46.407Z",
-   "ageHours": 749
+   "reportAt": "2026-12-02T23:22:09.049Z",
+   "ageHours": 244.3
   },
   {
    "id": "studio_bridge",
@@ -1015,7 +1061,7 @@
     "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44312463097"
    },
    "reportAt": "2026-10-23T23:57:18.960Z",
-   "ageHours": 614.9
+   "ageHours": 1203.7
   },
   {
    "id": "studio_zip",
@@ -1033,8 +1079,8 @@
    "lastRun": {
     "conclusion": "success",
     "status": "completed",
-    "at": "2026-11-18T14:24:04Z",
-    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/44322921252"
+    "at": "2026-12-13T03:09:29Z",
+    "url": "https://github.com/spculculat-oss/Sham-Perfume/actions/runs/49059445406"
    }
   },
   {
@@ -1144,9 +1190,9 @@
    "textAr": "2 ملاحظة تصميم مرئية — خبير التصميم يراعيها في التصورات الجديدة"
   },
   {
-   "from": "design_expert",
-   "to": "council",
-   "textAr": "تصميم شاهين يحتاج مراجعة — 0/10، 1 ملاحظة جودة؛ راجع التوجيه والمنهج قبل الدورة التالية"
+   "from": "finance",
+   "to": "secretary",
+   "textAr": "الإدارة المالية تحتاج مراجعة في اللوحة الخاصة؛ لا مبالغ أو بيانات طلبات في التقرير العام"
   },
   {
    "from": "inventory",
