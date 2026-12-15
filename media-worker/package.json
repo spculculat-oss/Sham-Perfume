@@ -1,0 +1,11 @@
+{
+  "name": "shaheen-media-worker",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "ffmpeg-skill": "4.40.16"
+  }
+}

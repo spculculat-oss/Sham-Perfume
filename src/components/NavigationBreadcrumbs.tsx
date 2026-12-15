@@ -24,6 +24,7 @@ import {
   Atom,
   ShoppingBag,
   Wand2,
+  Code2,
 } from 'lucide-react';
 import { wsText } from '../workspace/strings';
 import { SupportedLanguage } from '../types/i18n';
@@ -99,6 +100,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
     costing: { label: t('nav_costing', currentLang), icon: DollarSign },
     master_ai: { label: t('nav_ai_master', currentLang), icon: Bot },
     workspace: { label: wsText(currentLang, 'title'), icon: Wand2 },
+    developer_level: { label: pickArEn(currentLang, 'مستوى المطور الذكي', 'Next-level developer hub'), icon: Code2 },
     maceration_simulator: { label: L('aging_sim_full'), icon: Hourglass },
     library: { label: t('nav_library', currentLang), icon: BookMarked },
     guide: { label: t('nav_guide', currentLang), icon: BookOpen },

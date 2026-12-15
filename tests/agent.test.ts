@@ -271,4 +271,3 @@ test('web_search tool keeps safe public results through the agent request wrappe
   assert.ok(requests.every((url) => url.startsWith('https://html.duckduckgo.com/html/?')), requests.join('\n'));
   assert.deepEqual(output.untrustedSearchResults, [{ title: 'Oud guide', url: 'https://perfume.example/oud', snippet: 'A guide to agarwood and oud.' }]);
 });
-

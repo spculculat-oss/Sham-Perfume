@@ -144,6 +144,7 @@ const IslamicLibrary = lazyWithReload(() => import('./library/islamic/IslamicLib
 // «مساحة شاهين»: the general assistant (loaded only when opened — its document and code tools are heavy).
 const ShaheenWorkspace = lazyWithReload(() => import('./workspace/ShaheenWorkspace'));
 const EngineeringCalculator = lazyWithReload(() => import('./components/EngineeringCalculator'));
+const DeveloperLevel = lazyWithReload(() => import('./components/DeveloperLevel').then((m) => ({ default: m.DeveloperLevel })));
 
 const LOCAL_STORAGE_KEY = SAVED_FORMULAS_STORAGE_KEY;
 
@@ -1700,6 +1701,12 @@ export default function App() {
         {activeTab === 'academy' && (
           <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
             <PerfumeAcademy currentLang={currentLang} onNavigate={(tab) => navigateToTab(tab)} />
+          </Suspense>
+        )}
+
+        {activeTab === 'developer_level' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-700" aria-label="loading" /></div>}>
+            <DeveloperLevel currentLang={currentLang} onNavigate={(tab) => navigateToTab(tab)} />
           </Suspense>
         )}
 

@@ -575,7 +575,7 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
                     </Suspense>
                   )}
                   {tab === 'code' && <CodePanel lang={lang} editor={editor} setEditor={setEditor} />}
-                  {tab === 'files' && <FilesPanel lang={lang} onUseInChat={useInChat} onOpenCode={(l, code) => openEditor({ lang: l, code })} onEditImage={(b) => { setIncomingImage(b); setTab('images'); }} />}
+                  {tab === 'files' && <FilesPanel lang={lang} mediaEnabled={Boolean(status?.media)} onUseInChat={useInChat} onOpenCode={(l, code) => openEditor({ lang: l, code })} onEditImage={(b) => { setIncomingImage(b); setTab('images'); }} />}
                   {tab === 'images' && <ImagesPanel lang={lang} aiImages={status?.image === 'ai'} incoming={incomingImage} onIncomingUsed={clearIncoming} />}
                   {tab === 'auto' && <AutomationPanel lang={lang} />}
                   {tab === 'connect' && <ConnectPanel lang={lang} status={status} lastReply={lastReply} onOpenFiles={() => setTab('files')} />}
