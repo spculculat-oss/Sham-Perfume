@@ -9,6 +9,7 @@ import { HOME_PAGE, SEO_PAGES, type SeoFaq, type SeoPageDef } from './pages';
 import { escapeHtml, schemaTypes } from './audit';
 import type { SeoPageCopy } from './agentState';
 import lexicon from './lexicon.json';
+import { DEVELOPER_REPOSITORIES, DEVELOPER_RESOURCE_CHECKED_AT, DEVELOPER_RESOURCE_GROUPS, developerRepositoryUrl } from '../data/developerRepositories';
 
 export const escapeXml = (text: unknown) => String(text ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -229,6 +230,18 @@ function breadcrumbLd(page: SeoPageDef, siteUrl: string) {
   };
 }
 
+function renderDeveloperRepositoryDirectory() {
+  const checkedAt = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(`${DEVELOPER_RESOURCE_CHECKED_AT}T00:00:00Z`));
+  return `<section><h2>دليل المستودعات والمشاريع</h2>
+<p>الأرقام تحافظ على ترتيب القائمة المقدمة ولا تمثل ترتيباً حياً بالنجوم. كل بطاقة تفتح المصدر الأصلي على GitHub؛ افحص LICENSE والوثائق وآخر نشاط قبل الاستخدام.</p>
+${DEVELOPER_RESOURCE_GROUPS.map((group) => {
+    const resources = DEVELOPER_REPOSITORIES.filter((resource) => resource.group === group.id);
+    return `<h3>${escapeHtml(group.titleAr)}</h3><div class="cards">${resources.map((resource) => `<a class="card" href="${escapeHtml(developerRepositoryUrl(resource))}" target="_blank" rel="noopener noreferrer"><b>${String(resource.number).padStart(2, '0')}. ${escapeHtml(resource.name)}</b><span>${escapeHtml(resource.owner)}/${escapeHtml(resource.repo)} — ${escapeHtml(resource.descriptionAr)}${resource.archived ? ` · مؤرشف عند التحقق في ${escapeHtml(checkedAt)}` : ''}</span></a>`).join('')}</div>`;
+  }).join('')}
+</section>`;
+}
+
 export interface ToolPageOptions { siteUrl: string; override?: SeoPageCopy; now?: Date }
 export function renderToolPage(page: SeoPageDef, options: ToolPageOptions): string {
   const siteUrl = options.siteUrl;
@@ -295,6 +308,7 @@ ${(page.intro.slice(1).length ? page.intro.slice(1) : page.intro).map((p) => `<p
 <section><h2>أسئلة شائعة</h2>
 <div class="faq">${faq.map((f) => `<details><summary>${escapeHtml(f.q)}</summary><p>${escapeHtml(f.a)}</p></details>`).join('')}</div>
 </section>
+${page.id === 'developer_level' ? renderDeveloperRepositoryDirectory() : ''}
 <div class="note"><b>تنبيه</b> المحتوى هنا تعريفي أو إرشادي بحسب موضوع الصفحة؛ راجع المصدر والبيانات الأصلية قبل اتخاذ قرار عملي.</div>
 ${related.length ? `<section><h2>أدوات مرتبطة</h2><div class="cards">${related.map((r) => `<a class="card" href="${escapeHtml(absoluteUrl(r.path, siteUrl))}"><b>${escapeHtml(r.h1)}</b><span>${escapeHtml(r.description.slice(0, 110))}…</span></a>`).join('')}</div></section>` : ''}
 <p class="small">آخر تحديث: ${escapeHtml(now.toISOString().slice(0, 10))} · <a href="${escapeHtml(appUrl(siteUrl, 'store'))}">متجر شام</a> · <a href="${escapeHtml(absoluteUrl('p/', siteUrl))}">كل المنتجات</a> · <a href="${escapeHtml(absoluteUrl('media/', siteUrl))}">الملف الإعلامي</a></p>
@@ -555,6 +569,7 @@ const HOME_TOOL_LINKS: { id: string; note: string }[] = [
   { id: 'perfume_atlas', note: 'أطلس لاستكشاف العائلات والاتجاهات العطرية.' },
   { id: 'perfumer_game', note: 'تحديات تفاعلية للتدرب على مزج النوتات.' },
   { id: 'islamic_library', note: 'مكتبة التراث والمواد المعرفية المرتبطة بالعطور.' },
+  { id: 'developer_level', note: '٤٠ مستودعاً برمجياً في مسارات تعلّم وبناء وذكاء اصطناعي.' },
 ];
 
 const homeLink = (id: string, note: string) => {
@@ -593,6 +608,9 @@ export function renderHomeFallback(): string {
     homeSection('استوديوهات متقدمة ومكتبة التراث',
       `<p style="line-height:1.95;margin:12px 0">للتجربة الأعمق، انتقل إلى مختبر تركيب وتحليل المكونات، أو استوديو الصوت، أو تحليلات التركيبات وأطلس العطور وتحدي المزج. وتجد في مكتبة التراث قسماً مستقلاً للقراءة والبحث.</p>`
         + homeList(['molecule_studio', 'studio_voice', 'perfumer_analytics', 'perfume_atlas', 'perfumer_game', 'islamic_library'])),
+    homeSection('مستوى المطور الذكي',
+      `<p style="line-height:1.95;margin:12px 0">ولمن يريد التوسع في البرمجة والذكاء الاصطناعي، جهزنا دليلاً مستقلاً يربط ٤٠ مستودعاً بمسارات عملية من أساسيات التطوير إلى الأنظمة والوكلاء. الأرقام تحفظ ترتيب القائمة ولا تمثل ترتيباً حياً؛ راجع ترخيص كل مشروع ومصدره قبل الاستخدام.</p>`
+        + homeList(['developer_level'])),
     homeSection('كيف تبدأ في ثلاث خطوات؟',
       `<ol style="margin:12px 0 0;padding:0 18px 0 0;line-height:1.95">`
         + `<li>اختر التركيز والحجم: حدد سعة الزجاجة ونسبة الزيت، مثل EDP أو EDT، وراجع الكميات التي تظهر لك.</li>`

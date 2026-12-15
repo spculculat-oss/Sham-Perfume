@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, LibraryBig } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Code2, LibraryBig } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { cosmeticsText, type CosmeticsUiKey } from '../لغات/cosmeticsL10n';
 import { pickArEn } from '../لغات/localize';
@@ -45,6 +45,16 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
         {card('perfumes', ct('navPerfumes'), ct('perfumeCardText'), 'amber', '🌹', 'perfumes')}
         {card('cosmetics', ct('sectionCosmetics'), ct('cosmeticCardText'), 'rose', '🧴', 'cosmetics')}
       </div>
+      <button type="button" onClick={() => onNavigate('developer_level')} data-testid="gateway-developer-level"
+        className="group flex w-full items-center gap-3 rounded-3xl border border-indigo-800 bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 p-5 text-start text-white shadow-xs transition hover:border-cyan-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-700">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-cyan-200/30 bg-white/5 text-cyan-200"><Code2 className="h-6 w-6" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg font-black">{pickArEn(currentLang, 'المستوى الجديد: المطور الذكي', 'Next level: the smart developer')}</span>
+          <span className="block text-xs leading-5 text-indigo-100/85 sm:text-sm">{pickArEn(currentLang, '٤٠ مستودع GitHub في مسارات تعلّم وبناء وأدوات ذكاء اصطناعي — مع روابط للمصادر الأصلية.', '40 GitHub repositories arranged into learning, building, and AI-tool paths—with links to the original sources.')}</span>
+        </span>
+        <span className="hidden rounded-full border border-cyan-200/30 bg-cyan-100/10 px-3 py-1 text-xs font-black text-cyan-100 sm:inline-flex">40</span>
+        <Arrow className="h-5 w-5 shrink-0 text-cyan-200 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </button>
       <a href={ISLAMIC_LIBRARY_HASH} data-testid="gateway-islamic-library"
         onClick={(event) => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;

@@ -12,14 +12,16 @@ import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, conver
  *   /api/workspace/image    an image made or edited by the AI platform (503 NO_IMAGE_ENGINE → an honest unavailable message; no external generator fallback)
  *   /api/workspace/video/*  real moving footage from the professional video engine (off until the owner turns it on;
  *                           see server/videoEngine.ts)
+ *   /api/workspace/media/ticket  short-lived operation-scoped capability for direct upload to the isolated FFmpeg MCP worker
  *   /api/workspace/owner/*  the owner's own Notion and Slack (Bearer SHAM_ADMIN_TOKEN; keys stay on the server)
- * Code runs, files, documents, image editing and reading aloud happen in the visitor's browser (src/workspace):
- * nothing of the visitor's files is stored here.
+ * Code, ordinary files, documents, image editing and reading aloud stay in the visitor's browser (src/workspace).
+ * A media file is sent to the worker only when the visitor chooses a processing operation, then its temp directory is removed.
  */
 import express from 'express';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import { SaxesParser } from 'saxes';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { issueMediaTicket, isMediaOperation, mediaWorkerConfig, MEDIA_MAX_UPLOAD_BYTES, MEDIA_TICKET_TTL_SECONDS } from '../media-worker/tickets.mjs';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import type { EngineHealth } from './core/engineHealth';
@@ -996,7 +998,9 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
         temperature: task === 'plan' ? 0.2 : json ? 0.5 : plain ? 0.4 : 0.6, maxTokens: task === 'plan' ? 1200 : task === 'graphic' ? 900 : task === 'storyboard' || task === 'bot' ? 2500 : task === 'site' ? 8000 : 6000, maxChars: 60_000,
         onFailure: (kind, status) => { failed = { kind, status }; },
         // «بحث جوجل»: in a chat, Gemini searches Google itself whenever the answer needs it.
-        ...(task === 'chat' && !plain && (googleHelps(lastQuestion, profile) || liveQuestion || body.search === true) ? { googleSearch: true, onSources: (found: { title: string; url: string }[]) => {
+        // Explicit/live searches already went through the shared web gate above; don't make a second
+        // provider search while the model is drafting the answer from those returned sources.
+        ...(task === 'chat' && !plain && !liveQuestion && body.search !== true && googleHelps(lastQuestion, profile) ? { googleSearch: true, onSources: (found: { title: string; url: string }[]) => {
           for (const f of found) if (!sources.some((x) => x.url === f.url)) sources.push({ ...f, snippet: '' });
           onEvent?.({ type: 'sources', sources });
         } } : {}),
@@ -1093,7 +1097,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
   const lookup = options.lookup || defaultLookup;
   const router = express.Router();
   router.use(express.json({ limit: '4mb' }));
-  const limits = { ask: new RateLimiter(30, 60_000), search: new RateLimiter(20, 60_000), read: new RateLimiter(20, 60_000), image: new RateLimiter(8, 60_000), vision: new RateLimiter(10, 60_000), owner: new RateLimiter(30, 60_000), video: new RateLimiter(3, 60 * 60_000), videoPoll: new RateLimiter(120, 60_000) };
+  const limits = { ask: new RateLimiter(30, 60_000), search: new RateLimiter(20, 60_000), read: new RateLimiter(20, 60_000), image: new RateLimiter(8, 60_000), vision: new RateLimiter(10, 60_000), owner: new RateLimiter(30, 60_000), video: new RateLimiter(3, 60 * 60_000), videoPoll: new RateLimiter(120, 60_000), mediaTicket: new RateLimiter(6, 60_000) };
   const budget = options.videoBudget || new DailyBudget();
   const fail = (res: express.Response, error: unknown) => {
     if (error instanceof VideoError && error.detail) console.warn(`[workspace] video engine: ${error.code} ${error.detail}`);
@@ -1115,7 +1119,23 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
       image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
+      media: Boolean(mediaWorkerConfig(env)),
+
     });
+  });
+  // Short-lived, one-operation capability: media bytes go straight to the isolated worker, not through Vercel's body limit.
+  router.post('/media/ticket', limited('mediaTicket'), (req, res) => {
+    const worker = mediaWorkerConfig(env);
+    if (!worker) { res.status(503).json({ error: 'Media processing is not configured', code: 'MEDIA_WORKER_NOT_CONFIGURED' }); return; }
+    const operation = req.body?.operation;
+    if (!isMediaOperation(operation)) { res.status(400).json({ error: 'Unsupported media operation', code: 'BAD_MEDIA_OPERATION' }); return; }
+    const suppliedVisitor = typeof req.get('x-sham-visitor') === 'string' ? req.get('x-sham-visitor')!.trim() : '';
+    const subject = /^[A-Za-z0-9_-]{8,64}$/.test(suppliedVisitor)
+      ? suppliedVisitor
+      : createHash('sha256').update(clientKey(req)).digest('hex').slice(0, 32);
+    const token = issueMediaTicket({ signingKey: worker.signingKey, operation, subject });
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(201).json({ url: worker.endpoint, token, operation, maxFileBytes: MEDIA_MAX_UPLOAD_BYTES, expiresIn: MEDIA_TICKET_TTL_SECONDS });
   });
   // The same turn, written live: stages, sources, then the reply in pieces, then the final (polished) reply.
   router.post('/ask/stream', limited('ask'), async (req, res) => {

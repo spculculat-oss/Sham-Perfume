@@ -9,12 +9,14 @@
  *
  * Env: VISITORS (1000), SPREAD_S (seconds over which they arrive, 5), PROVIDER_RPM (per model per
  * minute, 2000), LATENCY_MS ("1200-3500"), PRESET_SHARE (0.6 = share asking a suggested question),
- * NAT_IPS (0 = every visitor has its own IP), JSON=1 prints a machine-readable summary.
+ * NAT_IPS (0 = every visitor has its own IP), SHAM_AI_MAX_CONCURRENT / SHAM_AI_MAX_QUEUE /
+ * SHAM_AI_QUEUE_WAIT_SECONDS (the per-instance front-door guard), JSON=1 prints a machine-readable summary.
  */
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { Repository } from '../server/core/repository';
 import { MemoryStore } from '../server/core/store';
+import { AiAdmissionGate, aiAdmissionConfig, createAiAdmissionMiddleware } from '../server/core/aiAdmission';
 import { createShaheenRouter } from '../server/shaheen';
 
 const VISITORS = Number(process.env.VISITORS || 1000);
@@ -66,6 +68,8 @@ const fakeFetch = (async (input: string | URL | Request, init?: RequestInit) => 
 // ---------- server under test ----------
 const app = express();
 app.set('trust proxy', 1);
+const admission = new AiAdmissionGate(aiAdmissionConfig(process.env));
+app.use(createAiAdmissionMiddleware(admission)); // same pre-body-parser guard as the deployed API
 app.use(express.json({ limit: '128kb' }));
 app.use('/api', createShaheenRouter({ repo: new Repository(new MemoryStore(), {}), env: { GEMINI_API_KEY: 'load-test-key' }, fetch: fakeFetch }));
 const server = app.listen(0, '127.0.0.1');
@@ -116,6 +120,7 @@ const summary = {
   answered: answered.length, answeredPct: Math.round(answered.length / VISITORS * 1000) / 10,
   failures, latencyMs: { p50: pct(lat, 0.5), p95: pct(lat, 0.95), max: lat.at(-1) || 0 },
   retriedVisitors: outcomes.filter((o) => o.attempts > 1).length,
+  admission: admission.snapshot(),
   provider: { calls: stats.calls, answered: stats.ok, refused429: stats.refused429, modelListCalls: stats.listCalls, maxConcurrent: stats.maxInFlight },
   wallS: Math.round((Date.now() - t0) / 100) / 10,
 };

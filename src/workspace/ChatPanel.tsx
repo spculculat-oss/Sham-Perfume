@@ -40,8 +40,7 @@ import {
   type LiveDisplayState, type LivePanelTab,
 } from './LiveInfoPanel';
 import { extractLiveInfo } from './liveInfo';
-import { shouldUseAutonomousAgent } from '../utils/agentIntent';
-import { needsLiveWeb } from '../utils/liveWeb';
+import { workspaceChatRoute } from './chatRouting';
 import { createStreamBatch } from './streamBatch';
 
 /**
@@ -285,7 +284,8 @@ export function ChatPanel({
   voiceSendRef.current = (text) => send(text, true);
 
   const ask = async (text: string, opts?: { forceWeb?: boolean; baseItems?: ChatItem[] }) => {
-    const useWeb = opts?.forceWeb ?? (web || needsLiveWeb(text) || shouldUseAutonomousAgent(text));
+    const route = workspaceChatRoute(text, { webEnabled: web, forceWeb: opts?.forceWeb });
+    const useWeb = route.useWeb;
     const history = opts?.baseItems ?? items;
     const files = opts?.baseItems ? [] : attachments;
     const next: ChatItem[] = [...history, { role: 'user', text, ...(files.length ? { files: files.map((f) => f.name) } : {}) }];
@@ -324,10 +324,9 @@ export function ChatPanel({
       setStage(useWeb ? 'searching_web' : deep ? 'deep_thinking' : 'thinking');
       let out: { reply: string; sources: WsSource[] };
       try {
-        if (useWeb) {
-          // Research turns use the same bounded autonomous tool loop as Shahin's main chat:
-          // the agent chooses searches, reads public sources and returns citations.
-          setStage('searching_web');
+        if (route.useAgent) {
+          // Multi-step research uses the autonomous tools. A selected web toggle instead stays on the
+          // regular streaming path below, which searches through the shared gate before drafting.
           const historyForAgent: Array<{ role: 'user' | 'assistant'; text: string; sources?: Array<{ title: string; url: string }> }> = [];
           let historyBudget = 16_000;
           let sourceBudget = 5;
@@ -360,7 +359,7 @@ export function ChatPanel({
             sources: (result.sources || []).map((source) => ({ ...source, snippet: '' })),
           };
         } else {
-          out = await askStream({ messages, language: replyLanguage, context: files, ...(deep ? { deep: true } : {}) }, (event) => {
+          out = await askStream({ messages, language: replyLanguage, context: files, ...(useWeb ? { search: true } : {}), ...(deep ? { deep: true } : {}) }, (event) => {
             if (controller.signal.aborted) return;
             if (event.type === 'stage') setStage(event.stage === 'searching' ? 'searching_web' : event.stage === 'thinking' ? 'deep_thinking' : event.stage === 'reviewing' ? 'reviewing' : 'writing');
             else if (event.type === 'sources') { draftSources = event.sources; if (event.sources.length) draftBatch.schedule(); }

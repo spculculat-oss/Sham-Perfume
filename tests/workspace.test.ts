@@ -121,9 +121,10 @@ test('workspace routes: status names no vendor; empty input is 400; no engine is
   const offline = (async () => { throw new Error('no network'); }) as typeof fetch;
   await withServer({ SHAM_ADMIN_TOKEN: 'a-long-admin-token-123' }, offline, async (base) => {
     const status = await (await fetch(`${base}/status`)).json() as Record<string, unknown>;
-    assert.deepEqual(Object.keys(status).sort(), ['ai', 'image', 'notion', 'search', 'slack', 'video', 'videoLeft']);
+    assert.deepEqual(Object.keys(status).sort(), ['ai', 'image', 'media', 'notion', 'search', 'slack', 'video', 'videoLeft']);
     assert.equal(status.ai, false);
     assert.equal(status.image, 'off');
+    assert.equal(status.media, false);
     assert.equal((await post(`${base}/search`, { q: '  ' })).status, 400);
     assert.equal((await post(`${base}/image`, { prompt: '' })).status, 400);
     const image = await post(`${base}/image`, { prompt: 'a cat' });
@@ -173,6 +174,43 @@ test('workspace routes: web references stay hidden unless the visitor asks for t
     assert.ok(limited.some((r) => r.status === 429), 'the ask route is rate limited');
   });
   assert.ok(calls.some((u) => u.includes('openai')));
+});
+
+test('an explicit workspace web search uses one shared-gate lookup, then Gemini drafts without launching a second search', async () => {
+  const lookups: Array<Record<string, unknown>> = [];
+  const webGate: WorkspaceWebGate = {
+    async fetch(body) {
+      lookups.push(body as Record<string, unknown>);
+      return {
+        kind: 'search', answer: 'SearXNG found public oud references.',
+        sources: [{ title: 'Oud reference', url: 'https://perfume.example/oud', snippet: 'Oud comes from agarwood.' }],
+        via: 'web', cached: false, at: new Date().toISOString(),
+      };
+    },
+  };
+  const modelBodies: Array<Record<string, unknown>> = [];
+  const fetcher = (async (_url: string, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
+    modelBodies.push(body);
+    return Response.json({ candidates: [{ content: { parts: [{ text: 'Oud is an aromatic resinous material from agarwood.' }] } }] });
+  }) as typeof fetch;
+  await withServer({ GEMINI_API_KEY: 'gemini-test-key' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, {
+      messages: [{ role: 'user', text: 'What is oud?' }], language: 'en', search: true,
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.match(result.reply, /agarwood/);
+    assert.equal(result.sources[0]?.url, 'https://perfume.example/oud');
+  }, webGate);
+  assert.equal(lookups.length, 1);
+  assert.equal(lookups[0]?.kind, 'search');
+  assert.equal(lookups[0]?.bot, 'shaheen_workspace');
+  assert.equal(modelBodies.length, 1, 'the shared search result is drafted in one model call');
+  assert.equal(modelBodies[0]?.tools, undefined, 'Gemini drafts from the SearXNG-gate findings rather than launching Google Search again');
+  const contents = modelBodies[0]?.contents as Array<{ parts?: Array<{ text?: string }> }>;
+  assert.match(contents.at(-1)?.parts?.[0]?.text || '', /Oud reference/);
+  assert.match(contents.at(-1)?.parts?.[0]?.text || '', /SearXNG found public oud references/);
 });
 
 test('workspace chat, search and page reading all use the shared internet gateway', async () => {
@@ -652,4 +690,3 @@ test('keyless agent search returns parsed public sources without a configured AP
   ]);
   assert.ok(requests.length > 0 && requests.every((url) => url.startsWith('https://html.duckduckgo.com/html/')));
 });
-
