@@ -41,7 +41,7 @@ export function lineDropped(error: unknown): boolean {
   const name = (error as { name?: string } | null)?.name;
   return error instanceof TypeError || name === 'TimeoutError' || name === 'NetworkError' || name === 'AbortError';
 }
-export function ask(body: { messages: WsMessage[]; language: SupportedLanguage; task?: 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks'; context?: WsContextFile[]; search?: boolean; deep?: boolean }, signal?: AbortSignal) {
+export function ask(body: { messages: WsMessage[]; language: SupportedLanguage; task?: 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks' | 'blender'; context?: WsContextFile[]; search?: boolean; deep?: boolean }, signal?: AbortSignal) {
   return requestApi<{ reply: string; sources: WsSource[] }>('/api/workspace/ask', { ...json(body), signal }, body.deep ? 120_000 : 75_000);
 }
 export type AskStreamEvent =
