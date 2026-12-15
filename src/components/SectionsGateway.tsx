@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, LibraryBig } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LibraryBig, Radio } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { cosmeticsText, type CosmeticsUiKey } from '../لغات/cosmeticsL10n';
 import { pickArEn } from '../لغات/localize';
@@ -14,61 +14,166 @@ interface Props {
 /**
  * The top-level home gateway only chooses a destination. Detailed tool discovery lives in the relevant hub below,
  * so the visitor does not see the same shortcuts in two consecutive navigation blocks.
+ * Styled as 7lol-inspired dark obsidian stage windows with live luxury amber-gold signal viewports.
  */
 export function SectionsGateway({ currentLang, onNavigate }: Props) {
   const ct = (k: CosmeticsUiKey) => cosmeticsText(currentLang, k);
   const Arrow = SUPPORTED_LANGUAGES.find((l) => l.code === currentLang)?.dir === 'rtl' ? ArrowLeft : ArrowRight;
+
   const card = (
     tab: string, title: string, text: string, tone: 'amber' | 'rose', emoji: string, id: string,
-  ) => (
-    <article data-testid={`gateway-${id}`} className={`relative overflow-hidden rounded-3xl border p-6 sm:p-7 shadow-xs flex flex-col gap-4 ${
-      tone === 'amber' ? 'border-amber-200 bg-gradient-to-br from-amber-50 via-white to-stone-50' : 'border-rose-200 bg-gradient-to-br from-rose-50 via-white to-pink-50'}`}>
-      <div className="flex items-center gap-3">
-        <span className="text-4xl" aria-hidden>{emoji}</span>
-        <h2 className="text-xl sm:text-2xl font-black text-stone-900">{title}</h2>
-      </div>
-      <p className="text-sm text-stone-600 leading-relaxed">{text}</p>
-      <button type="button" onClick={() => onNavigate(tab)}
-        className={`mt-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl text-white text-sm font-black cursor-pointer shadow-xs ${
-          tone === 'amber' ? 'bg-amber-800 hover:bg-amber-900' : 'bg-rose-700 hover:bg-rose-800'}`}>
-        {ct('enter')} <Arrow className="w-4 h-4" />
-      </button>
-    </article>
-  );
+  ) => {
+    const idx = tone === 'amber' ? '01' : '02';
+    const sysTag = tone === 'amber' ? 'PERFUME · ATELIER OS' : 'COSMETICS · LAB OS';
+    return (
+      <article
+        data-testid={`gateway-${id}`}
+        onClick={() => onNavigate(tab)}
+        className="sham-stage-card group relative overflow-hidden rounded-[22px] p-4 sm:p-5 flex flex-col gap-4 cursor-pointer"
+      >
+        {/* Live Mini Stage Viewport */}
+        <div className="sham-stage-vis relative h-[112px] rounded-[14px] p-3 flex flex-col justify-between overflow-hidden">
+          <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-65" viewBox="0 0 360 112" aria-hidden="true">
+            <path
+              d="M24 84 C 110 84, 130 34, 210 46 S 295 76, 338 28"
+              fill="none"
+              stroke={tone === 'amber' ? '#f59e0b' : '#fb7185'}
+              strokeWidth="1.3"
+              className="sham-wire-dash"
+            />
+            <circle cx="96" cy="66" r="3" fill={tone === 'amber' ? '#fbbf24' : '#fda4af'} className="sham-signal-dot" />
+            <circle cx="210" cy="46" r="3.5" fill={tone === 'amber' ? '#ff6a2b' : '#f43f5e'} className="sham-signal-dot" />
+            <circle cx="338" cy="28" r="3" fill={tone === 'amber' ? '#f59e0b' : '#fb7185'} />
+          </svg>
+
+          <div className="relative z-10 flex items-center justify-between gap-2 text-[11px]">
+            <span dir="ltr" className="font-mono font-bold text-amber-400">
+              {idx} — {sysTag}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3a2e25] bg-[#15100c]/90 px-2.5 py-0.5 text-[10px] font-mono text-[#d9cfc3]">
+              <Radio className="w-2.5 h-2.5 text-emerald-400" />
+              <span>LIVE</span>
+            </span>
+          </div>
+
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="grid place-items-center w-11 h-11 rounded-xl border border-amber-500/35 bg-[#17110c] text-2xl shadow-md shrink-0" aria-hidden>
+                {emoji}
+              </span>
+              <h2 className="text-lg sm:text-xl font-black text-[#f4ece2] group-hover:text-amber-300 transition-colors truncate">
+                {title}
+              </h2>
+            </div>
+            <div dir="ltr" className="hidden sm:flex items-end gap-1 h-7 px-1 border-b border-[#3a2e25] shrink-0">
+              <span className="w-1.5 h-4 rounded-t bg-amber-500/80 sham-spec-bar-1" />
+              <span className="w-1.5 h-6 rounded-t bg-amber-400 sham-spec-bar-2" />
+              <span className="w-1.5 h-3.5 rounded-t bg-orange-500/80 sham-spec-bar-3" />
+              <span className="w-1.5 h-5 rounded-t bg-amber-300 sham-spec-bar-4" />
+            </div>
+          </div>
+        </div>
+
+        <p className="text-sm text-[#b7aa99] leading-relaxed px-1">{text}</p>
+
+        <div className="mt-auto pt-2 border-t border-[#261d17] flex items-center justify-between gap-3 px-1">
+          <span dir="ltr" className="font-mono text-[11px] text-[#7c6f62]">
+            #{id.toUpperCase()} · READY
+          </span>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onNavigate(tab); }}
+            className="sham-bone-pill inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-black cursor-pointer shadow-sm"
+          >
+            <span>{ct('enter')}</span>
+            <Arrow className="w-4 h-4" />
+          </button>
+        </div>
+      </article>
+    );
+  };
+
   return (
-    <section className="mb-8 space-y-5" data-testid="sections-gateway">
-      <div className="text-center space-y-2">
-        <h1 className="text-2xl sm:text-3xl font-black text-stone-900">{ct('homeTitle')}</h1>
-        <p className="text-sm text-stone-600 max-w-2xl mx-auto">{ct('homeSubtitle')}</p>
+    <section className="sham-stage-shell mb-8 rounded-[28px] p-5 sm:p-7 space-y-5 shadow-2xl" data-testid="sections-gateway">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#2a211b] pb-4">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] text-amber-400">
+            <span className="h-px w-6 bg-amber-500" />
+            <span>00 — SHAM COMMAND STAGE</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#f4ece2]">{ct('homeTitle')}</h1>
+          <p className="text-xs sm:text-sm text-[#a39787] max-w-2xl">{ct('homeSubtitle')}</p>
+        </div>
+        <div dir="ltr" className="flex items-center gap-4 font-mono text-xs text-[#a39787]">
+          <div>
+            <b className="block text-lg text-[#f4ece2]">04</b>
+            <span className="text-[10px]">DOMAINS</span>
+          </div>
+          <span className="h-7 w-px bg-[#2a211b]" />
+          <div>
+            <b className="block text-lg text-amber-400">24/7</b>
+            <span className="text-[10px]">LIVE SYNC</span>
+          </div>
+        </div>
       </div>
+
       <div className="grid md:grid-cols-2 gap-4">
         {card('perfumes', ct('navPerfumes'), ct('perfumeCardText'), 'amber', '🌹', 'perfumes')}
         {card('cosmetics', ct('sectionCosmetics'), ct('cosmeticCardText'), 'rose', '🧴', 'cosmetics')}
       </div>
-      <a href={ISLAMIC_LIBRARY_HASH} data-testid="gateway-islamic-library"
-        onClick={(event) => {
-          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-          event.preventDefault();
-          onNavigate(ISLAMIC_LIBRARY_HASH.slice(1));
-        }}
-        className="w-full flex items-center gap-3 sm:gap-4 rounded-3xl border border-emerald-900 bg-gradient-to-br from-emerald-950 via-teal-950 to-emerald-900 p-5 text-start text-amber-50 shadow-xs hover:border-amber-500 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700">
-        <span className="grid place-items-center w-12 h-12 shrink-0 rounded-xl border border-amber-300/45 bg-amber-100/10 text-amber-200"><LibraryBig className="w-6 h-6" aria-hidden="true" /></span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-lg sm:text-xl font-black">{pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en)}</span>
-          <span className="block text-xs sm:text-sm text-amber-50/85 leading-relaxed">{pickArEn(currentLang, 'افتح المصحف، أو اختر كتابًا من أرفف التفسير والحديث والفقه والسيرة.', 'Open the Quran or choose a book from the tafsir, hadith, fiqh and seerah shelves.')}</span>
-        </span>
-        <Arrow className="w-5 h-5 shrink-0 text-amber-200" aria-hidden="true" />
-      </a>
-      {/* «مساحة شاهين»: the general assistant — open to any subject, not only perfume and cosmetics. */}
-      <button type="button" onClick={() => onNavigate('workspace')} data-testid="gateway-workspace"
-        className="w-full flex items-center gap-4 rounded-3xl border border-violet-200 bg-gradient-to-br from-stone-900 via-stone-800 to-violet-900 p-5 text-start text-white shadow-xs hover:shadow-md cursor-pointer">
-        <span className="text-4xl" aria-hidden>🦅</span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-lg sm:text-xl font-black">{wsText(currentLang, 'title')}</span>
-          <span className="block text-xs sm:text-sm text-violet-100/90 leading-relaxed">{wsText(currentLang, 'subtitle')}</span>
-        </span>
-        <Arrow className="w-5 h-5 shrink-0" />
-      </button>
+
+      <div className="grid md:grid-cols-2 gap-4">
+        <a
+          href={ISLAMIC_LIBRARY_HASH}
+          data-testid="gateway-islamic-library"
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+            event.preventDefault();
+            onNavigate(ISLAMIC_LIBRARY_HASH.slice(1));
+          }}
+          className="sham-stage-card group flex items-center gap-3.5 sm:gap-4 rounded-[20px] p-4 sm:p-5 text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-500"
+        >
+          <span className="grid place-items-center w-12 h-12 shrink-0 rounded-2xl border border-amber-400/40 bg-[#17110c] text-amber-300 shadow-md">
+            <LibraryBig className="w-6 h-6" aria-hidden="true" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span dir="ltr" className="block font-mono text-[10px] text-amber-400 mb-0.5">03 — HERITAGE &amp; BOOKS</span>
+            <span className="block text-base sm:text-lg font-black text-[#f4ece2] group-hover:text-amber-300 transition-colors">
+              {pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en)}
+            </span>
+            <span className="block text-xs text-[#a39787] leading-relaxed line-clamp-2 mt-0.5">
+              {pickArEn(currentLang, 'افتح المصحف، أو اختر كتابًا من أرفف التفسير والحديث والفقه والسيرة.', 'Open the Quran or choose a book from the tafsir, hadith, fiqh and seerah shelves.')}
+            </span>
+          </span>
+          <span className="sham-bone-pill shrink-0 w-9 h-9 rounded-full grid place-items-center">
+            <Arrow className="w-4 h-4" aria-hidden="true" />
+          </span>
+        </a>
+
+        {/* «مساحة شاهين»: the general assistant — open to any subject, not only perfume and cosmetics. */}
+        <button
+          type="button"
+          onClick={() => onNavigate('workspace')}
+          data-testid="gateway-workspace"
+          className="sham-stage-card group flex items-center gap-3.5 sm:gap-4 rounded-[20px] p-4 sm:p-5 text-start cursor-pointer"
+        >
+          <span className="grid place-items-center w-12 h-12 shrink-0 rounded-2xl border border-amber-400/40 bg-[#17110c] text-2xl shadow-md" aria-hidden>
+            🦅
+          </span>
+          <span className="flex-1 min-w-0">
+            <span dir="ltr" className="block font-mono text-[10px] text-amber-400 mb-0.5">04 — SHAHEEN WORKSPACE · PULSE30</span>
+            <span className="block text-base sm:text-lg font-black text-[#f4ece2] group-hover:text-amber-300 transition-colors">
+              {wsText(currentLang, 'title')}
+            </span>
+            <span className="block text-xs text-[#a39787] leading-relaxed line-clamp-2 mt-0.5">
+              {wsText(currentLang, 'subtitle')}
+            </span>
+          </span>
+          <span className="sham-bone-pill shrink-0 w-9 h-9 rounded-full grid place-items-center">
+            <Arrow className="w-4 h-4" aria-hidden="true" />
+          </span>
+        </button>
+      </div>
     </section>
   );
 }

@@ -104,6 +104,7 @@ import { lazy, Suspense } from 'react';
 // «جديد من جوجل استوديو»: the portal windows as a 3D room — an extra view, loaded only when picked.
 const HomeARPortals = lazy(() => import('./HomeARPortals').then((m) => ({ default: m.HomeARPortals })));
 import type { ARPortalItem } from './HomeARPortals';
+import { PortalLiveStageWindow } from './PortalLiveStageWindow';
 import { loadLiveNews, relativeTime, type NewsFile } from '../utils/liveNews';
 import { PORTAL_L10N as PORTAL_L10N_BASE, NEWS_L10N_A, NewsL10N } from '../لغات/hubL10n';
 
@@ -1603,27 +1604,28 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         </div>
       </section>
 
-      {/* Guided fragrance journey: make the first useful action obvious without removing any existing portal. */}
-      <section aria-labelledby="sham-journey-title" className="rounded-3xl border border-amber-200/70 bg-gradient-to-br from-amber-50 via-white to-stone-50 p-4 sm:p-6 shadow-sm">
-        <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+      {/* Guided fragrance journey: 7lol-inspired connected obsidian pipeline stage (01 → 02 → 03 → 04). */}
+      <section aria-labelledby="sham-journey-title" className="sham-stage-shell relative overflow-hidden rounded-[26px] p-5 sm:p-6 shadow-2xl">
+        <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between border-b border-[#2a211b] pb-4">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-800">
-              {pickArEn(currentLang, 'رحلتك في صناعة العطر', 'Your fragrance journey')}
+            <p className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-amber-400">
+              <span className="h-px w-6 bg-amber-500" />
+              <span>{pickArEn(currentLang, 'رحلتك في صناعة العطر', 'Your fragrance journey')}</span>
             </p>
-            <h2 id="sham-journey-title" className="mt-1 text-lg sm:text-xl font-extrabold text-stone-900">
+            <h2 id="sham-journey-title" className="mt-1 text-lg sm:text-xl font-extrabold text-[#f4ece2]">
               {pickArEn(currentLang, 'ابدأ من هنا — خطوة بخطوة', 'Start here — one step at a time')}
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-stone-600">
+            <p className="mt-1 text-xs sm:text-sm text-[#a39787]">
               {pickArEn(currentLang, 'كل أدواتك الأساسية في مسار واحد واضح، من أول فكرة لحد تجهيز الوصفة.', 'Your essential tools in one clear path, from the first idea to a production-ready formula.')}
             </p>
           </div>
-          <span className="hidden sm:inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-amber-900">
-            <CheckCircle2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[#3a2e25] bg-[#15100c] px-3.5 py-1.5 text-[11px] font-semibold text-amber-300">
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
             {pickArEn(currentLang, 'مناسب للمبتدئ والمحترف', 'For beginners and professionals')}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             {
               step: '01',
@@ -1659,32 +1661,37 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               type="button"
               data-testid={`home-journey-${step}`}
               onClick={() => onNavigate(action)}
-              className="group flex min-h-[104px] items-start gap-3 rounded-2xl border border-stone-200 bg-white/90 p-3 text-start shadow-xs transition-all hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+              className="sham-stage-card group flex min-h-[112px] items-start gap-3 rounded-[18px] p-3.5 text-start cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-900 transition-colors group-hover:bg-amber-200">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/40 bg-[#17110c] text-amber-300 transition-transform group-hover:scale-105">
                 <Icon className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 text-[10px] font-bold tracking-wider text-amber-800">
+                <span className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-wider text-amber-400">
                   <span>{step}</span>
-                  <span className="h-px flex-1 bg-amber-100" />
+                  <span className="h-px flex-1 bg-[#352920] group-hover:bg-amber-500/60 transition-colors" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 sham-signal-dot" />
                 </span>
-                <span className="mt-1 block text-sm font-bold text-stone-900">{title}</span>
-                <span className="mt-1 block text-[11px] leading-relaxed text-stone-500">{detail}</span>
+                <span className="mt-1.5 block text-sm font-extrabold text-[#f4ece2] group-hover:text-amber-300 transition-colors">{title}</span>
+                <span className="mt-1 block text-[11px] leading-relaxed text-[#a39787]">{detail}</span>
               </span>
-              <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5" />
+              {isRtl ? (
+                <ChevronLeft className="mt-1 h-4 w-4 shrink-0 text-[#72665b] transition-transform group-hover:-translate-x-0.5 group-hover:text-amber-300" />
+              ) : (
+                <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#72665b] transition-transform group-hover:translate-x-0.5 group-hover:text-amber-300" />
+              )}
             </button>
           ))}
         </div>
       </section>
 
       {/* ===================== ZONE 2: LIVE BROADCAST TICKER & TICKER CONTROLS ===================== */}
-      <section className="bg-stone-900 text-stone-200 rounded-2xl p-3.5 sm:px-6 border border-stone-800 shadow-md flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <section className="bg-[#0e0b08] text-[#f4ece2] rounded-2xl p-3.5 sm:px-6 border border-[#2e241c] shadow-lg flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         
         {/* Ticker Lead */}
         <div className="flex items-center gap-3 shrink-0">
-          <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 text-white text-[11px] font-bold tracking-wider flex items-center gap-1.5 shadow-xs">
-            <Flame className="w-3.5 h-3.5 fill-white text-white" />
+          <span className="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 text-[#0b0907] text-[11px] font-extrabold tracking-wider flex items-center gap-1.5 shadow-xs">
+            <Flame className="w-3.5 h-3.5 fill-[#0b0907] text-[#0b0907]" />
             <span>{L('dispatch_lbl')}</span>
           </span>
           <span className="text-xs text-amber-400 font-semibold hidden sm:inline">
@@ -1694,7 +1701,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
 
         {/* Dynamic Rolling Headline */}
         <div className="flex-1 overflow-hidden min-w-0 py-0.5">
-          <div className="text-xs text-stone-200 font-medium truncate flex items-center gap-2">
+          <div className="text-xs text-[#d9cfc3] font-medium truncate flex items-center gap-2">
             <span className="text-amber-400 font-bold shrink-0">
               [{localizedPortalTitle('portal_concentration', portals[0]?.titleAr || '', portals[0]?.titleEn)}]:
             </span>
@@ -1714,10 +1721,10 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         <div className="flex items-center gap-2 shrink-0 justify-end">
           <button
             onClick={() => setIsAutoCycling(!isAutoCycling)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border ${
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border ${
               isAutoCycling
-                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
-                : 'bg-stone-800 text-stone-400 border-stone-700 hover:text-white'
+                ? 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25'
+                : 'bg-[#17110c] text-[#a39787] border-[#352920] hover:text-[#f4ece2]'
             }`}
             title={isAutoCycling ? L('pause_cycle') : L('resume_cycle')}
           >
@@ -1736,221 +1743,130 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         </div>
       </section>
 
-      {/* ===================== ZONE 3: CATEGORY FILTER SEGMENTED CONTROLS ===================== */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
-        
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold font-serif-luxury text-stone-900 flex items-center gap-2">
-            <span>{L('zone3_title')}</span>
-            <span className="text-xs font-sans font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300">
-              {countLabel(L('portals_badge'), portalCount)}
-            </span>
-          </h2>
-          <p className="text-xs text-stone-500 mt-0.5">
-            {L('zone3_p')}
-          </p>
-        </div>
-
-        {/* Clean Segmented Filter Tabs (Zero-Pill discipline) */}
-        <div className="flex items-center gap-1 p-1 bg-stone-200/80 rounded-xl overflow-x-auto max-w-full">
-          {[
-            { id: 'all', label: countLabel(L('cat_all'), portalCount) },
-            { id: 'lab', label: countLabel(L('cat_lab'), portalsInCategory('lab')) },
-            { id: 'knowledge', label: countLabel(L('cat_knowledge'), portalsInCategory('knowledge')) },
-            { id: 'business', label: countLabel(L('cat_business'), portalsInCategory('business')) },
-            { id: 'ai_news', label: countLabel(L('cat_ai'), portalsInCategory('ai_news')) },
-            // «جديد من جوجل استوديو»: تبويب تقييمات العطور الإيجابية.
-            { id: 'perfume_reviews', label: `${L('cat_reviews')} (${formulaReviews.length})` },
-          ].map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id as any)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
-                selectedCategory === cat.id
-                  ? 'bg-white text-stone-900 shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* «3D» من استوديو جوجل: نفس البوابات في غرفة ثلاثية الأبعاد — الشبكة الأصلية زي ما هي. */}
-      <div className="flex flex-wrap items-center gap-2">
-        {([['grid', pickArEn(currentLang, 'شبكة', 'Grid')], ['both', pickArEn(currentLang, 'الاتنين', 'Both')], ['ar', pickArEn(currentLang, 'غرفة 3D', '3D room')]] as const).map(([mode, label]) => (
-          <button
-            key={mode}
-            type="button"
-            onClick={() => setPortalViewMode(mode)}
-            className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${portalViewMode === mode ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {selectedCategory !== 'perfume_reviews' && portalViewMode !== 'grid' && (
-        <Suspense fallback={<div className="py-10 text-center text-sm text-stone-500">{pickArEn(currentLang, 'بيتحمّل…', 'Loading…')}</div>}>
-          <HomeARPortals currentLang={currentLang} portals={arPortals} />
-        </Suspense>
-      )}
-      {/* ===================== ZONE 4: THE 12 DYNAMIC PORTAL WINDOWS ===================== */}
-      {/* «جديد من جوجل استوديو»: تبويب التقييمات يخفي البوابات ويعرض بطاقات التقييمات بدلها. */}
-      {selectedCategory !== 'perfume_reviews' && portalViewMode !== 'ar' && (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredPortals.map((portal) => {
-          const currentNewsIdx = portalIndexes[portal.id] || 0;
-          const rawNews = portal.news[currentNewsIdx] || portal.news[0];
-          const currentNews = localizePortalNews(portal.id, rawNews) || rawNews;
-          const statsBadge = localizedStatsBadge(portal.id, portal.statsBadge);
-          
-          // Current changing icon index
-          const iconIdx = currentNewsIdx % portal.icons.length;
-          const ActiveIcon = portal.icons[iconIdx];
-          const isAnimating = animatingPortals[portal.id];
-
-          return (
-            <div
-              key={portal.id}
-              data-portal-id={portal.id}
-              onClick={() => handleCardClick(portal)}
-              className={`group relative flex flex-col justify-between bg-white rounded-2xl border border-stone-200/90 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden cursor-pointer ${portal.borderGlow}`}
-            >
-              
-              {/* Top Card Header */}
-              <div className="p-5 pb-3">
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  
-                  {/* Dynamic Changing Icon Badge with Smooth Animated Rotation */}
-                  <div className="relative">
-                    <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 shadow-sm border border-stone-200/80 ${portal.accentColor} ${
-                        isAnimating ? 'scale-110 rotate-12 ring-4 ring-amber-400/30' : 'scale-100 rotate-0'
-                      }`}
-                    >
-                      <ActiveIcon className="w-6 h-6 transition-transform duration-300 group-hover:scale-110" />
-                    </div>
-
-                    {/* Mini live pulse indicator */}
-                    <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white animate-pulse" />
-                  </div>
-
-                  {/* Top Stats Tag & Portal Number */}
-                  <div className="flex flex-col items-end gap-1">
-                    <span className="text-[10px] font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-md border border-stone-200">
-                      {statsBadge}
-                    </span>
-                    <span className="text-[10px] text-amber-700 font-semibold flex items-center gap-1">
-                      <Radio className="w-2.5 h-2.5 text-emerald-500" />
-                      <span>{L('live_sync')}</span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Portal Title & Subtitle */}
-                <div>
-                  <h3 className="text-base sm:text-lg font-bold font-serif-luxury text-stone-900 group-hover:text-amber-800 transition-colors">
-                    {localizedPortalTitle(portal.id, portal.titleAr, portal.titleEn)}
-                  </h3>
-                  <p className="text-[11px] text-stone-500 line-clamp-1 mt-0.5 font-light">
-                    {localizedPortalSubtitle(portal.id, portal.subtitleAr)}
-                  </p>
-                </div>
-              </div>
-
-              {/* Dynamic News Window (نافذة المحتوى المتجدد كأنه خبر مستمر عن المنفذ) */}
-              <div className="px-5 py-3">
-                <div
-                  className={`rounded-xl p-3.5 border transition-all duration-300 relative overflow-hidden bg-stone-50/90 border-stone-200/90 group-hover:border-amber-300/80 group-hover:bg-amber-50/40 ${
-                    isAnimating ? 'ring-2 ring-amber-400/40 bg-amber-50/70' : ''
-                  }`}
-                >
-                  
-                  {/* Subtle Top Indicator: News Badge & Timing */}
-                  <div className="flex items-center justify-between gap-2 mb-2 text-[10px]">
-                    <span className="font-bold text-amber-800 flex items-center gap-1">
-                      <Flame className="w-3 h-3 text-amber-600" />
-                      <span>{currentNews.badge}</span>
-                    </span>
-                    <span className="text-stone-400 font-medium">{currentNews.timestamp}</span>
-                  </div>
-
-                  {/* News Title & Detailed Content */}
-                  <div className="space-y-1.5 min-h-[72px]">
-                    <h4 className="text-xs font-bold text-stone-900 leading-snug line-clamp-2">
-                      {currentNews.title}
-                    </h4>
-                    <p className="text-[11px] text-stone-600 leading-relaxed line-clamp-2 font-normal">
-                      {currentNews.description}
-                    </p>
-                  </div>
-
-                  {/* News Metric Kicker & Navigation Controls */}
-                  <div className="pt-2.5 mt-2 border-t border-stone-200/70 flex items-center justify-between text-[10px]">
-                    <span className="font-semibold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-md border border-emerald-300/50">
-                      {currentNews.metric}
-                    </span>
-
-                    {/* Manual Prev / Next arrows to flick through news inside window */}
-                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        onClick={(e) => handlePortalStep(portal.id, 'prev', e)}
-                        className="w-5 h-5 rounded-md bg-stone-200/70 hover:bg-stone-300 text-stone-700 flex items-center justify-center transition-colors cursor-pointer"
-                        title={L('prev_update')}
-                      >
-                        {isRtl ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
-                      </button>
-
-                      {/* Dots indicator for current news */}
-                      <span className="text-[9px] text-stone-400 font-mono px-1">
-                        {currentNewsIdx + 1}/{portal.news.length}
-                      </span>
-
-                      <button
-                        onClick={(e) => handlePortalStep(portal.id, 'next', e)}
-                        className="w-5 h-5 rounded-md bg-stone-200/70 hover:bg-stone-300 text-stone-700 flex items-center justify-center transition-colors cursor-pointer"
-                        title={L('next_update')}
-                      >
-                        {isRtl ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom Action Footer */}
-              <div className="p-5 pt-2 flex items-center justify-between border-t border-stone-100 bg-stone-50/50 mt-1">
-                <span className="text-[11px] font-semibold text-stone-500 group-hover:text-amber-800 transition-colors flex items-center gap-1">
-                  <span>{currentNews.actionHint}</span>
-                </span>
-
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-700 group-hover:text-amber-900 transition-colors">
-                  {/* «جديد من جوجل استوديو»: زر معاينة النافذة يفتح لوحة Quick View دون مغادرة الرئيسية. */}
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); setActiveWindowId(portal.id); }}
-                    title={L('preview_window')}
-                    className="flex items-center gap-1 rounded-lg bg-stone-100 hover:bg-amber-100 text-stone-600 hover:text-amber-800 px-2 py-1 transition-colors cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span className="hidden min-[1700px]:inline">{L('preview_window')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleCardClick(portal)}
-                    className="flex items-center gap-1.5 text-amber-700 group-hover:text-amber-900 group-hover:translate-x-[-3px] transition-transform cursor-pointer"
-                  >
-                    <span>{L('enter_portal')}</span>
-                    {isRtl ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              </div>
+      {/* ===================== ZONE 3 + ZONE 4: 7LOL-STYLE LIVE STAGE WINDOWS ===================== */}
+      <section className="sham-stage-shell rounded-[28px] p-5 sm:p-7 space-y-6 shadow-2xl">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-[#2a211b] pb-5">
+          <div>
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] text-amber-400 mb-1">
+              <span className="w-2 h-2 rounded-full bg-amber-400 sham-signal-dot" />
+              <span>SHAM · LIVE PORTAL STAGE</span>
             </div>
-          );
-        })}
-      </div>
-      )}
+            <h2 className="text-xl sm:text-2xl font-bold font-serif-luxury text-[#f4ece2] flex flex-wrap items-center gap-2.5">
+              <span>{L('zone3_title')}</span>
+              <span className="text-xs font-sans font-bold text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-500/40">
+                {countLabel(L('portals_badge'), portalCount)}
+              </span>
+            </h2>
+            <p className="text-xs text-[#a39787] mt-1">
+              {L('zone3_p')}
+            </p>
+          </div>
+
+          {/* Dark Obsidian Segmented Filter Tabs */}
+          <div className="flex items-center gap-1 p-1.5 bg-[#140f0b] border border-[#2e241c] rounded-full overflow-x-auto max-w-full">
+            {[
+              { id: 'all', label: countLabel(L('cat_all'), portalCount) },
+              { id: 'lab', label: countLabel(L('cat_lab'), portalsInCategory('lab')) },
+              { id: 'knowledge', label: countLabel(L('cat_knowledge'), portalsInCategory('knowledge')) },
+              { id: 'business', label: countLabel(L('cat_business'), portalsInCategory('business')) },
+              { id: 'ai_news', label: countLabel(L('cat_ai'), portalsInCategory('ai_news')) },
+              // «جديد من جوجل استوديو»: تبويب تقييمات العطور الإيجابية.
+              { id: 'perfume_reviews', label: `${L('cat_reviews')} (${formulaReviews.length})` },
+            ].map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategory(cat.id as any)}
+                className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                  selectedCategory === cat.id
+                    ? 'bg-[#f4ece2] text-[#0b0907] shadow-sm'
+                    : 'text-[#a39787] hover:text-[#f4ece2] hover:bg-[#1e1711]'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* «3D» من استوديو جوجل: نفس البوابات في غرفة ثلاثية الأبعاد — الشبكة الأصلية زي ما هي. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {([['grid', pickArEn(currentLang, 'نوافذ حية', 'Live Windows')], ['both', pickArEn(currentLang, 'الاتنين', 'Both')], ['ar', pickArEn(currentLang, 'غرفة 3D', '3D room')]] as const).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setPortalViewMode(mode)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  portalViewMode === mode
+                    ? 'bg-amber-400 text-[#0b0907]'
+                    : 'bg-[#15100c] text-[#d9cfc3] border border-[#352920] hover:border-amber-400/60'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div dir="ltr" className="hidden sm:flex items-center gap-3 font-mono text-[11px] text-[#7c6f62]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-400" />
+              <span>ACTIVE NODE</span>
+            </span>
+            <span>·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-4 h-px bg-amber-500/70" />
+              <span>LIVE SIGNAL</span>
+            </span>
+          </div>
+        </div>
+
+        {selectedCategory !== 'perfume_reviews' && portalViewMode !== 'grid' && (
+          <Suspense fallback={<div className="py-10 text-center text-sm text-[#a39787]">{pickArEn(currentLang, 'بيتحمّل…', 'Loading…')}</div>}>
+            <HomeARPortals currentLang={currentLang} portals={arPortals} />
+          </Suspense>
+        )}
+
+        {/* ===================== ZONE 4: THE 12 DYNAMIC PORTAL WINDOWS ===================== */}
+        {/* «جديد من جوجل استوديو»: تبويب التقييمات يخفي البوابات ويعرض بطاقات التقييمات بدلها. */}
+        {selectedCategory !== 'perfume_reviews' && portalViewMode !== 'ar' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredPortals.map((portal, index) => {
+              const currentNewsIdx = portalIndexes[portal.id] || 0;
+              const rawNews = portal.news[currentNewsIdx] || portal.news[0];
+              const currentNews = localizePortalNews(portal.id, rawNews) || rawNews;
+              const statsBadge = localizedStatsBadge(portal.id, portal.statsBadge);
+              const iconIdx = currentNewsIdx % portal.icons.length;
+              const ActiveIcon = portal.icons[iconIdx];
+              const isAnimating = Boolean(animatingPortals[portal.id]);
+
+              return (
+                <PortalLiveStageWindow
+                  key={portal.id}
+                  portalId={portal.id}
+                  indexNumber={index + 1}
+                  category={portal.category}
+                  title={localizedPortalTitle(portal.id, portal.titleAr, portal.titleEn)}
+                  subtitle={localizedPortalSubtitle(portal.id, portal.subtitleAr)}
+                  statsBadge={statsBadge}
+                  currentNews={currentNews}
+                  currentNewsIdx={currentNewsIdx}
+                  totalNews={portal.news.length}
+                  ActiveIcon={ActiveIcon}
+                  isAnimating={isAnimating}
+                  isRtl={isRtl}
+                  liveSyncLabel={L('live_sync')}
+                  prevLabel={L('prev_update')}
+                  nextLabel={L('next_update')}
+                  previewLabel={L('preview_window')}
+                  enterLabel={L('enter_portal')}
+                  onEnter={() => handleCardClick(portal)}
+                  onPreview={(e) => { e.stopPropagation(); setActiveWindowId(portal.id); }}
+                  onStepNews={(dir, e) => handlePortalStep(portal.id, dir, e)}
+                />
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* «جديد من جوجل استوديو»: نافذة معاينة Quick View — كل لوحات باب واحد في لوحة حوار واحدة. */}
       <AnimatePresence>
@@ -1960,7 +1876,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
             onClick={() => setActiveWindowId(null)}
           >
             <motion.div
@@ -1971,29 +1887,29 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.96, y: 12 }}
               transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-              className="w-full max-w-2xl max-h-[86vh] overflow-y-auto rounded-2xl bg-white border border-stone-200 shadow-2xl"
+              className="w-full max-w-2xl max-h-[86vh] overflow-y-auto rounded-[22px] bg-[#120e0b] border border-[#3a2e25] text-[#f4ece2] shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-100 bg-white/95 px-5 py-3.5 backdrop-blur">
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[#2a211b] bg-[#120e0b]/95 px-5 py-3.5 backdrop-blur">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {(() => {
                     const idx = portalIndexes[activeWindowPortal.id] || 0;
                     const Icon = activeWindowPortal.icons[idx % activeWindowPortal.icons.length];
-                    return <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-stone-200 ${activeWindowPortal.accentColor}`}><Icon className="h-4.5 w-4.5" /></span>;
+                    return <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-500/40 bg-[#1a140f] text-amber-300"><Icon className="h-4.5 w-4.5" /></span>;
                   })()}
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-stone-900">{localizedPortalTitle(activeWindowPortal.id, activeWindowPortal.titleAr, activeWindowPortal.titleEn)}</p>
-                    <p className="truncate text-[11px] text-stone-500">{L('all_dispatches')}</p>
+                    <p className="truncate text-sm font-bold text-[#f4ece2]">{localizedPortalTitle(activeWindowPortal.id, activeWindowPortal.titleAr, activeWindowPortal.titleEn)}</p>
+                    <p className="truncate text-[11px] text-[#a39787]">{L('all_dispatches')}</p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                  <button type="button" onClick={() => stepActiveWindow('prev')} title={L('prev_window')} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 cursor-pointer">
+                  <button type="button" onClick={() => stepActiveWindow('prev')} title={L('prev_window')} className="rounded-lg p-2 text-[#a39787] hover:bg-[#1e1712] hover:text-[#f4ece2] cursor-pointer">
                     {isRtl ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
                   </button>
-                  <button type="button" onClick={() => stepActiveWindow('next')} title={L('next_window')} className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 cursor-pointer">
+                  <button type="button" onClick={() => stepActiveWindow('next')} title={L('next_window')} className="rounded-lg p-2 text-[#a39787] hover:bg-[#1e1712] hover:text-[#f4ece2] cursor-pointer">
                     {isRtl ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                   </button>
-                  <button type="button" onClick={() => setActiveWindowId(null)} title={L('close_window')} className="rounded-lg p-2 text-stone-500 hover:bg-rose-50 hover:text-rose-600 cursor-pointer">
+                  <button type="button" onClick={() => setActiveWindowId(null)} title={L('close_window')} className="rounded-lg p-2 text-[#a39787] hover:bg-rose-950/60 hover:text-rose-300 cursor-pointer">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
@@ -2005,30 +1921,30 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                   return (
                     <div
                       key={item.id}
-                      className={`rounded-xl border p-3.5 transition-colors ${active ? 'border-amber-300 bg-amber-50/60' : 'border-stone-200 bg-stone-50/70'}`}
+                      className={`rounded-xl border p-3.5 transition-colors ${active ? 'border-amber-500/60 bg-amber-500/10' : 'border-[#2a211b] bg-[#0b0907]'}`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-bold text-amber-700">{item.badge}</span>
-                        <span className="text-[10px] text-stone-400">{item.timestamp}</span>
+                        <span className="text-[10px] font-bold text-amber-400">{item.badge}</span>
+                        <span className="text-[10px] font-mono text-[#7c6f62]">{item.timestamp}</span>
                       </div>
-                      <p className="mt-1 text-sm font-bold text-stone-900">{item.title}</p>
-                      <p className="mt-0.5 text-xs text-stone-600">{item.description}</p>
+                      <p className="mt-1 text-sm font-bold text-[#f4ece2]">{item.title}</p>
+                      <p className="mt-0.5 text-xs text-[#a39787]">{item.description}</p>
                       <div className="mt-2 flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-stone-500 flex items-center gap-1">
-                          <Radio className="h-3 w-3 text-emerald-500" />
+                        <span className="text-[10px] font-semibold text-[#d9cfc3] flex items-center gap-1">
+                          <Radio className="h-3 w-3 text-emerald-400" />
                           {item.metric}
                         </span>
-                        <span className="text-[11px] font-semibold text-amber-800">{item.actionHint}</span>
+                        <span className="text-[11px] font-semibold text-amber-300">{item.actionHint}</span>
                       </div>
                     </div>
                   );
                 })}
               </div>
-              <div className="border-t border-stone-100 bg-stone-50/60 px-5 py-3.5 flex justify-end">
+              <div className="border-t border-[#2a211b] bg-[#0b0907] px-5 py-3.5 flex justify-end">
                 <button
                   type="button"
                   onClick={() => { const p = activeWindowPortal; setActiveWindowId(null); handleCardClick(p); }}
-                  className="flex items-center gap-2 rounded-xl bg-amber-700 px-4 py-2 text-xs font-bold text-white hover:bg-amber-800 transition-colors cursor-pointer"
+                  className="sham-bone-pill flex items-center gap-2 rounded-full px-5 py-2 text-xs font-extrabold cursor-pointer"
                 >
                   <span>{L('open_full_portal')}</span>
                   {isRtl ? <ArrowLeft className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
@@ -2282,9 +2198,9 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         </section>
       )}
 
-      {/* «جديد من جوجل استوديو»: بانر قسم التجميل والعناية — جسر مباشر من الرئيسية لاستوديو التجميل. */}
+      {/* «جديد من جوجل استوديو»: بانر قسم التجميل والعناية — جسر مباشر من الرئيسية لاستوديو التجميل بطراز المسرح الداكن. */}
       {selectedCategory !== 'perfume_reviews' && (
-        <section className="overflow-hidden rounded-3xl border border-rose-300/60 bg-gradient-to-br from-[#fffaf3] via-[#fdf5ec] to-[#f9ece0] shadow-lg">
+        <section className="sham-stage-card overflow-hidden rounded-[26px] shadow-2xl">
           <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
             <div className="relative h-44 md:h-full md:min-h-[190px]">
               <img
@@ -2293,24 +2209,24 @@ export const HomeHub: React.FC<HomeHubProps> = ({
                 loading="lazy"
                 decoding="async"
                 referrerPolicy="no-referrer"
-                className="h-full w-full object-cover md:rounded-s-3xl"
+                className="h-full w-full object-cover md:rounded-s-[26px]"
               />
             </div>
             <div className="space-y-3 p-6 md:py-8 md:pe-8 md:ps-0">
-              <span className="inline-flex items-center gap-2 rounded-full bg-rose-100/80 px-3 py-1 text-[11px] font-bold text-rose-800 ring-1 ring-rose-300/60">
-                <Sparkles className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-2 rounded-full bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-300 ring-1 ring-amber-500/40">
+                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
                 {L('cosmetics_banner_eyebrow')}
               </span>
-              <h3 className="text-lg font-bold font-serif-luxury text-stone-900 sm:text-xl">
+              <h3 className="text-lg font-bold font-serif-luxury text-[#f4ece2] sm:text-xl">
                 {L('cosmetics_banner_title')}
               </h3>
-              <p className="max-w-3xl text-xs text-stone-600">
+              <p className="max-w-3xl text-xs text-[#a39787]">
                 {L('cosmetics_banner_desc')}
               </p>
               <button
                 type="button"
                 onClick={() => onNavigate('cosmetics')}
-                className="flex items-center gap-2 rounded-xl bg-rose-700 px-4 py-2.5 text-xs font-bold text-white shadow-md transition-colors hover:bg-rose-800 cursor-pointer"
+                className="sham-bone-pill inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-extrabold shadow-md cursor-pointer"
               >
                 <span>{L('cosmetics_banner_cta')}</span>
                 {isRtl ? <ArrowLeft className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}

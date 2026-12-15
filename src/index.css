@@ -353,3 +353,87 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
     transform: none;
   }
 }
+
+/* ── Sham Live Stage Windows (7lol-inspired obsidian + luxury amber-gold telemetry) ── */
+@keyframes sham-wire-flow {
+  0% { stroke-dashoffset: 28; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes sham-signal-travel {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+@keyframes sham-spec-bar {
+  0%, 100% { transform: scaleY(0.45); opacity: 0.7; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.sham-stage-shell {
+  background: radial-gradient(90% 60% at 50% 0%, rgba(245, 158, 11, 0.10), rgba(255, 106, 43, 0.04) 48%, transparent 75%), #0b0907;
+  border: 1px solid #2e241c;
+  color: #f4ece2;
+}
+
+.sham-stage-card {
+  background: linear-gradient(180deg, #16110c 0%, #0d0a07 100%);
+  border: 1px solid #352920;
+  color: #f4ece2;
+  transition: border-color 0.3s ease, box-shadow 0.35s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sham-stage-card:hover,
+.sham-stage-card:focus-within {
+  border-color: rgba(245, 158, 11, 0.68);
+  box-shadow: 0 22px 56px -26px rgba(245, 158, 11, 0.42), 0 0 0 1px rgba(255, 106, 43, 0.2);
+  transform: translateY(-3px);
+}
+
+.sham-stage-vis {
+  background:
+    radial-gradient(78% 68% at 50% 34%, rgba(245, 158, 11, 0.13), rgba(255, 106, 43, 0.05) 48%, transparent 74%),
+    radial-gradient(rgba(244, 236, 226, 0.06) 1px, transparent 1px),
+    #0b0907;
+  background-size: 100% 100%, 16px 16px, 100% 100%;
+  border: 1px solid #2a211b;
+}
+
+.sham-wire-dash {
+  stroke-dasharray: 4 5;
+  animation: sham-wire-flow 2.8s linear infinite;
+}
+
+.sham-signal-dot {
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.85));
+  animation: sham-signal-travel 2.2s ease-in-out infinite;
+}
+
+.sham-spec-bar-1 { transform-origin: bottom; animation: sham-spec-bar 2.1s ease-in-out infinite; }
+.sham-spec-bar-2 { transform-origin: bottom; animation: sham-spec-bar 2.6s ease-in-out 0.3s infinite; }
+.sham-spec-bar-3 { transform-origin: bottom; animation: sham-spec-bar 1.9s ease-in-out 0.6s infinite; }
+.sham-spec-bar-4 { transform-origin: bottom; animation: sham-spec-bar 2.4s ease-in-out 0.9s infinite; }
+
+.sham-bone-pill {
+  background: #f4ece2;
+  color: #0b0907;
+  transition: background-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
+}
+
+.sham-bone-pill:hover {
+  background: #f59e0b;
+  color: #0b0907;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sham-wire-dash,
+  .sham-signal-dot,
+  .sham-spec-bar-1,
+  .sham-spec-bar-2,
+  .sham-spec-bar-3,
+  .sham-spec-bar-4 {
+    animation: none !important;
+  }
+  .sham-stage-card:hover {
+    transform: none;
+  }
+}
+
