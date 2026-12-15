@@ -7,8 +7,8 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { lazyWithReload } from '../utils/lazyRetry';
 import {
-  Blocks, Box, Code2, FolderOpen, Image as ImageIcon, Link2, Loader2, Maximize2, MessageSquare,
-  Minimize2, Moon, PanelLeft, PanelRight, Radio, Search, SquarePen, Sun, Trash2, Wand2, Workflow, X,
+  Blocks, Box, Code2, FolderOpen, Github, Image as ImageIcon, Link2, Loader2, Maximize2, MessageSquare,
+  Minimize2, Moon, Palette, PanelLeft, PanelRight, Radio, Search, SquarePen, Sun, Trash2, Wand2, Workflow, X,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { formatLocalizedNumber } from '../لغات/numerals';
@@ -19,6 +19,8 @@ import { FilesPanel } from './FilesPanel';
 import { ImagesPanel } from './ImagesPanel';
 import { AutomationPanel } from './AutomationPanel';
 import { ConnectPanel } from './ConnectPanel';
+import { DesignReferencesPanel } from './DesignReferencesPanel';
+import { GitHubToolsPanel } from './GitHubToolsPanel';
 import { LiveInfoPanel, type LiveDisplayState, type LivePanelTab } from './LiveInfoPanel';
 import { ShaheenAvatar } from './ShaheenAvatar';
 import { extractLiveInfo } from './liveInfo';
@@ -38,12 +40,14 @@ const BlocksPanel = lazyWithReload(() => import('./BlocksPanel'));
 const BlenderSkillsPanel = lazyWithReload(() => import('./BlenderSkillsPanel'));
 const StudioPanel = lazyWithReload(() => import('../studio/StudioPanel'));
 
-type Tab = 'chat' | 'blocks' | 'blender' | 'studio' | 'search' | 'code' | 'files' | 'images' | 'auto' | 'connect';
+type Tab = 'chat' | 'blocks' | 'blender' | 'studio' | 'design' | 'github-tools' | 'search' | 'code' | 'files' | 'images' | 'auto' | 'connect';
 const TABS: Array<{ id: Tab; key: WsKey; icon: typeof MessageSquare }> = [
   { id: 'chat', key: 'tab_chat', icon: MessageSquare },
   { id: 'blocks', key: 'tab_blocks', icon: Blocks },
   { id: 'blender', key: 'tab_blender', icon: Box },
   { id: 'studio', key: 'tab_studio', icon: Wand2 },
+  { id: 'design', key: 'tab_design', icon: Palette },
+  { id: 'github-tools', key: 'tab_github_tools', icon: Github },
   { id: 'search', key: 'tab_search', icon: Search },
   { id: 'code', key: 'tab_code', icon: Code2 },
   { id: 'files', key: 'tab_files', icon: FolderOpen },
@@ -558,6 +562,8 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
                     </Suspense>
                   )}
                   {tab === 'search' && <SearchPanel lang={lang} onToChat={useInChat} />}
+                  {tab === 'design' && <DesignReferencesPanel lang={lang} onUseInChat={useInChat} />}
+                  {tab === 'github-tools' && <GitHubToolsPanel lang={lang} onUseInChat={useInChat} />}
                   {tab === 'blocks' && (
                     <Suspense fallback={<p className="flex items-center gap-2 p-4 text-sm text-[var(--ws-muted)]"><Loader2 className="h-4 w-4 animate-spin" />…</p>}>
                       <BlocksPanel lang={lang} initialTool={toolDraft} />

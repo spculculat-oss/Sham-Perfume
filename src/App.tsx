@@ -1795,10 +1795,10 @@ export default function App() {
       />
 
       {/* Sham Core services assistant: orders, store, bespoke, B2B, support (opposite corner to Shaheen) */}
-      <ShamAssistant currentLang={currentLang} compactLauncher={inNews} />
+      {activeTab !== 'workspace' && <ShamAssistant currentLang={currentLang} compactLauncher={inNews} />}
 
       {/* «مجلس المتخصصين»: استشارة علوم شاهين في أي قسم وفي أي وقت (وسط الشاشة السفلي) */}
-      {activeTab !== 'islamic_library' && <SpecialistsHub section={activeTab} lang={currentLang} />}
+      {activeTab !== 'islamic_library' && activeTab !== 'workspace' && <SpecialistsHub section={activeTab} lang={currentLang} />}
 
       {/* «الأيقونات العائمة»: شريط جانبي يظهر بس لما أيقونة تتخفي أو تتحرك — يرجّعها أو يرجّع أماكنها */}
       <FloatingDockManager lang={currentLang} />

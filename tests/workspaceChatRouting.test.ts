@@ -10,8 +10,8 @@ test('the workspace web toggle keeps ordinary and single live lookups on the str
   });
   assert.deepEqual(workspaceChatRoute('What is the latest fragrance regulation?'), {
     useWeb: true,
-    useAgent: true,
-  }, 'without the toggle, existing explicit autonomous research intent is preserved');
+    useAgent: false,
+  }, 'a single latest-fact lookup stays on the streaming web-search route');
   assert.deepEqual(workspaceChatRoute('اخبار حرب روسيا واوكرانيا اية'), {
     useWeb: true,
     useAgent: false,

@@ -53,7 +53,7 @@ test('a finished perfume the site library knows is explained with the bank mater
 test('the answer is read as strict JSON: sane values only, and only the gate’s own sources', () => {
   const reply = jsonBlock({
     kind: 'material', name: 'Yara Candy', nameEn: 'Yara Candy', nameAr: 'يارا كاندي',
-    layer: 'BASE', families: ['gourmand', 'sweet', 'nonsense-tag'], 
+    layer: 'BASE', families: ['gourmand', 'sweet', 'nonsense-tag'],
     ifra: { status: 'restricted', limitPct: 420, why: 'x'.repeat(900) },
     allergens: [{ inci: 'Limonene', fraction: 35 }, { inci: 'Coumarin', fraction: 0.4 }],
     lifeHours: 900, strength: 3, matches: ['vanilla', 'not-a-material'], note: 'n'.repeat(900),

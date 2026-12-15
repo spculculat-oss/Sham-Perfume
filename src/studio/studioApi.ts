@@ -11,6 +11,7 @@ import { briefToSpec, type SiteSpec } from './siteSpec';
 import { forAi, localEdit, siteFromReply, type EditDone } from './siteEdit';
 import { castOf, cleanStoryboard, localStoryboard, SHOT_PROMPT, shotFor, stylePrompt, visualPrompt, type Aspect, type Mood, type Storyboard, type VideoStyle } from './storyboard';
 import { jsonFrom } from './siteSpec';
+import { applyDesignReferenceLocally, designReferencePrompt, type AwesomeDesignReference } from './designReference';
 
 /** Request a picture from the configured engine; dimensions remain hints for callers, not a format guarantee. */
 export async function drawPicture(prompt: string, _width = 1024, _height = 1024, signal?: AbortSignal): Promise<string> {
@@ -18,23 +19,26 @@ export async function drawPicture(prompt: string, _width = 1024, _height = 1024,
   return src;
 }
 
-export async function buildSite(brief: string, language: SupportedLanguage, { ai, onePage }: { ai: boolean; onePage: boolean }, signal?: AbortSignal): Promise<{ spec: SiteSpec; by: 'ai' | 'local' }> {
+export async function buildSite(brief: string, language: SupportedLanguage, { ai, onePage, designReference }: { ai: boolean; onePage: boolean; designReference?: AwesomeDesignReference }, signal?: AbortSignal): Promise<{ spec: SiteSpec; by: 'ai' | 'local' }> {
   if (ai && serverReachable()) {
     try {
-      const { reply } = await ask({ task: 'site', language, messages: [{ role: 'user', text: `${brief}${onePage ? '\n\n(صفحة واحدة فقط / one page only)' : ''}` }] }, signal);
+      const reference = designReference ? `\n\n${designReferencePrompt(designReference)}` : '';
+      const { reply } = await ask({ task: 'site', language, messages: [{ role: 'user', text: `${brief}${reference}${onePage ? '\n\n(صفحة واحدة فقط / one page only)' : ''}` }] }, signal);
       const spec = siteFromReply(reply, language);
       if (spec) return { spec, by: 'ai' };
     } catch (error) { if (signal?.aborted) throw error; }
   }
-  return { spec: briefToSpec(brief, { language, onePage }), by: 'local' };
+  const spec = briefToSpec(brief, { language, onePage });
+  return { spec: designReference ? applyDesignReferenceLocally(spec, designReference) : spec, by: 'local' };
 }
 
-export async function editSite(instruction: string, spec: SiteSpec, page: string, language: SupportedLanguage, { ai }: { ai: boolean }, signal?: AbortSignal): Promise<{ spec: SiteSpec; by: 'local' | 'ai'; done: EditDone[] } | undefined> {
+export async function editSite(instruction: string, spec: SiteSpec, page: string, language: SupportedLanguage, { ai, designReference }: { ai: boolean; designReference?: AwesomeDesignReference }, signal?: AbortSignal): Promise<{ spec: SiteSpec; by: 'local' | 'ai'; done: EditDone[] } | undefined> {
   const local = localEdit(instruction, spec, page);
   if (local.done.length) return { spec: local.spec, by: 'local', done: local.done };
   if (!ai || !serverReachable()) return undefined;
   const { json, restore } = forAi(spec);
-  const { reply } = await ask({ task: 'site', language, messages: [{ role: 'user', text: `الموقع الحالي (the current site):\n\`\`\`json\n${json}\n\`\`\`\n\nالصفحة المفتوحة (open page): ${page}\nالتعديل المطلوب (requested change): ${instruction}` }] }, signal);
+  const reference = designReference ? `\n\n${designReferencePrompt(designReference)}` : '';
+  const { reply } = await ask({ task: 'site', language, messages: [{ role: 'user', text: `الموقع الحالي (the current site):\n\`\`\`json\n${json}\n\`\`\`\n\nالصفحة المفتوحة (open page): ${page}\nالتعديل المطلوب (requested change): ${instruction}${reference}` }] }, signal);
   const next = siteFromReply(reply, spec.lang, restore);
   return next ? { spec: next, by: 'ai', done: [] } : undefined;
 }

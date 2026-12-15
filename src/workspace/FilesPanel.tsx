@@ -4,20 +4,33 @@ import type { SupportedLanguage } from '../types/i18n';
 import { ShaheenMarkdown } from '../components/ShaheenMarkdown';
 import { LocalizedNumberInput } from '../components/LocalizedNumberInput';
 import { deleteFile, getFile, humanSize, listFiles, MAX_FILE_BYTES, onFilesChanged, saveFile, type WsFileMeta } from './fileStore';
-import { fileText, isTextLike } from './fileText';
+import { delimitedTable, fileText, isTextLike, officePreview, type OfficePreview } from './fileText';
 import { downloadBlob } from './officeWriters';
 import { PreviewFrame } from './CodeCard';
 import { runnableOf, type Runnable } from './codeBlocks';
 import { mediaTicket, processWorkspaceMedia, type MediaOperation, type WsContextFile } from './workspaceApi';
 import { wsText, type WsKey } from './strings';
 
-type Shown = { meta: WsFileMeta; url?: string; text?: string; html?: string };
+type Shown = { meta: WsFileMeta; url?: string; text?: string; html?: string; office?: OfficePreview; table?: string[][]; truncated?: boolean };
 const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v']);
 const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus', 'wma']);
 const mediaExtension = (name: string) => name.split('.').pop()?.toLowerCase() || '';
 const isVideoMedia = (file: WsFileMeta) => VIDEO_EXTENSIONS.has(mediaExtension(file.name));
 const isAudioMedia = (file: WsFileMeta) => AUDIO_EXTENSIONS.has(mediaExtension(file.name));
 const mediaMime = (extension: string) => ({ mp4: 'video/mp4', mov: 'video/quicktime', mkv: 'video/x-matroska', webm: 'video/webm', avi: 'video/x-msvideo', m4v: 'video/x-m4v', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/opus', wma: 'audio/x-ms-wma' } as Record<string, string>)[extension] || 'application/octet-stream';
+
+function DataGrid({ rows, caption, lang }: { rows: string[][]; caption?: string; lang: SupportedLanguage }) {
+  if (!rows.length) return <p className="p-4 text-center text-sm text-stone-500">{lang === 'ar' ? 'لم يتم العثور على صفوف في الجدول.' : 'No table rows were found.'}</p>;
+  return (
+    <div className="max-h-[65vh] overflow-auto rounded-xl border border-stone-200">
+      <table className="min-w-full border-collapse text-start text-[12px]">
+        {caption && <caption className="sticky top-0 bg-stone-100 px-3 py-2 text-start font-bold text-stone-700">{caption}</caption>}
+        <thead className="sticky top-8 bg-amber-100 text-stone-800"><tr>{rows[0]!.map((cell, i) => <th key={i} scope="col" dir="auto" className="border border-stone-200 px-3 py-2 text-start font-bold">{cell || (lang === 'ar' ? `عمود ${i + 1}` : `Column ${i + 1}`)}</th>)}</tr></thead>
+        <tbody>{rows.slice(1).map((row, r) => <tr key={r} className={r % 2 ? 'bg-stone-50' : 'bg-white'}>{rows[0]!.map((_, c) => <td key={c} dir="auto" className="max-w-[420px] border border-stone-200 px-3 py-2 align-top text-stone-700">{row[c] || ''}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
 
 /** «ملفاتي»: upload, preview, download and delete; send a file's text to the chat, a code file to the editor. */
 export function FilesPanel({ lang, onUseInChat, onOpenCode, onEditImage, mediaEnabled = false }: {
@@ -59,8 +72,22 @@ export function FilesPanel({ lang, onUseInChat, onOpenCode, onEditImage, mediaEn
   const show = async (meta: WsFileMeta) => {
     const file = await getFile(meta.id);
     if (!file) return;
-    if (meta.type.startsWith('image/') || meta.type === 'application/pdf' || meta.type.startsWith('audio/') || meta.type.startsWith('video/')) { setShown({ meta, url: URL.createObjectURL(file.blob) }); return; }
+    const ext = meta.name.split('.').pop()?.toLowerCase() || '';
+    if (meta.type.startsWith('image/') || meta.type.startsWith('audio/') || meta.type.startsWith('video/') || /\.(png|jpe?g|gif|webp|avif|svg|mp3|wav|ogg|mp4|webm)$/i.test(meta.name)) {
+      setShown({ meta, url: URL.createObjectURL(file.blob) }); return;
+    }
+    if (meta.type === 'application/pdf' || ext === 'pdf') { setShown({ meta, url: URL.createObjectURL(file.blob) }); return; }
     if (meta.type === 'text/html' || /\.html?$/i.test(meta.name)) { setShown({ meta, html: await file.blob.text() }); return; }
+    if (/\.(docx|pptx|xlsx)$/i.test(meta.name)) {
+      try {
+        const office = officePreview(new Uint8Array(await file.blob.arrayBuffer()), meta.name);
+        if (office) { setShown({ meta, office }); return; }
+      } catch { /* fall through to the plain-text extraction when a document is damaged */ }
+    }
+    if (/\.(csv|tsv)$/i.test(meta.name)) {
+      const parsed = delimitedTable(await file.blob.text(), ext === 'tsv' ? '\t' : ',');
+      setShown({ meta, table: parsed.rows, truncated: parsed.truncated }); return;
+    }
     const text = await fileText(file.blob, meta.name);
     setShown({ meta, text: text || w('no_text') });
   };
@@ -139,7 +166,7 @@ export function FilesPanel({ lang, onUseInChat, onOpenCode, onEditImage, mediaEn
           const code = codeLang(f.name);
           return (
             <li key={f.id} className="flex flex-wrap items-center gap-2 p-2.5">
-              <span className="text-lg" aria-hidden>{f.type.startsWith('image/') ? '🖼️' : f.type === 'application/pdf' ? '📕' : /sheet|xlsx|csv/.test(f.type + f.name) ? '📊' : /presentation|pptx/.test(f.type + f.name) ? '📽️' : /word|docx/.test(f.type + f.name) ? '📘' : code ? '💻' : '📄'}</span>
+              <span className="text-lg" aria-hidden>{f.type.startsWith('image/') ? '🖼️' : f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? '📕' : /sheet|xlsx|csv|tsv/.test(f.type + f.name) ? '📊' : /presentation|pptx/.test(f.type + f.name) ? '📽️' : /word|docx/.test(f.type + f.name) ? '📘' : code ? '💻' : '📄'}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13px] font-bold text-stone-800" dir="auto">{f.name}</p>
                 <p className="text-[10.5px] text-stone-400" dir="ltr">{humanSize(f.size)} · {new Date(f.created).toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : undefined)}</p>
@@ -209,6 +236,26 @@ export function FilesPanel({ lang, onUseInChat, onOpenCode, onEditImage, mediaEn
           {shown.url && shown.meta.type.startsWith('audio/') && <audio controls src={shown.url} className="w-full" />}
           {shown.url && shown.meta.type.startsWith('video/') && <video controls src={shown.url} className="max-h-[70vh] w-full rounded-xl" />}
           {shown.html !== undefined && <PreviewFrame html={shown.html} title={shown.meta.name} height={480} />}
+          {shown.office?.kind === 'word' && <article dir="auto" className="max-h-[70vh] space-y-3 overflow-auto rounded-xl border border-stone-200 bg-[#fffefb] p-5 text-[13px] leading-7 text-stone-800 shadow-inner sm:p-8">
+            {shown.office.paragraphs.map((paragraph, i) => <p key={i} className="whitespace-pre-wrap">{paragraph}</p>)}
+            {!shown.office.paragraphs.length && <p className="text-stone-500">{w('no_text')}</p>}
+          </article>}
+          {shown.office?.kind === 'slides' && <div className="max-h-[70vh] space-y-3 overflow-auto rounded-xl bg-stone-100 p-3">
+            {shown.office.slides.map((slide) => <article key={slide.number} dir="auto" className="mx-auto aspect-video max-w-3xl overflow-auto rounded-xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8">
+              <p className="mb-4 border-b border-amber-200 pb-2 text-[10px] font-bold uppercase tracking-wide text-amber-800">{lang === 'ar' ? `شريحة ${slide.number}` : `Slide ${slide.number}`}</p>
+              {slide.paragraphs.map((paragraph, i) => <p key={i} className={`${i === 0 ? 'mb-3 text-lg font-black' : 'mb-2'} whitespace-pre-wrap leading-relaxed text-stone-800`}>{paragraph}</p>)}
+            </article>)}
+            {!shown.office.slides.length && <p className="p-4 text-center text-sm text-stone-500">{w('no_text')}</p>}
+          </div>}
+          {shown.office?.kind === 'workbook' && <div className="max-h-[70vh] space-y-4 overflow-auto">
+            {shown.office.sheets.map((sheet) => <DataGrid key={sheet.name} rows={sheet.rows} caption={sheet.name} lang={lang} />)}
+            {!shown.office.sheets.length && <p className="p-4 text-center text-sm text-stone-500">{w('no_text')}</p>}
+            {shown.office.sheets.some((sheet) => sheet.truncated) && <p role="note" className="text-[10px] text-stone-500">{lang === 'ar' ? 'المعاينة محدودة بأول 200 صف و50 عمودًا لكل ورقة.' : 'Preview is limited to the first 200 rows and 50 columns per sheet.'}</p>}
+          </div>}
+          {shown.table && <div className="max-h-[70vh] space-y-2 overflow-auto">
+            <DataGrid rows={shown.table} caption={shown.meta.name} lang={lang} />
+            {shown.truncated && <p role="note" className="text-[10px] text-stone-500">{lang === 'ar' ? 'المعاينة محدودة بأول 200 صف و50 عمودًا.' : 'Preview is limited to the first 200 rows and 50 columns.'}</p>}
+          </div>}
           {shown.text !== undefined && (/\.(md|markdown)$/i.test(shown.meta.name)
             ? <div className="max-h-[70vh] overflow-auto text-[13.5px]"><ShaheenMarkdown text={shown.text} /></div>
             : <pre dir="auto" className="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-xl bg-stone-50 p-3 text-[12.5px]">{shown.text}</pre>)}
