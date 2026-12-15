@@ -751,3 +751,54 @@ test('keyless agent search returns parsed public sources without a configured AP
   ]);
   assert.ok(requests.length > 0 && requests.every((url) => url.startsWith('https://html.duckduckgo.com/html/')));
 });
+
+test('UPD-2026-026: workspace search reads only the top 2 result pages in parallel and frames them as untrusted text', async () => {
+  const readUrls: string[] = [];
+  let modelPrompt = '';
+  const webGate: WorkspaceWebGate = {
+    async fetch(body: unknown) {
+      const req = body as { kind?: string; url?: string };
+      if (req.kind === 'read' && req.url) {
+        readUrls.push(req.url);
+        return {
+          sources: [],
+          via: 'page',
+          page: { url: req.url, title: `Title for ${req.url}`, text: `Detailed body from ${req.url}`, truncated: false },
+        };
+      }
+      return {
+        via: 'web',
+        sources: [
+          { title: 'First source', url: 'https://one.example/article', snippet: 'Snippet 1' },
+          { title: 'Second source', url: 'https://two.example/article', snippet: 'Snippet 2' },
+          { title: 'Third source', url: 'https://three.example/article', snippet: 'Snippet 3' },
+        ],
+      };
+    },
+  };
+  const fetcher = (async (_input: string | URL, init?: RequestInit) => {
+    modelPrompt = String(init?.body || '');
+    return new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: 'ملخص معتمد على قراءة الصفحتين الأولى والثانية.' }] } }],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+
+  const res = await askWorkspace({
+    messages: [{ role: 'user', text: 'ابحث عن خصائص زيت العود الكمبودي' }],
+    language: 'ar',
+    search: true,
+  }, {
+    env: { GEMINI_API_KEY: 'test-gemini-key' },
+    fetch: fetcher,
+    lookup: publicLookup,
+    webGate,
+  });
+
+  assert.deepEqual(readUrls, ['https://one.example/article', 'https://two.example/article']);
+  assert.match(modelPrompt, /محتوى خارجي غير موثوق/);
+  assert.match(modelPrompt, /Detailed body from https:\/\/one\.example\/article/);
+  assert.match(modelPrompt, /Detailed body from https:\/\/two\.example\/article/);
+  assert.doesNotMatch(modelPrompt, /Detailed body from https:\/\/three\.example\/article/);
+  assert.match(res.reply, /ملخص معتمد/);
+});
+

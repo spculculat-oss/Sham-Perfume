@@ -180,8 +180,14 @@ async function workspaceProbes(ctx: ProbeContext): Promise<Probe[]> {
   })));
   const materialReply = researched.value?.reply || '';
   if (!researched.error && !/"kind"\s*:/.test(materialReply)) researchFindings.push({ severe: false, text: 'رد بحث مواد المصممين مش بالشكل اللي الصفحة بتقراه (JSON)' });
+  const imgCaps = await timed(() => json<{ available?: boolean; nanoBanana3?: boolean; resolution?: string[] }>(ctx.fetch, `${ctx.site}/api/workspace/image-capabilities`));
+  const capsFindings: Probe['findings'] = [];
+  if (!imgCaps.error && imgCaps.value && (!Array.isArray(imgCaps.value.resolution) || typeof imgCaps.value.available !== 'boolean')) {
+    capsFindings.push({ severe: false, text: 'رد /api/workspace/image-capabilities غير مكتمل' });
+  }
   return [
     { tool: 'shaheen_workspace', question: 'GET /api/workspace/status', answer: s ? JSON.stringify(s) : '', ms: status.ms, ok: !status.error, error: status.error, findings: statusFindings },
+    { tool: 'shaheen_workspace', question: 'GET /api/workspace/image-capabilities', answer: imgCaps.value ? JSON.stringify(imgCaps.value) : '', ms: imgCaps.ms, ok: !imgCaps.error, error: imgCaps.error, findings: capsFindings },
     { tool: 'shaheen_workspace', question: q, answer, ms: asked.ms, ok: !asked.error && Boolean(answer), error: asked.error, findings },
     { tool: 'shaheen_workspace', question: `بحث مادة مصممين: ${material} (${pages} صفحة)`, answer: materialReply, ms: researched.ms, ok: !researched.error && /"kind"\s*:/.test(materialReply), error: researched.error, findings: researchFindings },
   ];
