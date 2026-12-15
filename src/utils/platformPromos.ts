@@ -149,6 +149,12 @@ const PAGE_COPY: Record<string, PromoCopy> = {
     description: { ar: 'تحويل التسجيل لنص، موسيقى مستوحاة من نوتات عطرك، وصوت بشري يقرا ما تكتبه.', en: 'Turn a recording into text, hear music inspired by your notes, and have your words read in a human voice.' },
     visual: 'analysis',
   },
+  developer_level: {
+    tag: { ar: 'مكتبة موارد المطورين', en: 'Developer resource library' },
+    title: { ar: 'انتقل إلى المستوى التالي في البرمجة والذكاء الاصطناعي', en: 'Level up in software and AI engineering' },
+    description: { ar: 'استكشف 40 مستودعاً عبر مسارات تعلم وتطبيق ووكلاء، مع مراجعة الترخيص والسلامة قبل الاستخدام.', en: 'Explore 40 repositories through learning, building, and agent paths—with licence and safety checks before use.' },
+    visual: 'analysis',
+  },
   store: {
     tag: { ar: 'متجر شام', en: 'Sham fragrance shop' },
     title: { ar: 'تصفّح العطور المتاحة وأسعارها', en: 'Browse available fragrances and prices' },

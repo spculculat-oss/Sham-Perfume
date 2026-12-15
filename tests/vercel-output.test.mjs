@@ -152,6 +152,7 @@ test('isolated production function serves health and model diagnostics as JSON',
   assert.equal(health.status, 200);
   const healthBody = await health.json();
   assert.deepEqual({ service: healthBody.service, status: healthBody.status }, { service: 'sham-perfume', status: 'ok' });
+  assert.deepEqual(healthBody.aiCapacity, { scope: 'instance', active: 0, queued: 0, maxConcurrent: 300, maxQueued: 500 });
   assert.equal(typeof healthBody.version, 'string', 'deployed commit, read by the maintenance agent');
   const response = await fetch(`${baseUrl}/api/models`);
   assert.equal(response.status, 200);

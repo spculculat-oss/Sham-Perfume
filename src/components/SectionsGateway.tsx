@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowLeft, ArrowRight, LibraryBig, Radio } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Code2, LibraryBig, Radio } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { cosmeticsText, type CosmeticsUiKey } from '../لغات/cosmeticsL10n';
 import { pickArEn } from '../لغات/localize';
@@ -232,6 +232,30 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
         {card('cosmetics', ct('sectionCosmetics'), ct('cosmeticCardText'), 'rose', '🧴', 'cosmetics')}
       </div>
 
+      <button
+        type="button"
+        onClick={() => onNavigate('developer_level')}
+        data-testid="gateway-developer-level"
+        className="sham-stage-card group flex w-full items-center gap-3.5 sm:gap-4 rounded-[20px] p-4 sm:p-5 text-start cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-500"
+      >
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-amber-400/40 bg-[#17110c] text-amber-300 shadow-md">
+          <Code2 className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span dir="ltr" className="block font-mono text-[10px] text-[#ff5a1f] mb-0.5">03 — DEVELOPER RESOURCE HUB · 40 REPOS</span>
+          <span className="block text-base sm:text-lg font-black text-[#f4ece2] group-hover:text-amber-300 transition-colors">
+            {pickArEn(currentLang, 'المستوى الجديد: المطور الذكي', 'Next level: the smart developer')}
+          </span>
+          <span className="block text-xs leading-relaxed text-[#a39787] mt-0.5">
+            {pickArEn(currentLang, '٤٠ مستودع GitHub في مسارات تعلّم وبناء وأدوات ذكاء اصطناعي — مع روابط للمصادر الأصلية.', '40 GitHub repositories arranged into learning, building, and AI-tool paths—with links to the original sources.')}
+          </span>
+        </span>
+        <span dir="ltr" className="hidden rounded-full border border-[#3a2e25] bg-[#14100c] px-3 py-1 font-mono text-xs font-black text-amber-300 sm:inline-flex">40</span>
+        <span className="sham-bone-pill shrink-0 w-9 h-9 rounded-full grid place-items-center">
+          <Arrow className="h-4 w-4" aria-hidden="true" />
+        </span>
+      </button>
+
       <div className="grid md:grid-cols-2 gap-4">
         <a
           href={ISLAMIC_LIBRARY_HASH}
@@ -247,7 +271,7 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
             <LibraryBig className="w-6 h-6" aria-hidden="true" />
           </span>
           <span className="flex-1 min-w-0">
-            <span dir="ltr" className="block font-mono text-[10px] text-amber-400 mb-0.5">03 — HERITAGE &amp; BOOKS</span>
+            <span dir="ltr" className="block font-mono text-[10px] text-amber-400 mb-0.5">04 — HERITAGE &amp; BOOKS</span>
             <span className="block text-base sm:text-lg font-black text-[#f4ece2] group-hover:text-amber-300 transition-colors">
               {pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en)}
             </span>
@@ -271,7 +295,7 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
             🦅
           </span>
           <span className="flex-1 min-w-0">
-            <span dir="ltr" className="block font-mono text-[10px] text-amber-400 mb-0.5">04 — SHAHEEN WORKSPACE · PULSE30</span>
+            <span dir="ltr" className="block font-mono text-[10px] text-amber-400 mb-0.5">05 — SHAHEEN WORKSPACE · PULSE30</span>
             <span className="block text-base sm:text-lg font-black text-[#f4ece2] group-hover:text-amber-300 transition-colors">
               {wsText(currentLang, 'title')}
             </span>

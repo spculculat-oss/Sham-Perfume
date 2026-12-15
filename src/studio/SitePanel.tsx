@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Code2, Download, ExternalLink, FilePlus2, FolderOpen, ImagePlus, Loader2, Monitor, Redo2, Save, Smartphone, Sparkles, Trash2, Undo2, Upload, Wand2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Code2, Download, ExternalLink, FilePlus2, FolderOpen, ImagePlus, Loader2, Monitor, Palette, Redo2, Save, Search, Smartphone, Sparkles, Trash2, Undo2, Upload, Wand2 } from 'lucide-react';
 import type { SupportedLanguage } from '../types/i18n';
 import { errorKey } from '../workspace/workspaceApi';
 import { wsText } from '../workspace/strings';
@@ -10,6 +10,8 @@ import { briefToSpec, cloneSpec, missingImages, newId, SECTION_TYPES, type Image
 import { renderPage, singleFile } from './siteRender';
 import { openSite, zipSite } from './siteZip';
 import { buildSite, drawPicture, editSite } from './studioApi';
+import { AWESOME_DESIGN_MD, designReferenceMarkdown } from './designReference';
+import { dsText } from './designStrings';
 import type { SiteHistory, T } from './StudioPanel';
 
 const btn = 'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12.5px] font-black cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
@@ -35,6 +37,9 @@ export function SitePanel({ lang, st, ai, history, commit, replace, checkpoint, 
   const [page, setPage] = useState('index');
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [selected, setSelected] = useState<string>('');
+  const [designRefUrl, setDesignRefUrl] = useState('');
+  const [designRefSearch, setDesignRefSearch] = useState('');
+  const [designRefCategory, setDesignRefCategory] = useState('');
   const frame = useRef<HTMLIFrameElement>(null);
   const openRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
@@ -48,6 +53,12 @@ export function SitePanel({ lang, st, ai, history, commit, replace, checkpoint, 
   useEffect(() => () => abort.current?.abort(), []);
 
   const currentPage = spec?.pages.find((p) => p.slug === page) || spec?.pages[0];
+  const designReference = AWESOME_DESIGN_MD.find((entry) => entry.url === designRefUrl);
+  const designCategories = useMemo(() => [...new Set(AWESOME_DESIGN_MD.map((entry) => entry.category))], []);
+  const visibleDesignReferences = useMemo(() => AWESOME_DESIGN_MD.filter((entry) =>
+    (!designRefCategory || entry.category === designRefCategory)
+    && (!designRefSearch.trim() || `${entry.name} ${entry.category} ${entry.description}`.toLowerCase().includes(designRefSearch.trim().toLowerCase())),
+  ), [designRefCategory, designRefSearch]);
   useEffect(() => { if (spec && !spec.pages.some((p) => p.slug === page)) setPage('index'); }, [spec, page]);
   const html = useMemo(() => (spec ? renderPage(spec, currentPage?.slug || 'index', 'preview') : ''), [spec, currentPage?.slug]);
 
@@ -101,7 +112,7 @@ export function SitePanel({ lang, st, ai, history, commit, replace, checkpoint, 
     abort.current = controller;
     setBusy('build'); setNote('');
     try {
-      const out = await buildSite(brief.trim(), lang, { ai, onePage }, controller.signal);
+      const out = await buildSite(brief.trim(), lang, { ai, onePage, designReference }, controller.signal);
       commit(out.spec);
       setPage('index'); setSelected('');
       setNote(out.by === 'ai' ? st('built') : st('built_local'));
@@ -117,7 +128,7 @@ export function SitePanel({ lang, st, ai, history, commit, replace, checkpoint, 
     if (!spec || !instruction.trim() || busy) return;
     setBusy('edit'); setNote('');
     try {
-      const out = await editSite(instruction.trim(), spec, currentPage?.slug || 'index', lang, { ai });
+      const out = await editSite(instruction.trim(), spec, currentPage?.slug || 'index', lang, { ai, designReference });
       if (!out) setNote(st('not_understood'));
       else {
         commit(out.spec);
@@ -202,6 +213,50 @@ export function SitePanel({ lang, st, ai, history, commit, replace, checkpoint, 
 
   return (
     <div className="space-y-3">
+      <details className="rounded-2xl border border-violet-200 bg-violet-50/70 p-3" data-testid="studio-design-reference">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-black text-stone-800">
+          <Palette className="h-4 w-4 text-violet-700" />{dsText(lang, 'site_ref_title')} <span className="text-[11px] font-bold text-stone-500">{AWESOME_DESIGN_MD.length}</span>
+        </summary>
+        <div className="mt-3 space-y-3">
+          <p className="text-[12px] leading-relaxed text-stone-600">{dsText(lang, 'site_ref_help')}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              <span>{dsText(lang, 'site_ref_search')}</span>
+              <span className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3">
+                <Search className="h-4 w-4 shrink-0 text-stone-400" />
+                <input value={designRefSearch} onChange={(event) => setDesignRefSearch(event.target.value)} className="min-w-0 flex-1 bg-transparent py-2 text-[13px] font-normal outline-none" maxLength={100} />
+              </span>
+            </label>
+            <label className="space-y-1 text-[11px] font-bold text-stone-600">
+              <span>{dsText(lang, 'site_ref_category')}</span>
+              <select value={designRefCategory} onChange={(event) => setDesignRefCategory(event.target.value)} className={field}>
+                <option value="">{dsText(lang, 'site_ref_category')}</option>
+                {designCategories.map((category) => <option key={category} value={category}>{category}</option>)}
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-1 text-[11px] font-bold text-stone-600">
+            <span>{dsText(lang, 'site_ref_title')}</span>
+            <select value={designRefUrl} onChange={(event) => setDesignRefUrl(event.target.value)} className={field}>
+              <option value="">{dsText(lang, 'site_ref_choose')}</option>
+              {visibleDesignReferences.map((entry) => <option key={entry.url} value={entry.url}>{entry.category} · {entry.name}</option>)}
+            </select>
+          </label>
+          {designReference && <div className="space-y-2 rounded-xl border border-violet-100 bg-white p-3">
+            <p className="text-[12px] font-black text-stone-800">{designReference.name} · {designReference.category}</p>
+            <p className="text-[12px] leading-relaxed text-stone-600">{designReference.description}</p>
+            <p className="text-[10px] leading-relaxed text-stone-500">{dsText(lang, 'site_ref_credit')}</p>
+            <div className="flex flex-wrap gap-2">
+              <a href={designReference.url} target="_blank" rel="noopener noreferrer" className={soft}><ExternalLink className="h-4 w-4" />{dsText(lang, 'site_ref_open')}</a>
+              <button type="button" className={soft} onClick={() => downloadBlob(new Blob([designReferenceMarkdown(designReference)], { type: 'text/markdown;charset=utf-8' }), safeFileName(`DESIGN-${designReference.name}`, 'md'))}>
+                <Download className="h-4 w-4" />{dsText(lang, 'site_ref_download')}
+              </button>
+              <button type="button" className={soft} onClick={() => setDesignRefUrl('')}>{dsText(lang, 'site_ref_clear')}</button>
+            </div>
+          </div>}
+        </div>
+      </details>
+
       {/* 1. Describe and build */}
       <div className="rounded-2xl border border-stone-200 bg-white p-3 space-y-2">
         <label className="block text-[13px] font-black text-stone-800" htmlFor="studio-brief">{st('brief')}</label>

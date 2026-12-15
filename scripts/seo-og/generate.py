@@ -72,6 +72,7 @@ TOOLS: dict[str, tuple[str, str]] = {
     'perfumer_analytics': ('تحليلات تركيباتي', 'العائلات وتوزيع النوتات وأكثر الخامات في وصفاتك'),
     'perfume_atlas': ('أطلس العطور', 'خريطة بلاد العطر وخاماتها الشهيرة من العود إلى الحمضيات'),
     'perfumer_game': ('تحدي المزج', 'لعبة تدريب على موازنة المقدمة والقلب والقاعدة'),
+    'developer_level': ('مكتبة المطور الذكي', '40 مستودعاً ومسارات تعلم وبناء وذكاء اصطناعي'),
 }
 
 # Pinterest reads the tall card; these three are the tools with the clearest search intent.
@@ -113,7 +114,7 @@ def gradient(size: tuple[int, int], top: tuple[int, int, int], bottom: tuple[int
     for y in range(height):
         t = y / max(height - 1, 1)
         base.putpixel((0, y), tuple(round(top[i] + (bottom[i] - top[i]) * t) for i in range(3)))
-    return base.resize((width, height), Image.BILINEAR)
+    return base.resize((width, height), getattr(Image, 'Resampling', Image).BILINEAR)
 
 
 def glow(size: tuple[int, int], center: tuple[int, int], radius: int, color: tuple[int, int, int], strength: float) -> Image.Image:

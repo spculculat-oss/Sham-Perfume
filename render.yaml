@@ -37,3 +37,19 @@ services:
         sync: false
       - key: BING_WEBMASTER_API_KEY
         sync: false
+  # Isolated media worker: only fixed FFmpeg MCP operations are exposed; no general shell or shared app filesystem.
+  # Free is a no-cost test size. Real encodes may need a larger instance; set this only after choosing a plan.
+  - type: web
+    name: sham-media
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./media-worker/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: SHAM_MEDIA_VERIFY_PUBLIC_KEY_B64
+        sync: false
+      - key: SHAM_MEDIA_ALLOWED_ORIGINS
+        value: https://spculculat-oss.github.io,https://sham-perfume-49bf.vercel.app

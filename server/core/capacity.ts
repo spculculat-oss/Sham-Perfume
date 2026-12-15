@@ -1,9 +1,9 @@
 /**
- * Capacity layer for «الخبير شاهين» — keeps the expert answering when a thousand visitors ask at once.
+ * Best-effort, per-instance capacity helpers for «الخبير شاهين». They reduce duplicate work and protect
+ * this process from provider bursts; they do not prove support for a particular concurrent-user count.
  *
- * The web tier scales by itself (Vercel / EdgeOne run as many instances as needed); the scarce
- * resource is the AI provider's quota (requests per minute per project). This module spends that
- * quota carefully:
+ * Hosting autoscaling and model-provider quotas are separate limits. This module spends quota carefully
+ * inside one process:
  *
  *  - AnswerCache: the first question of a conversation (no history) in the same language, mode and
  *    settings is answered from memory. Most visitors click the same suggested questions.
@@ -13,8 +13,8 @@
  *    how many requests may run at once (1, 2, 4 … up to the cap) — "slow start", so the queue does
  *    not stampede the quota again. Requests wait in line (bounded) instead of failing or hammering.
  *
- * Everything is in-memory per server instance (no extra service to run). With Fluid compute one
- * instance serves many concurrent visitors, so the cache and the queue are shared by all of them.
+ * Everything here is in-memory per server instance. Fluid compute can share it among requests handled
+ * by the same warm process; other instances/regions do not share this cache, queue, or learned RPM.
  */
 import { createHash } from 'node:crypto';
 

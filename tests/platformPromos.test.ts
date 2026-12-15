@@ -87,6 +87,8 @@ test('the home gateway chooses a section; detailed tool links stay in their hub'
   assert.ok(gateway.includes("card('perfumes'"));
   assert.ok(gateway.includes("card('cosmetics'"));
   assert.ok(gateway.includes("onNavigate('workspace')"));
+  assert.ok(gateway.includes("onNavigate('developer_level')"), 'the home gateway exposes the next-level developer library');
+  assert.ok(gateway.includes('gateway-developer-level'));
   assert.doesNotMatch(gateway, /perfumeTools|cosmeticTools|tools\.map/);
   assert.ok(homeHub.includes('targetTab:'), 'the perfume hub retains its detailed portal navigation');
 });

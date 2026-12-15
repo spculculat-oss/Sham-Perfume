@@ -146,6 +146,7 @@ const FormulaIntelligence = lazyWithReload(() => import('./components/FormulaInt
 // «مساحة شاهين»: the general assistant (loaded only when opened — its document and code tools are heavy).
 const ShaheenWorkspace = lazyWithReload(() => import('./workspace/ShaheenWorkspace'));
 const EngineeringCalculator = lazyWithReload(() => import('./components/EngineeringCalculator'));
+const DeveloperLevel = lazyWithReload(() => import('./components/DeveloperLevel').then((m) => ({ default: m.DeveloperLevel })));
 
 const LOCAL_STORAGE_KEY = SAVED_FORMULAS_STORAGE_KEY;
 
@@ -1712,6 +1713,12 @@ export default function App() {
           </Suspense>
         )}
 
+        {activeTab === 'developer_level' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-700" aria-label="loading" /></div>}>
+            <DeveloperLevel currentLang={currentLang} onNavigate={(tab) => navigateToTab(tab)} />
+          </Suspense>
+        )}
+
         {activeTab === 'guide' && (
           <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <AgingAndFixativesGuide
@@ -1797,10 +1804,10 @@ export default function App() {
       />
 
       {/* Sham Core services assistant: orders, store, bespoke, B2B, support (opposite corner to Shaheen) */}
-      <ShamAssistant currentLang={currentLang} compactLauncher={inNews} />
+      {activeTab !== 'workspace' && <ShamAssistant currentLang={currentLang} compactLauncher={inNews} />}
 
       {/* «مجلس المتخصصين»: استشارة علوم شاهين في أي قسم وفي أي وقت (وسط الشاشة السفلي) */}
-      {activeTab !== 'islamic_library' && <SpecialistsHub section={activeTab} lang={currentLang} />}
+      {activeTab !== 'islamic_library' && activeTab !== 'workspace' && <SpecialistsHub section={activeTab} lang={currentLang} />}
 
       {/* «الأيقونات العائمة»: شريط جانبي يظهر بس لما أيقونة تتخفي أو تتحرك — يرجّعها أو يرجّع أماكنها */}
       <FloatingDockManager lang={currentLang} />

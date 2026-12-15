@@ -157,6 +157,11 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   border-color: var(--ws-border);
 }
 
+/* On short phones the global header and clock leave too little room for the multi-row chat composer. */
+@media (max-height: 680px) {
+  .sham-ws:not(.fixed) { min-height: 420px; }
+}
+
 .sham-ws[data-ws-theme='dark'] {
   --ws-bg: #212121;
   --ws-sidebar: #171717;

@@ -7,3 +7,6 @@
 !scripts/light/Dockerfile
 !scripts/light/jobs.ts
 !scripts/light/server.mts
+# A separate opt-in container for the authenticated, fixed-operation FFmpeg MCP worker.
+!media-worker/
+!media-worker/**
