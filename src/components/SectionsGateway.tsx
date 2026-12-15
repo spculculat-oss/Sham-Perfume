@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowLeft, ArrowRight, LibraryBig, Radio } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { cosmeticsText, type CosmeticsUiKey } from '../لغات/cosmeticsL10n';
@@ -19,12 +19,79 @@ interface Props {
 export function SectionsGateway({ currentLang, onNavigate }: Props) {
   const ct = (k: CosmeticsUiKey) => cosmeticsText(currentLang, k);
   const Arrow = SUPPORTED_LANGUAGES.find((l) => l.code === currentLang)?.dir === 'rtl' ? ArrowLeft : ArrowRight;
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let raf = 0;
+    const width = 960;
+    const height = 420;
+    canvas.width = width;
+    canvas.height = height;
+
+    const nodes = Array.from({ length: 22 }, (_, i) => ({
+      x: ((i * 137) % (width - 80)) + 40,
+      y: ((i * 89) % (height - 60)) + 30,
+      vx: ((i % 2 === 0 ? 1 : -1) * (0.22 + (i % 5) * 0.06)),
+      vy: ((i % 3 === 0 ? 1 : -1) * (0.18 + (i % 4) * 0.05)),
+      ember: i % 3 === 0,
+    }));
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        a.x += a.vx;
+        a.y += a.vy;
+        if (a.x < 18 || a.x > width - 18) a.vx *= -1;
+        if (a.y < 18 || a.y > height - 18) a.vy *= -1;
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 145) {
+            const alpha = (1 - dist / 145) * 0.22;
+            ctx.strokeStyle = a.ember ? `rgba(255, 90, 31, ${alpha})` : `rgba(245, 158, 11, ${alpha})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+      for (const n of nodes) {
+        ctx.fillStyle = n.ember ? 'rgba(255, 90, 31, 0.72)' : 'rgba(251, 191, 36, 0.62)';
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.ember ? 2.4 : 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      raf = window.requestAnimationFrame(draw);
+    };
+    raf = window.requestAnimationFrame(draw);
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
 
   const card = (
     tab: string, title: string, text: string, tone: 'amber' | 'rose', emoji: string, id: string,
   ) => {
     const idx = tone === 'amber' ? '01' : '02';
     const sysTag = tone === 'amber' ? 'PERFUME · ATELIER OS' : 'COSMETICS · LAB OS';
+    const problemLine =
+      tone === 'amber'
+        ? pickArEn(currentLang, 'حسابات أوزان وكحول وIFRA متفرقة بين دفاتر وإكسل.', 'Scattered oil weights, alcohol ratios & IFRA notes in sheets.')
+        : pickArEn(currentLang, 'تركيبات كريمات وسيرومات تحتاج HLB وpH بميزان واحد.', 'Creams & serums need exact HLB, pH & batch stability in one lab.');
+    const solutionLine =
+      tone === 'amber'
+        ? pickArEn(currentLang, '١٢ نافذة معمل حية بميزان 0.01g وذكاء تركيبات فوري.', '12 live lab windows with 0.01g scale & instant formula audit.')
+        : pickArEn(currentLang, 'استوديو مستحضرات متكامل من الخامة حتى بطاقة التشغيل.', 'End-to-end cosmetics formulator from phase balance to spec sheet.');
     return (
       <article
         data-testid={`gateway-${id}`}
@@ -76,9 +143,21 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
 
         <p className="text-sm text-[#b7aa99] leading-relaxed px-1">{text}</p>
 
+        {/* 7lol.online .panel Problem / Solution structured ledger */}
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-2 rounded-xl border border-[#261d17] bg-[#0f0b08]/85 p-3 text-xs">
+          <dt className="font-mono text-[11px] font-bold text-[#7c6f62]">
+            {pickArEn(currentLang, 'المشكلة', 'Problem')}
+          </dt>
+          <dd className="text-[#a39787] leading-relaxed">{problemLine}</dd>
+          <dt className="font-mono text-[11px] font-bold text-[#ff5a1f]">
+            {pickArEn(currentLang, 'الحل', 'Solution')}
+          </dt>
+          <dd className="font-semibold text-[#f4ece2] leading-relaxed">{solutionLine}</dd>
+        </dl>
+
         <div className="mt-auto pt-2 border-t border-[#261d17] flex items-center justify-between gap-3 px-1">
           <span dir="ltr" className="font-mono text-[11px] text-[#7c6f62]">
-            #{id.toUpperCase()} · READY
+            {idx} / 04 · #{id.toUpperCase()}
           </span>
           <button
             type="button"
@@ -94,8 +173,14 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
   };
 
   return (
-    <section className="sham-stage-shell relative overflow-hidden rounded-[28px] p-5 sm:p-7 space-y-6 shadow-2xl" data-testid="sections-gateway">
-      {/* 7lol.online Act 2 Constellation Code-Map Background */}
+    <section id="sham-act-work" className="sham-stage-shell relative overflow-hidden rounded-[28px] p-5 sm:p-7 space-y-6 shadow-2xl" data-testid="sections-gateway">
+      {/* 7lol.online Act 2 Live Interactive Node-Link Canvas */}
+      <canvas
+        ref={canvasRef}
+        data-testid="sham-7lol-work-canvas"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-75"
+      />
       <svg
         className="pointer-events-none absolute inset-0 h-full w-full opacity-45"
         viewBox="0 0 1100 420"

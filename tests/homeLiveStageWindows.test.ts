@@ -76,6 +76,7 @@ test('HomeHub renders numbered 7lol-style live stage windows (.sham-stage-vis) a
       }),
     );
     // Act 1: 7lol.online full-viewport chaos-to-order stage + floating fragments + live SVG wires + ledger
+    assert.match(html, /data-testid="sham-7lol-progress"/);
     assert.match(html, /data-testid="sham-7lol-hero-stage"/);
     assert.match(html, /data-testid="sham-7lol-chapter"/);
     assert.match(html, /data-testid="sham-7lol-order-toggle"/);
@@ -83,12 +84,18 @@ test('HomeHub renders numbered 7lol-style live stage windows (.sham-stage-vis) a
     assert.match(html, /sham-7lol-cell/);
     assert.match(html, /sham-7lol-note/);
     assert.match(html, /sham-7lol-rcpt/);
+    assert.match(html, /sham-7lol-call/);
     assert.match(html, /sham-7lol-node/);
     assert.match(html, /sham-7lol-rec/);
-    // Act 2: Gateway slot rendered right after Act 1
+    // Act 2: Gateway slot rendered right after Act 1 with live canvas & Problem/Solution ledger
+    assert.match(html, /id="sham-act-work"/);
+    assert.match(html, /data-testid="sham-7lol-work-canvas"/);
     assert.match(html, /data-testid="sections-gateway"/);
-    // Act 3: 6-layer perfumery engine stack
+    // Act 3, Act 4 & Act 5 anchors
+    assert.match(html, /id="sham-act-stack"/);
     assert.match(html, /data-testid="sham-7lol-stack"/);
+    assert.match(html, /id="sham-act-lab"/);
+    assert.match(html, /id="sham-act-start"/);
     // Act 4: Live portal stage windows
     assert.match(html, /SHAM · LIVE PORTAL STAGE/);
     assert.match(html, /sham-stage-vis/);

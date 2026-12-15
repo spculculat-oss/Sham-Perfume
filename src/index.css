@@ -455,6 +455,12 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   color: #f4ece2;
 }
 
+.sham-7lol-home-root footer {
+  background-color: #0b0907 !important;
+  border-top-color: #2a211b !important;
+  color: #a39787;
+}
+
 @keyframes sham-7lol-float-slow {
   0%, 100% { transform: translate3d(0, 0, 0); }
   50% { transform: translate3d(0, -6px, 0); }

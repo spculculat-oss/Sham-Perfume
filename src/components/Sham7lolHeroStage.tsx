@@ -72,7 +72,8 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
   onOpenEnvironmentModal,
 }) => {
   const [stageMode, setStageMode] = useState<'chaos' | 'ordered'>('chaos');
-  const [activeChapter, setActiveChapter] = useState<'01' | '02' | '03' | '04'>('01');
+  const [activeChapter, setActiveChapter] = useState<'01' | '02' | '03' | '04' | '05'>('01');
+  const [scrollPermille, setScrollPermille] = useState<number>(28);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -86,23 +87,37 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
       const doc = document.documentElement;
       const max = Math.max(1, doc.scrollHeight - window.innerHeight);
       const ratio = Math.min(1, Math.max(0, window.scrollY / max));
-      if (ratio < 0.22) setActiveChapter('01');
-      else if (ratio < 0.48) setActiveChapter('02');
-      else if (ratio < 0.72) setActiveChapter('03');
-      else setActiveChapter('04');
+      setScrollPermille(Math.max(24, Math.round(ratio * 1000)));
+      if (window.scrollY > 110 && window.scrollY < 520) {
+        setStageMode('ordered');
+      }
+      if (ratio < 0.18) setActiveChapter('01');
+      else if (ratio < 0.38) setActiveChapter('02');
+      else if (ratio < 0.60) setActiveChapter('03');
+      else if (ratio < 0.86) setActiveChapter('04');
+      else setActiveChapter('05');
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const chapterTitle =
-    activeChapter === '01'
-      ? pickArEn(currentLang, 'المسرح الحي', 'Live Stage')
-      : activeChapter === '02'
-        ? pickArEn(currentLang, 'الأبواب الكبرى', 'Core Gateways')
-        : activeChapter === '03'
-          ? pickArEn(currentLang, 'العدّة والطبقات', 'Engine Stack')
-          : pickArEn(currentLang, 'نوافذ المعمل', 'Lab Windows');
+  const chapters: Array<{ id: '01' | '02' | '03' | '04' | '05'; target: string; label: string }> = [
+    { id: '01', target: 'sham-act-chaos', label: pickArEn(currentLang, 'المسرح الحي', 'Live Stage') },
+    { id: '02', target: 'sham-act-work', label: pickArEn(currentLang, 'الأبواب الكبرى', 'Core Gateways') },
+    { id: '03', target: 'sham-act-stack', label: pickArEn(currentLang, 'العدّة والطبقات', 'Engine Stack') },
+    { id: '04', target: 'sham-act-lab', label: pickArEn(currentLang, 'نوافذ المعمل', 'Lab Windows') },
+    { id: '05', target: 'sham-act-start', label: pickArEn(currentLang, 'ابدأ تركيبتك', 'Start Now') },
+  ];
+
+  const chapterTitle = chapters.find((c) => c.id === activeChapter)?.label || chapters[0].label;
+
+  const jumpToChapter = (targetId: string, ch: '01' | '02' | '03' | '04' | '05') => {
+    setActiveChapter(ch);
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const records = [
     {
@@ -137,16 +152,52 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
 
   return (
     <>
-      {/* Floating 7lol-style Bottom Chapter Indicator */}
-      <div
+      {/* 7lol.online Fixed Top 2.5px Ember-Gold Scroll Progress Line (SVG, zero inline style) */}
+      <svg
+        data-testid="sham-7lol-progress"
         aria-hidden="true"
-        data-testid="sham-7lol-chapter"
-        className="pointer-events-none fixed bottom-5 start-4 sm:start-8 z-40 hidden md:inline-flex items-center gap-2.5 rounded-full border border-[#2a211b] bg-[#0b0907]/90 px-3.5 py-1.5 font-mono text-xs text-[#a39787] backdrop-blur-md shadow-xl"
+        className="pointer-events-none fixed top-0 inset-x-0 z-50 h-[2.5px] w-full"
+        viewBox="0 0 1000 4"
+        preserveAspectRatio="none"
       >
-        <b className="font-semibold text-[#ff5a1f]">{activeChapter}</b>
-        <span className="h-3 w-px bg-[#2a211b]" />
-        <span className="font-sans text-[#f4ece2]">{chapterTitle}</span>
-      </div>
+        <defs>
+          <linearGradient id="shamTopProgressGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#ff5a1f" />
+            <stop offset="60%" stopColor="#f59e0b" />
+            <stop offset="100%" stopColor="#fde68a" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="1000" height="4" fill="#16110d" fillOpacity="0.7" />
+        <rect x="0" y="0" width={scrollPermille} height="4" fill="url(#shamTopProgressGrad)" />
+      </svg>
+
+      {/* Interactive 7lol-style Bottom Chapter Navigator (01..05) */}
+      <nav
+        aria-label={pickArEn(currentLang, 'فصول الصفحة الرئيسية', 'Homepage chapters')}
+        data-testid="sham-7lol-chapter"
+        className="fixed bottom-5 start-4 sm:start-8 z-40 hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#2a211b] bg-[#0b0907]/92 px-3 py-1.5 font-mono text-xs text-[#a39787] backdrop-blur-md shadow-2xl"
+      >
+        {chapters.map((ch) => {
+          const isCurrent = ch.id === activeChapter;
+          return (
+            <button
+              key={ch.id}
+              type="button"
+              onClick={() => jumpToChapter(ch.target, ch.id)}
+              className={`rounded-full px-2 py-0.5 font-semibold transition cursor-pointer ${
+                isCurrent
+                  ? 'bg-[#ff5a1f] text-[#0b0907]'
+                  : 'text-[#8a7d70] hover:text-[#f4ece2]'
+              }`}
+              title={ch.label}
+            >
+              {ch.id}
+            </button>
+          );
+        })}
+        <span className="mx-1 h-3 w-px bg-[#2a211b]" />
+        <span className="pe-1 font-sans font-bold text-[#f4ece2]">{chapterTitle}</span>
+      </nav>
 
       {/* ===================== ACT 1: 7LOL.ONLINE CHAOS-TO-SYSTEM LIVE STAGE ===================== */}
       <section
@@ -250,6 +301,14 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
             <div dir="ltr" className="mt-1 font-mono text-lg font-semibold text-[#f4ece2]">
               1,250.00 <small className="text-xs text-[#a39787]">USD</small>
             </div>
+          </div>
+
+          {/* Top-Center Missed Call Alert (7lol .call signature) */}
+          <div className="sham-7lol-call sham-7lol-float-1 absolute top-16 start-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2.5 px-4 py-2 text-xs">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ff453a] sham-signal-dot shrink-0" />
+            <span className="font-bold text-[#f4ece2]">
+              {pickArEn(currentLang, 'مكالمة فائتة (٣) — عميل جملة دبي يسأل عن شهادة التعتيق', 'Missed Call (3) — Dubai wholesale client asking for batch COA')}
+            </span>
           </div>
         </div>
 
@@ -566,7 +625,7 @@ export const Sham7lolEngineStack: React.FC<Sham7lolEngineStackProps> = ({
   ];
 
   return (
-    <section data-testid="sham-7lol-stack" className="sham-stage-shell relative overflow-hidden rounded-[28px] p-6 sm:p-8 shadow-2xl">
+    <section id="sham-act-stack" data-testid="sham-7lol-stack" className="sham-stage-shell relative overflow-hidden rounded-[28px] p-6 sm:p-8 shadow-2xl">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[#2a211b] pb-6">
         <div>
           <p className="inline-flex items-center gap-2 font-mono text-xs font-bold text-[#ff5a1f]">

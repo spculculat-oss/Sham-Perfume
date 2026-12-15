@@ -1624,7 +1624,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       </section>
 
       {/* ===================== ZONE 3 + ZONE 4: 7LOL-STYLE LIVE STAGE WINDOWS ===================== */}
-      <section className="sham-stage-shell rounded-[28px] p-5 sm:p-7 space-y-6 shadow-2xl">
+      <section id="sham-act-lab" className="sham-stage-shell rounded-[28px] p-5 sm:p-7 space-y-6 shadow-2xl">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-[#2a211b] pb-5">
           <div>
             <div className="inline-flex items-center gap-2 font-mono text-[11px] text-amber-400 mb-1">
@@ -2117,7 +2117,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       )}
 
       {/* ===================== ACT 5: 05 — START YOUR FORMULA (7LOL FINALE) ===================== */}
-      <section className="sham-stage-shell rounded-[28px] p-7 sm:p-10 shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+      <section id="sham-act-start" className="sham-stage-shell rounded-[28px] p-7 sm:p-10 shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
         <div className="space-y-3">
           <div className="inline-flex items-center gap-2 font-mono text-xs font-bold text-[#ff5a1f]">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
