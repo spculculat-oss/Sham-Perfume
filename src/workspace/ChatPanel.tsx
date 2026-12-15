@@ -1,4 +1,5 @@
 import { blockBuilderReply, toolFromReply, type ToolSpec } from '../utils/shaheenToolBuilder';
+import { asksAboutBlender } from '../utils/blenderIntent';
 import { realPhotoReply } from '../utils/realPhotos';
 import { extractMediaRequest, stripMediaBlock } from '../utils/shaheenMedia';
 import { ShaheenMedia } from '../components/ShaheenMedia';
@@ -112,7 +113,7 @@ function LiveReply({ text, streaming, lang, sources, spokenText, onOpenEditor, o
 }
 
 export function ChatPanel({
-  lang, items, setItems, attachments, setAttachments, onOpenEditor, onOpenBlocks,
+  lang, items, setItems, attachments, setAttachments, onOpenEditor, onOpenBlocks, onOpenBlender,
   offline, onReached, onOpenLivePanel, onLiveChange,
 }: {
   lang: SupportedLanguage;
@@ -122,6 +123,7 @@ export function ChatPanel({
   setAttachments: React.Dispatch<React.SetStateAction<WsContextFile[]>>;
   onOpenEditor: (block: CodeBlock) => void;
   onOpenBlocks?: (tool: ToolSpec) => void;
+  onOpenBlender?: (prompt: string) => void;
   offline: boolean;
   onReached?: () => void;
   onOpenLivePanel?: (tab?: LivePanelTab, code?: CodeBlock, itemIndex?: number) => void;
@@ -770,15 +772,29 @@ export function ChatPanel({
                             <LiveStageIndicator stage={w(stage)} sourceCount={m.sources?.length || 0} lang={lang} />
                           )}
 
-                          {/* Interactive block tool hand-off */}
-                          {onOpenBlocks && !m.streaming && toolFromReply(m.text) && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenBlocks(toolFromReply(m.text)!)}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ws-cta-bg)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ws-cta-ink)] transition hover:opacity-90 cursor-pointer"
-                            >
-                              {pickArEn(lang, 'افتح في البلوكات', 'Open in blocks')}
-                            </button>
+                          {/* Interactive block & Blender 3D hand-offs */}
+                          {((onOpenBlocks && !m.streaming && toolFromReply(m.text)) || (onOpenBlender && !m.streaming && asksAboutBlender(items[i - 1]?.role === 'user' ? items[i - 1]!.text : m.text))) && (
+                            <div className="flex flex-wrap gap-2">
+                              {onOpenBlocks && !m.streaming && toolFromReply(m.text) && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenBlocks(toolFromReply(m.text)!)}
+                                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ws-cta-bg)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ws-cta-ink)] transition hover:opacity-90 cursor-pointer"
+                                >
+                                  {pickArEn(lang, 'افتح في البلوكات', 'Open in blocks')}
+                                </button>
+                              )}
+                              {onOpenBlender && !m.streaming && asksAboutBlender(items[i - 1]?.role === 'user' ? items[i - 1]!.text : m.text) && (
+                                <button
+                                  type="button"
+                                  data-testid="ws-open-blender"
+                                  onClick={() => onOpenBlender(items[i - 1]?.role === 'user' ? items[i - 1]!.text : m.text.slice(0, 600))}
+                                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ws-border-strong)] bg-[var(--ws-surface)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ws-ink)] transition hover:bg-[var(--ws-surface-hover)] cursor-pointer"
+                                >
+                                  {pickArEn(lang, 'افتح في مهارات بلندر 3D', 'Open in Blender 3D skills')}
+                                </button>
+                              )}
+                            </div>
                           )}
 
                           {/* Drawing progress & real media / generated image */}

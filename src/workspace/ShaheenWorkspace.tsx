@@ -7,7 +7,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { lazyWithReload } from '../utils/lazyRetry';
 import {
-  Blocks, Code2, FolderOpen, Image as ImageIcon, Link2, Loader2, Maximize2, MessageSquare,
+  Blocks, Box, Code2, FolderOpen, Image as ImageIcon, Link2, Loader2, Maximize2, MessageSquare,
   Minimize2, Moon, PanelLeft, PanelRight, Radio, Search, SquarePen, Sun, Trash2, Wand2, Workflow, X,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
@@ -33,14 +33,16 @@ import type { CodeBlock, Runnable } from './codeBlocks';
 import type { ToolSpec } from '../utils/shaheenToolBuilder';
 import { wsText, type WsKey } from './strings';
 
-/** «استوديو شاهين» and «بلوكات شاهين» load only when opened. */
+/** «استوديو شاهين», «بلوكات شاهين» and «مهارات بلندر 3D» load only when opened. */
 const BlocksPanel = lazyWithReload(() => import('./BlocksPanel'));
+const BlenderSkillsPanel = lazyWithReload(() => import('./BlenderSkillsPanel'));
 const StudioPanel = lazyWithReload(() => import('../studio/StudioPanel'));
 
-type Tab = 'chat' | 'blocks' | 'studio' | 'search' | 'code' | 'files' | 'images' | 'auto' | 'connect';
+type Tab = 'chat' | 'blocks' | 'blender' | 'studio' | 'search' | 'code' | 'files' | 'images' | 'auto' | 'connect';
 const TABS: Array<{ id: Tab; key: WsKey; icon: typeof MessageSquare }> = [
   { id: 'chat', key: 'tab_chat', icon: MessageSquare },
   { id: 'blocks', key: 'tab_blocks', icon: Blocks },
+  { id: 'blender', key: 'tab_blender', icon: Box },
   { id: 'studio', key: 'tab_studio', icon: Wand2 },
   { id: 'search', key: 'tab_search', icon: Search },
   { id: 'code', key: 'tab_code', icon: Code2 },
@@ -108,6 +110,7 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
   const [focusedCode, setFocusedCode] = useState<CodeBlock | null>(null);
 
   const [toolDraft, setToolDraft] = useState<ToolSpec | undefined>();
+  const [blenderPrompt, setBlenderPrompt] = useState<string | undefined>();
   const [status, setStatus] = useState<WsStatus | null>(null);
   const [offline, setOffline] = useState(!serverReachable());
   const [attachments, setAttachments] = useState<WsContextFile[]>([]);
@@ -540,6 +543,7 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
                 setAttachments={setAttachments}
                 onOpenEditor={openEditor}
                 onOpenBlocks={(tool) => { setToolDraft(tool); setTab('blocks'); }}
+                onOpenBlender={(prompt) => { setBlenderPrompt(prompt); setTab('blender'); }}
                 offline={offline}
                 onReached={reached}
                 onOpenLivePanel={openLivePanel}
@@ -557,6 +561,17 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
                   {tab === 'blocks' && (
                     <Suspense fallback={<p className="flex items-center gap-2 p-4 text-sm text-[var(--ws-muted)]"><Loader2 className="h-4 w-4 animate-spin" />…</p>}>
                       <BlocksPanel lang={lang} initialTool={toolDraft} />
+                    </Suspense>
+                  )}
+                  {tab === 'blender' && (
+                    <Suspense fallback={<p className="flex items-center gap-2 p-4 text-sm text-[var(--ws-muted)]"><Loader2 className="h-4 w-4 animate-spin" />…</p>}>
+                      <BlenderSkillsPanel
+                        lang={lang}
+                        ai={Boolean(status?.ai) && !offline}
+                        initialPrompt={blenderPrompt}
+                        onSendToChat={(text, file) => useInChat(file || { name: 'blender-request.md', text })}
+                        onOpenCode={(code) => openEditor({ lang: 'python', code })}
+                      />
                     </Suspense>
                   )}
                   {tab === 'code' && <CodePanel lang={lang} editor={editor} setEditor={setEditor} />}

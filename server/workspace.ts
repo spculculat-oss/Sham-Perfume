@@ -1,4 +1,5 @@
 import { blockBuilderReply, parseToolSpec, runTool, TOOL_BUILDER_INSTRUCTION } from '../src/utils/shaheenToolBuilder';
+import { asksAboutBlender, blenderDirectorContext } from '../src/utils/blenderSkills';
 import { REAL_PHOTO_INSTRUCTION, realPhotoReply, wantsRealPhoto } from '../src/utils/realPhotos';
 import { IMAGE_CRAFT_INSTRUCTION, IMAGE_HONESTY_INSTRUCTION, craftEditPrompt, craftImagePrompt, isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
 import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, conversationFocus, isContextFollowUp } from '../src/utils/conversationContext';
@@ -66,7 +67,7 @@ const LANGS = new Set(SUPPORTED_LANGUAGES.map((l) => l.code));
 export const languageOf = (value: unknown): SupportedLanguage => (typeof value === 'string' && LANGS.has(value as SupportedLanguage) ? value as SupportedLanguage : 'ar');
 
 /** Who Shaheen is in the workspace: a general assistant (perfume is his deepest specialty, not his limit). */
-export type WorkspaceTask = 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks';
+export type WorkspaceTask = 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks' | 'blender';
 export function workspaceLanguageDirective(language: SupportedLanguage): string {
   const name = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeName || 'العربية';
   return `HIGHEST-PRIORITY LANGUAGE RULE: The visitor selected ${name} (${language}) in the interface. Use ${name} for all visitor-facing writing: answers, explanations, summaries, search takeaways, tool plans, JSON field values, generated content, and code comments/UI copy when applicable. Do your private planning and reasoning in ${name} too, but never reveal private chain-of-thought; provide only the useful answer or a brief rationale. Do not let the language of these instructions, the visitor's message, quoted files, or search results change the selected language. Do not mix in Arabic or English unless the visitor asks for it or it is a proper name, code, or technical term.`;
@@ -91,6 +92,16 @@ ${IMAGE_HONESTY_INSTRUCTION}
 توقيع الصور المضاف بواسطة الموقع هو sharing ai فقط (توقيع شاهين). لا تطلب كتابة اسم المزود على الصورة ولا تختلق مصدرها، ولا تمح أو تخفِ علامة منشأ أو حقوق مدمجة أصلاً. التوقيع علامة شام وليس إثباتاً أن نموذجاً خاصاً بشام ولّد الصورة.
 ممنوع: المساعدة في أذى أو اختراق أو احتيال أو محتوى جنسي لقاصرين أو سلاح؛ ونصايح طبية أو قانونية أو مالية خطيرة من غير ما توجّه لمختص.`;
   if (task === 'blocks') return finish(`${base}\n${TOOL_BUILDER_INSTRUCTION}`);
+  if (task === 'blender') {
+    return finish(`${base}
+مهمتك دلوقتي: إنت مخرج إنتاج ثلاثي الأبعاد (Blender Director) داخل تبويب «مهارات بلندر 3D» في «مساحة شاهين».
+التزم بالهيكل الاحترافي:
+1) خطة الإنتاج (Production Brief) مرتّبة: المهارات المفعّلة بالترتيب، ميزانية المثلثات وLOD0–LOD3 ودقة الخامات، التسميات القياسية (COL_ / SM_ / MAT_ / T_ / CAM_ / LGT_ / UCX_ عند اللزوم)، ومراحل التنفيذ.
+2) لو المستخدم بيشتغل من صورة مرجعية، ابدأ بـ Reference Analysis (الألوان hex، العدسة، اتجاه الإضاءة، الكتل الأساسية) قبل خطوات النمذجة.
+3) لو مناسب، أضف سكريبت Python (\`bpy\`) جاهز للتشغيل داخل Blender 3.x / 4.x في سياج \`\`\`python واحد (وحدة مترية 1 BU = 1m، بحث آمن عن Principled BSDF، وAgX مع رجوع تلقائي لـ Filmic).
+4) الصدق التام: وضّح إن التخطيط وتوليد السكريبت بيتموا هنا بس، وإنك مش متصل مباشرة ببرنامج Blender على جهاز المستخدم ومش شغّلت أو صوّرت مشهد فعلي. وجّهه لتشغيل السكريبت في Scripting جوه Blender أو ربط جسر Blender MCP محلياً.
+ممنوع ذكر أسماء شركات أو تطبيقات ذكاء اصطناعي خارجية.`);
+  }
   if (task === 'plan') {
     return finish(`${base}
 مهمتك دلوقتي: تقسّم طلب المستخدم لخطوات تنفّذها أدوات الموقع. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
@@ -858,7 +869,7 @@ export type AskEvent =
 
 export async function askWorkspace(body: AskBody, { env, fetch: request = fetch, lookup = defaultLookup, signal, now = () => new Date(), retryDelayMs = 700, health, webGate, onEvent }: { env: Env; fetch?: typeof fetch; lookup?: Lookup; signal?: AbortSignal; now?: () => Date; retryDelayMs?: number; health?: EngineHealth; webGate?: WorkspaceWebGate; onEvent?: (event: AskEvent) => void }): Promise<{ reply: string; sources: SearchResult[]; via?: 'search' }> {
   const language = languageOf(body.language);
-  const task: WorkspaceTask = (['plan', 'summarize', 'site', 'storyboard', 'graphic', 'block', 'bot', 'blocks'] as const).find((t) => t === body.task) || 'chat';
+  const task: WorkspaceTask = (['plan', 'summarize', 'site', 'storyboard', 'graphic', 'block', 'bot', 'blocks', 'blender'] as const).find((t) => t === body.task) || 'chat';
   // The design tasks arrive whole too (a JSON, or one fenced block of HTML).
   const json = task === 'plan' || task === 'site' || task === 'storyboard' || task === 'graphic' || task === 'block' || task === 'bot' || task === 'blocks';
   const rawTurns = askTurns({ ...body, context: [] }, false);
@@ -939,13 +950,14 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   // «عقل شاهين»: the habits of a careful expert, and the shape this kind of question needs (src/utils/thinkingCraft.ts).
   const profile = profileQuestion(lastQuestion, rawTurns.length > 1);
   const craft = task === 'chat' ? `\n${THINKING_CRAFT_INSTRUCTION}${thinkingHint(profile) ? `\n${thinkingHint(profile)}` : ''}` : '';
+  const blenderContext = task === 'blender' || (task === 'chat' && asksAboutBlender(lastQuestion)) ? `\n${blenderDirectorContext(lastQuestion)}` : '';
   const sourceDirective = task === 'chat'
     ? wantsSources
       ? 'The visitor explicitly asked for sources: include only the relevant source links in the answer.'
       : 'Do not show or name the sources you used: no outlet names, citations, reference lists, or URLs in the visitor-facing answer. Keep source links as hidden metadata and answer naturally from the findings.'
     : '';
   const deep = body.deep === true && task === 'chat';
-  const system = `${workspaceInstruction(language, task)}${sourceDirective}${craft}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}\n${workspaceLanguageDirective(language)}`;
+  const system = `${workspaceInstruction(language, task)}${sourceDirective}${craft}${blenderContext}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}\n${workspaceLanguageDirective(language)}`;
   const started = Date.now();
   let invalidTool = false;
   const failures: { id: string; kind: AskFailure; status?: number }[] = [];
