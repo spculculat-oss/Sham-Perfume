@@ -343,6 +343,80 @@ test('opt-in agent uses its separate endpoint and preserves a validated tool rep
   assert.equal(memory.get(CHAT_STORAGE_KEY)?.includes('attachment-private-123'), false);
 });
 
+test('simple current-news questions use the selected normal chat mode, not the agent JSON protocol', async () => {
+  const question = 'اخبار حرب روسيا واوكرانيا اية';
+  for (const model of ['auto', 'fast', 'deep'] as const) {
+    let endpoint = ''; let body: any;
+    const store = createChatStore((async (url, init) => {
+      endpoint = url; body = JSON.parse(String(init?.body));
+      return { reply: 'آخر التطورات من مصادر حية.', mode: model,
+        sources: [{ title: 'Public source', url: 'https://example.com/news' }] };
+    }) as typeof requestApi);
+    await store.send({ ...options, model, language: 'ar', text: question });
+    assert.equal(endpoint, '/api/chat', `${model} must use the normal live-search route`);
+    assert.equal(body.message, question);
+    assert.equal(body.model, model, 'preserve the visitor-selected answer mode');
+    assert.equal(body.webSearch, undefined, 'the normal chat route searches current news on the server');
+    assert.equal(store.getSnapshot().messages.at(-1)?.sources?.[0]?.title, 'Public source');
+  }
+});
+
+test('explicit current research questions automatically use the agent without the opt-in panel', async () => {
+  let endpoint = ''; let body: any;
+  const store = createChatStore((async (url, init) => {
+    endpoint = url; body = JSON.parse(String(init?.body));
+    return { reply: 'ده ملخص بحثي بالمصادر.', toolReport: { steps: [{ tool: 'web_search', status: 'completed' }], artifacts: [] },
+      sources: [{ title: 'Public source', url: 'https://example.com/source' }] };
+  }) as typeof requestApi);
+  await store.send({ ...options, text: 'ابحث على الإنترنت عن أحدث أخبار العطور اليوم' });
+  assert.equal(endpoint, '/api/agent/chat');
+  assert.equal(body.webSearch, true);
+  assert.deepEqual(store.getSnapshot().messages.at(-1)?.sources, [{ title: 'Public source', url: 'https://example.com/source' }]);
+  assert.equal(store.getSnapshot().messages.at(-1)?.toolReport?.steps[0].tool, 'web_search');
+});
+
+test('a question handed over by another page stays normal chat even when it reads like research', async () => {
+  // «شاهين يوضّح المادة» from the designers' panel: a long, structured question. It used to be routed to the autonomous
+  // agent, which ran out of steps and answered «الوكيل لم يكمل المهمة». A page that just wants an answer says so.
+  let endpoint = ''; let body: any;
+  const store = createChatStore((async (url, init) => {
+    endpoint = url; body = JSON.parse(String(init?.body));
+    return { reply: 'المادة أكورد حلو فاكهي، طبقتها القلب.' };
+  }) as typeof requestApi);
+  const text = 'شاهين، أنا في قسم المصممين وفيها مادة اسمها «ياراكاندى». البحث على الإنترنت ماجابش تفاصيل. محتاج منك تحللها وتديني المصادر.';
+  await store.send({ ...options, text, plain: true });
+  assert.ok(!endpoint.includes('/api/agent/'), `a plain question must not become an agent task: ${endpoint}`);
+  assert.ok(!JSON.stringify(body).includes('tool'), 'and it asks for no tools');
+  assert.match(store.getSnapshot().messages.at(-1)?.text || '', /أكورد/);
+});
+
+test('image creation prompts automatically use the agent and preserve the generated image in the live reply', async () => {
+  let endpoint = ''; let body: any;
+  const store = createChatStore((async (url, init) => {
+    endpoint = url; body = JSON.parse(String(init?.body));
+    return { reply: 'أنشأت الصورة المطلوبة.', toolReport: { steps: [{ tool: 'generate_image', status: 'completed' }], artifacts: [],
+      images: [{ prompt: 'زجاجة عطر', dataUrl: 'data:image/png;base64,aGVsbG8=', mode: 'new' }] } };
+  }) as typeof requestApi);
+  await store.send({ ...options, text: 'عايزك تعمل صورة إعلانية لزجاجة عطر فاخرة' });
+  assert.equal(endpoint, '/api/agent/chat');
+  assert.equal(body.webSearch, true);
+  assert.deepEqual(store.getSnapshot().messages.at(-1)?.toolReport?.images?.[0]?.dataUrl, 'data:image/png;base64,aGVsbG8=');
+  assert.equal(memory.get(CHAT_STORAGE_KEY)?.includes('data:image/png;base64'), false);
+});
+
+test('editing an attached image automatically uses the agent and sends only the resized source image', async () => {
+  let endpoint = ''; let body: any;
+  const store = createChatStore((async (url, init) => {
+    endpoint = url; body = JSON.parse(String(init?.body));
+    return { reply: 'تم تعديل الصورة.', toolReport: { steps: [{ tool: 'generate_image', status: 'completed' }], artifacts: [],
+      images: [{ prompt: 'remove background', dataUrl: 'data:image/png;base64,ZWRpdGVk', mode: 'edit' }] } };
+  }) as typeof requestApi);
+  await store.send({ ...options, text: 'عدّل الصورة المرفقة وشيل الخلفية', image: { dataUrl: 'data:image/png;base64,aGVsbG8=', thumb: 'data:image/png;base64,aGVsbG8=' } });
+  assert.equal(endpoint, '/api/agent/chat');
+  assert.equal(body.image, 'data:image/png;base64,aGVsbG8=');
+  assert.equal(store.getSnapshot().messages.at(-1)?.toolReport?.images?.[0]?.mode, 'edit');
+});
+
 test('agent failure is not retried as normal chat or answered from offline memory', async () => {
   let calls = 0;
   const store = createChatStore((async () => { calls++; throw new ApiError(503, 'PROVIDER_RATE_LIMITED'); }) as typeof requestApi);

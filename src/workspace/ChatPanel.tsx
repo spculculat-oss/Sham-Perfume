@@ -1,4 +1,5 @@
 import { blockBuilderReply, toolFromReply, type ToolSpec } from '../utils/shaheenToolBuilder';
+import { asksAboutBlender } from '../utils/blenderIntent';
 import { realPhotoReply } from '../utils/realPhotos';
 import { extractMediaRequest, stripMediaBlock } from '../utils/shaheenMedia';
 import { ShaheenMedia } from '../components/ShaheenMedia';
@@ -14,7 +15,7 @@ import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { ShaheenMarkdown } from '../components/ShaheenMarkdown';
 import { readAloud } from '../utils/readAloud';
 import {
-  askStream, errorKey, serverReachable, imageErrorKey, isGeneratedImageData,
+  askAgent, askStream, errorKey, serverReachable, imageErrorKey, isGeneratedImageData,
   type WsContextFile, type WsSource,
 } from './workspaceApi';
 import { imageRequest, segments, stripImageRequest, type CodeBlock } from './codeBlocks';
@@ -40,8 +41,8 @@ import {
   type LiveDisplayState, type LivePanelTab,
 } from './LiveInfoPanel';
 import { extractLiveInfo } from './liveInfo';
+import { workspaceChatRoute } from './chatRouting';
 import { createStreamBatch } from './streamBatch';
-import { asksForSources, hideUnrequestedSources, isSourcesFollowUp, requestedSourcesReply } from '../utils/chatSources';
 
 /**
  * «صوت شاهين في المساحة»: the same voice conversation as the site chat sees the workspace chat as finished turns
@@ -55,8 +56,6 @@ export interface ChatItem {
   role: 'user' | 'assistant';
   text: string;
   sources?: WsSource[];
-  /** Research links are presented only when the visitor explicitly asks for them. */
-  showSources?: boolean;
   image?: string;
   files?: string[];
   error?: boolean;
@@ -113,7 +112,7 @@ function LiveReply({ text, streaming, lang, sources, spokenText, onOpenEditor, o
 }
 
 export function ChatPanel({
-  lang, items, setItems, attachments, setAttachments, onOpenEditor, onOpenBlocks,
+  lang, items, setItems, attachments, setAttachments, onOpenEditor, onOpenBlocks, onOpenBlender,
   offline, onReached, onOpenLivePanel, onLiveChange,
 }: {
   lang: SupportedLanguage;
@@ -123,6 +122,7 @@ export function ChatPanel({
   setAttachments: React.Dispatch<React.SetStateAction<WsContextFile[]>>;
   onOpenEditor: (block: CodeBlock) => void;
   onOpenBlocks?: (tool: ToolSpec) => void;
+  onOpenBlender?: (prompt: string) => void;
   offline: boolean;
   onReached?: () => void;
   onOpenLivePanel?: (tab?: LivePanelTab, code?: CodeBlock, itemIndex?: number) => void;
@@ -159,7 +159,7 @@ export function ChatPanel({
     if (item.error) return null;
     const cached = liveInfoCache.current.get(item);
     if (cached) return cached;
-    const info = extractLiveInfo(item.showSources ? item.text : hideUnrequestedSources(item.text), item.showSources ? item.sources : undefined, item.image);
+    const info = extractLiveInfo(item.text, item.sources, item.image);
     liveInfoCache.current.set(item, info);
     return info;
   };
@@ -261,8 +261,8 @@ export function ChatPanel({
   const liveState = useMemo<LiveDisplayState>(() => {
     const target = activeLiveIdx >= 0 ? items[activeLiveIdx] : undefined;
     return {
-      text: target?.showSources ? target.text || '' : hideUnrequestedSources(target?.text || ''),
-      sources: target?.showSources ? target.sources || [] : [],
+      text: target?.text || '',
+      sources: target?.sources || [],
       image: target?.image,
       streaming: Boolean(target?.streaming) || busy,
       stage: busy ? wsText(lang, stage) : '',
@@ -286,7 +286,8 @@ export function ChatPanel({
   voiceSendRef.current = (text) => send(text, true);
 
   const ask = async (text: string, opts?: { forceWeb?: boolean; baseItems?: ChatItem[] }) => {
-    const useWeb = opts?.forceWeb ?? web;
+    const route = workspaceChatRoute(text, { webEnabled: web, forceWeb: opts?.forceWeb });
+    const useWeb = route.useWeb;
     const history = opts?.baseItems ?? items;
     const files = opts?.baseItems ? [] : attachments;
     const next: ChatItem[] = [...history, { role: 'user', text, ...(files.length ? { files: files.map((f) => f.name) } : {}) }];
@@ -296,15 +297,6 @@ export function ChatPanel({
       setAttachments([]);
     }
     setExportOpenIdx(null);
-    const showSources = asksForSources(text);
-    // Keep research references in the turn's metadata, but don't display them unless requested.
-    // A short follow-up is answered from the previous answer's saved links, without another search.
-    if (isSourcesFollowUp(text) && !files.length) {
-      const previous = [...history].reverse().find((item) => item.role === 'assistant');
-      const sources = previous?.sources || [];
-      setItems([...next, { role: 'assistant', text: requestedSourcesReply(sources, replyLanguage), sources, showSources: true }]);
-      return;
-    }
     setBusy(true);
     const controller = new AbortController();
     abort.current = controller;
@@ -320,33 +312,68 @@ export function ChatPanel({
         return;
       }
       const messages = next.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text })).slice(-24);
-      // Keep source metadata attached to the draft; render links only for an explicit source request.
+      // Written live: both sources and words appear on screen the instant each event arrives.
       const draftId = `draft-${Date.now()}`;
       let draft = '';
       let draftSources: WsSource[] | undefined;
-      const visibleDraft = () => showSources ? draft : hideUnrequestedSources(draft);
       const flushDraft = () => setItems((prev) => {
-        const item: ChatItem = { role: 'assistant', text: visibleDraft(), streaming: true, id: draftId, showSources, ...(draftSources?.length ? { sources: draftSources } : {}) };
+        const item: ChatItem = { role: 'assistant', text: draft, streaming: true, id: draftId, ...(draftSources?.length ? { sources: draftSources } : {}) };
         return prev.some((m) => m.id === draftId) ? prev.map((m) => (m.id === draftId ? item : m)) : [...prev, item];
       });
       // Bound expensive markdown/live-info parsing and rendering to ~20 updates per second.
       const draftBatch = createStreamBatch(flushDraft, 50);
       const dropDraft = () => { draftBatch.cancel(); setItems((prev) => prev.filter((m) => m.id !== draftId)); };
       setStage(useWeb ? 'searching_web' : deep ? 'deep_thinking' : 'thinking');
-      let out: Awaited<ReturnType<typeof askStream>>;
+      let out: { reply: string; sources: WsSource[] };
       try {
-        out = await askStream({ messages, language: replyLanguage, context: files, ...(useWeb ? { search: true } : {}), ...(deep ? { deep: true } : {}) }, (event) => {
-          if (controller.signal.aborted) return;
-          if (event.type === 'stage') setStage(event.stage === 'searching' ? 'searching_web' : event.stage === 'thinking' ? 'deep_thinking' : event.stage === 'reviewing' ? 'reviewing' : 'writing');
-          else if (event.type === 'sources') { draftSources = event.sources; if (event.sources.length) draftBatch.schedule(); }
-          else if (event.type === 'delta') { draft += event.text; draftBatch.schedule(); }
-          else if (event.type === 'reset') { draft = ''; dropDraft(); setStage('thinking'); }
-        }, controller.signal);
+        if (route.useAgent) {
+          // Multi-step research uses the autonomous tools. A selected web toggle instead stays on the
+          // regular streaming path below, which searches through the shared gate before drafting.
+          const historyForAgent: Array<{ role: 'user' | 'assistant'; text: string; sources?: Array<{ title: string; url: string }> }> = [];
+          let historyBudget = 16_000;
+          let sourceBudget = 5;
+          for (const item of messages.slice(0, -1).slice(-23).reverse()) {
+            if (historyBudget <= 0) break;
+            const value = item.text.slice(-Math.min(4000, historyBudget));
+            if (!value.trim()) continue;
+            const sources = item.role === 'assistant' && sourceBudget > 0
+              ? (item as ChatItem).sources?.slice(0, sourceBudget).map(({ title, url }) => ({ title, url }))
+              : undefined;
+            if (sources?.length) sourceBudget -= sources.length;
+            historyForAgent.unshift({ role: item.role, text: value, ...(sources?.length ? { sources } : {}) });
+            historyBudget -= value.length;
+          }
+          let documentBudget = 12_000;
+          const documents = files.slice(0, 3).flatMap((_file, index) => {
+            if (documentBudget <= 0) return [];
+            const content = _file.text.slice(0, documentBudget);
+            documentBudget -= content.length;
+            return content.trim() ? [{ name: `workspace-${index + 1}.txt`, text: content }] : [];
+          });
+          const result = await askAgent({
+            message: text,
+            language: replyLanguage,
+            conversationHistory: historyForAgent,
+            ...(documents.length ? { documents } : {}),
+          }, controller.signal);
+          out = {
+            reply: result.reply,
+            sources: (result.sources || []).map((source) => ({ ...source, snippet: '' })),
+          };
+        } else {
+          out = await askStream({ messages, language: replyLanguage, context: files, ...(useWeb ? { search: true } : {}), ...(deep ? { deep: true } : {}) }, (event) => {
+            if (controller.signal.aborted) return;
+            if (event.type === 'stage') setStage(event.stage === 'searching' ? 'searching_web' : event.stage === 'thinking' ? 'deep_thinking' : event.stage === 'reviewing' ? 'reviewing' : 'writing');
+            else if (event.type === 'sources') { draftSources = event.sources; if (event.sources.length) draftBatch.schedule(); }
+            else if (event.type === 'delta') { draft += event.text; draftBatch.schedule(); }
+            else if (event.type === 'reset') { draft = ''; dropDraft(); setStage('thinking'); }
+          }, controller.signal);
+        }
       } catch (error) {
         // Stopped by the visitor: what was written so far stays as the reply.
         if (controller.signal.aborted && draft.trim()) {
           draftBatch.cancel();
-          const partial: ChatItem = { role: 'assistant', text: showSources ? draft.trim() : hideUnrequestedSources(draft.trim()), id: draftId, showSources, ...(draftSources?.length ? { sources: draftSources } : {}) };
+          const partial: ChatItem = { role: 'assistant', text: draft.trim(), id: draftId, ...(draftSources?.length ? { sources: draftSources } : {}) };
           setItems((prev) => prev.some((m) => m.id === draftId)
             ? prev.map((m) => (m.id === draftId ? partial : m))
             : [...prev, partial]);
@@ -361,7 +388,7 @@ export function ChatPanel({
       draftBatch.cancel();
       // Only generate when the assistant supplies an explicit image request; do not override refusals.
       const wanted = imageRequest(out.reply);
-      const reply: ChatItem = { role: 'assistant', text: showSources ? out.reply : hideUnrequestedSources(out.reply), id: draftId, showSources, ...(out.sources.length ? { sources: out.sources } : {}) };
+      const reply: ChatItem = { role: 'assistant', text: out.reply, id: draftId, ...(out.sources.length ? { sources: out.sources } : {}) };
       setItems((prev) => (prev.some((m) => m.id === draftId) ? prev.map((m) => (m.id === draftId ? reply : m)) : [...prev, reply]));
       if (wanted) {
         setStage('drawing');
@@ -718,7 +745,7 @@ export function ChatPanel({
                       ) : (
                         <>
                           {/* Live source pills appear immediately (even before streaming finishes) */}
-                          {m.showSources && m.sources?.length ? (
+                          {m.sources?.length ? (
                             <SourcePills
                               sources={m.sources}
                               lang={lang}
@@ -728,10 +755,10 @@ export function ChatPanel({
 
                           {/* Streamed message body with workspace typography, tables, code cards & spoken glow */}
                           <LiveReply
-                            text={m.showSources ? m.text : hideUnrequestedSources(m.text)}
+                            text={m.text}
                             streaming={Boolean(m.streaming)}
                             lang={lang}
-                            sources={m.showSources ? m.sources : undefined}
+                            sources={m.sources}
                             spokenText={msgSpokenChunk}
                             onOpenEditor={onOpenEditor}
                             onOpenCanvas={onOpenLivePanel ? (block) => { setInspectedIdx(i); onOpenLivePanel('canvas', block, i); } : undefined}
@@ -741,18 +768,32 @@ export function ChatPanel({
 
                           {/* Live stage shimmer when sources arrived and Shaheen is composing the text */}
                           {m.streaming && !stripImageRequest(m.text).trim() && busy && (
-                            <LiveStageIndicator stage={w(stage)} sourceCount={m.showSources ? m.sources?.length || 0 : 0} lang={lang} />
+                            <LiveStageIndicator stage={w(stage)} sourceCount={m.sources?.length || 0} lang={lang} />
                           )}
 
-                          {/* Interactive block tool hand-off */}
-                          {onOpenBlocks && !m.streaming && toolFromReply(m.text) && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenBlocks(toolFromReply(m.text)!)}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ws-cta-bg)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ws-cta-ink)] transition hover:opacity-90 cursor-pointer"
-                            >
-                              {pickArEn(lang, 'افتح في البلوكات', 'Open in blocks')}
-                            </button>
+                          {/* Interactive block & Blender 3D hand-offs */}
+                          {((onOpenBlocks && !m.streaming && toolFromReply(m.text)) || (onOpenBlender && !m.streaming && asksAboutBlender(items[i - 1]?.role === 'user' ? items[i - 1]!.text : m.text))) && (
+                            <div className="flex flex-wrap gap-2">
+                              {onOpenBlocks && !m.streaming && toolFromReply(m.text) && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenBlocks(toolFromReply(m.text)!)}
+                                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--ws-cta-bg)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ws-cta-ink)] transition hover:opacity-90 cursor-pointer"
+                                >
+                                  {pickArEn(lang, 'افتح في البلوكات', 'Open in blocks')}
+                                </button>
+                              )}
+                              {onOpenBlender && !m.streaming && asksAboutBlender(items[i - 1]?.role === 'user' ? items[i - 1]!.text : m.text) && (
+                                <button
+                                  type="button"
+                                  data-testid="ws-open-blender"
+                                  onClick={() => onOpenBlender(items[i - 1]?.role === 'user' ? items[i - 1]!.text : m.text.slice(0, 600))}
+                                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ws-border-strong)] bg-[var(--ws-surface)] px-3.5 py-2 text-[13px] font-semibold text-[var(--ws-ink)] transition hover:bg-[var(--ws-surface-hover)] cursor-pointer"
+                                >
+                                  {pickArEn(lang, 'افتح في مهارات بلندر 3D', 'Open in Blender 3D skills')}
+                                </button>
+                              )}
+                            </div>
                           )}
 
                           {/* Drawing progress & real media / generated image */}

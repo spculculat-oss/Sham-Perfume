@@ -13,6 +13,7 @@ import { callEngine, engineStatuses } from './core/engines';
 import { liveNews, supervisorGuidance } from './core/liveData';
 import { articlesFromCollected } from './newsFallback';
 import { RateLimiter, clientKey } from './core/rateLimit';
+import { AiAdmissionGate, aiAdmissionConfig, createAiAdmissionMiddleware } from './core/aiAdmission';
 import { createWorkspaceRouter } from './workspace';
 import { createCalculatorTutorRouter } from './calculatorTutor';
 import { createNewsRouter } from './newsExplain';
@@ -33,6 +34,8 @@ import { createHomeHeadlines, headlineEntry } from './homeHeadlines';
 dotenv.config();
 
 const app = express();
+const aiAdmissionSettings = aiAdmissionConfig(process.env);
+const aiAdmission = new AiAdmissionGate(aiAdmissionSettings);
 
 // Rate limits use the client IP; trust exactly the configured number of proxy hops (Vercel = 1).
 const trustProxy = process.env.SHAM_TRUST_PROXY ?? (process.env.VERCEL || process.env.SHAM_SERVERLESS ? '1' : '');
@@ -40,8 +43,13 @@ if (trustProxy) app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustPr
 
 // The GitHub Pages build calls this API cross-origin (see server/cors.ts). Must run before body parsing.
 app.use('/api', corsMiddleware(process.env.SHAM_CORS_ORIGINS));
+// Bound expensive AI traffic before JSON parsing so queued requests do not retain parsed image/audio payloads.
+// The gate is per function instance; it is not a shared provider quota or a million-request queue.
+app.use(createAiAdmissionMiddleware(aiAdmission, aiAdmissionSettings.maxQueueBodyBytes));
 // «مجتمع شام» carries pictures and voice notes: a larger body limit only on its routes (parsed once).
 app.use(['/api/community', '/api/admin/community'], express.json({ limit: '3mb' }));
+// «وكيل شاهين»: one compressed image can accompany an autonomous image-editing request.
+app.use('/api/agent', express.json({ limit: '4mb' }));
 // «جديد من جوجل استوديو»: وكيل شاهين الذكي يستقبل صورًا ومرفقات مع السؤال (server/shaheenAgent.ts).
 app.use('/api/shaheen/agent', express.json({ limit: '5mb' }));
 // «مساحة شاهين»: the visitor's files and pages travel with his question (an image to edit too).
@@ -65,7 +73,9 @@ const shamCore = createShamCore();
 app.get('/api/health', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   // `version` = deployed commit: the maintenance agent compares it with main to spot a stale deploy.
-  res.json({ service: 'sham-perfume', status: 'ok', version: shamCore.runtime.version, uptimeS: Math.round((Date.now() - shamCore.runtime.startedAt) / 1000) });
+  const { active, queued, maxConcurrent, maxQueued } = aiAdmission.snapshot();
+  res.json({ service: 'sham-perfume', status: 'ok', version: shamCore.runtime.version, uptimeS: Math.round((Date.now() - shamCore.runtime.startedAt) / 1000),
+    aiCapacity: { scope: 'instance', active, queued, maxConcurrent, maxQueued } });
 });
 
 // «أسعار الصرف الحية»: the server's newest rates (server/core/liveFx.ts) for the storefront, which keeps them for

@@ -28,6 +28,7 @@ import {
   BarChart3,
   AudioLines,
   GraduationCap,
+  Code2,
 } from 'lucide-react';
 import { SupportedLanguage } from '../types/i18n';
 import { wsText } from '../workspace/strings';
@@ -174,6 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
       icon: FlaskConical,
       iconColor: 'text-amber-600',
       items: [
+        { id: 'studio', label: pickArEn(currentLang, 'معمل العطور', 'Perfume lab'), fullLabel: pickArEn(currentLang, 'معمل تصميم العطور ومشاريعك المحفوظة', 'Perfume creation lab and saved projects'), icon: FlaskConical, isNew: true },
         { id: 'concentration', label: t('nav_calc_short', currentLang, t('nav_calc', currentLang)), fullLabel: t('nav_calc', currentLang), icon: FlaskConical },
         { id: 'library', label: uiLabel('user_formulations', currentLang), fullLabel: uiLabel('user_formulations', currentLang), icon: Bookmark },
         { id: 'molecule_studio', label: uiLabel('molecule_studio', currentLang), fullLabel: uiLabel('molecule_studio', currentLang), icon: Atom, isNew: true },
@@ -203,6 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
         { id: 'raw_materials', label: t('nav_raw_materials_short', currentLang, t('nav_raw_materials', currentLang)), fullLabel: t('nav_raw_materials', currentLang), icon: Database },
         { id: 'guide', label: t('nav_guide_short', currentLang, t('nav_guide', currentLang)), fullLabel: t('nav_guide', currentLang), icon: Newspaper },
         { id: 'academy', label: pickArEn(currentLang, 'مدرسة العطور', 'Perfume school'), fullLabel: pickArEn(currentLang, 'مدرسة شام للعطور — منهج تعليمي وتدريبي', 'Sham Perfume School — a hands-on curriculum'), icon: GraduationCap, isNew: true },
+        { id: 'developer_level', label: pickArEn(currentLang, 'مستوى المطور', 'Developer hub'), fullLabel: pickArEn(currentLang, 'المستوى الجديد للمطور الذكي — ٤٠ مستودعاً ومسارات تطبيقية', 'Next-level developer hub — 40 repositories and practical paths'), icon: Code2, isNew: true },
       ],
     },
     {

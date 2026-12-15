@@ -138,7 +138,7 @@ export function SocialFeed({ lang, session, go, toast, onOpenMessenger, initialS
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[260px_minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_320px]">
       {/* Left Column (Desktop Shortcuts & Navigation) */}
-      <aside className="hidden xl:block space-y-4">
+      <aside className="hidden space-y-4 xl:block sham-community-feed-sidebar">
         {/* User Card */}
         {me && (
           <Card className="p-4 space-y-3">
@@ -416,7 +416,7 @@ export function SocialFeed({ lang, session, go, toast, onOpenMessenger, initialS
       </div>
 
       {/* Right Column: Online Contacts, Friend Requests, Trending Salon */}
-      <aside className="space-y-4">
+      <aside className="space-y-4 sham-community-feed-sidebar">
         <PeoplePanel
           lang={lang}
           go={go}
@@ -1197,15 +1197,15 @@ export function PostCard({
       {/* Poll from the studio: results bars, one vote per member (changeable) */}
       {post.poll && <PostPollBlock poll={post.poll} postId={post.id} lang={lang} onChange={onChange} toast={toast} />}
 
-      {/* Fragrance Recipe Card Attachment */}
-      {post.recipe && (
+      {/* Both the card and calculator use the formula snapshot owned by this post, not the live library card. */}
+      {post.formula && (
         <div className="mx-4 mt-3">
-          <RecipeCard lang={lang} title={post.recipe.title} data={post.recipe.data} />
+          <RecipeCard lang={lang} title={post.formula.title} data={post.formula.data} />
           <div className="mt-2 flex justify-end">
             <button
               type="button"
               onClick={() => {
-                if (!openFormulaInLab(post.recipe!.title, post.recipe!.data)) toast(t('التركيبة دي مفيهاش أرقام تتحمّل في الحاسبة', 'This recipe has nothing the calculator can load'));
+                if (!openFormulaInLab(post.formula!.title, post.formula!.data)) toast(t('التركيبة دي مفيهاش أرقام تتحمّل في الحاسبة', 'This recipe has nothing the calculator can load'));
               }}
               className="flex items-center gap-1.5 rounded-xl bg-amber-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-amber-800 cursor-pointer shadow-sm"
             >

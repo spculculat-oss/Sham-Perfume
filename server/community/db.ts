@@ -85,7 +85,7 @@ export async function connectPglite(dataDir?: string): Promise<Sql> {
   return wrap(db);
 }
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS community_meta (key text PRIMARY KEY, value text NOT NULL)`,
@@ -250,6 +250,7 @@ export const SCHEMA: string[] = [
     body text NOT NULL DEFAULT '',
     image text,
     recipe_id text REFERENCES recipes(id) ON DELETE SET NULL,
+    formula_snapshot jsonb,
     visibility text NOT NULL DEFAULT 'public',
     status text NOT NULL DEFAULT 'visible',
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -595,6 +596,8 @@ export const SCHEMA: string[] = [
     reviewed_at timestamptz
   )`,
   `CREATE INDEX IF NOT EXISTS moderation_appeals_status ON moderation_appeals (status, created_at DESC)`,
+  /* v17 — capture the formula on the post so its calculator action survives card edits or deletion. */
+  `ALTER TABLE posts ADD COLUMN IF NOT EXISTS formula_snapshot jsonb`,
 ];
 
 /** Creates the tables (idempotent) and records the schema version. */

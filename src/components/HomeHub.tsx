@@ -696,11 +696,11 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       category: 'knowledge',
       titleAr: 'مدرسة شام للعطور — منهج تعليمي وتدريبي',
       titleEn: 'Sham Perfume School — a hands-on curriculum',
-      subtitleAr: 'منهج من ٦ وحدات و٣٤ درساً: الشم واللغة العطرية، بطاقة المادة، الخامات، الجزيئات، بناء التركيبة، والأمان والشراء',
+      subtitleAr: 'منهج من ١٠ وحدات و٥١ درساً: الشم واللغة العطرية، بطاقة المادة، الخامات، الجزيئات، بناء التركيبة، الأمان والتوسيم، الجودة والثبات، الإنتاج والتكلفة، والمسار المهني',
       accentColor: 'from-amber-700 to-stone-800 text-amber-400 bg-amber-500/10',
       borderGlow: 'hover:border-amber-500/50 hover:shadow-amber-900/10',
       icons: [GraduationCap, ClipboardList, BookOpen, Layers],
-      statsBadge: '٦ وحدات · ٣٤ درساً · ٣٤ تدريباً',
+      statsBadge: '١٠ وحدات · ٥١ درساً · ٥١ تدريباً',
       news: [
         {
           id: 'ac1',

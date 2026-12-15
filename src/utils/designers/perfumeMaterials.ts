@@ -135,16 +135,36 @@ export const PERFUME_MATERIALS: PerfumeMaterial[] = [
 ];
 
 const BY_ID = new Map(PERFUME_MATERIALS.map((m) => [m.id, m]));
-export const perfumeMaterial = (id: string): PerfumeMaterial | undefined => BY_ID.get(id);
+
+/**
+ * Materials the designer added to his own lab after researching them (see src/utils/designers/research.ts):
+ * a name the bank does not know is looked up on «بوابة الإنترنت» through Shaheen, then registered here so the
+ * simulation treats it like any material — layer, families, IFRA limit — until the page is reloaded.
+ */
+const CUSTOM = new Map<string, PerfumeMaterial>();
+let customVersion = 0;
+
+export function registerPerfumeMaterials(list: readonly PerfumeMaterial[]): void {
+  for (const m of list) if (m && typeof m.id === 'string' && m.id) { CUSTOM.set(m.id, m); customVersion += 1; }
+}
+export function forgetPerfumeMaterial(id: string): void {
+  if (CUSTOM.delete(id)) customVersion += 1;
+}
+export const registeredPerfumeMaterials = (): PerfumeMaterial[] => [...CUSTOM.values()];
+/** Changes whenever a researched material is added or removed (the picker re-renders on it). */
+export const perfumeBankVersion = (): number => customVersion;
+
+export const perfumeMaterial = (id: string): PerfumeMaterial | undefined => BY_ID.get(id) ?? CUSTOM.get(id);
 
 /** A designer's typed name → the bank's material (the most specific match wins), or undefined. */
 export function findPerfumeMaterial(text: string): PerfumeMaterial | undefined {
   const t = text.trim();
   if (!t) return undefined;
-  const exact = PERFUME_MATERIALS.find((m) => m.id === t || m.name.ar === t || m.name.en.toLowerCase() === t.toLowerCase());
+  const all = [...PERFUME_MATERIALS, ...CUSTOM.values()];
+  const exact = all.find((m) => m.id === t || m.name.ar === t || m.name.en.toLowerCase() === t.toLowerCase());
   if (exact) return exact;
   // Specific names first: «برغموت معصور» before «برغموت», «ليمون جراس» before «ليمون», «مسك امبريت» before «مسك».
-  const hits = PERFUME_MATERIALS.filter((m) => m.names.test(t));
+  const hits = all.filter((m) => m.names.test(t));
   return hits.sort((a, b) => specificity(b, t) - specificity(a, t))[0];
 }
 const specificity = (m: PerfumeMaterial, t: string) => {

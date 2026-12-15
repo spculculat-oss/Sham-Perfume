@@ -154,8 +154,14 @@ export function saveChatSession(messages: ChatMessage[]): void {
         expiresAt = existing.expiresAt;
       }
     } catch { /* Replace malformed storage. */ }
+    // Generated image bytes stay in the live conversation only; saving them would exhaust localStorage quickly.
+    const storedMessages = messages.filter(isChatMessage).slice(-200).map((message) => {
+      if (!message.toolReport?.images?.length) return message;
+      const { images: _ephemeralImages, ...report } = message.toolReport;
+      return { ...message, toolReport: report };
+    });
     localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify({ version: 1, createdAt, expiresAt,
-      lastUpdated: now, messages: messages.filter(isChatMessage).slice(-200) } satisfies StoredChatSession));
+      lastUpdated: now, messages: storedMessages } satisfies StoredChatSession));
   } catch { /* The live chat remains usable if storage is unavailable. */ }
 }
 

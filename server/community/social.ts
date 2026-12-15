@@ -20,7 +20,7 @@ async function notify(ctx: Ctx, userId: string, kind: string, actorId: string, r
 /* --------------------------------------------- posts --------------------------------------------- */
 
 const POST_SELECT = `
-  SELECT ${USER_COLUMNS}, p.id AS post_id, p.author_id, p.body, p.image, p.recipe_id, p.visibility, p.group_id, p.created_at AS post_created, p.edited_at,
+  SELECT ${USER_COLUMNS}, p.id AS post_id, p.author_id, p.body, p.image, p.recipe_id, p.formula_snapshot AS post_formula_snapshot, p.visibility, p.group_id, p.created_at AS post_created, p.edited_at,
     (SELECT count(*) FROM comments c WHERE c.post_id = p.id AND c.status = 'visible')::int AS comments,
     (SELECT coalesce(json_object_agg(kind, n), '{}') FROM (SELECT kind, count(*)::int AS n FROM reactions r WHERE r.post_id = p.id GROUP BY kind) k) AS reaction_counts,
     (SELECT kind FROM reactions r WHERE r.post_id = p.id AND r.user_id = $1) AS my_reaction,
@@ -52,8 +52,35 @@ function readPoll(raw: unknown): { question: string; options: string[] } | null 
   return { question: clean(input.question, 200), options };
 }
 
+function objectValue(raw: unknown): Record<string, unknown> | null {
+  let value = raw;
+  if (typeof value === 'string') {
+    try { value = JSON.parse(value); } catch { return null; }
+  }
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+type FormulaSnapshot = { title: string; data: Record<string, unknown>; visibility?: 'private' | 'friends' | 'public' };
+function readFormulaSnapshot(raw: unknown): FormulaSnapshot | null {
+  const value = objectValue(raw);
+  const data = value && objectValue(value.data);
+  if (!value || !data || typeof value.title !== 'string' || !value.title) return null;
+  const visibility = value.visibility === 'private' || value.visibility === 'friends' || value.visibility === 'public' ? value.visibility : undefined;
+  return { title: value.title, data, ...(visibility ? { visibility } : {}) };
+}
+
 function postView(row: Row, viewerId: string) {
   const recipeVisible = row.recipe_title && (row.recipe_visibility !== 'private' || row.author_id === viewerId);
+  const snapshot = readFormulaSnapshot(row.post_formula_snapshot);
+  // A post owns the immutable formula it was published with. Keep the recipe's visibility rule while
+  // the library card exists; if it was deleted, use the captured visibility so a private formula stays private.
+  const formulaVisibility = row.recipe_visibility ?? snapshot?.visibility;
+  const formulaVisible = snapshot && (formulaVisibility !== 'private' || row.author_id === viewerId);
+  const formula = formulaVisible
+    ? { title: snapshot!.title, data: snapshot!.data }
+    : !snapshot && recipeVisible
+      ? { title: row.recipe_title, data: row.recipe_data }
+      : null;
   return {
     id: row.post_id, body: row.body, image: row.image || null, visibility: row.visibility, createdAt: iso(row.post_created), editedAt: iso(row.edited_at),
     author: publicUser(row), mine: row.author_id === viewerId, comments: row.comments,
@@ -69,6 +96,7 @@ function postView(row: Row, viewerId: string) {
     // «جديد من جوجل استوديو»: المجموعة التي نُشر داخلها المنشور (إن وُجدت).
     group: row.group_id && row.group_name ? { id: row.group_id, name: row.group_name, privacy: row.group_privacy } : null,
     recipe: recipeVisible ? { id: row.recipe_id, title: row.recipe_title, data: row.recipe_data } : null,
+    formula,
   };
 }
 
@@ -102,11 +130,18 @@ export async function createPost(ctx: Ctx, authorId: string, input: { body?: unk
     groupId = g.id;
   }
   let recipeId: string | null = null;
+  let formulaSnapshot: FormulaSnapshot | null = null;
   if (typeof input.recipeId === 'string' && input.recipeId) {
-    const [r] = await ctx.sql.query(`SELECT id FROM recipes WHERE id = $1 AND user_id = $2`, [input.recipeId, authorId]);
+    const [r] = await ctx.sql.query(`SELECT id, title, data, visibility FROM recipes WHERE id = $1 AND user_id = $2`, [input.recipeId, authorId]);
     if (!r) fail(404, 'NOT_FOUND');
     recipeId = r.id;
+    formulaSnapshot = {
+      title: String(r.title || ''),
+      data: objectValue(r.data) || {},
+      visibility: r.visibility === 'public' || r.visibility === 'friends' ? r.visibility : 'private',
+    };
   }
+  const formulaSnapshotJson = formulaSnapshot ? JSON.stringify(formulaSnapshot) : null;
   // A poll is a question plus 2–6 short options; it never replaces the body rules above.
   const poll = readPoll(input.poll);
   if (!body && !picture && !recipeId && !poll) fail(400, 'EMPTY_POST');
@@ -126,7 +161,7 @@ export async function createPost(ctx: Ctx, authorId: string, input: { body?: unk
       const strike = strikes + 1;
       const banned = strike >= 2;
       const suspendedUntil = banned ? null : new Date((ctx.now?.() ?? new Date()).getTime() + 14 * 86_400_000).toISOString();
-      await tx.query(`INSERT INTO posts (id, author_id, body, image, recipe_id, visibility, status) VALUES ($1,$2,$3,$4,$5,$6,'deleted')`, [id, authorId, body, picture, recipeId, visibility]);
+      await tx.query(`INSERT INTO posts (id, author_id, body, image, recipe_id, formula_snapshot, visibility, status) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,'deleted')`, [id, authorId, body, picture, recipeId, formulaSnapshotJson, visibility]);
       await tx.query(`UPDATE users SET moderation_strikes = $1, post_suspended_until = $2, status = $3 WHERE id = $4`, [strike, suspendedUntil, banned ? 'banned' : 'active', authorId]);
       await tx.query(`INSERT INTO moderation_cases (id, user_id, post_id, category, rule_code, strike, action) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
         [newId('mc'), authorId, id, violation.category, violation.ruleCode, strike, banned ? 'site_ban' : 'posting_suspension']);
@@ -135,7 +170,7 @@ export async function createPost(ctx: Ctx, authorId: string, input: { body?: unk
       if (banned) await tx.query(`DELETE FROM sessions WHERE user_id = $1`, [authorId]);
       return { moderated: true as const, strike, banned };
     }
-    await tx.query(`INSERT INTO posts (id, author_id, body, image, recipe_id, visibility, group_id) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id, authorId, body, picture, recipeId, visibility, groupId]);
+    await tx.query(`INSERT INTO posts (id, author_id, body, image, recipe_id, formula_snapshot, visibility, group_id) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)`, [id, authorId, body, picture, recipeId, formulaSnapshotJson, visibility, groupId]);
     // «استفتاء» من استوديو جوجل: الخيارات في صفها المستقل، ونفس المعاملة تمنع استفتاء بلا خبر.
     if (poll) await tx.query(`INSERT INTO post_polls (post_id, question, options) VALUES ($1,$2,$3::jsonb)`, [id, poll.question, JSON.stringify(poll.options)]);
     return { moderated: false as const };

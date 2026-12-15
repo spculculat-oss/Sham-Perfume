@@ -14,6 +14,8 @@ export interface JournalVersion<D> {
   /** The designer's own evaluation 1–5 after trying it, with a note. */
   rating?: number;
   notes?: string;
+  /** «تدوين التركيبة»: the full record text kept with this version (name, type, materials, researched sources, IFRA checklist). */
+  record?: string;
 }
 
 export interface JournalEntry<D> { id: string; title: string; created: string; updated: string; versions: JournalVersion<D>[] }
@@ -40,10 +42,10 @@ function write<D>(kind: DesignerKind, entries: JournalEntry<D>[], store: Store |
 const newId = () => `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** Save a version: into the entry `id` when given (a new version), else a new entry. Returns the entry id. */
-export function saveVersion<D>(kind: DesignerKind, input: { id?: string; title: string; design: D; summary: JournalVersion<D>['summary'] }, store: Store | undefined = storage(), now = new Date()): string {
+export function saveVersion<D>(kind: DesignerKind, input: { id?: string; title: string; design: D; summary: JournalVersion<D>['summary']; record?: string }, store: Store | undefined = storage(), now = new Date()): string {
   const entries = readJournal<D>(kind, store);
   const at = now.toISOString();
-  const version: JournalVersion<D> = { at, design: input.design, summary: input.summary };
+  const version: JournalVersion<D> = { at, design: input.design, summary: input.summary, ...(input.record ? { record: input.record.slice(0, 8000) } : {}) };
   const found = input.id ? entries.find((e) => e.id === input.id) : undefined;
   if (found) {
     found.title = input.title || found.title;

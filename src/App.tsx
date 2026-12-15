@@ -43,7 +43,7 @@ import {
 import { WorldPerfumeRecipe } from './data/worldPerfumes';
 import { calculatePerfumeFormulation } from './utils/calculations';
 import { loadSavedFormulas, persistSavedFormulas, restoreSavedFormula, SAVED_FORMULAS_STORAGE_KEY, snapshotSavedFormula } from './utils/formulaPersistence';
-import type { FragranceProject, ProjectIngredient } from './types/fragranceProject';
+import type { AlcoholDilutionSettings, FragranceProject, MacerationVessel, ProjectIngredient } from './types/fragranceProject';
 import {
   ACTIVE_PROJECT_STORAGE_KEY,
   PROJECTS_STORAGE_KEY,
@@ -63,6 +63,15 @@ import {
   updateProjectCosting,
   updateProjectWorkbench,
 } from './utils/fragranceProjects';
+import {
+  DEFAULT_ALCOHOL_DILUTION_SETTINGS,
+  isValidAlcoholDilutionSettings,
+  isValidCostingState,
+  loadStandaloneAlcoholDilution,
+  loadStandaloneCosting,
+  persistStandaloneAlcoholDilution,
+  persistStandaloneCosting,
+} from './utils/labSettings';
 import { ExtractedAIPerfume } from './utils/aiFormulaExtractor';
 import type { ShaheenTool, ToolLink } from './utils/shaheenTools';
 import { SupportedLanguage, SUPPORTED_LANGUAGES } from './types/i18n';
@@ -135,9 +144,24 @@ const IslamicLibrary = lazyWithReload(() => import('./library/islamic/IslamicLib
 // «مساحة شاهين»: the general assistant (loaded only when opened — its document and code tools are heavy).
 const ShaheenWorkspace = lazyWithReload(() => import('./workspace/ShaheenWorkspace'));
 const EngineeringCalculator = lazyWithReload(() => import('./components/EngineeringCalculator'));
+const DeveloperLevel = lazyWithReload(() => import('./components/DeveloperLevel').then((m) => ({ default: m.DeveloperLevel })));
 
 const LOCAL_STORAGE_KEY = SAVED_FORMULAS_STORAGE_KEY;
 
+const makeDefaultStandaloneCosting = (currency: string): CostingState => ({
+  oilCostPerKg: 650,
+  alcoholCostPerLiter: 35,
+  bottleUnitCost: 18,
+  packagingUnitCost: 12,
+  laborAndOverheadPerUnit: 6,
+  batchSize: 50,
+  targetMarginPercent: 80,
+  currency: /^[A-Z]{3}$/.test(currency) ? currency : 'EGP',
+});
+const normalizeMacerationDuration = (days: number | undefined): number => {
+  const safeDays = typeof days === 'number' && Number.isFinite(days) ? Math.round(days) : 30;
+  return Math.max(1, Math.min(365, safeDays));
+};
 
 const S = {
   toast_shared_loaded: {
@@ -560,6 +584,7 @@ export default function App() {
   const [batchCode, setBatchCode] = useState('MYR-B01');
   const [formulaNotes, setFormulaNotes] = useState('تركيبة متوازنة شرقية غربية معتقة.');
   const [macerationDays, setMacerationDays] = useState(30);
+  const [macerationStorageType, setMacerationStorageType] = useState<MacerationVessel>('amber_glass');
   // Values Shaheen read from a question, for calculators that keep their own inputs (remount on each link).
   const [alcoholPreset, setAlcoholPreset] = useState<{ from?: number; to?: number; volume?: number; at: number } | null>(null);
   const [materialSearch, setMaterialSearch] = useState<{ text: string; at: number } | null>(null);
@@ -601,6 +626,18 @@ export default function App() {
   const [currentEnvironment, setCurrentEnvironment] = useState<UserEnvironmentProfile>(() =>
     alignEnvironmentToCountry(getInitialUserEnvironment(), storeCountry)
   );
+  const hasStandaloneCostingDraft = useRef(false);
+  const [standaloneCosting, setStandaloneCosting] = useState<CostingState>(() => {
+    let saved: CostingState | null = null;
+    try { saved = loadStandaloneCosting(localStorage); } catch { /* Storage can be unavailable in private contexts. */ }
+    hasStandaloneCostingDraft.current = Boolean(saved);
+    return saved ?? makeDefaultStandaloneCosting(currentEnvironment.currencyCode);
+  });
+  const [standaloneAlcoholDilution, setStandaloneAlcoholDilution] = useState<AlcoholDilutionSettings>(() => {
+    let saved: AlcoholDilutionSettings | null = null;
+    try { saved = loadStandaloneAlcoholDilution(localStorage); } catch { /* Keep an in-memory default when storage is unavailable. */ }
+    return saved ?? { ...DEFAULT_ALCOHOL_DILUTION_SETTINGS };
+  });
 
   // User Profile & Authentication State
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() =>
@@ -617,6 +654,23 @@ export default function App() {
   useEffect(() => {
     setCurrentEnvironment((prev) => alignEnvironmentToCountry(prev, storeCountry));
   }, [storeCountry]);
+
+  useEffect(() => {
+    if (activeProjectId || hasStandaloneCostingDraft.current) return;
+    setStandaloneCosting((previous) => previous.currency === currentEnvironment.currencyCode
+      ? previous
+      : { ...previous, currency: currentEnvironment.currencyCode });
+  }, [activeProjectId, currentEnvironment.currencyCode]);
+
+  useEffect(() => {
+    if (activeProjectId || !hasStandaloneCostingDraft.current) return;
+    try { persistStandaloneCosting(localStorage, standaloneCosting); } catch { /* The calculator remains usable in memory. */ }
+  }, [activeProjectId, standaloneCosting]);
+
+  useEffect(() => {
+    if (activeProjectId) return;
+    try { persistStandaloneAlcoholDilution(localStorage, standaloneAlcoholDilution); } catch { /* The dilution helper remains usable in memory. */ }
+  }, [activeProjectId, standaloneAlcoholDilution]);
 
   useEffect(() => {
     trackPlatformVisit({ section: activeTab, country: storeCountry, lang: currentLang });
@@ -644,7 +698,7 @@ export default function App() {
             if (payload.author) setFormulaAuthor(payload.author);
             if (payload.batchCode) setBatchCode(payload.batchCode);
             if (payload.notes) setFormulaNotes(payload.notes);
-            if (payload.macerationDays) setMacerationDays(payload.macerationDays);
+            if (payload.macerationDays !== undefined) setMacerationDays(normalizeMacerationDuration(payload.macerationDays));
             if (payload.formulation) setFormulation(payload.formulation);
             if (payload.pyramidNotes && payload.pyramidNotes.length > 0) {
               setPyramidNotes(payload.pyramidNotes);
@@ -826,17 +880,26 @@ export default function App() {
       setPyramidNotes(structuredClone(project.pyramid));
       setFormulaTitle(project.name);
       setFormulaNotes(project.description);
+      setMacerationDays(normalizeMacerationDuration(project.macerationPlan?.durationDays ?? project.legacyFormula?.macerationDays));
+      setMacerationStartDate(project.macerationPlan?.startDate ?? new Date().toISOString().split('T')[0]);
+      setMacerationStorageType(project.macerationPlan?.vessel ?? 'amber_glass');
       return;
     }
     setProjects((previous) => previous.map((item) => item.id === activeProjectId
-      ? updateProjectWorkbench(item, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes })
+      ? updateProjectWorkbench(item, {
+        formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes,
+        macerationPlan: { startDate: macerationStartDate, durationDays: normalizeMacerationDuration(macerationDays), vessel: macerationStorageType },
+      })
       : item));
-  }, [activeProjectId, formulation, pyramidNotes, formulaTitle, formulaNotes]);
+  }, [activeProjectId, formulation, pyramidNotes, formulaTitle, formulaNotes, macerationDays, macerationStartDate, macerationStorageType]);
 
   // Perform core formulation calculation
   const calculationResult = calculatePerfumeFormulation(formulation);
   /** The project open in «استوديو المشاريع» (its formula is what the studio shares to the community). */
   const activeProject = projects.find((project) => project.id === activeProjectId);
+  const alcoholDilutionForCurrentWorkbench = activeProjectId
+    ? activeProject?.alcoholDilution ?? DEFAULT_ALCOHOL_DILUTION_SETTINGS
+    : standaloneAlcoholDilution;
 
   // ===================== INTERACTIVE CHATBOT BRIDGE HANDLERS =====================
 
@@ -855,7 +918,7 @@ export default function App() {
     setFormulaTitle(formula.title);
     setFormulaAuthor(formula.author);
     setFormulaNotes(formula.summary);
-    setMacerationDays(formula.macerationDays);
+    setMacerationDays(normalizeMacerationDuration(formula.macerationDays));
     if (formula.pyramidNotes && formula.pyramidNotes.length > 0) {
       setPyramidNotes(formula.pyramidNotes);
     }
@@ -927,7 +990,7 @@ export default function App() {
     setFormulaTitle(formula.title);
     setFormulaAuthor(formula.author);
     setFormulaNotes(formula.summary);
-    setMacerationDays(formula.macerationDays);
+    setMacerationDays(normalizeMacerationDuration(formula.macerationDays));
     if (formula.pyramidNotes && formula.pyramidNotes.length > 0) {
       setPyramidNotes(formula.pyramidNotes);
     }
@@ -951,7 +1014,7 @@ export default function App() {
         ...(link.fixativePercent !== undefined && { fixativePercent: link.fixativePercent }),
       }));
     }
-    if (link.macerationDays !== undefined) setMacerationDays(link.macerationDays);
+    if (link.macerationDays !== undefined) setMacerationDays(normalizeMacerationDuration(link.macerationDays));
     if (link.tool === 'alcohol') setAlcoholPreset({ from: link.alcoholFrom, to: link.alcoholTo, volume: link.finalVolumeMl, at: Date.now() });
     if (link.tool === 'raw_materials') setMaterialSearch({ text: link.search || '', at: Date.now() });
     if (link.tool === 'store') setStoreQuery(link.search ? { text: link.search, at: Date.now() } : null);
@@ -965,7 +1028,11 @@ export default function App() {
     if (activeProjectId) {
       const currentProject = projects.find((project) => project.id === activeProjectId);
       if (currentProject) {
-        const currentWorkbench = updateProjectWorkbench(currentProject, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes });
+        const currentWorkbench = updateProjectWorkbench(currentProject, {
+          formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes,
+          macerationPlan: { startDate: macerationStartDate, durationDays: normalizeMacerationDuration(macerationDays), vessel: macerationStorageType },
+          ...(currentProject.alcoholDilution ? { alcoholDilution: currentProject.alcoholDilution } : {}),
+        });
         setProjects((previous) => previous.map((project) => project.id === activeProjectId
           ? snapshotProject(currentWorkbench, `Before loading legacy formula: ${formula.title}`)
           : project));
@@ -977,7 +1044,7 @@ export default function App() {
     setFormulaAuthor(restored.author);
     setBatchCode(restored.batchCode);
     setFormulaNotes(restored.notes);
-    setMacerationDays(restored.macerationDays);
+    setMacerationDays(normalizeMacerationDuration(restored.macerationDays));
     setPyramidNotes(restored.pyramidNotes);
     navigateToTab('concentration');
     showToast(fmt(L('toast_loaded_lab_tpl'), { title: restored.title }));
@@ -989,8 +1056,9 @@ export default function App() {
     setFormulation((prev) => ({ ...prev, ...f.formulation }));
     setFormulaTitle(f.title);
     setFormulaNotes(f.notes);
-    if (f.macerationDays !== undefined) setMacerationDays(f.macerationDays);
-    if (f.pyramidNotes.length) setPyramidNotes(f.pyramidNotes);
+    if (f.macerationDays !== undefined) setMacerationDays(normalizeMacerationDuration(f.macerationDays));
+    // A shared card replaces the current recipe; an empty pyramid must not leave the previous recipe's notes behind.
+    setPyramidNotes(f.pyramidNotes);
     navigateToTab('concentration');
     showToast(fmt(L('toast_loaded_lab_tpl'), { title: f.title }));
   };
@@ -1010,7 +1078,7 @@ export default function App() {
     setFormulaAuthor(recipe.brand);
     setBatchCode('WRLD-' + recipe.id.slice(0, 5).toUpperCase());
     setFormulaNotes(`${recipe.descriptionAr}\n${L('expert_tip_lbl')} ${recipe.compoundingTips}\n\n${worldPerfumeStudyDisclaimer(currentLang)}`);
-    setMacerationDays(recipe.macerationDays);
+    setMacerationDays(normalizeMacerationDuration(recipe.macerationDays));
     setPyramidNotes(recipe.pyramidNotes);
     navigateToTab('concentration');
     showToast(fmt(L('toast_loaded_world_tpl'), { title: worldPerfumeStudyTitle(recipe.nameAr, currentLang) }));
@@ -1026,7 +1094,7 @@ export default function App() {
     setFormulaAuthor(recipe.brand);
     setBatchCode('WRLD-' + recipe.id.slice(0, 5).toUpperCase());
     setFormulaNotes(`${recipe.descriptionAr}\n\n${worldPerfumeStudyDisclaimer(currentLang)}`);
-    setMacerationDays(recipe.macerationDays);
+    setMacerationDays(normalizeMacerationDuration(recipe.macerationDays));
     setPyramidNotes(recipe.pyramidNotes);
     handleOpenSpecModal();
   };
@@ -1045,7 +1113,7 @@ export default function App() {
       dateCreated: new Date().toISOString().split('T')[0],
       batchCode: batchCode.trim() || 'BATCH-' + Math.floor(Math.random() * 900 + 100),
       notes: formulaNotes.trim(),
-      macerationDays: macerationDays || 30,
+      macerationDays: normalizeMacerationDuration(macerationDays),
       formulation: { ...formulation },
       pyramidNotes: [...pyramidNotes],
     });
@@ -1054,7 +1122,11 @@ export default function App() {
     if (activeProjectId) {
       const currentProject = projects.find((project) => project.id === activeProjectId);
       if (currentProject) {
-        const currentWorkbench = updateProjectWorkbench(currentProject, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes });
+        const currentWorkbench = updateProjectWorkbench(currentProject, {
+          formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes,
+          macerationPlan: { startDate: macerationStartDate, durationDays: normalizeMacerationDuration(macerationDays), vessel: macerationStorageType },
+          ...(currentProject.alcoholDilution ? { alcoholDilution: currentProject.alcoholDilution } : {}),
+        });
         setProjects((previous) => previous.map((project) => project.id === activeProjectId
           ? snapshotProject(currentWorkbench, `Saved formula: ${newFormula.title}`)
           : project));
@@ -1074,7 +1146,11 @@ export default function App() {
     if (activeProjectId) {
       const currentProject = projects.find((project) => project.id === activeProjectId);
       if (currentProject) {
-        const currentWorkbench = updateProjectWorkbench(currentProject, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes });
+        const currentWorkbench = updateProjectWorkbench(currentProject, {
+          formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes,
+          macerationPlan: { startDate: macerationStartDate, durationDays: normalizeMacerationDuration(macerationDays), vessel: macerationStorageType },
+          ...(currentProject.alcoholDilution ? { alcoholDilution: currentProject.alcoholDilution } : {}),
+        });
         setProjects((previous) => previous.map((project) => project.id === activeProjectId
           ? snapshotProject(currentWorkbench, 'Before printing a legacy formula')
           : project));
@@ -1086,13 +1162,17 @@ export default function App() {
     setFormulaAuthor(formula.author || '');
     setBatchCode(formula.batchCode || '');
     setFormulaNotes(formula.notes || '');
-    setMacerationDays(formula.macerationDays || 30);
+    setMacerationDays(normalizeMacerationDuration(formula.macerationDays));
     setPyramidNotes(formula.pyramidNotes);
     handleOpenSpecModal();
   };
 
   const handleCreateProject = (name: string) => {
-    const project = createFragranceProject({ name, formulation, pyramid: pyramidNotes, description: formulaNotes });
+    const project = createFragranceProject({
+      name, formulation, pyramid: pyramidNotes, description: formulaNotes,
+      macerationPlan: { startDate: macerationStartDate, durationDays: normalizeMacerationDuration(macerationDays), vessel: macerationStorageType },
+      alcoholDilution: activeProject?.alcoholDilution ?? standaloneAlcoholDilution,
+    });
     setProjects((previous) => [...previous, project]);
     setActiveProjectId(project.id);
     navigateToTab('studio');
@@ -1119,6 +1199,21 @@ export default function App() {
       try { return updateProjectCosting(project, costing); }
       catch { return project; } // Do not persist an incomplete/invalid in-progress form value.
     }));
+  }, [activeProjectId]);
+  const handleStandaloneCostingChange = useCallback((costing: CostingState) => {
+    if (!isValidCostingState(costing)) return;
+    hasStandaloneCostingDraft.current = true;
+    setStandaloneCosting({ ...costing });
+  }, []);
+  const handleAlcoholDilutionChange = useCallback((settings: AlcoholDilutionSettings) => {
+    if (!isValidAlcoholDilutionSettings(settings)) return;
+    if (activeProjectId) {
+      setProjects((previous) => previous.map((project) => project.id === activeProjectId
+        ? updateProjectWorkbench(project, { alcoholDilution: settings })
+        : project));
+      return;
+    }
+    setStandaloneAlcoholDilution({ ...settings });
   }, [activeProjectId]);
   const handleToggleProjectFavorite = (materialId: string) => {
     if (!activeProjectId) return;
@@ -1151,7 +1246,11 @@ export default function App() {
   const handleSaveProjectVersion = (project: FragranceProject, note: string) => {
     const current = projects.find((item) => item.id === project.id) ?? project;
     const workbench = activeProjectId === project.id
-      ? updateProjectWorkbench(current, { formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes })
+      ? updateProjectWorkbench(current, {
+        formulation, pyramid: pyramidNotes, name: formulaTitle, description: formulaNotes,
+        macerationPlan: { startDate: macerationStartDate, durationDays: normalizeMacerationDuration(macerationDays), vessel: macerationStorageType },
+        ...(current.alcoholDilution ? { alcoholDilution: current.alcoholDilution } : {}),
+      })
       : current;
     setProjects((previous) => previous.map((item) => item.id === project.id ? snapshotProject(workbench, note) : item));
   };
@@ -1164,6 +1263,9 @@ export default function App() {
       setPyramidNotes(structuredClone(restored.pyramid));
       setFormulaTitle(restored.name);
       setFormulaNotes(restored.description);
+      setMacerationDays(normalizeMacerationDuration(restored.macerationPlan?.durationDays ?? restored.legacyFormula?.macerationDays));
+      setMacerationStartDate(restored.macerationPlan?.startDate ?? new Date().toISOString().split('T')[0]);
+      setMacerationStorageType(restored.macerationPlan?.vessel ?? 'amber_glass');
     } catch { showToast('Could not restore that project version.'); }
   };
   const handleImportLegacyProjects = () => {
@@ -1227,6 +1329,7 @@ export default function App() {
             onImportProjects={handleImportProjects}
             onNavigate={(tab) => navigateToTab(tab)}
             onPrint={handleOpenSpecModal}
+            onSaveFormula={handleOpenSaveModal}
             defaultCurrency={currentEnvironment.currencyCode}
           />
           </Suspense>
@@ -1466,11 +1569,12 @@ export default function App() {
         {activeTab === 'alcohol' && (
           <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <AlcoholDilutionCalculator
-            key={alcoholPreset?.at ?? 'default'}
+            key={`${activeProjectId ?? 'unassigned'}:${alcoholPreset?.at ?? 'default'}`}
             currentLang={currentLang}
-            initialFrom={alcoholPreset?.from}
-            initialTarget={alcoholPreset?.to}
-            initialVolumeMl={alcoholPreset?.volume}
+            initialFrom={alcoholPreset?.from ?? alcoholDilutionForCurrentWorkbench.sourceStrengthPercent}
+            initialTarget={alcoholPreset?.to ?? alcoholDilutionForCurrentWorkbench.targetStrengthPercent}
+            initialVolumeMl={alcoholPreset?.volume ?? alcoholDilutionForCurrentWorkbench.finalVolumeMl}
+            onValuesChange={handleAlcoholDilutionChange}
           />
           </Suspense>
         )}
@@ -1483,8 +1587,8 @@ export default function App() {
             formulation={formulation}
             calculationResult={calculationResult}
             currentCurrencyCode={currentEnvironment.currencyCode}
-            initialCosting={projects.find((project) => project.id === activeProjectId)?.costing}
-            onCostingChange={activeProjectId ? handleProjectCostingChange : undefined}
+            initialCosting={activeProjectId ? activeProject?.costing : standaloneCosting}
+            onCostingChange={activeProjectId ? handleProjectCostingChange : handleStandaloneCostingChange}
             projectMode={Boolean(activeProjectId)}
           />
           </Suspense>
@@ -1600,6 +1704,12 @@ export default function App() {
           </Suspense>
         )}
 
+        {activeTab === 'developer_level' && (
+          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-700" aria-label="loading" /></div>}>
+            <DeveloperLevel currentLang={currentLang} onNavigate={(tab) => navigateToTab(tab)} />
+          </Suspense>
+        )}
+
         {activeTab === 'guide' && (
           <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
           <AgingAndFixativesGuide
@@ -1620,10 +1730,12 @@ export default function App() {
               currentLang={currentLang}
               initialStartDate={macerationStartDate}
               initialMacerationDays={macerationDays}
+              initialVessel={macerationStorageType}
               formulaTitle={formulaTitle}
               batchCode={batchCode}
               onMacerationDaysChange={(days) => setMacerationDays(days)}
               onStartDateChange={(date) => setMacerationStartDate(date)}
+              onVesselChange={setMacerationStorageType}
               onOpenConsultation={(prompt) => {
                 window.dispatchEvent(new CustomEvent('open-ai-chat-with-prompt', { detail: prompt }));
               }}
@@ -1779,7 +1891,7 @@ export default function App() {
                   min={1}
                   max={365}
                   value={macerationDays}
-                  onValue={(n) => setMacerationDays(Math.trunc(n) || 30)}
+                  onValue={(n) => setMacerationDays(normalizeMacerationDuration(n))}
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg text-xs font-mono-numbers text-stone-900 focus:outline-none focus:border-amber-700"
                 />
               </div>

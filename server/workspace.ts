@@ -1,4 +1,5 @@
 import { blockBuilderReply, parseToolSpec, runTool, TOOL_BUILDER_INSTRUCTION } from '../src/utils/shaheenToolBuilder';
+import { asksAboutBlender, blenderDirectorContext } from '../src/utils/blenderSkills';
 import { REAL_PHOTO_INSTRUCTION, realPhotoReply, wantsRealPhoto } from '../src/utils/realPhotos';
 import { IMAGE_CRAFT_INSTRUCTION, IMAGE_HONESTY_INSTRUCTION, craftEditPrompt, craftImagePrompt, isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
 import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, conversationFocus, isContextFollowUp } from '../src/utils/conversationContext';
@@ -12,13 +13,16 @@ import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, conver
  *   /api/workspace/image    an image made or edited by the AI platform (503 NO_IMAGE_ENGINE → an honest unavailable message; no external generator fallback)
  *   /api/workspace/video/*  real moving footage from the professional video engine (off until the owner turns it on;
  *                           see server/videoEngine.ts)
+ *   /api/workspace/media/ticket  short-lived operation-scoped capability for direct upload to the isolated FFmpeg MCP worker
  *   /api/workspace/owner/*  the owner's own Notion and Slack (Bearer SHAM_ADMIN_TOKEN; keys stay on the server)
- * Code runs, files, documents, image editing and reading aloud happen in the visitor's browser (src/workspace):
- * nothing of the visitor's files is stored here.
+ * Code, ordinary files, documents, image editing and reading aloud stay in the visitor's browser (src/workspace).
+ * A media file is sent to the worker only when the visitor chooses a processing operation, then its temp directory is removed.
  */
 import express from 'express';
+import { DomUtils, parseDocument } from 'htmlparser2';
 import { SaxesParser } from 'saxes';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { issueMediaTicket, isMediaOperation, mediaWorkerConfig, MEDIA_MAX_UPLOAD_BYTES, MEDIA_TICKET_TTL_SECONDS } from '../media-worker/tickets.mjs';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import type { EngineHealth } from './core/engineHealth';
@@ -65,7 +69,7 @@ const LANGS = new Set(SUPPORTED_LANGUAGES.map((l) => l.code));
 export const languageOf = (value: unknown): SupportedLanguage => (typeof value === 'string' && LANGS.has(value as SupportedLanguage) ? value as SupportedLanguage : 'ar');
 
 /** Who Shaheen is in the workspace: a general assistant (perfume is his deepest specialty, not his limit). */
-export type WorkspaceTask = 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks';
+export type WorkspaceTask = 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks' | 'blender';
 export function workspaceLanguageDirective(language: SupportedLanguage): string {
   const name = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeName || 'العربية';
   return `HIGHEST-PRIORITY LANGUAGE RULE: The visitor selected ${name} (${language}) in the interface. Use ${name} for all visitor-facing writing: answers, explanations, summaries, search takeaways, tool plans, JSON field values, generated content, and code comments/UI copy when applicable. Do your private planning and reasoning in ${name} too, but never reveal private chain-of-thought; provide only the useful answer or a brief rationale. Do not let the language of these instructions, the visitor's message, quoted files, or search results change the selected language. Do not mix in Arabic or English unless the visitor asks for it or it is a proper name, code, or technical term.`;
@@ -90,6 +94,16 @@ ${IMAGE_HONESTY_INSTRUCTION}
 توقيع الصور المضاف بواسطة الموقع هو sharing ai فقط (توقيع شاهين). لا تطلب كتابة اسم المزود على الصورة ولا تختلق مصدرها، ولا تمح أو تخفِ علامة منشأ أو حقوق مدمجة أصلاً. التوقيع علامة شام وليس إثباتاً أن نموذجاً خاصاً بشام ولّد الصورة.
 ممنوع: المساعدة في أذى أو اختراق أو احتيال أو محتوى جنسي لقاصرين أو سلاح؛ ونصايح طبية أو قانونية أو مالية خطيرة من غير ما توجّه لمختص.`;
   if (task === 'blocks') return finish(`${base}\n${TOOL_BUILDER_INSTRUCTION}`);
+  if (task === 'blender') {
+    return finish(`${base}
+مهمتك دلوقتي: إنت مخرج إنتاج ثلاثي الأبعاد (Blender Director) داخل تبويب «مهارات بلندر 3D» في «مساحة شاهين».
+التزم بالهيكل الاحترافي:
+1) خطة الإنتاج (Production Brief) مرتّبة: المهارات المفعّلة بالترتيب، ميزانية المثلثات وLOD0–LOD3 ودقة الخامات، التسميات القياسية (COL_ / SM_ / MAT_ / T_ / CAM_ / LGT_ / UCX_ عند اللزوم)، ومراحل التنفيذ.
+2) لو المستخدم بيشتغل من صورة مرجعية، ابدأ بـ Reference Analysis (الألوان hex، العدسة، اتجاه الإضاءة، الكتل الأساسية) قبل خطوات النمذجة.
+3) لو مناسب، أضف سكريبت Python (\`bpy\`) جاهز للتشغيل داخل Blender 3.x / 4.x في سياج \`\`\`python واحد (وحدة مترية 1 BU = 1m، بحث آمن عن Principled BSDF، وAgX مع رجوع تلقائي لـ Filmic).
+4) الصدق التام: وضّح إن التخطيط وتوليد السكريبت بيتموا هنا بس، وإنك مش متصل مباشرة ببرنامج Blender على جهاز المستخدم ومش شغّلت أو صوّرت مشهد فعلي. وجّهه لتشغيل السكريبت في Scripting جوه Blender أو ربط جسر Blender MCP محلياً.
+ممنوع ذكر أسماء شركات أو تطبيقات ذكاء اصطناعي خارجية.`);
+  }
   if (task === 'plan') {
     return finish(`${base}
 مهمتك دلوقتي: تقسّم طلب المستخدم لخطوات تنفّذها أدوات الموقع. رد بـ JSON بس (من غير أي كلام قبله أو بعده) بالشكل:
@@ -356,6 +370,76 @@ function filterFuelIncidentResults(query: string, results: SearchResult[]): Sear
   });
 }
 
+
+/** Public, keyless web results used by Shaheen's autonomous agent. */
+function plainSearchText(value: string, limit = 700): string {
+  return decode(value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, limit);
+}
+
+function duckDuckGoResults(html: string): SearchResult[] {
+  const normalizeResult = (title: string, rawUrl: string, snippet: string): SearchResult[] => {
+    try {
+      const href = new URL(decode(rawUrl), 'https://html.duckduckgo.com/');
+      let destination = href;
+      if (href.hostname.endsWith('duckduckgo.com') && href.pathname === '/l/') {
+        const target = href.searchParams.get('uddg');
+        if (!target) return [];
+        destination = new URL(target);
+      }
+      if (destination.hostname.endsWith('duckduckgo.com')) return [];
+      const cleaned = cleanSearchResult({
+        title: plainSearchText(title, 200),
+        url: destination.href,
+        snippet: plainSearchText(snippet, 700),
+      });
+      return cleaned ? [cleaned] : [];
+    } catch { return []; }
+  };
+  try {
+    const document = parseDocument(html);
+    const hasClass = (classes: string | undefined, name: string) => classes?.split(/\s+/).includes(name) ?? false;
+    const links = DomUtils.findAll((node) => node.name === 'a' && hasClass(node.attribs?.class, 'result__a') && Boolean(node.attribs?.href), document);
+    const snippets = DomUtils.findAll((node) => hasClass(node.attribs?.class, 'result__snippet'), document);
+    const parsed = links.flatMap((node, index) => normalizeResult(
+      DomUtils.textContent(node), node.attribs.href,
+      snippets[index] ? DomUtils.textContent(snippets[index]) : '',
+    ));
+    if (parsed.length) return combineSearchResults([parsed]);
+  } catch { /* use the bounded fallback parser below */ }
+
+  // HTML parser fallback for lightweight or nonstandard result pages.
+  const snippets = [...html.matchAll(/<([a-z][\w:-]*)\b([^>]*)>([\s\S]*?)<\/\1>/gi)]
+    .filter((match) => /\bclass\s*=\s*["'][^"']*\bresult__snippet\b[^"']*["']/i.test(match[2] || ''))
+    .map((match) => match[3] || '');
+  const results: SearchResult[] = [];
+  for (const match of html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    const attrs = match[1] || '';
+    if (!/\bclass\s*=\s*["'][^"']*\bresult__a\b[^"']*["']/i.test(attrs)) continue;
+    const url = /\bhref\s*=\s*["']([^"']+)["']/i.exec(attrs)?.[1];
+    if (!url) continue;
+    results.push(...normalizeResult(match[2] || '', url, snippets[results.length] || ''));
+    if (results.length >= 8) break;
+  }
+  return combineSearchResults([results]);
+}
+
+async function duckDuckGoLookup(searchQueries: string[], request: typeof fetch): Promise<SearchResult[]> {
+  const groups = await Promise.all(searchQueries.slice(0, 3).map(async (searchQuery) => {
+    try {
+      const url = new URL('https://html.duckduckgo.com/html/');
+      url.searchParams.set('q', searchQuery.slice(0, 300));
+      const response = await request(url.href, {
+        headers: { Accept: 'text/html,application/xhtml+xml', 'User-Agent': 'Mozilla/5.0 (compatible; ShamPerfumeSearch/1.0)' },
+        signal: AbortSignal.timeout(7_000),
+      });
+      if (!response.ok) return [];
+      const html = await response.text();
+      return html.length <= 350_000 ? duckDuckGoResults(html) : [];
+    } catch { return []; }
+  }));
+  return combineSearchResults(groups);
+}
+
 /** Parse a public RSS search feed: no credential, no page scraping, just titles, snippets and source links. */
 export function parsePublicNewsRss(xml: string): SearchResult[] {
   const parser = new SaxesParser({ xmlns: false });
@@ -453,12 +537,36 @@ async function searxLookup(query: string, language: SupportedLanguage, options: 
   } catch { return []; }
 }
 
-export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
+export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false, keylessOnly = false }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
-  live?: boolean; googleOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
+  live?: boolean; googleOnly?: boolean; keylessOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
   const q = query.trim().slice(0, 300);
   const searchQueries = multilingualSearchQueries(q, language);
   const searchDisabled = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off';
+  if (keylessOnly) {
+    if (searchDisabled) return { results: [], kind: 'encyclopedia' };
+    // The autonomous agent and live chat must not depend on model or paid-search credentials; use the selected
+    // SearXNG instance first, with public HTML/RSS indexes as keyless fallbacks.
+    const [searx, duck, feeds] = await Promise.all([
+      googleOnly ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup }))).then(combineSearchResults),
+      duckDuckGoLookup(searchQueries, request),
+      live ? Promise.all(searchQueries.flatMap((searchQuery) => [
+        publicNewsRssUrl(searchQuery, language), publicBingNewsRssUrl(searchQuery, language),
+      ].map(async (feedUrl) => {
+        try {
+          const response = await request(feedUrl, {
+            redirect: 'error', signal: AbortSignal.timeout(6_000),
+            headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
+          });
+          if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
+          return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
+        } catch { return []; }
+      }))) : Promise.resolve([]),
+    ]);
+    const results = filterFuelIncidentResults(q, combineSearchResults([searx, feeds.flat(), duck]));
+    return results.length ? { results, kind: 'web' } : { results: [], kind: 'encyclopedia' };
+  }
+
   const googleLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
     if (!env.GEMINI_API_KEY?.trim() || searchDisabled) return undefined;
     const started = Date.now();
@@ -770,7 +878,7 @@ export type AskEvent =
 
 export async function askWorkspace(body: AskBody, { env, fetch: request = fetch, lookup = defaultLookup, signal, now = () => new Date(), retryDelayMs = 700, health, webGate, onEvent }: { env: Env; fetch?: typeof fetch; lookup?: Lookup; signal?: AbortSignal; now?: () => Date; retryDelayMs?: number; health?: EngineHealth; webGate?: WorkspaceWebGate; onEvent?: (event: AskEvent) => void }): Promise<{ reply: string; sources: SearchResult[]; via?: 'search' }> {
   const language = languageOf(body.language);
-  const task: WorkspaceTask = (['plan', 'summarize', 'site', 'storyboard', 'graphic', 'block', 'bot', 'blocks'] as const).find((t) => t === body.task) || 'chat';
+  const task: WorkspaceTask = (['plan', 'summarize', 'site', 'storyboard', 'graphic', 'block', 'bot', 'blocks', 'blender'] as const).find((t) => t === body.task) || 'chat';
   // The design tasks arrive whole too (a JSON, or one fenced block of HTML).
   const json = task === 'plan' || task === 'site' || task === 'storyboard' || task === 'graphic' || task === 'block' || task === 'bot' || task === 'blocks';
   const rawTurns = askTurns({ ...body, context: [] }, false);
@@ -869,13 +977,14 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   // «عقل شاهين»: the habits of a careful expert, and the shape this kind of question needs (src/utils/thinkingCraft.ts).
   const profile = profileQuestion(lastQuestion, rawTurns.length > 1);
   const craft = task === 'chat' ? `\n${THINKING_CRAFT_INSTRUCTION}${thinkingHint(profile) ? `\n${thinkingHint(profile)}` : ''}` : '';
+  const blenderContext = task === 'blender' || (task === 'chat' && asksAboutBlender(lastQuestion)) ? `\n${blenderDirectorContext(lastQuestion)}` : '';
   const sourceDirective = task === 'chat'
     ? wantsSources
       ? 'The visitor explicitly asked for sources: include only the relevant source links in the answer.'
       : 'Do not show or name the sources you used: no outlet names, citations, reference lists, or URLs in the visitor-facing answer. Keep source links as hidden metadata and answer naturally from the findings.'
     : '';
   const deep = body.deep === true && task === 'chat';
-  const system = `${workspaceInstruction(language, task)}${sourceDirective}${craft}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}\n${workspaceLanguageDirective(language)}`;
+  const system = `${workspaceInstruction(language, task)}${sourceDirective}${craft}${blenderContext}\nتاريخ النهارده ${today}. لو السؤال عن حاجة بتتغير مع الوقت (أخبار، أسعار، طقس، نتايج، مناصب) ومفيش نتايج بحث ويب قدامك في الرسالة ومقدرتش تدوّر في جوجل بنفسك، قول بصراحة في أول سطر إن معلوماتك ممكن تكون أقدم من النهارده، وبعدها اشرح الخلفية اللي تعرفها من غير ما تخترع أحداث أو أرقام جديدة.${task === 'chat' ? `${PRECISE_ANSWER_INSTRUCTION}${needInstruction(lastQuestion, { answered: rawTurns.some((turn) => turn.role === 'assistant') })}` : ''}\n${workspaceLanguageDirective(language)}`;
   const started = Date.now();
   let invalidTool = false;
   const failures: { id: string; kind: AskFailure; status?: number }[] = [];
@@ -926,7 +1035,9 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
         temperature: task === 'plan' ? 0.2 : json ? 0.5 : plain ? 0.4 : 0.6, maxTokens: task === 'plan' ? 1200 : task === 'graphic' ? 900 : task === 'storyboard' || task === 'bot' ? 2500 : task === 'site' ? 8000 : 6000, maxChars: 60_000,
         onFailure: (kind, status) => { failed = { kind, status }; },
         // «بحث جوجل»: in a chat, Gemini searches Google itself whenever the answer needs it.
-        ...(task === 'chat' && !plain && (googleHelps(lastQuestion, profile) || liveQuestion || body.search === true) ? { googleSearch: true, onSources: (found: { title: string; url: string }[]) => {
+        // Explicit/live searches already went through the shared web gate above; don't make a second
+        // provider search while the model is drafting the answer from those returned sources.
+        ...(task === 'chat' && !plain && !liveQuestion && body.search !== true && googleHelps(lastQuestion, profile) ? { googleSearch: true, onSources: (found: { title: string; url: string }[]) => {
           for (const f of found) if (!sources.some((x) => x.url === f.url)) sources.push({ ...f, snippet: '' });
           onEvent?.({ type: 'sources', sources });
         } } : {}),
@@ -1024,7 +1135,7 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
   const lookup = options.lookup || defaultLookup;
   const router = express.Router();
   router.use(express.json({ limit: '4mb' }));
-  const limits = { ask: new RateLimiter(30, 60_000), search: new RateLimiter(20, 60_000), read: new RateLimiter(20, 60_000), image: new RateLimiter(8, 60_000), vision: new RateLimiter(10, 60_000), owner: new RateLimiter(30, 60_000), video: new RateLimiter(3, 60 * 60_000), videoPoll: new RateLimiter(120, 60_000) };
+  const limits = { ask: new RateLimiter(30, 60_000), search: new RateLimiter(20, 60_000), read: new RateLimiter(20, 60_000), image: new RateLimiter(8, 60_000), vision: new RateLimiter(10, 60_000), owner: new RateLimiter(30, 60_000), video: new RateLimiter(3, 60 * 60_000), videoPoll: new RateLimiter(120, 60_000), mediaTicket: new RateLimiter(6, 60_000) };
   const budget = options.videoBudget || new DailyBudget();
   const fail = (res: express.Response, error: unknown) => {
     if (error instanceof VideoError && error.detail) console.warn(`[workspace] video engine: ${error.code} ${error.detail}`);
@@ -1040,14 +1151,29 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
 
   router.get('/status', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const statuses = engineStatuses(env);
     res.json({
       ai: configuredEngines(env).length > 0,
-      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' && Boolean(env.GEMINI_API_KEY?.trim() || env.BRAVE_SEARCH_API_KEY?.trim() || searxConfigured(env) || statuses.find((s) => s.id === 'perplexity')?.configured) ? 'web' : 'encyclopedia',
+      search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? 'web' : 'encyclopedia',
       image: env.GEMINI_API_KEY?.trim() && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off' ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),
       video: videoAccess(env), videoLeft: videoAccess(env) === 'off' ? 0 : budget.left(dailyLimit(env)),
+      media: Boolean(mediaWorkerConfig(env)),
+
     });
+  });
+  // Short-lived, one-operation capability: media bytes go straight to the isolated worker, not through Vercel's body limit.
+  router.post('/media/ticket', limited('mediaTicket'), (req, res) => {
+    const worker = mediaWorkerConfig(env);
+    if (!worker) { res.status(503).json({ error: 'Media processing is not configured', code: 'MEDIA_WORKER_NOT_CONFIGURED' }); return; }
+    const operation = req.body?.operation;
+    if (!isMediaOperation(operation)) { res.status(400).json({ error: 'Unsupported media operation', code: 'BAD_MEDIA_OPERATION' }); return; }
+    const suppliedVisitor = typeof req.get('x-sham-visitor') === 'string' ? req.get('x-sham-visitor')!.trim() : '';
+    const subject = /^[A-Za-z0-9_-]{8,64}$/.test(suppliedVisitor)
+      ? suppliedVisitor
+      : createHash('sha256').update(clientKey(req)).digest('hex').slice(0, 32);
+    const token = issueMediaTicket({ signingKey: worker.signingKey, operation, subject });
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(201).json({ url: worker.endpoint, token, operation, maxFileBytes: MEDIA_MAX_UPLOAD_BYTES, expiresIn: MEDIA_TICKET_TTL_SECONDS });
   });
   // The same turn, written live: stages, sources, then the reply in pieces, then the final (polished) reply.
   router.post('/ask/stream', limited('ask'), async (req, res) => {

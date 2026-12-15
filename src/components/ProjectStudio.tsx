@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { Archive, Download, FileUp, FlaskConical, Layers3, Plus, RotateCcw, Save, Trash2, Copy, History } from 'lucide-react';
+import { Archive, BookOpen, Calculator, Clock, Copy, Download, Droplets, FileUp, FlaskConical, History, Layers, Layers3, Plus, RotateCcw, Save, Trash2, DollarSign } from 'lucide-react';
 import type { FragranceProject, IngredientRole } from '../types/fragranceProject';
 import type { SavedFormula } from '../types/perfume';
 import type { SupportedLanguage } from '../types/i18n';
 import { LocalizedNumberInput } from './LocalizedNumberInput';
 import { WORLD_CURRENCIES } from '../data/worldCurrencies';
 import { calculateProjectIngredientAmounts, exportProjectCollection, importProjectExport } from '../utils/fragranceProjects';
+import { calculatePerfumeCosting, calculatePerfumeFormulation } from '../utils/calculations';
 import { calculateProjectCostLedger, createProjectCostLedger, validateProjectCostLedger } from '../utils/projectCostLedger';
 import { addProjectExperiment, createProjectExperiment, deleteProjectExperiment, updateProjectExperiment, type ProjectExperimentInput } from '../utils/projectJournal';
 
@@ -27,6 +28,7 @@ interface Props {
   onImportProjects: (projects: FragranceProject[]) => void;
   onNavigate: (tab: string) => void;
   onPrint: () => void;
+  onSaveFormula: () => void;
   defaultCurrency: string;
 }
 
@@ -60,6 +62,22 @@ export function ProjectStudio(props: Props) {
   const active = projects.find((item) => item.id === activeProjectId);
   const visible = projects.filter((item) => showArchived || item.status === 'active');
   const importableLegacyCount = legacyFormulas.filter((formula) => !projects.some((project) => project.legacyFormula?.id === formula.id)).length;
+  const activeCalculation = active ? calculatePerfumeFormulation(active.formula.formulation) : null;
+  const activeCostResult = active?.costing && activeCalculation
+    ? calculatePerfumeCosting(activeCalculation, active.costing)
+    : null;
+  const quantity = (value: number) => {
+    try { return new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value); }
+    catch { return value.toFixed(2); }
+  };
+  const labTools = [
+    { tab: 'concentration', title: text('التركيب والقياس', 'Formulate & measure'), description: text('حجم العبوة، EDP/EDT/Extrait، والنسب المخصصة.', 'Bottle size, EDP/EDT/Extrait, and custom strength.'), icon: Calculator, state: active ? `${active.formula.formulation.bottleVolumeMl} ml · ${active.formula.formulation.concentrationPercent}%` : text('ابدأ حساب تركيبتك', 'Open the formulation calculator') },
+    { tab: 'pyramid', title: text('الهرم العطري', 'Scent pyramid'), description: text('نوتات القمة والقلب والقاعدة وتوزيع المركز.', 'Top, heart, and base notes with concentrate distribution.'), icon: Layers, state: active ? `${active.pyramid.length} ${text('نوتة', 'notes')}` : text('افتح محرر الهرم', 'Open the pyramid editor') },
+    { tab: 'raw_materials', title: text('مكتبة المواد', 'Raw-material library'), description: text('بطاقات المواد والبحث والمفضلة وربطها بالمشروع.', 'Material cards, search, favorites, and project links.'), icon: BookOpen, state: active ? `${active.formula.ingredientLines.length} ${text('مكوّن', 'ingredients')}` : text('استكشف بطاقات المواد', 'Browse material cards') },
+    { tab: 'alcohol', title: text('تخفيف الكحول', 'Alcohol dilution'), description: text('احسب تخفيف الكحول بالماء المقطر.', 'Calculate ethanol dilution with distilled water.'), icon: Droplets, state: active?.alcoholDilution ? `${active.alcoholDilution.sourceStrengthPercent}% → ${active.alcoholDilution.targetStrengthPercent}% · ${quantity(active.alcoholDilution.finalVolumeMl)} ml` : text('مدخلات قابلة للحفظ', 'Inputs can be saved') },
+    { tab: 'costing', title: text('التكلفة والتسعير', 'Cost & pricing'), description: text('الخامات والعبوة والتغليف وسعر الوحدة والربح.', 'Materials, bottle, packaging, unit price, and profit.'), icon: DollarSign, state: activeCostResult?.calculationStatus === 'valid' ? `${quantity(activeCostResult.totalCostPerBottle)} ${active?.costing?.currency ?? ''} / ${text('عبوة', 'unit')}` : active ? text('أدخل تكاليف المشروع', 'Enter project costs') : text('افتح حاسبة التكلفة', 'Open costing calculator') },
+    { tab: 'maceration_simulator', title: text('خطة التعتيق', 'Maceration plan'), description: text('موعد ومدة للتخطيط وسجل ملاحظات المشروع.', 'Plan dates and duration; record project observations.'), icon: Clock, state: active?.macerationPlan ? `${active.macerationPlan.durationDays} ${text('يوم', 'days')}` : text('تخطيط تعليمي', 'Educational planning') },
+  ];
 
   const exportProjects = () => {
     try {
@@ -228,11 +246,37 @@ export function ProjectStudio(props: Props) {
           <span className="rounded-2xl bg-amber-100/10 p-3"><FlaskConical className="h-7 w-7 text-amber-300" /></span>
           <div className="flex-1">
             <p className="text-xs uppercase tracking-[.2em] text-amber-200">SHAM PERFUME 2.0</p>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-black">{text('استوديو المشاريع', 'Project Studio')}</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-stone-200">{text('كل مشروع يحتفظ بتركيبته وهرمه ونسخه محليًا على هذا الجهاز. المشاريع خاصة ولا تُزامن سحابيًا في هذه المرحلة.', 'Each project keeps its formulation, pyramid, and versions locally on this device. Projects are private and are not cloud-synced in this phase.')}</p>
+            <h1 className="mt-1 text-2xl sm:text-3xl font-black">{text('معمل تصميم العطور', 'Perfume Creation Lab')}</h1>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-stone-200">{text('أدوات التركيب والهرم والخامات والتكلفة والتعتيق في مسار واحد. اربطها بمشروع لتحفظ تركيبته وبياناته محليًا على هذا الجهاز؛ لا توجد مزامنة سحابية.', 'A connected path through formulation, pyramid, materials, costing, and maceration. Link the tools to a project to keep its data locally on this device; cloud sync is not enabled.')}</p>
           </div>
         </div>
       </header>
+
+      <section aria-labelledby="lab-tools-heading" className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="lab-tools-heading" className="text-lg font-black text-stone-900">{text('محطات المعمل', 'Lab workstations')}</h2>
+            <p className="mt-1 text-xs text-stone-500">{active ? text(`الأدوات مرتبطة الآن بمشروع «${active.name}».`, `Tools are currently linked to “${active.name}”.`) : text('تنقّل بين الأدوات دون مغادرة هذه المساحة؛ أنشئ أو اختر مشروعًا لحفظ إعداداته.', 'Move between tools without losing this workspace; create or select a project to keep its settings.')}</p>
+          </div>
+          {active && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800">{text('مشروع محلي نشط', 'Local project active')}</span>}
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {labTools.map((tool) => {
+            const Icon = tool.icon;
+            return <button key={tool.tab} type="button" data-testid={`lab-tool-${tool.tab}`} onClick={() => props.onNavigate(tool.tab)} aria-label={`${tool.title}: ${tool.state}`} className="group min-h-36 rounded-2xl border border-stone-200 bg-white p-4 text-start shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
+              <div className="flex items-start gap-3">
+                <span className="rounded-xl bg-amber-50 p-2 text-amber-800 group-hover:bg-amber-100"><Icon className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block text-sm font-bold text-stone-900">{tool.title}</strong>
+                  <span className="mt-1 block text-xs leading-5 text-stone-600">{tool.description}</span>
+                </span>
+              </div>
+              <span className="mt-3 block border-t border-stone-100 pt-2 text-[11px] font-semibold text-amber-900">{tool.state} <span aria-hidden="true" className="ms-1">↗</span></span>
+            </button>;
+          })}
+        </div>
+        <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-5 text-amber-950">{text('الأحجام تُحسب مباشرة بالحجم. تحويل الجرامات تقديري عند غياب كثافة موثقة؛ وخطة التعتيق تقويم تعليمي لا تتنبأ بنتيجة كيميائية أو تضمنها.', 'Volumes are calculated directly. Gram conversions are estimates where density is not verified; the maceration tool is an educational calendar, not a chemical prediction or guarantee.')}</p>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
@@ -281,7 +325,8 @@ export function ProjectStudio(props: Props) {
             <div className="flex flex-wrap items-center gap-3">
               <Layers3 className="h-5 w-5 text-amber-800" />
               <h2 className="flex-1 text-lg font-black">{text('المشروع المحدد', 'Selected project')}: {active.name}</h2>
-              <button type="button" onClick={() => props.onNavigate('concentration')} className="rounded-xl bg-amber-800 px-3 py-2 text-xs font-bold text-white">{text('فتح الحاسبة', 'Open calculator')}</button>
+              <button type="button" onClick={() => props.onNavigate('concentration')} className="rounded-xl bg-amber-800 px-3 py-2 text-xs font-bold text-white">{text('فتح حاسبة التركيب', 'Open formulator')}</button>
+              <button type="button" onClick={props.onSaveFormula} className="inline-flex items-center gap-1 rounded-xl border border-amber-300 px-3 py-2 text-xs font-bold text-amber-950"><Save className="h-3.5 w-3.5" />{text('حفظ كوصفة', 'Save as recipe')}</button>
               <button type="button" onClick={props.onPrint} className="rounded-xl border px-3 py-2 text-xs font-bold">{text('بطاقة المواصفات', 'Spec sheet')}</button>
             </div>
             <div className="flex gap-2">
@@ -293,11 +338,14 @@ export function ProjectStudio(props: Props) {
               <label className="space-y-1 text-xs font-semibold">{text('نوع المنتج المستهدف', 'Target product type')}<select value={active.targetProductType} onChange={(event) => props.onUpdate({ ...active, targetProductType: event.target.value, updatedAt: new Date().toISOString() })} className="w-full rounded-lg border bg-white px-3 py-2 font-normal"><option value="perfume">{text('عطر', 'Perfume')}</option><option value="body_mist">{text('رذاذ للجسم', 'Body mist')}</option><option value="perfume_oil">{text('زيت عطري', 'Perfume oil')}</option><option value="other">{text('أخرى', 'Other')}</option></select></label>
               <label className="space-y-1 text-xs font-semibold sm:col-span-2">{text('وصف المشروع', 'Project description')}<textarea value={active.description} onChange={(event) => props.onUpdate({ ...active, description: event.target.value, updatedAt: new Date().toISOString() })} rows={2} className="w-full rounded-lg border px-3 py-2 font-normal" /></label>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <button type="button" onClick={() => props.onNavigate('pyramid')} className="rounded-xl border border-stone-200 p-3 text-start text-sm hover:bg-stone-50"><Layers3 className="mb-2 h-4 w-4 text-amber-800" />{text('الهرم العطري', 'Fragrance pyramid')} · {active.pyramid.length}</button>
-              <button type="button" onClick={() => props.onNavigate('raw_materials')} className="rounded-xl border border-stone-200 p-3 text-start text-sm hover:bg-stone-50"><FlaskConical className="mb-2 h-4 w-4 text-amber-800" />{text('المواد الخام', 'Raw materials')} · {active.formula.ingredientLines.length}</button>
-              <button type="button" onClick={() => props.onNavigate('costing')} className="rounded-xl border border-stone-200 p-3 text-start text-sm hover:bg-stone-50">{text('التكلفة', 'Costing')} · {active.costing?.currency ?? text('غير محفوظة', 'not saved')}</button>
-            </div>
+            {activeCalculation && <div className="grid gap-2 rounded-2xl border border-amber-100 bg-amber-50/40 p-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="lab-project-summary" aria-label={text('ملخص التركيبة المحفوظة', 'Saved formulation summary')}>
+              <div className="rounded-xl bg-white p-3"><span className="block text-[10px] font-semibold text-stone-500">{text('حجم العبوة والتركيز', 'Bottle size & concentration')}</span><strong className="mt-1 block text-sm text-stone-900">{active.formula.formulation.bottleVolumeMl} ml · {active.formula.formulation.concentrationPercent}% {active.formula.formulation.concentrationType.toUpperCase()}</strong></div>
+              <div className="rounded-xl bg-white p-3"><span className="block text-[10px] font-semibold text-stone-500">{text('مركز عطري', 'Fragrance concentrate')}</span><strong className="mt-1 block text-sm text-stone-900">{quantity(activeCalculation.oilVolumeMl)} ml</strong><span className="text-[10px] text-amber-800">{quantity(activeCalculation.oilWeightGrams)} g · {text('تقديري', 'estimated')}</span></div>
+              <div className="rounded-xl bg-white p-3"><span className="block text-[10px] font-semibold text-stone-500">{text('كحول', 'Alcohol')}</span><strong className="mt-1 block text-sm text-stone-900">{quantity(activeCalculation.alcoholVolumeMl)} ml</strong><span className="text-[10px] text-amber-800">{quantity(activeCalculation.alcoholWeightGrams)} g · {text('تقديري', 'estimated')}</span></div>
+              <div className="rounded-xl bg-white p-3"><span className="block text-[10px] font-semibold text-stone-500">{text('ماء ومثبت', 'Water & fixative')}</span><strong className="mt-1 block text-sm text-stone-900">{quantity(activeCalculation.waterVolumeMl)} ml {text('ماء', 'water')} · {quantity(activeCalculation.fixativeVolumeMl)} ml {text('مثبت', 'fixative')}</strong><span className="text-[10px] text-amber-800">{text('الجرامات تقديرية', 'Gram values are estimates')}</span></div>
+              <div className="rounded-xl bg-white p-3"><span className="block text-[10px] font-semibold text-stone-500">{text('الهرم العطري', 'Scent pyramid')}</span><strong className="mt-1 block text-sm text-stone-900">{active.pyramid.length} {text('نوتة', 'notes')}</strong><span className="text-[10px] text-stone-500">{text('توزيع مستقل للقمة والقلب والقاعدة', 'Top, heart, and base are editable')}</span></div>
+              <div className="rounded-xl bg-white p-3"><span className="block text-[10px] font-semibold text-stone-500">{text('التكلفة المحفوظة', 'Saved unit cost')}</span>{activeCostResult?.calculationStatus === 'valid' ? <><strong className="mt-1 block text-sm text-stone-900">{money(activeCostResult.totalCostPerBottle, active.costing?.currency ?? props.defaultCurrency)}</strong><span className="text-[10px] text-stone-500">{quantity(activeCostResult.totalCostPerBottle / Math.max(1, active.formula.formulation.bottleVolumeMl))} / ml · {text('السعر المقترح', 'suggested retail')} {money(activeCostResult.suggestedRetailPrice, active.costing?.currency ?? props.defaultCurrency)}</span></> : <span className="mt-1 block text-xs text-stone-500">{text('لم تُدخل بعد', 'Not entered yet')}</span>}</div>
+            </div>}
             <div className="space-y-3 rounded-xl border border-stone-200 p-3">
               <div>
                 <h3 className="font-bold text-sm">{text('مكوّنات المركز العطري', 'Fragrance concentrate ingredients')}</h3>

@@ -9,7 +9,7 @@ export interface WsMessage { role: 'user' | 'assistant'; text: string }
 export interface WsSource { title: string; url: string; snippet: string }
 export interface WsContextFile { name: string; text: string }
 /** `video`: who may use the professional video engine (off until the owner turns it on); `videoLeft`: clips left today. */
-export interface WsStatus { ai: boolean; search: 'web' | 'encyclopedia'; image: 'ai' | 'off'; notion: boolean; slack: boolean; video?: 'off' | 'owner' | 'everyone'; videoLeft?: number }
+export interface WsStatus { ai: boolean; search: 'web' | 'encyclopedia'; image: 'ai' | 'off'; notion: boolean; slack: boolean; video?: 'off' | 'owner' | 'everyone'; videoLeft?: number; media?: boolean }
 
 const json = (body: unknown, extra: Record<string, string> = {}): RequestInit => ({
   method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Sham-Visitor': visitorId(), ...extra }, body: JSON.stringify(body),
@@ -41,9 +41,66 @@ export function lineDropped(error: unknown): boolean {
   const name = (error as { name?: string } | null)?.name;
   return error instanceof TypeError || name === 'TimeoutError' || name === 'NetworkError' || name === 'AbortError';
 }
-export function ask(body: { messages: WsMessage[]; language: SupportedLanguage; task?: 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks'; context?: WsContextFile[]; search?: boolean; deep?: boolean }, signal?: AbortSignal) {
+export function ask(body: { messages: WsMessage[]; language: SupportedLanguage; task?: 'chat' | 'plan' | 'summarize' | 'site' | 'storyboard' | 'graphic' | 'block' | 'bot' | 'blocks' | 'blender'; context?: WsContextFile[]; search?: boolean; deep?: boolean }, signal?: AbortSignal) {
   return requestApi<{ reply: string; sources: WsSource[] }>('/api/workspace/ask', { ...json(body), signal }, body.deep ? 120_000 : 75_000);
 }
+
+export type MediaOperation = 'probe' | 'trim' | 'compress' | 'normalize-audio';
+export interface MediaTicket { url: string; token: string; operation: MediaOperation; maxFileBytes: number; expiresIn: number }
+export type WorkspaceMediaResult = { kind: 'probe'; data: unknown } | { kind: 'file'; blob: Blob; extension: string };
+/** Requests a short-lived capability for exactly one approved media operation. */
+export function mediaTicket(operation: MediaOperation, signal?: AbortSignal) {
+  return requestApi<MediaTicket>('/api/workspace/media/ticket', { ...json({ operation }), signal }, 20_000);
+}
+/** Uploads only the selected media file directly to the isolated worker; the Vercel API never buffers it. */
+export async function processWorkspaceMedia(ticket: MediaTicket, operation: MediaOperation, file: Blob, extension: string, options: Record<string, number | string> = {}, signal?: AbortSignal): Promise<WorkspaceMediaResult> {
+  if (ticket.operation !== operation || !ticket.token) throw new ApiError(403, 'MEDIA_TICKET_SCOPE');
+  if (file.size > ticket.maxFileBytes) throw new ApiError(413, 'MEDIA_TOO_LARGE');
+  let endpoint: URL;
+  try { endpoint = new URL(ticket.url); } catch { throw new ApiError(502, 'MEDIA_WORKER_URL_INVALID'); }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname);
+  if ((endpoint.protocol !== 'https:' && !(local && endpoint.protocol === 'http:')) || endpoint.pathname !== '/v1/process' || endpoint.search || endpoint.hash) {
+    throw new ApiError(502, 'MEDIA_WORKER_URL_INVALID');
+  }
+  if (!/^[a-z0-9]{2,5}$/i.test(extension)) throw new ApiError(400, 'UNSUPPORTED_MEDIA');
+  const controller = new AbortController();
+  const stop = () => controller.abort(signal?.reason);
+  const timeout = setTimeout(() => controller.abort(new DOMException('Media processing timed out', 'TimeoutError')), 285_000);
+  if (signal?.aborted) stop();
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${ticket.token}`,
+        'Content-Type': 'application/octet-stream',
+        'X-Sham-Visitor': visitorId(),
+        'X-Sham-Media-Operation': operation,
+        'X-Sham-Media-Extension': extension.toLowerCase(),
+        'X-Sham-Media-Options': JSON.stringify(options),
+      },
+      body: file,
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      let code: string | undefined;
+      try { const data = await response.json(); if (typeof data?.code === 'string') code = data.code; } catch { /* Ignore proxy error bodies. */ }
+      throw new ApiError(response.status, code, Number(response.headers.get('retry-after')) * 1000 || undefined);
+    }
+    if (response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+      const data = await response.json() as { operation?: string; data?: unknown };
+      if (data.operation !== 'probe' || data.data === undefined) throw new ApiError(502, 'MEDIA_RESULT_INVALID');
+      return { kind: 'probe', data: data.data };
+    }
+    const outputExtension = response.headers.get('x-sham-media-output-extension')?.toLowerCase() || '';
+    if (!/^[a-z0-9]{2,5}$/.test(outputExtension)) throw new ApiError(502, 'MEDIA_RESULT_INVALID');
+    return { kind: 'file', blob: await response.blob(), extension: outputExtension };
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort', stop);
+  }
+}
+
 export type AskStreamEvent =
   | { type: 'stage'; stage: 'searching' | 'writing' | 'thinking' | 'reviewing' }
   | { type: 'sources'; sources: WsSource[] }
@@ -107,6 +164,19 @@ export async function askStream(body: Parameters<typeof ask>[0], onEvent: (event
     clearTimeout(idle);
     signal?.removeEventListener('abort', stop);
   }
+}
+/** Full autonomous tool loop for research turns in the workspace (same agent as the main chat). */
+export function askAgent(body: {
+  message: string;
+  language: SupportedLanguage;
+  conversationHistory: Array<{ role: 'user' | 'assistant'; text: string; sources?: Array<{ title: string; url: string }> }>;
+  documents?: Array<{ name: string; text: string }>;
+}, signal?: AbortSignal) {
+  return requestApi<{ reply: string; sources?: Array<{ title: string; url: string }>; toolReport?: import('../types/agent').AgentReport }>(
+    '/api/agent/chat',
+    { ...json({ ...body, model: 'auto', visitorId: visitorId(), webSearch: true }), signal },
+    58_000,
+  );
 }
 export function search(q: string, language: SupportedLanguage, signal?: AbortSignal) {
   return requestApi<{ answer?: string; results: WsSource[]; kind: 'web' | 'encyclopedia' }>('/api/workspace/search', { ...json({ q, language }), signal }, 40_000);

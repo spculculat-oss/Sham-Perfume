@@ -1,6 +1,6 @@
 import { LegalDisclaimer } from './LegalDisclaimer';
 import { LocalizedNumberInput } from './LocalizedNumberInput';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Beaker,
   Droplet,
@@ -17,6 +17,7 @@ import { SupportedLanguage } from '../types/i18n';
 import { isRTL } from '../لغات/localizedContent';
 import { LText, makeT, fmt, pickArEn } from '../لغات/localize';
 import { useShareable } from './CommunityShareBar';
+import type { AlcoholDilutionSettings } from '../types/fragranceProject';
 
 interface AlcoholDilutionCalculatorProps {
   currentLang?: SupportedLanguage;
@@ -24,6 +25,7 @@ interface AlcoholDilutionCalculatorProps {
   initialFrom?: number;
   initialTarget?: number;
   initialVolumeMl?: number;
+  onValuesChange?: (settings: AlcoholDilutionSettings) => void;
 }
 
 const S = {
@@ -202,10 +204,24 @@ export const AlcoholDilutionCalculator: React.FC<AlcoholDilutionCalculatorProps>
   initialFrom,
   initialTarget,
   initialVolumeMl,
+  onValuesChange,
 }) => {
   const [initialPurity, setInitialPurity] = useState(initialFrom ?? 96); // e.g. 96%
   const [targetPurity, setTargetPurity] = useState(initialTarget ?? Math.min(80, (initialFrom ?? 96) - 1)); // e.g. 80%
   const [desiredFinalVolume, setDesiredFinalVolume] = useState(initialVolumeMl ?? 1000); // 1000 ml (1 Liter)
+  const hasPublishedInitialValues = useRef(false);
+
+  useEffect(() => {
+    if (!hasPublishedInitialValues.current) {
+      hasPublishedInitialValues.current = true;
+      return;
+    }
+    onValuesChange?.({
+      sourceStrengthPercent: initialPurity,
+      targetStrengthPercent: targetPurity,
+      finalVolumeMl: desiredFinalVolume,
+    });
+  }, [initialPurity, targetPurity, desiredFinalVolume, onValuesChange]);
 
   const rtl = isRTL(currentLang);
   const L = makeT(currentLang, S);

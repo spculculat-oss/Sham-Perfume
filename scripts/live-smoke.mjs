@@ -8,11 +8,30 @@
  *   SITE_URL=https://sham-perfume-49bf.vercel.app node scripts/live-smoke.mjs
  */
 const SITE = (process.env.SITE_URL || 'https://sham-perfume-49bf.vercel.app').replace(/\/+$/, '');
+const PAGES_ORIGIN = 'https://spculculat-oss.github.io';
 const GAP_MS = Number(process.env.SMOKE_GAP_MS ?? 7000); // stay under the per-visitor and provider rate limits
 const VENDORS = /\b(gemini|google|openai|chat ?gpt|gpt-?\d|claude|anthropic|deepseek|openrouter|llama|qwen|mistral)\b|جيمي?ني|جوجل|شات ?جي|كلود|ديب ?سيك/i;
 const visitorId = `smoke-${Date.now().toString(36)}`;
+const LIVE_WAR_HISTORY = [
+  { role: 'user', text: 'ما آخر تطورات الحرب بين روسيا وأوكرانيا؟' },
+  { role: 'assistant', text: 'سأتحقق من أحدث التطورات من مصادر مباشرة.' },
+];
+const liveWarBody = (model) => ({ model, language: 'ar', message: 'اخبار حرب روسيا واوكرانيا اية', country: 'EG', currency: 'EGP', countryManual: false,
+  dialect: 'auto', conversationHistory: LIVE_WAR_HISTORY });
+const longTurn = 'سياق سابق عن تاريخ العطور واستخلاصها، لا يغيّر السؤال الحالي. '.repeat(24).slice(0, 1000);
+const LONG_LIVE_HISTORY = Array.from({ length: 16 }, (_, index) => ({ role: index % 2 ? 'assistant' : 'user', text: longTurn }));
 
 const CASES = [
+  // Keep these first: GitHub caps the job's visible notice annotations, and these are the reported outage paths.
+  // A prior turn bypasses the opening-answer cache. The Internet Gate may still reuse its cross-visitor, 30-minute
+  // search cache, so these checks verify the visitor path/results — not a fresh upstream search per request.
+  { title: 'Live war news · Russia/Ukraine (ar, auto, prior turn)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('auto') },
+  { title: 'Live war news · Russia/Ukraine (ar, auto, 16k history)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true,
+    body: { ...liveWarBody('auto'), conversationHistory: LONG_LIVE_HISTORY } },
+  { title: 'Live war news · Russia/Ukraine (ar, fast, prior turn)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('fast') },
+  { title: 'Live war news · Russia/Ukraine (ar, deep, prior turn)', path: '/api/chat', pages: true, liveNews: true, bodyVisitor: true, body: liveWarBody('deep') },
+  { title: 'Shaheen workspace · chat (ar)', path: '/api/workspace/ask', workspace: true, body: { language: 'ar', task: 'chat', messages: [{ role: 'user', text: 'اشرح لي ببساطة إزاي أبدأ أتعلم لغة جديدة.' }] } },
+  { title: 'Shaheen workspace · live stream (en)', path: '/api/workspace/ask/stream', workspace: true, stream: true, body: { language: 'en', task: 'chat', messages: [{ role: 'user', text: 'Write a brief, friendly thank-you note to a teacher.' }] } },
   { title: 'Auto · formula (ar)', path: '/api/chat', body: { model: 'auto', language: 'ar', message: 'عايز أعمل عطر 50 مل تركيز EDP بالعود والفانيليا والورد. اقترح عليّ النسب.' } },
   { title: 'Fast · EDP vs EDT (ar)', path: '/api/chat', table: true, body: { model: 'fast', language: 'ar', message: 'إيه الفرق بين EDP و EDT؟' } },
   { title: 'Deep · cloudy perfume (en)', path: '/api/chat', body: { model: 'deep', language: 'en', message: 'My perfume turned cloudy after I added alcohol. Why, and how do I fix it?' } },
@@ -30,18 +49,32 @@ const clip = (s, n = 700) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const annotate = (level, title, message) => console.log(`::${level} title=${esc(title).replace(/[:,]/g, ' ')}::${esc(message)}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function post(path, body, visitor = visitorId) {
+async function post(path, body, visitor = visitorId, origin = SITE, bodyVisitor = false) {
   const started = Date.now();
+  const payload = bodyVisitor ? { ...body, visitorId: body.visitorId || visitor } : body;
+  const headers = { 'content-type': 'application/json', origin, ...(!bodyVisitor ? { 'x-sham-visitor': visitor } : {}) };
   try {
     const res = await fetch(`${SITE}${path}`, {
-      method: 'POST', headers: { 'content-type': 'application/json', origin: SITE, 'x-sham-visitor': visitor }, body: JSON.stringify(body),
-      signal: AbortSignal.timeout(65000),
+      method: 'POST', headers, body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(75000),
     });
     const text = await res.text();
     let data; try { data = JSON.parse(text); } catch { data = { raw: text.slice(0, 300) }; }
-    return { status: res.status, data, ms: Date.now() - started };
+    let streamTypes = [];
+    if ((res.headers.get('content-type') || '').includes('text/event-stream')) {
+      const events = text.replaceAll('\r', '').split('\n\n').flatMap((frame) => {
+        const line = frame.split('\n').find((part) => part.startsWith('data:'));
+        if (!line) return [];
+        try { return [JSON.parse(line.slice(5).trim())]; } catch { return []; }
+      });
+      streamTypes = events.map((event) => event.type).filter(Boolean);
+      const done = [...events].reverse().find((event) => event.type === 'done');
+      const failed = [...events].reverse().find((event) => event.type === 'error');
+      data = done?.output || (failed ? { error: failed.code || 'Stream failed', code: failed.code } : { raw: text.slice(0, 300) });
+    }
+    return { status: res.status, data, ms: Date.now() - started, streamTypes, allowOrigin: res.headers.get('access-control-allow-origin') || '' };
   } catch (error) {
-    return { status: 0, data: { error: String(error?.message || error) }, ms: Date.now() - started };
+    return { status: 0, data: { error: String(error?.message || error) }, ms: Date.now() - started, streamTypes: [], allowOrigin: '' };
   }
 }
 
@@ -56,9 +89,13 @@ if (VENDORS.test(JSON.stringify(modelsRes))) failures++;
 
 for (const [i, c] of CASES.entries()) {
   if (i) await sleep(GAP_MS);
-  const { status, data, ms } = await post(c.path, c.body);
+  const { status, data, ms, streamTypes, allowOrigin } = await post(c.path, c.body, visitorId, c.workspace || c.pages ? PAGES_ORIGIN : SITE, c.bodyVisitor === true);
   const reply = typeof data.reply === 'string' ? data.reply : '';
+  const question = c.body.message || c.body.messages?.at(-1)?.text || '';
   const engine = data.engine ? (typeof data.engine === 'string' ? data.engine : data.engine.id) : '';
+  const sourceHosts = c.liveNews && Array.isArray(data.sources) ? data.sources.map((source) => {
+    try { return new URL(source.url).hostname; } catch { return 'invalid-url'; }
+  }).join(',') : '';
   const problems = [];
   if (c.council && !ready.council) {
     // A saved answer from «ذاكرة شاهين» needs no engine, so it may still answer while the council is off — and with
@@ -69,9 +106,14 @@ for (const [i, c] of CASES.entries()) {
     if (status !== 200) problems.push(`HTTP ${status} ${data.code || data.error || ''}`);
     if (status === 200 && !reply.trim()) problems.push('empty reply');
   }
-  if (VENDORS.test(reply)) problems.push(`vendor name in reply: «${reply.match(VENDORS)[0]}»`);
+  const answerText = c.liveNews ? reply.split(/\n\n(?:المصادر|Sources):/i, 1)[0] : reply;
+  if (VENDORS.test(answerText)) problems.push(`vendor name in reply: «${answerText.match(VENDORS)[0]}»`);
   if (data.engine && typeof data.engine === 'object' && VENDORS.test(JSON.stringify(data.engine))) problems.push('vendor name in engine field');
   if (c.path === '/api/chat' && status === 200 && data.mode !== c.body.model) problems.push(`mode ${data.mode} ≠ ${c.body.model}`);
+  if ((c.workspace || c.pages) && status === 200 && allowOrigin !== PAGES_ORIGIN) problems.push(`CORS allow-origin ${allowOrigin || 'missing'} ≠ ${PAGES_ORIGIN}`);
+  if (c.liveNews && status === 200 && (!Array.isArray(data.sources) || !data.sources.length)) problems.push('live-news answer did not include verifiable sources');
+  if (c.liveNews && status === 200 && ms >= 58_000) problems.push('answer arrived after the chat client deadline (58 s); the browser would time out first');
+  if (c.stream && !streamTypes.includes('done')) problems.push(`SSE did not finish with a done event (${streamTypes.join(', ') || 'no events'})`);
   if (c.identity && status === 200 && !/شاهين|شام|Shahin|Shaheen|Sham/i.test(reply)) problems.push('identity answer does not present itself as Shahin/Sham');
   const notes = [];
   if (!c.identity && c.path === '/api/chat' && /الخبير شاهين|شاهين|Shahin|Shaheen|Al-Khabeer/i.test(reply.slice(0, 140))) notes.push('starts by introducing itself');
@@ -82,10 +124,10 @@ for (const [i, c] of CASES.entries()) {
   if (c.table && status === 200 && !/^\s*\|.+\|\s*$/m.test(reply)) notes.push('comparison without a table');
   const ok = problems.length === 0;
   if (!ok) failures++;
-  const head = `${ok ? 'OK' : 'FAIL'} · HTTP ${status} · ${(ms / 1000).toFixed(1)}s${data.mode ? ` · mode=${data.mode}` : ''}${engine ? ` · engine=${engine}` : ''}`;
-  annotate(!ok ? 'error' : notes.length ? 'warning' : 'notice', `${i + 1}. ${c.title}`, `${head}${problems.length ? `\nPROBLEMS: ${problems.join('; ')}` : ''}${notes.length ? `\nNOTE: ${notes.join('; ')}` : ''}\nQ: ${c.body.message}\nA: ${clip(reply || JSON.stringify(data))}`);
+  const head = `${ok ? 'OK' : 'FAIL'} · HTTP ${status} · ${(ms / 1000).toFixed(1)}s${data.mode ? ` · mode=${data.mode}` : ''}${engine ? ` · engine=${engine}` : ''}${c.stream ? ` · SSE=${streamTypes.join(',') || 'none'}` : ''}${c.liveNews ? ` · sources=${Array.isArray(data.sources) ? data.sources.length : 0}${sourceHosts ? ` (${sourceHosts})` : ''}${data.code ? ` · code=${data.code}` : ''}` : ''}`;
+  annotate(!ok ? 'error' : notes.length ? 'warning' : 'notice', `${i + 1}. ${c.title}`, `${head}${problems.length ? `\nPROBLEMS: ${problems.join('; ')}` : ''}${notes.length ? `\nNOTE: ${notes.join('; ')}` : ''}\nQ: ${question}\nA: ${clip(reply || JSON.stringify(data))}`);
   summary.push(`| ${i + 1} | ${c.title} | ${status} | ${(ms / 1000).toFixed(1)}s | ${ok ? '✅' : '❌ ' + problems.join('; ').replace(/\|/g, '/')} |`);
-  details.push(`### ${i + 1}. ${c.title}\n**Q:** ${c.body.message}\n\n${reply ? reply : '`' + JSON.stringify(data) + '`'}\n`);
+  details.push(`### ${i + 1}. ${c.title}\n**Q:** ${question}\n\n${reply ? reply : '`' + JSON.stringify(data) + '`'}\n`);
 }
 
 // ---------- capacity (many visitors at once) ----------

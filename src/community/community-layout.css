@@ -1,0 +1,29 @@
+/* Keep the community navigation below the site's sticky header. The main site header measures
+   itself at runtime, so this remains correct when its mobile/desktop layout changes. */
+.sham-community-app-header {
+  top: var(--sham-global-header-height, 0px);
+}
+
+/* On desktop, let the center feed drive page scrolling while the side rails stay in view.
+   Tall side rails get their own bounded scroll area instead of running off-screen. */
+@media (min-width: 64rem) {
+  .sham-community-feed-sidebar {
+    position: sticky;
+    top: calc(var(--sham-global-header-height, 0px) + 4.5rem);
+    align-self: start;
+    max-height: calc(100dvh - var(--sham-global-header-height, 0px) - 5.5rem);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(168 162 158 / 55%) transparent;
+  }
+
+  .sham-community-feed-sidebar::-webkit-scrollbar {
+    width: 0.3rem;
+  }
+
+  .sham-community-feed-sidebar::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(168 162 158 / 55%);
+  }
+}

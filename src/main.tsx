@@ -8,6 +8,7 @@ import './index.css';
 import { ErrorBoundary, lazyWithReload } from './utils/lazyRetry';
 import { getInitialLanguage } from './لغات/i18n';
 import { loadAiPack } from './لغات/aiPackLoader';
+import { FreshBuild } from './components/FreshBuild';
 
 // The management dashboard is a separate lazily-loaded bundle reachable at #admin.
 const AdminApp = lazyWithReload(() => import('./admin/AdminApp.tsx'));
@@ -43,7 +44,10 @@ function Root() {
 }
 
 // Never a blank page: a crash anywhere shows a message with a reload button instead.
-const render = () => createRoot(document.getElementById('root')!).render(<ErrorBoundary area="site"><Root /></ErrorBoundary>);
+// «فيه نسخة جديدة من الموقع» sits above everything: a page left open for hours still hears that the site moved on.
+const render = () => createRoot(document.getElementById('root')!).render(
+  <ErrorBoundary area="site"><Root /><FreshBuild /></ErrorBoundary>,
+);
 // The visitor's language pack from the language agent first (at most 700 ms), so the first paint is already translated.
 let started = false;
 const start = () => { if (!started) { started = true; render(); } };

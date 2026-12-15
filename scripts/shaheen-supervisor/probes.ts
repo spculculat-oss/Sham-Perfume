@@ -10,6 +10,7 @@ import { emptyStateOrders } from '../../src/utils/platformState';
 import { stateReply } from '../../src/utils/stateRoom';
 import { readFileSync } from 'node:fs';
 import { readTutorReply, runStudyPlan } from '../../src/utils/engineeringStudy';
+import { researchPrompt, researchQuery } from '../../src/utils/designers/research';
 import type { AiToolId } from '../../src/utils/aiTools';
 import { readSeoState, stateSummary } from '../../src/seo/agentState';
 import { inspectAnswer, type Probe } from './checks';
@@ -166,9 +167,23 @@ async function workspaceProbes(ctx: ProbeContext): Promise<Probe[]> {
   const asked = await timed(() => json<{ reply?: string }>(ctx.fetch, `${ctx.site}/api/workspace/ask`, post({ messages: [{ role: 'user', text: q }], language: 'ar' })));
   const answer = asked.value?.reply || '';
   const findings: Probe['findings'] = asked.error ? [] : inspectAnswer(answer, { language: 'ar', ms: asked.ms, maxChars: 4000 });
+  // «مواد مش في بنك المعمل»: the designer page asks these two routes when a name is not in the lab bank, and the
+  // merchant's complaint («مالقيتش تفاصيل») is exactly a search that came back with nothing.
+  const material = 'Yara Candy';
+  const gate = await timed(() => json<{ results?: unknown[]; answer?: string }>(ctx.fetch, `${ctx.site}/api/workspace/search`, post({ q: researchQuery(material, 'ar'), language: 'ar' })));
+  const pages = Array.isArray(gate.value?.results) ? gate.value!.results!.length : 0;
+  const researchFindings: Probe['findings'] = [];
+  if (gate.error) researchFindings.push({ severe: false, text: 'بحث مواد المصممين ماردّش عليه سيرفر المساحة' });
+  else if (!pages && !gate.value?.answer) researchFindings.push({ severe: true, text: 'بحث مواد المصممين رجع فاضي — صفحة المصممين هتقول للراجل «مالقيتش تفاصيل»' });
+  const researched = await timed(() => json<{ reply?: string }>(ctx.fetch, `${ctx.site}/api/workspace/ask`, post({
+    messages: [{ role: 'user', text: researchPrompt(material, 'ar', { deep: pages === 0 }) }], language: 'ar', search: pages === 0,
+  })));
+  const materialReply = researched.value?.reply || '';
+  if (!researched.error && !/"kind"\s*:/.test(materialReply)) researchFindings.push({ severe: false, text: 'رد بحث مواد المصممين مش بالشكل اللي الصفحة بتقراه (JSON)' });
   return [
     { tool: 'shaheen_workspace', question: 'GET /api/workspace/status', answer: s ? JSON.stringify(s) : '', ms: status.ms, ok: !status.error, error: status.error, findings: statusFindings },
     { tool: 'shaheen_workspace', question: q, answer, ms: asked.ms, ok: !asked.error && Boolean(answer), error: asked.error, findings },
+    { tool: 'shaheen_workspace', question: `بحث مادة مصممين: ${material} (${pages} صفحة)`, answer: materialReply, ms: researched.ms, ok: !researched.error && /"kind"\s*:/.test(materialReply), error: researched.error, findings: researchFindings },
   ];
 }
 
