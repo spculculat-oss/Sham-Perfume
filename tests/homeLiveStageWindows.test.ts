@@ -107,8 +107,50 @@ test('HomeHub renders numbered 7lol-style live stage windows (.sham-stage-vis) a
 
     const appSource = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
     assert.match(appSource, /sham-7lol-home-root bg-\[#0b0907\]/);
+    assert.match(appSource, /sham-7lol-canvas/);
     assert.match(appSource, /startCollapsed=\{activeTab !== 'store'\}/);
   } finally {
     console.error = originalConsoleError;
   }
 });
+
+test('SectionStageHeader and static SEO/product generators apply the 7lol obsidian-amber (#0b0907) stage across all inner sections and static pages', async () => {
+  const { SectionStageHeader } = await import('../src/components/SectionStageHeader');
+  const { renderToolsIndex } = await import('../src/seo/artifacts');
+  const productRenderSource = fs.readFileSync(new URL('../scripts/product-pages/render.ts', import.meta.url), 'utf8');
+
+  for (const tab of ['studio', 'formula_intelligence', 'pyramid', 'costing', 'cosmetics', 'academy', 'developer_level', 'store', 'community', 'islamic_library']) {
+    const arHtml = renderToStaticMarkup(
+      React.createElement(SectionStageHeader, {
+        activeTab: tab,
+        currentLang: 'ar',
+        bottleVolumeMl: 50,
+        concentrationPercent: 20,
+        currencyCode: 'USD',
+        savedCount: 4,
+        activeProjectName: 'Oud Royal',
+        onNavigate: () => {},
+      }),
+    );
+    assert.match(arHtml, /data-testid="section-stage-header"/);
+
+    const enHtml = renderToStaticMarkup(
+      React.createElement(SectionStageHeader, {
+        activeTab: tab,
+        currentLang: 'en',
+        bottleVolumeMl: 50,
+        concentrationPercent: 20,
+        currencyCode: 'USD',
+        savedCount: 4,
+        onNavigate: () => {},
+      }),
+    );
+    assert.match(enHtml, /data-testid="section-stage-header"/);
+    assert.doesNotMatch(enHtml, /[\u0600-\u06FF]/, `English SectionStageHeader for ${tab} must not leak Arabic script`);
+  }
+
+  const toolsIndexHtml = renderToolsIndex([], { siteUrl: 'https://spculculat-oss.github.io/Sham-Perfume/' });
+  assert.match(toolsIndexHtml, /background:#0b0907;color:#f4ece2/);
+  assert.match(productRenderSource, /background:#0b0907;color:#f4ece2/);
+});
+

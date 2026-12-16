@@ -23,7 +23,7 @@ export const SITE = {
   github: 'https://github.com/spculculat-oss/Sham-Perfume',
   locale: 'ar_EG',
   language: 'ar',
-  themeColor: '#b45309',
+  themeColor: '#0b0907',
   ogImage: 'og-cover.jpg',
   twitterCard: 'summary_large_image',
   /** Public IndexNow key (served at /<key>.txt). Not a secret. */

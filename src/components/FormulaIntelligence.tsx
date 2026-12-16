@@ -529,17 +529,17 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-neutral-50 to-neutral-100 dark:from-neutral-950 dark:to-neutral-900">
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <div className="rounded-3xl border border-[#2a211b] bg-gradient-to-b from-[#15100c] to-[#0e0b08] text-[#f4ece2] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.85)]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 space-y-6">
         {/* الترويسة */}
         <div className="flex flex-wrap items-start gap-3">
-          <div className="p-3 rounded-2xl bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+          <div className="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-300">
             <Beaker size={28} />
           </div>
           <div className="flex-1 min-w-[240px]">
-            <h1 className="text-2xl font-bold">{L('title')}</h1>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">{L('subtitle')}</p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-500 mt-1">{L('localNote')}</p>
+            <h1 className="text-2xl font-black text-[#f4ece2]">{L('title')}</h1>
+            <p className="text-sm text-[#cfc2b2] mt-1">{L('subtitle')}</p>
+            <p className="text-xs text-[#a69684] mt-1">{L('localNote')}</p>
           </div>
         </div>
 
@@ -558,7 +558,7 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
               role="tab"
               aria-selected={view === key}
               onClick={() => setView(key)}
-              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${view === key ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900' : 'border border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400'}`}
+              className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors cursor-pointer ${view === key ? 'sham-bone-pill font-extrabold' : 'border border-[#332820] bg-[#18130e] text-[#d6c9b8] hover:border-amber-500/50 hover:text-[#f4ece2]'}`}
             >
               <Icon size={16} /> {L(label)}
             </button>

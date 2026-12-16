@@ -88,9 +88,16 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
 
   const tabConfigs: Record<string, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
     home: { label: t('nav_home', currentLang), icon: Home },
-    studio: { label: currentLang === 'ar' ? 'استوديو المشاريع' : 'Project Studio', icon: FlaskConical },
+    studio: { label: pickArEn(currentLang, 'استوديو المشاريع', 'Project Studio'), icon: FlaskConical },
     concentration: { label: t('nav_calc', currentLang), icon: FlaskConical },
     formula_intelligence: { label: pickArEn(currentLang, 'ذكاء التركيبات', 'Formula Intelligence'), icon: FlaskConical },
+    academy: { label: pickArEn(currentLang, 'مدرسة شام للعطور', 'Sham Perfume School'), icon: BookOpen },
+    designer: { label: pickArEn(currentLang, 'مستشار التصميم العطري', 'Bespoke Scent Advisor'), icon: Sparkles },
+    studio_3d: { label: pickArEn(currentLang, 'الاستوديو ثلاثي الأبعاد', '3D Spatial Studio'), icon: Atom },
+    perfumer_analytics: { label: pickArEn(currentLang, 'تحليلات العطار', 'Perfumer Analytics'), icon: Scale },
+    perfume_atlas: { label: pickArEn(currentLang, 'أطلس الخامات العطرية', 'Botanical Atlas'), icon: Globe },
+    perfumer_game: { label: pickArEn(currentLang, 'تحدي الأتيليه', 'Atelier Challenge'), icon: Sparkles },
+    studio_voice: { label: pickArEn(currentLang, 'مختبر الصوت', 'Voice Lab'), icon: Bot },
     molecule_studio: { label: uiLabel('molecule_studio', currentLang), icon: Atom },
     perfume_news: { label: t('nav_news', currentLang), icon: Newspaper },
     world_perfumes: { label: t('nav_world_perfumes', currentLang), icon: Compass },
@@ -145,14 +152,14 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
   if (activeTab === 'home') return null;
 
   if (activeTab === 'perfume_news') return (
-    <nav className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-stone-600" aria-label={L('jump_to')}>
-      <button type="button" onClick={() => onNavigate('home')} className="inline-flex min-h-11 items-center gap-1.5 font-semibold hover:text-rose-900" title={L('home_tooltip')}>
-        <Home className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{L('home_trail')}
+    <nav className="mb-3 flex min-w-0 flex-wrap items-center gap-x-2 rounded-xl border border-[#2a211b] bg-[#120e0b] px-3 py-1.5 text-xs text-[#cfc2b2]" aria-label={L('jump_to')}>
+      <button type="button" onClick={() => onNavigate('home')} className="inline-flex min-h-9 items-center gap-1.5 font-semibold text-[#f4ece2] hover:text-amber-400 cursor-pointer" title={L('home_tooltip')}>
+        <Home className="h-3.5 w-3.5 shrink-0 text-[#ff5a1f]" aria-hidden="true" />{L('home_trail')}
       </button>
-      <Separator className="h-3.5 w-3.5 shrink-0 text-stone-500" aria-hidden="true" />
-      <span aria-current="page">{L('ql_news')}</span>
-      {canGoBack && <button type="button" onClick={onGoBack} className="ms-auto inline-flex min-h-11 items-center gap-1.5 font-semibold hover:text-rose-900" title={L('back_tooltip')}>
-        <BackIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{L('back_btn')}
+      <Separator className="h-3.5 w-3.5 shrink-0 text-[#6b6158]" aria-hidden="true" />
+      <span aria-current="page" className="font-bold text-amber-300">{L('ql_news')}</span>
+      {canGoBack && <button type="button" onClick={onGoBack} className="ms-auto inline-flex min-h-9 items-center gap-1.5 font-semibold text-[#e7ddd1] hover:text-amber-400 cursor-pointer" title={L('back_tooltip')}>
+        <BackIcon className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />{L('back_btn')}
       </button>}
     </nav>
   );

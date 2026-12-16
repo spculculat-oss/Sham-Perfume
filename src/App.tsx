@@ -147,6 +147,7 @@ const FormulaIntelligence = lazyWithReload(() => import('./components/FormulaInt
 const ShaheenWorkspace = lazyWithReload(() => import('./workspace/ShaheenWorkspace'));
 const EngineeringCalculator = lazyWithReload(() => import('./components/EngineeringCalculator'));
 const DeveloperLevel = lazyWithReload(() => import('./components/DeveloperLevel').then((m) => ({ default: m.DeveloperLevel })));
+const SectionStageHeader = lazyWithReload(() => import('./components/SectionStageHeader').then((m) => ({ default: m.SectionStageHeader })));
 
 const LOCAL_STORAGE_KEY = SAVED_FORMULAS_STORAGE_KEY;
 
@@ -1286,7 +1287,7 @@ export default function App() {
   return (
     <LanguageProvider initialLang={currentLang} onLanguageChange={handleSelectLanguage}>
       <ClockToolsProvider lang={currentLang}>
-      <div className={`sham-7lol-shell min-h-screen flex flex-col ${isHomeStage ? 'sham-7lol-home-root bg-[#0b0907] text-[#f4ece2] selection:bg-[#ff5a1f] selection:text-[#0b0907]' : 'bg-[#f8f5f0] text-stone-900 selection:bg-amber-200'}`}>
+      <div className="sham-7lol-shell min-h-screen flex flex-col sham-7lol-home-root bg-[#0b0907] text-[#f4ece2] selection:bg-[#ff5a1f] selection:text-[#0b0907]">
         {/* Bound the workspace and the shared clock together, not the global footer. */}
         <div className={activeTab === 'workspace' ? 'flex h-dvh shrink-0 flex-col overflow-y-auto' : 'contents'}>
         
@@ -1312,31 +1313,6 @@ export default function App() {
 
         {/* On the news route, put the shared clock below the desk so the first story is easy to reach. */}
         {!inNews && clockDashboard}
-        {activeTab === 'studio' && (
-          <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-700" aria-label="loading" /></div>}>
-          <ProjectStudio
-            lang={currentLang}
-            projects={projects}
-            activeProjectId={activeProjectId}
-            legacyFormulas={savedFormulas}
-            onCreate={handleCreateProject}
-            onSelect={handleSelectProject}
-            onUpdate={handleUpdateProject}
-            onDuplicate={handleDuplicateProject}
-            onArchive={handleArchiveProject}
-            onRestore={handleRestoreProject}
-            onDelete={handleDeleteProject}
-            onSaveVersion={handleSaveProjectVersion}
-            onRestoreVersion={handleRestoreProjectVersion}
-            onImportLegacy={handleImportLegacyProjects}
-            onImportProjects={handleImportProjects}
-            onNavigate={(tab) => navigateToTab(tab)}
-            onPrint={handleOpenSpecModal}
-            onSaveFormula={handleOpenSaveModal}
-            defaultCurrency={currentEnvironment.currencyCode}
-          />
-          </Suspense>
-        )}
 
         {/* Give the community, workspace, reading hall and news desk their own first screen. */}
         {!(activeTab === 'community' || activeTab.startsWith('community/') || activeTab === 'workspace' || activeTab === 'islamic_library' || inNews) && (
@@ -1362,7 +1338,7 @@ export default function App() {
         )}
 
         {/* Main Container */}
-        <main className={activeTab === 'workspace' ? 'flex-1 min-h-72 flex flex-col max-w-[96rem] w-full mx-auto px-2 sm:px-4 py-2 sm:py-3' : inNews ? 'flex-1 max-w-7xl min-w-0 w-full mx-auto px-3 sm:px-7 pb-3 sm:pb-5' : isHomeStage ? 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-7 py-3 sm:py-6' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10'}>
+        <main className={`${!isHomeStage ? 'sham-7lol-canvas ' : ''}${activeTab === 'workspace' ? 'flex-1 min-h-72 flex flex-col max-w-[96rem] w-full mx-auto px-2 sm:px-4 py-2 sm:py-3' : inNews ? 'flex-1 max-w-7xl min-w-0 w-full mx-auto px-3 sm:px-7 pb-3 sm:pb-5' : isHomeStage ? 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-7 py-3 sm:py-6' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10'}`}>
           {/* Universal Navigation Breadcrumbs Bar with Back to Home & Back to Previous */}
           {activeTab !== 'workspace' && activeTab !== 'home' && (
             <NavigationBreadcrumbs
@@ -1399,11 +1375,53 @@ export default function App() {
             </Suspense>
           )}
 
+          {/* Universal 7lol.online Section Command Stage Header */}
+          {activeTab !== 'home' && activeTab !== 'perfumes' && activeTab !== 'workspace' && activeTab !== 'concentration' && (
+            <Suspense fallback={null}>
+              <SectionStageHeader
+                activeTab={activeTab}
+                currentLang={currentLang}
+                bottleVolumeMl={formulation.bottleVolumeMl}
+                concentrationPercent={formulation.concentrationPercent}
+                currencyCode={currentEnvironment.currencyCode}
+                savedCount={savedFormulas.length}
+                activeProjectName={activeProject?.name}
+                onNavigate={(tab) => navigateToTab(tab)}
+              />
+            </Suspense>
+          )}
+
+          {activeTab === 'studio' && (
+            <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-400" aria-label="loading" /></div>}>
+              <ProjectStudio
+                lang={currentLang}
+                projects={projects}
+                activeProjectId={activeProjectId}
+                legacyFormulas={savedFormulas}
+                onCreate={handleCreateProject}
+                onSelect={handleSelectProject}
+                onUpdate={handleUpdateProject}
+                onDuplicate={handleDuplicateProject}
+                onArchive={handleArchiveProject}
+                onRestore={handleRestoreProject}
+                onDelete={handleDeleteProject}
+                onSaveVersion={handleSaveProjectVersion}
+                onRestoreVersion={handleRestoreProjectVersion}
+                onImportLegacy={handleImportLegacyProjects}
+                onImportProjects={handleImportProjects}
+                onNavigate={(tab) => navigateToTab(tab)}
+                onPrint={handleOpenSpecModal}
+                onSaveFormula={handleOpenSaveModal}
+                defaultCurrency={currentEnvironment.currencyCode}
+              />
+            </Suspense>
+          )}
+
           {/* The home page mixes the two sections inside Act 2 right after the 7lol Hero Stage; «العطور» opens the perfume hub on its own. */}
           {activeTab === 'cosmetics' && (
-            <Suspense fallback={<div className="py-16 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-rose-700" /></div>}>
+            <Suspense fallback={<div className="py-16 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-rose-400" /></div>}>
               {/* المصنع البسيط (الموجود) والاستوديو المتقدم (إضافة جوجل استوديو) — وضعان في نفس القسم، لا يحذف أحدهما الآخر. */}
-              <div className="max-w-3xl mx-auto mb-4 flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50/60 p-2">
+              <div className="max-w-3xl mx-auto mb-5 flex items-center gap-2 rounded-2xl border border-[#382428] bg-[#150f0d] p-2 shadow-md">
                 {([
                   ['hub', pickArEn(currentLang, 'مصنع مستحضرات التجميل', 'Cosmetics workbench')],
                   ['studio', pickArEn(currentLang, 'استوديو التركيب المتقدم (جديد من جوجل استوديو)', 'Advanced formulation studio (new from Google AI Studio)')],
@@ -1412,7 +1430,7 @@ export default function App() {
                     key={view}
                     type="button"
                     onClick={() => setCosmeticsView(view)}
-                    className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition ${cosmeticsView === view ? 'bg-rose-800 text-white shadow' : 'text-rose-900 hover:bg-rose-100'}`}
+                    className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${cosmeticsView === view ? 'bg-gradient-to-r from-[#ff5a1f] to-[#e11d48] text-white shadow' : 'text-[#d6c9b8] hover:bg-[#221716] hover:text-white'}`}
                   >
                     {label}
                   </button>
@@ -1835,7 +1853,7 @@ export default function App() {
           onClick={handleCloseSaveModal}
         >
           <div
-            className="bg-white w-full max-w-md rounded-2xl shadow-xl border border-stone-200 overflow-hidden"
+            className="sham-7lol-canvas bg-[#14100c] w-full max-w-md rounded-2xl shadow-2xl border border-[#2e241d] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 bg-stone-900 text-white flex items-center justify-between">

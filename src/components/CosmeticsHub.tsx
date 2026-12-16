@@ -44,32 +44,32 @@ export default function CosmeticsHub({ currentLang, onNavigate }: Props) {
 
   return (
     <div className="space-y-6" data-testid="cosmetics-hub">
-      <section className="relative overflow-hidden rounded-3xl border border-rose-200/70 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-6 sm:p-10 shadow-xs">
-        <div className="absolute -top-16 -end-16 w-64 h-64 rounded-full bg-rose-200/30 blur-3xl" aria-hidden />
+      <section className="relative overflow-hidden rounded-3xl border border-[#382428] bg-gradient-to-br from-[#1b1113] via-[#130e0b] to-[#18120c] p-6 sm:p-10 shadow-xl">
+        <div className="absolute -top-16 -end-16 w-64 h-64 rounded-full bg-rose-500/15 blur-3xl" aria-hidden />
         <div className="relative space-y-4 max-w-3xl">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-700 text-white text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5" /> {ct('badge')}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5 text-rose-300" /> {ct('badge')}
           </span>
-          <h1 className="text-2xl sm:text-4xl font-black text-stone-900 leading-tight">{ct('title')}</h1>
-          <p className="text-sm sm:text-base text-stone-600 leading-relaxed">{ct('subtitle')}</p>
+          <h1 className="text-2xl sm:text-4xl font-black text-[#f4ece2] leading-tight">{ct('title')}</h1>
+          <p className="text-sm sm:text-base text-[#cfc2b2] leading-relaxed">{ct('subtitle')}</p>
           <div className="flex flex-wrap gap-3 pt-1">
             {[
               [COSMETIC_INGREDIENTS.length, 'statIngredients'],
               [COSMETIC_PRODUCTS.length, 'statProducts'],
               [COSMETIC_LESSONS.length, 'statLessons'],
             ].map(([n, k]) => (
-              <div key={k as string} className="px-4 py-2 rounded-2xl bg-white/80 border border-rose-100 shadow-2xs">
-                <span className="text-xl font-black text-rose-800">{cosmeticNumber(n as number, lang)}</span>
-                <span className="ms-1.5 text-xs font-semibold text-stone-600">{ct(k as CosmeticsUiKey)}</span>
+              <div key={k as string} className="px-4 py-2 rounded-2xl bg-[#1a1310] border border-[#342622] shadow-2xs">
+                <span className="text-xl font-black text-rose-300">{cosmeticNumber(n as number, lang)}</span>
+                <span className="ms-1.5 text-xs font-semibold text-[#c9bba8]">{ct(k as CosmeticsUiKey)}</span>
               </div>
             ))}
             <button type="button" onClick={() => onNavigate('master_ai')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-bold cursor-pointer">
-              <MessageCircle className="w-4 h-4" /> {ct('askShaheen')}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1d1612] hover:bg-[#281e18] border border-[#3a2e25] text-[#f4ece2] text-sm font-bold cursor-pointer">
+              <MessageCircle className="w-4 h-4 text-amber-400" /> {ct('askShaheen')}
             </button>
             <button type="button" onClick={() => onNavigate('cosmetic_designers')} data-testid="cosmetics-designers"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold cursor-pointer">
-              <PenLine className="w-4 h-4" /> {designersText(lang, 'hubButton')}
+              className="sham-bone-pill inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-extrabold cursor-pointer">
+              <PenLine className="w-4 h-4 text-[#e11d48]" /> {designersText(lang, 'hubButton')}
             </button>
           </div>
         </div>
@@ -78,8 +78,8 @@ export default function CosmeticsHub({ currentLang, onNavigate }: Props) {
       <nav className="flex gap-2 overflow-x-auto pb-1" aria-label={ct('nav')}>
         {VIEWS.map(({ id, key, icon: Icon }) => (
           <button key={id} type="button" onClick={() => setView(id)} aria-pressed={view === id} data-testid={`cosmetics-tab-${id}`}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold whitespace-nowrap border transition-all cursor-pointer ${
-              view === id ? 'bg-rose-700 text-white border-rose-700 shadow-xs' : 'bg-white text-stone-700 border-stone-200 hover:border-rose-300'}`}>
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-bold whitespace-nowrap border transition-all cursor-pointer ${
+              view === id ? 'bg-gradient-to-r from-[#ff5a1f] to-[#e11d48] text-white border-rose-500/60 shadow-sm' : 'bg-[#14100c] text-[#d6c9b8] border-[#2e241d] hover:border-rose-400/50 hover:text-white'}`}>
             <Icon className="w-4 h-4" /> {ct(key)}
           </button>
         ))}
@@ -89,12 +89,12 @@ export default function CosmeticsHub({ currentLang, onNavigate }: Props) {
       {view === 'library' && <Library lang={lang} />}
       {view === 'science' && <Science lang={lang} />}
       {view === 'store' && (
-        <section className="text-center py-14 bg-gradient-to-b from-rose-50 to-white rounded-3xl border border-rose-200/70 p-8 space-y-3" data-testid="cosmetics-store-soon">
+        <section className="text-center py-14 bg-gradient-to-b from-[#1a1113] to-[#120e0b] rounded-3xl border border-[#382428] p-8 space-y-3" data-testid="cosmetics-store-soon">
           <Store className="w-10 h-10 mx-auto text-rose-400" />
-          <h2 className="text-lg font-black text-stone-900">{ct('storeTitle')} — {ct('comingSoon')}</h2>
-          <p className="text-sm text-stone-600 max-w-xl mx-auto leading-relaxed">{ct('comingSoonText')}</p>
+          <h2 className="text-lg font-black text-[#f4ece2]">{ct('storeTitle')} — {ct('comingSoon')}</h2>
+          <p className="text-sm text-[#cfc2b2] max-w-xl mx-auto leading-relaxed">{ct('comingSoonText')}</p>
           <button type="button" onClick={() => onNavigate('store?section=cosmetics')}
-            className="px-5 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold cursor-pointer">{ct('openStore')}</button>
+            className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#ff5a1f] to-[#e11d48] hover:opacity-95 text-white text-sm font-bold cursor-pointer">{ct('openStore')}</button>
         </section>
       )}
     </div>

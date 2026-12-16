@@ -23,7 +23,7 @@ export function ShareToCommunityButton({ lang, getDraft, navigate, onShared, cla
   return (
     <button type="button" data-testid="share-to-community" title={text}
       onClick={() => { const d = getDraft(); if (d && startShare(d, navigate)) onShared?.(); }}
-      className={className || 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs font-bold hover:bg-amber-100 cursor-pointer'}>
+      className={className || 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/12 text-amber-300 text-xs font-bold hover:bg-amber-500/20 cursor-pointer'}>
       <Share2 className="w-3.5 h-3.5" /> {text}
     </button>
   );
@@ -42,20 +42,20 @@ export function CommunityShareBar({ tab, lang, navigate, fallback }: {
   const canShare = hasShareable(tab) || Boolean(fallback);
   const t = (ar: string, en: string) => pickArEn(lang, ar, en);
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 via-white to-amber-50/60 px-3 py-2.5 print:hidden" data-testid="community-share-bar">
-      <span className="flex min-w-0 flex-1 items-center gap-2 text-xs font-bold text-amber-950">
-        <Users className="h-4 w-4 shrink-0 text-amber-700" />
+    <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#2a211b] bg-gradient-to-r from-[#16110d] via-[#120e0b] to-[#17110d] px-3.5 py-2.5 text-[#f4ece2] shadow-[0_14px_34px_-18px_rgba(0,0,0,0.75)] print:hidden" data-testid="community-share-bar">
+      <span className="flex min-w-0 flex-1 items-center gap-2 text-xs font-bold text-[#f4ece2]">
+        <Users className="h-4 w-4 shrink-0 text-amber-400" />
         <span>{t('شارك اللي عملته هنا مع مجتمع شام — منشور أو نقاش أو يومية', 'Share what you made here with the Sham community — a post, a discussion or a story')}</span>
       </span>
       {canShare && (
         <button type="button" data-testid="share-bar-made" onClick={() => startShare(made() ?? questionDraft(tab, lang), navigate)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-amber-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-900 cursor-pointer">
-          <Share2 className="h-3.5 w-3.5" /> {t('شارك النتيجة', 'Share the result')}
+          className="sham-bone-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold cursor-pointer">
+          <Share2 className="h-3.5 w-3.5 text-[#ff5a1f]" /> {t('شارك النتيجة', 'Share the result')}
         </button>
       )}
       <button type="button" data-testid="share-bar-ask" onClick={() => startShare(questionDraft(tab, lang), navigate)}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-50 cursor-pointer">
-        <HelpCircle className="h-3.5 w-3.5" /> {t('اسأل المجتمع', 'Ask the community')}
+        className="inline-flex items-center gap-1.5 rounded-full border border-[#3a2e25] bg-[#1a1410] px-3 py-1.5 text-xs font-bold text-[#e7ddd1] hover:border-amber-500/50 hover:text-amber-300 cursor-pointer">
+        <HelpCircle className="h-3.5 w-3.5 text-amber-400" /> {t('اسأل المجتمع', 'Ask the community')}
       </button>
     </div>
   );

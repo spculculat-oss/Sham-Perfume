@@ -636,6 +636,349 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   border-radius: 10px;
 }
 
+/* ============================================================================
+ * 7LOL.ONLINE SITEWIDE OBSIDIAN-AMBER CANVAS (ALL 30+ INNER SECTIONS & MODALS)
+ * Scoped strictly to @media screen so ManufacturingSpecSheet / print outputs
+ * remain crisp ink-on-paper, while every interactive lab, store, community,
+ * academy, workspace, and encyclopedia screen shares the deep #0b0907 stage.
+ * ========================================================================== */
+@media screen {
+  .sham-7lol-canvas {
+    color-scheme: dark;
+    color: #f4ece2;
+  }
+
+  /* Level 1 Elevated Cards (white -> deep obsidian #14100c) */
+  .sham-7lol-canvas :where(
+    .bg-white,
+    [class~="bg-white/95"],
+    [class~="bg-white/90"],
+    [class~="bg-white/85"],
+    [class~="bg-white/80"],
+    [class~="bg-white/75"],
+    [class~="bg-white/70"],
+    [class~="bg-white/60"]
+  ) {
+    background-color: #14100c !important;
+    box-shadow: inset 0 1px 0 rgba(255, 236, 209, 0.035), 0 14px 34px -20px rgba(0, 0, 0, 0.78);
+  }
+
+  /* Level 2 Subtle Wells & Secondary Panels (stone-50 / slate-50 -> #19140f) */
+  .sham-7lol-canvas :where(
+    .bg-stone-50,
+    [class~="bg-stone-50/90"],
+    [class~="bg-stone-50/80"],
+    [class~="bg-stone-50/70"],
+    [class~="bg-stone-50/60"],
+    [class~="bg-stone-50/50"],
+    .bg-slate-50,
+    .bg-gray-50,
+    .bg-zinc-50,
+    .bg-neutral-50,
+    [class~="bg-[#faf7f2]"],
+    [class~="bg-[#f8f5f0]"],
+    [class~="bg-[#fdfbf7]"]
+  ) {
+    background-color: #19140f !important;
+  }
+
+  /* Level 3 Chips, Table Headers & Muted Pills (stone-100 / stone-200 -> #211a14) */
+  .sham-7lol-canvas :where(
+    .bg-stone-100,
+    [class~="bg-stone-100/80"],
+    [class~="bg-stone-100/70"],
+    [class~="bg-stone-100/60"],
+    .bg-slate-100,
+    .bg-gray-100,
+    .bg-zinc-100,
+    .bg-neutral-100
+  ) {
+    background-color: #211a14 !important;
+  }
+
+  .sham-7lol-canvas :where(
+    .bg-stone-200,
+    [class~="bg-stone-200/80"],
+    [class~="bg-stone-200/60"],
+    .bg-slate-200,
+    .bg-gray-200
+  ) {
+    background-color: #2b221b !important;
+  }
+
+  /* Tinted Semantic Surfaces (Amber / Rose / Emerald / Indigo / Sky / Red) */
+  .sham-7lol-canvas :where(
+    .bg-amber-50,
+    [class~="bg-amber-50/90"],
+    [class~="bg-amber-50/80"],
+    [class~="bg-amber-50/70"],
+    [class~="bg-amber-50/60"],
+    [class~="bg-amber-50/50"],
+    [class~="bg-amber-50/40"],
+    .bg-orange-50,
+    .bg-yellow-50
+  ) {
+    background-color: rgba(245, 158, 11, 0.09) !important;
+  }
+
+  .sham-7lol-canvas :where(.bg-amber-100, [class~="bg-amber-100/80"], [class~="bg-amber-100/60"], .bg-orange-100) {
+    background-color: rgba(245, 158, 11, 0.16) !important;
+  }
+
+  .sham-7lol-canvas :where(
+    .bg-rose-50,
+    [class~="bg-rose-50/80"],
+    [class~="bg-rose-50/60"],
+    [class~="bg-rose-50/50"],
+    .bg-pink-50
+  ) {
+    background-color: rgba(244, 63, 94, 0.09) !important;
+  }
+
+  .sham-7lol-canvas :where(.bg-rose-100, .bg-pink-100) {
+    background-color: rgba(244, 63, 94, 0.17) !important;
+  }
+
+  .sham-7lol-canvas :where(
+    .bg-emerald-50,
+    [class~="bg-emerald-50/80"],
+    [class~="bg-emerald-50/60"],
+    [class~="bg-emerald-50/50"],
+    .bg-green-50,
+    .bg-teal-50
+  ) {
+    background-color: rgba(16, 185, 129, 0.09) !important;
+  }
+
+  .sham-7lol-canvas :where(.bg-emerald-100, .bg-green-100, .bg-teal-100) {
+    background-color: rgba(16, 185, 129, 0.16) !important;
+  }
+
+  .sham-7lol-canvas :where(
+    .bg-sky-50,
+    .bg-blue-50,
+    .bg-indigo-50,
+    .bg-violet-50,
+    .bg-purple-50,
+    [class~="bg-indigo-50/60"],
+    [class~="bg-blue-50/60"],
+    [class~="bg-purple-50/60"]
+  ) {
+    background-color: rgba(99, 102, 241, 0.10) !important;
+  }
+
+  .sham-7lol-canvas :where(.bg-sky-100, .bg-blue-100, .bg-indigo-100, .bg-violet-100, .bg-purple-100) {
+    background-color: rgba(99, 102, 241, 0.18) !important;
+  }
+
+  .sham-7lol-canvas :where(.bg-red-50, [class~="bg-red-50/80"], [class~="bg-red-50/60"]) {
+    background-color: rgba(239, 68, 68, 0.10) !important;
+  }
+
+  .sham-7lol-canvas :where(.bg-red-100) {
+    background-color: rgba(239, 68, 68, 0.18) !important;
+  }
+
+  /* Light Gradient Cards -> Layered Obsidian-Amber Gradients */
+  .sham-7lol-canvas :where(
+    .from-white,
+    .from-stone-50,
+    .from-stone-100,
+    .from-slate-50,
+    .from-neutral-50,
+    .from-neutral-100,
+    .from-zinc-50,
+    .from-gray-50,
+    [class*="from-amber-50"],
+    [class*="from-stone-50"],
+    [class*="from-stone-100"],
+    [class*="from-rose-50"],
+    [class*="from-emerald-50"],
+    [class*="from-indigo-50"],
+    [class*="from-blue-50"],
+    [class*="from-purple-50"]
+  ) {
+    --tw-gradient-from: #18130e var(--tw-gradient-from-position) !important;
+  }
+
+  .sham-7lol-canvas :where(.via-white, .via-stone-50, .via-neutral-50, [class*="via-amber-50"], [class*="via-rose-50"], [class*="via-stone-50"]) {
+    --tw-gradient-via: #130f0b var(--tw-gradient-via-position) !important;
+  }
+
+  .sham-7lol-canvas :where(
+    .to-white,
+    .to-stone-50,
+    .to-stone-100,
+    .to-slate-50,
+    .to-neutral-50,
+    .to-neutral-100,
+    .to-zinc-50,
+    .to-gray-50,
+    [class*="to-amber-50"],
+    [class*="to-amber-100"],
+    [class*="to-rose-50"],
+    [class*="to-emerald-50"],
+    [class*="to-indigo-50"],
+    [class*="to-blue-50"]
+  ) {
+    --tw-gradient-to: #100c09 var(--tw-gradient-to-position) !important;
+  }
+
+  /* Crisp Obsidian-Bronze Borders & Dividers */
+  .sham-7lol-canvas :where(
+    .border-stone-100,
+    .border-stone-200,
+    [class~="border-stone-200/80"],
+    [class~="border-stone-200/70"],
+    [class~="border-stone-200/60"],
+    .border-stone-300,
+    .border-slate-100,
+    .border-slate-200,
+    .border-slate-300,
+    .border-gray-100,
+    .border-gray-200,
+    .border-gray-300,
+    .border-zinc-200,
+    .border-neutral-200
+  ) {
+    border-color: #2a211b !important;
+  }
+
+  .sham-7lol-canvas :where(.border-amber-100, .border-amber-200, [class~="border-amber-200/80"], [class~="border-amber-200/70"], .border-amber-300) {
+    border-color: rgba(245, 158, 11, 0.30) !important;
+  }
+
+  .sham-7lol-canvas :where(.border-rose-100, .border-rose-200, [class~="border-rose-200/80"], [class~="border-rose-200/70"], .border-rose-300) {
+    border-color: rgba(244, 63, 94, 0.30) !important;
+  }
+
+  .sham-7lol-canvas :where(.border-emerald-100, .border-emerald-200, .border-emerald-300, .border-green-200) {
+    border-color: rgba(16, 185, 129, 0.30) !important;
+  }
+
+  .sham-7lol-canvas :where(.border-sky-200, .border-blue-200, .border-indigo-100, .border-indigo-200, .border-purple-200) {
+    border-color: rgba(99, 102, 241, 0.30) !important;
+  }
+
+  .sham-7lol-canvas :where(.border-red-200, .border-red-300) {
+    border-color: rgba(239, 68, 68, 0.32) !important;
+  }
+
+  .sham-7lol-canvas :where(.divide-stone-100, .divide-stone-200, .divide-slate-200, .divide-gray-200) > :not(:last-child) {
+    border-color: #261e18 !important;
+  }
+
+  /* WCAG AA+ Typography Contrast — excluding intentional bright gold/bone pills & paper previews */
+  .sham-7lol-canvas :where(
+    .text-stone-950,
+    .text-stone-900,
+    .text-stone-800,
+    .text-slate-950,
+    .text-slate-900,
+    .text-slate-800,
+    .text-gray-950,
+    .text-gray-900,
+    .text-gray-800,
+    .text-zinc-900,
+    .text-zinc-800,
+    .text-neutral-900,
+    .text-neutral-800
+  ):not(.sham-bone-pill):not([class*="bg-amber-3"]):not([class*="bg-amber-4"]):not([class*="bg-amber-500"]):not([class*="from-amber-3"]):not([class*="from-amber-4"]):not([class*="bg-yellow-"]):not([class*="bg-emerald-4"]) {
+    color: #f4ece2 !important;
+  }
+
+  .sham-7lol-canvas :where(
+    .text-stone-700,
+    .text-stone-600,
+    .text-slate-700,
+    .text-slate-600,
+    .text-gray-700,
+    .text-gray-600,
+    .text-zinc-700,
+    .text-zinc-600,
+    .text-neutral-700,
+    .text-neutral-600
+  ):not(.sham-bone-pill):not([class*="bg-amber-3"]):not([class*="bg-amber-4"]) {
+    color: #cfc2b2 !important;
+  }
+
+  .sham-7lol-canvas :where(
+    .text-stone-500,
+    .text-stone-400,
+    .text-slate-500,
+    .text-slate-400,
+    .text-gray-500,
+    .text-gray-400,
+    .text-zinc-500
+  ) {
+    color: #a69684 !important;
+  }
+
+  /* Keep Office Word paper preview readable ink-on-paper inside ShaheenWorkspace */
+  .sham-7lol-canvas [class*="bg-[#fffefb]"],
+  .sham-7lol-canvas [class*="bg-[#fffefb]"] :where(.text-stone-800, .text-stone-700, .text-stone-600) {
+    color: #292524 !important;
+  }
+
+  /* Semantic Accent Text Contrast on Dark Tinted Surfaces */
+  .sham-7lol-canvas :where(.text-amber-950, .text-amber-900, .text-amber-800, .text-amber-700, .text-orange-900, .text-orange-800, .text-orange-700):not(.sham-bone-pill):not([class*="bg-amber-3"]):not([class*="bg-amber-4"]):not([class*="from-amber-3"]):not([class*="from-amber-4"]) {
+    color: #fcd34d !important;
+  }
+
+  .sham-7lol-canvas :where(.text-rose-950, .text-rose-900, .text-rose-800, .text-rose-700, .text-pink-800, .text-pink-700):not([class*="bg-amber-3"]) {
+    color: #fda4af !important;
+  }
+
+  .sham-7lol-canvas :where(.text-emerald-950, .text-emerald-900, .text-emerald-800, .text-emerald-700, .text-green-800, .text-green-700, .text-teal-800, .text-teal-700) {
+    color: #6ee7b7 !important;
+  }
+
+  .sham-7lol-canvas :where(.text-sky-900, .text-sky-800, .text-sky-700, .text-blue-900, .text-blue-800, .text-blue-700, .text-indigo-950, .text-indigo-900, .text-indigo-800, .text-indigo-700, .text-violet-800, .text-purple-900, .text-purple-800, .text-purple-700) {
+    color: #a5b4fc !important;
+  }
+
+  .sham-7lol-canvas :where(.text-red-900, .text-red-800, .text-red-700) {
+    color: #fca5a5 !important;
+  }
+
+  /* Interactive Hover States on Obsidian Cards */
+  .sham-7lol-canvas :where(
+    [class~="hover:bg-stone-50"]:hover,
+    [class~="hover:bg-stone-100"]:hover,
+    [class~="hover:bg-slate-50"]:hover,
+    [class~="hover:bg-slate-100"]:hover,
+    [class~="hover:bg-gray-50"]:hover,
+    [class~="hover:bg-gray-100"]:hover,
+    [class~="hover:bg-amber-50"]:hover,
+    [class~="hover:bg-rose-50"]:hover
+  ) {
+    background-color: #241c15 !important;
+  }
+
+  /* Form Inputs, Selects & Textareas */
+  .sham-7lol-canvas :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+    select,
+    textarea
+  ) {
+    background-color: #100c09 !important;
+    color: #f4ece2 !important;
+    border-color: #332820 !important;
+  }
+
+  .sham-7lol-canvas :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea
+  )::placeholder {
+    color: #8c7d6d !important;
+  }
+
+  .sham-7lol-canvas select option {
+    background-color: #14100c;
+    color: #f4ece2;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sham-wire-dash,
   .sham-signal-dot,

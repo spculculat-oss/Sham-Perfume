@@ -392,7 +392,7 @@ export const CosmeticsStudio: React.FC<CosmeticsStudioProps> = ({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: LUXURY_EASE }}
-          className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#fdfbf7] via-white to-[#f6efe3] border border-amber-900/15 shadow-lg"
+          className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#19130e] via-[#130e0b] to-[#1b1214] border border-[#34261f] shadow-xl"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center p-6 sm:p-8 lg:p-10">
             <div className="lg:col-span-7 space-y-5">

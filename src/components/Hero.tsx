@@ -237,22 +237,22 @@ export const Hero: React.FC<HeroProps> = ({ onQuickStart, currentLang = 'ar' }) 
   const ActionArrow = rtl ? ArrowLeft : ArrowRight;
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-stone-900 via-stone-900 to-stone-950 text-white border-b border-stone-800 pt-6 sm:pt-10 pb-12 sm:pb-16 no-print">
+    <section className="relative overflow-hidden bg-gradient-to-b from-[#130f0b] via-[#0e0b08] to-[#0b0907] text-[#f4ece2] border-b border-[#2a211b] pt-6 sm:pt-10 pb-12 sm:pb-16 no-print">
       
-      {/* Subtle Luxury Golden Ambient Glow */}
-      <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-amber-600/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 left-10 w-[400px] h-[400px] bg-amber-800/10 rounded-full blur-[100px] pointer-events-none" />
+      {/* Subtle Luxury Golden & Vermilion Ambient Glow */}
+      <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-[#ff5a1f]/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-0 left-10 w-[400px] h-[400px] bg-amber-500/10 rounded-full blur-[100px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-8 relative z-10">
         
         {/* World News Ticker Strip at the Top of Hero */}
-        <div className="mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-stone-800/70 backdrop-blur-md rounded-2xl p-3 sm:px-5 border border-stone-700/80 shadow-md">
+        <div className="mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[#15100c]/90 backdrop-blur-md rounded-2xl p-3 sm:px-5 border border-[#2e241d] shadow-md">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 text-white text-[11px] font-bold tracking-wider flex items-center gap-1.5 shadow-sm shrink-0">
+            <span className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#ff5a1f] to-amber-600 text-white text-[11px] font-bold tracking-wider flex items-center gap-1.5 shadow-sm shrink-0">
               <Flame className="w-3.5 h-3.5 fill-white text-white" />
               <span>{L('news_badge')}</span>
             </span>
-            <span className="text-xs text-stone-300 font-medium truncate max-w-xl">
+            <span className="text-xs text-[#d6c9b8] font-medium truncate max-w-xl">
               {L('news_ticker')}
             </span>
           </div>

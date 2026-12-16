@@ -54,25 +54,25 @@ export const Footer: React.FC<FooterProps> = ({
     else window.dispatchEvent(new CustomEvent('open-legal-center', { detail: tab }));
   };
   return (
-    <footer className="bg-stone-950 text-stone-300 border-t border-stone-800 mt-20 pt-14 pb-12 no-print">
+    <footer className="bg-[#080605] text-[#cfc2b2] border-t border-[#241c16] mt-20 pt-14 pb-12 no-print">
       <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-stone-850 text-sm">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#241c16] text-sm">
           
           {/* Brand Col */}
           <div className="md:col-span-4 space-y-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-600 to-amber-700 text-stone-950 flex items-center justify-center font-serif-luxury font-bold text-lg shadow-md">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#ff5a1f] to-amber-500 text-[#0b0907] flex items-center justify-center font-serif-luxury font-bold text-lg shadow-md">
                 شام
               </div>
-              <span className="text-xl font-extrabold text-white font-serif-luxury tracking-wide">
+              <span className="text-xl font-extrabold text-[#f4ece2] font-serif-luxury tracking-wide">
                 {L('brand_name')}
               </span>
             </div>
-            <p className="text-stone-400 text-xs leading-relaxed max-w-sm">
+            <p className="text-[#a39382] text-xs leading-relaxed max-w-sm">
               {L('brand_p')}
             </p>
             <div className="pt-2 flex items-center gap-2 text-xs text-amber-400">
-              <Sparkles className="w-4 h-4 text-amber-500" />
+              <Sparkles className="w-4 h-4 text-[#ff5a1f]" />
               <span>{L('ai_badge')}</span>
             </div>
           </div>
