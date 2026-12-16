@@ -27,6 +27,7 @@ import {
   type WorldFirstCatalogResponse,
 } from '../utils/intelligence/cloudVaultApi';
 import { makeT } from '../لغات/localize';
+import { numeralLocaleTag } from '../لغات/numerals';
 
 const S = {
   vaultHead: { ar: 'الخزنة السحابية الخاصة للتركيبات', en: 'Private Cloud Formula Vault' },
@@ -150,7 +151,7 @@ export const FormulaCloudVaultTab: React.FC<{
     setErr(''); setMsg(''); setBusy(true);
     try {
       const payload = {
-        title: title.trim() || (ar ? `تركيبة ${new Date().toLocaleDateString('ar-EG')}` : `Formula ${new Date().toLocaleDateString()}`),
+        title: title.trim() || (ar ? `تركيبة ${new Date().toLocaleDateString(numeralLocaleTag(lang))}` : `Formula ${new Date().toLocaleDateString(numeralLocaleTag(lang))}`),
         notes,
         lines: serializeActive(),
       };

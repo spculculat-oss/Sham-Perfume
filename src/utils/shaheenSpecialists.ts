@@ -193,6 +193,7 @@ export const SITE_SECTIONS: SiteSection[] = [
   { id: 'studio_voice', titleAr: 'استوديو الصوت', titleEn: 'Voice studio', consultants: ['specialist_tech', 'specialist_learning', 'specialist_scents'] },
   { id: 'studio_3d', titleAr: 'استوديو الزجاجة 3D', titleEn: '3D flacon studio', consultants: ['specialist_scents', 'specialist_tech', 'specialist_engineering'] },
   { id: 'perfumer_analytics', titleAr: 'تحليلات التركيبات', titleEn: 'Formula analytics', consultants: ['specialist_science', 'specialist_business'] },
+  { id: 'formula_intelligence', titleAr: 'ذكاء التركيبات العطرية', titleEn: 'Formula intelligence', consultants: ['specialist_scents', 'specialist_science', 'specialist_business'] },
   { id: 'perfume_atlas', titleAr: 'أطلس العطور', titleEn: 'Fragrance atlas', consultants: ['specialist_scents', 'specialist_society'] },
   { id: 'perfumer_game', titleAr: 'تحدي المزج', titleEn: 'Blending game', consultants: ['specialist_scents', 'specialist_learning'] },
   { id: 'library', titleAr: 'مكتبة شاهين', titleEn: "Shaheen's library", consultants: ['specialist_society', 'specialist_scents', 'specialist_learning', 'specialist_culture'] },

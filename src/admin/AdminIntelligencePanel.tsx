@@ -4,7 +4,9 @@ import {
   FileSpreadsheet, Loader2, Plus, Printer, RefreshCw, ShieldAlert, TrendingUp, XCircle,
 } from 'lucide-react';
 import { AdminApiError, adminRequest, send } from './adminApi';
-import { adminLocale } from './adminL10n';
+import { adminLocale, getAdminLang } from './adminL10n';
+import { LocalizedNumberInput } from '../components/LocalizedNumberInput';
+import { parseLocalizedNumber } from '../لغات/numerals';
 import type {
   AdminIntelligenceDashboard,
   DecisionProposalView,
@@ -21,6 +23,7 @@ const field = 'w-full rounded-xl border border-stone-300 px-3 py-2 text-sm bg-wh
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold disabled:opacity-40';
 
 const num = (n: number) => new Intl.NumberFormat(adminLocale(), { maximumFractionDigits: 3 }).format(n);
+const parseOpt = (s: string) => { const n = parseLocalizedNumber(s); return Number.isFinite(n) ? n : Number.NaN; };
 const when = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString(adminLocale(), { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Cairo' }) : '—';
 
@@ -401,7 +404,7 @@ export default function AdminIntelligencePanel() {
                       </div>
                       <div>
                         <label className="text-xs text-stone-600">{f('الكمية المقترحة', 'Proposed qty')}</label>
-                        <input className={field} dir="ltr" type="number" min="0.001" step="any" value={propQty} onChange={(e) => setPropQty(e.target.value)} />
+                        <LocalizedNumberInput lang={getAdminLang()} allowEmpty className={field} dir="ltr" min={0.001} value={parseOpt(propQty)} onValue={(v) => setPropQty(Number.isFinite(v) ? String(v) : '')} />
                       </div>
                     </>
                   )}
@@ -415,7 +418,7 @@ export default function AdminIntelligencePanel() {
                       <div className="grid grid-cols-[2fr_1fr] gap-1.5">
                         <div>
                           <label className="text-xs text-stone-600">{f('السعر المقترح', 'Proposed price')}</label>
-                          <input className={field} dir="ltr" type="number" min="0.01" step="any" value={propPrice} onChange={(e) => setPropPrice(e.target.value)} />
+                          <LocalizedNumberInput lang={getAdminLang()} allowEmpty className={field} dir="ltr" min={0.01} value={parseOpt(propPrice)} onValue={(v) => setPropPrice(Number.isFinite(v) ? String(v) : '')} />
                         </div>
                         <div>
                           <label className="text-xs text-stone-600">{f('العملة', 'Curr.')}</label>
@@ -585,15 +588,15 @@ export default function AdminIntelligencePanel() {
                     </div>
                     <div>
                       <label className="text-xs text-stone-600">{f('رصيد افتتاحي (عند الإنشاء)', 'Opening qty')}</label>
-                      <input className={field} dir="ltr" type="number" min="0" step="any" value={itemInitialQty} onChange={(e) => setItemInitialQty(e.target.value)} />
+                      <LocalizedNumberInput lang={getAdminLang()} allowEmpty className={field} dir="ltr" min={0} value={parseOpt(itemInitialQty)} onValue={(v) => setItemInitialQty(Number.isFinite(v) ? String(v) : '')} />
                     </div>
                     <div>
                       <label className="text-xs text-stone-600">{f('الحد الأدنى', 'Min level')}</label>
-                      <input className={field} dir="ltr" type="number" min="0" step="any" value={itemMinLevel} onChange={(e) => setItemMinLevel(e.target.value)} />
+                      <LocalizedNumberInput lang={getAdminLang()} allowEmpty className={field} dir="ltr" min={0} value={parseOpt(itemMinLevel)} onValue={(v) => setItemMinLevel(Number.isFinite(v) ? String(v) : '')} />
                     </div>
                     <div>
                       <label className="text-xs text-stone-600">{f('مخزون الأمان', 'Safety stock')}</label>
-                      <input className={field} dir="ltr" type="number" min="0" step="any" value={itemSafetyStock} onChange={(e) => setItemSafetyStock(e.target.value)} />
+                      <LocalizedNumberInput lang={getAdminLang()} allowEmpty className={field} dir="ltr" min={0} value={parseOpt(itemSafetyStock)} onValue={(v) => setItemSafetyStock(Number.isFinite(v) ? String(v) : '')} />
                     </div>
                   </div>
                   <button
@@ -645,7 +648,7 @@ export default function AdminIntelligencePanel() {
                     </div>
                     <div>
                       <label className="text-xs text-stone-600">{f('التغيّر في الكمية (delta)', 'Quantity delta')}</label>
-                      <input className={field} dir="ltr" type="number" step="any" value={movDelta} onChange={(e) => setMovDelta(e.target.value)} placeholder={movReason === 'production' || movReason === 'loss' ? '-50' : '250'} />
+                      <LocalizedNumberInput lang={getAdminLang()} allowEmpty className={field} dir="ltr" value={parseOpt(movDelta)} onValue={(v) => setMovDelta(Number.isFinite(v) ? String(v) : '')} placeholder={movReason === 'production' || movReason === 'loss' ? '-50' : '250'} />
                     </div>
                     <div className="sm:col-span-2">
                       <label className="text-xs text-stone-600">{f('مرجع الفاتورة / التشغيلة', 'Invoice / batch ref')}</label>

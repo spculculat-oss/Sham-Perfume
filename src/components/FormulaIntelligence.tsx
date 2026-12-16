@@ -5,7 +5,9 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { loc, makeT } from '../لغات/localize';
+import { numeralLocaleTag, parseLocalizedNumber } from '../لغات/numerals';
 import { SupportedLanguage } from '../types/i18n';
+import { LocalizedNumberInput } from './LocalizedNumberInput';
 import { RAW_MATERIALS_DATABASE } from '../data/rawMaterials';
 import {
   analyzeCost, auditFormula, planBatch,
@@ -234,9 +236,7 @@ const newBatResource = (productKeys: string[]): BatResourceState => ({
 });
 
 const num = (v: string): number | null => {
-  const t = v.trim().replace(/٫/g, '.');
-  if (!t) return null;
-  const n = Number(t);
+  const n = parseLocalizedNumber(v);
   return Number.isFinite(n) ? n : null;
 };
 
@@ -330,7 +330,7 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
 
   const handleSaveScenario = () => {
     const title = scenarioTitle.trim()
-      || (lang === 'ar' ? `سيناريو ${new Date().toLocaleDateString('ar-EG')}` : `Scenario ${new Date().toLocaleDateString()}`);
+      || (lang === 'ar' ? `سيناريو ${new Date().toLocaleDateString(numeralLocaleTag(lang))}` : `Scenario ${new Date().toLocaleDateString(numeralLocaleTag(lang))}`);
     saveScenario(globalThis.localStorage, {
       title, goal, lines: active, audit, cost, batch,
     });
@@ -613,20 +613,20 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
                           />
                         </td>
                         <td className="py-1.5 px-2 w-24">
-                          <input
-                            type="number" min={0} max={100} step="any"
+                          <LocalizedNumberInput
+                            lang={lang} dir="ltr" min={0} max={100}
                             className={inputCls}
                             value={Number.isFinite(l.percentage) ? l.percentage : 0}
-                            onChange={(e) => updateLine(l.id, { percentage: Number(e.target.value) })}
+                            onValue={(v) => updateLine(l.id, { percentage: Number.isFinite(v) ? v : 0 })}
                           />
                         </td>
                         <td className="py-1.5 px-2 w-28">
-                          <input
-                            type="number" min={0} step="any"
+                          <LocalizedNumberInput
+                            lang={lang} dir="ltr" min={0} allowEmpty
                             className={inputCls}
-                            value={l.costPerGram ?? ''}
+                            value={l.costPerGram ?? Number.NaN}
                             placeholder="—"
-                            onChange={(e) => updateLine(l.id, { costPerGram: num(e.target.value) ?? undefined })}
+                            onValue={(v) => updateLine(l.id, { costPerGram: Number.isFinite(v) ? v : undefined })}
                           />
                         </td>
                         <td className="py-1.5 px-2 w-32">
@@ -790,19 +790,19 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
                 <label className="text-xs text-neutral-500 space-y-1">
                   {L('batchG')}
-                  <input type="number" min={0} className={inputCls} value={batchG} onChange={(e) => setBatchG(e.target.value)} />
+                  <LocalizedNumberInput lang={lang} dir="ltr" min={0} allowEmpty className={inputCls} value={num(batchG) ?? Number.NaN} onValue={(v) => setBatchG(Number.isFinite(v) ? String(v) : '')} />
                 </label>
                 <label className="text-xs text-neutral-500 space-y-1">
                   {L('bottleMl')}
-                  <input type="number" min={0} className={inputCls} value={bottleMl} onChange={(e) => setBottleMl(e.target.value)} />
+                  <LocalizedNumberInput lang={lang} dir="ltr" min={0} allowEmpty className={inputCls} value={num(bottleMl) ?? Number.NaN} onValue={(v) => setBottleMl(Number.isFinite(v) ? String(v) : '')} />
                 </label>
                 <label className="text-xs text-neutral-500 space-y-1">
                   {L('lossPct')}
-                  <input type="number" min={0} max={100} className={inputCls} value={lossPct} onChange={(e) => setLossPct(e.target.value)} />
+                  <LocalizedNumberInput lang={lang} dir="ltr" min={0} max={100} allowEmpty className={inputCls} value={num(lossPct) ?? Number.NaN} onValue={(v) => setLossPct(Number.isFinite(v) ? String(v) : '')} />
                 </label>
                 <label className="text-xs text-neutral-500 space-y-1">
                   {L('densityPh')}
-                  <input type="number" min={0} step="any" className={inputCls} value={density} placeholder="1.0" onChange={(e) => setDensity(e.target.value)} />
+                  <LocalizedNumberInput lang={lang} dir="ltr" min={0} allowEmpty className={inputCls} value={num(density) ?? Number.NaN} placeholder="1.0" onValue={(v) => setDensity(Number.isFinite(v) ? String(v) : '')} />
                 </label>
               </div>
               {batch.lines.length === 0 ? (
@@ -880,7 +880,7 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
                       </label>
                       <label className="w-32 text-xs text-neutral-500 space-y-1">
                         {L('optQty')}
-                        <input type="number" min={0} step="any" className={inputCls} value={req.qty} onChange={(e) => updateReq(req.key, { qty: e.target.value })} />
+                        <LocalizedNumberInput lang={lang} dir="ltr" min={0} allowEmpty className={inputCls} value={num(req.qty) ?? Number.NaN} onValue={(v) => updateReq(req.key, { qty: Number.isFinite(v) ? String(v) : '' })} />
                       </label>
                       {supReqs.length > 1 && (
                         <button
@@ -898,15 +898,15 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
                             className={inputCls} placeholder={L('optSupplierCol')} value={o.supplier}
                             onChange={(e) => updateSupOption(req.key, o.key, { supplier: e.target.value })}
                           />
-                          <input
-                            type="number" min={0} step="any"
-                            className={inputCls} placeholder={L('optPriceCol')} value={o.price}
-                            onChange={(e) => updateSupOption(req.key, o.key, { price: e.target.value })}
+                          <LocalizedNumberInput
+                            lang={lang} dir="ltr" min={0} allowEmpty
+                            className={inputCls} placeholder={L('optPriceCol')} value={num(o.price) ?? Number.NaN}
+                            onValue={(v) => updateSupOption(req.key, o.key, { price: Number.isFinite(v) ? String(v) : '' })}
                           />
-                          <input
-                            type="number" min={0} step="any"
-                            className={inputCls} placeholder={L('optLead')} value={o.lead}
-                            onChange={(e) => updateSupOption(req.key, o.key, { lead: e.target.value })}
+                          <LocalizedNumberInput
+                            lang={lang} dir="ltr" min={0} allowEmpty
+                            className={inputCls} placeholder={L('optLead')} value={num(o.lead) ?? Number.NaN}
+                            onValue={(v) => updateSupOption(req.key, o.key, { lead: Number.isFinite(v) ? String(v) : '' })}
                           />
                           <button
                             className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 disabled:opacity-30"
@@ -934,7 +934,7 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
               <div className="grid sm:grid-cols-2 gap-3 mt-3">
                 <label className="text-xs text-neutral-500 space-y-1">
                   {L('optBudget')}
-                  <input type="number" min={0} step="any" className={inputCls} value={supBudget} onChange={(e) => setSupBudget(e.target.value)} />
+                  <LocalizedNumberInput lang={lang} dir="ltr" min={0} allowEmpty className={inputCls} value={num(supBudget) ?? Number.NaN} onValue={(v) => setSupBudget(Number.isFinite(v) ? String(v) : '')} />
                 </label>
                 <label className="flex items-center gap-2 text-sm self-end pb-2">
                   <input type="checkbox" checked={supSingle} onChange={(e) => setSupSingle(e.target.checked)} />
@@ -968,7 +968,7 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
                     </label>
                     <label className="w-28 text-xs text-neutral-500 space-y-1">
                       {L('optProfit')}
-                      <input type="number" step="any" className={inputCls} value={p.profit} onChange={(e) => updateProduct(p.key, { profit: e.target.value })} />
+                      <LocalizedNumberInput lang={lang} dir="ltr" allowEmpty className={inputCls} value={num(p.profit) ?? Number.NaN} onValue={(v) => updateProduct(p.key, { profit: Number.isFinite(v) ? String(v) : '' })} />
                     </label>
                     <button
                       className="p-1.5 rounded-lg text-neutral-400 hover:text-red-600 disabled:opacity-30"
@@ -1002,7 +1002,7 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
                       </label>
                       <label className="w-32 text-xs text-neutral-500 space-y-1">
                         {L('optAvailable')}
-                        <input type="number" min={0} step="any" className={inputCls} value={r.available} onChange={(e) => updateResource(r.key, { available: e.target.value })} />
+                        <LocalizedNumberInput lang={lang} dir="ltr" min={0} allowEmpty className={inputCls} value={num(r.available) ?? Number.NaN} onValue={(v) => updateResource(r.key, { available: Number.isFinite(v) ? String(v) : '' })} />
                       </label>
                       {batResources.length > 1 && (
                         <button
@@ -1018,10 +1018,10 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
                       {batProducts.map((p) => (
                         <label key={p.key} className="text-[11px] text-neutral-500 space-y-0.5">
                           {L('optUseOf')} {p.name || '—'}
-                          <input
-                            type="number" min={0} step="any"
-                            className={inputCls} value={r.use[p.key] ?? ''}
-                            onChange={(e) => updateResourceUse(r.key, p.key, e.target.value)}
+                          <LocalizedNumberInput
+                            lang={lang} dir="ltr" min={0} allowEmpty
+                            className={inputCls} value={num(r.use[p.key] ?? '') ?? Number.NaN}
+                            onValue={(v) => updateResourceUse(r.key, p.key, Number.isFinite(v) ? String(v) : '')}
                           />
                         </label>
                       ))}

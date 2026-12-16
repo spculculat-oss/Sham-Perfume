@@ -31,6 +31,8 @@ export interface LocalizedNumberInputProps {
   ariaLabel?: string;
   dir?: 'ltr' | 'rtl' | 'auto';
   disabled?: boolean;
+  /** Keep the input blank when value is NaN instead of showing 0. */
+  allowEmpty?: boolean;
 }
 
 export const LocalizedNumberInput: React.FC<LocalizedNumberInputProps> = ({
@@ -47,9 +49,11 @@ export const LocalizedNumberInput: React.FC<LocalizedNumberInputProps> = ({
   ariaLabel,
   dir,
   disabled = false,
+  allowEmpty = false,
 }) => {
   const [draft, setDraft] = useState<string | null>(null);
-  const shown = draft ?? formatInputNumber(lang, value, integer);
+  const formatted = allowEmpty && !Number.isFinite(value) ? '' : formatInputNumber(lang, value, integer);
+  const shown = draft ?? formatted;
   return (
     <input
       type="text"
@@ -67,7 +71,7 @@ export const LocalizedNumberInput: React.FC<LocalizedNumberInputProps> = ({
       placeholder={placeholder}
       className={className}
       value={shown}
-      onFocus={() => setDraft(formatInputNumber(lang, value, integer))}
+      onFocus={() => setDraft(formatted)}
       onChange={(e) => {
         setDraft(e.target.value);
         onValue(parseLocalizedNumber(e.target.value));
