@@ -335,3 +335,66 @@ test('map places are kept only for geographic questions or places the answer tal
   const imagesOnly = extractMediaRequest('x\n```sham-media\n{"places":["Metzingen, Germany"]}\n```', 'ايه افضل خلطة شتوية');
   assert.equal(imagesOnly, undefined);
 });
+
+test('Wikimedia API errors retry once and throw instead of caching empty results; empty Cache-Control is short', async () => {
+  // Retry once on HTTP 200 MediaWiki JSON { error }.
+  let attempts = 0;
+  const recovered = await searchImages('sandalwood', { fetch: (async (u: string) => {
+    assert.equal(new URL(u).searchParams.get('origin'), null);
+    attempts++;
+    if (attempts === 1) return json({ error: { code: 'ratelimited', info: 'Too many requests' } });
+    return json({ query: { pages: { a: page(1, 'File:Sandalwood chips.jpg') } } });
+  }) as typeof fetch });
+  assert.equal(attempts, 2);
+  assert.deepEqual(recovered.images.map((i) => i.title), ['Sandalwood chips']);
+
+  // Retry once on HTTP 429.
+  let rateCalls = 0;
+  const after429 = await searchImages('vetiver', { fetch: (async () => {
+    rateCalls++;
+    return rateCalls === 1 ? new Response('slow down', { status: 429 }) : json({ query: { pages: { a: page(1, 'File:Vetiver roots.jpg') } } });
+  }) as typeof fetch });
+  assert.equal(rateCalls, 2);
+  assert.deepEqual(after429.images.map((i) => i.title), ['Vetiver roots']);
+
+  // Small original fallback when thumburl is omitted; huge originals stay rejected.
+  const fallback = await searchImages('myrrh', { fetch: (async () => json({ query: { pages: {
+    a: page(1, 'File:Myrrh resin small.jpg', { thumburl: undefined, thumbwidth: undefined, thumbheight: undefined, url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/myrrh.jpg', width: 800, height: 600, size: 120_000 }),
+    b: page(2, 'File:Myrrh resin huge.jpg', { thumburl: undefined, thumbwidth: undefined, thumbheight: undefined, url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/huge.jpg', width: 4000, height: 3000, size: 9_000_000 }),
+  } } })) as typeof fetch });
+  assert.deepEqual(fallback.images.map((i) => i.title), ['Myrrh resin small']);
+  assert.equal(fallback.images[0].thumb, 'https://upload.wikimedia.org/wikipedia/commons/a/ab/myrrh.jpg');
+
+  // Persistent MediaWiki { error } returns 502 with no-store and is never cached.
+  let errorCalls = 0;
+  let mode: 'error' | 'empty' | 'ok' = 'error';
+  const app = express();
+  app.use('/api', createMediaRouter({ env: { SHAM_MEDIA_RATE_PER_MIN: '20' }, fetch: (async () => {
+    errorCalls++;
+    if (mode === 'error') return json({ error: { code: 'maxlag', info: 'busy' } });
+    if (mode === 'empty') return json({ batchcomplete: '' });
+    return json({ query: { pages: { a: page(1, 'File:Cardamom cache check pods.jpg') } } });
+  }) as typeof fetch }));
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/media`;
+  try {
+    const failed = await fetch(`${base}?type=image&q=cardamom%20cache%20check`);
+    assert.equal(failed.status, 502);
+    assert.equal(failed.headers.get('cache-control'), 'no-store');
+    assert.equal(errorCalls, 2);
+
+    mode = 'empty';
+    const empty = await fetch(`${base}?type=image&q=cardamom%20empty%20check`);
+    assert.equal(empty.status, 200);
+    assert.equal(empty.headers.get('cache-control'), 'public, max-age=60');
+    assert.deepEqual(await empty.json(), { images: [], source: 'wikimedia' });
+
+    mode = 'ok';
+    const ok = await fetch(`${base}?type=image&q=cardamom%20cache%20check`);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers.get('cache-control'), 'public, max-age=3600');
+    assert.equal(((await ok.json()) as { images: unknown[] }).images.length, 1);
+  } finally {
+    server.close();
+  }
+});

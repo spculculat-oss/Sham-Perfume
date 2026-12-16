@@ -85,7 +85,7 @@ const config = json((await get(`${SITE}/api/assistant/config`)).text);
 report('Sham assistant config', Boolean(config?.services?.length), `${config?.services?.length || 0} services · model-enhanced=${config?.modelEnhanced} · council seats=${config?.council?.seats ?? '?'}`);
 
 // Shaheen's visual aids: real images from Wikimedia Commons, videos from YouTube (or a search link).
-const img = await get(`${SITE}/api/media?type=image&q=Rosa%20damascena%20flower`);
+const img = await get(`${SITE}/api/media?type=image&q=Rosa%20damascena`);
 const imgData = json(img.text);
 const imgOk = img.status === 200 && Array.isArray(imgData?.images) && imgData.images.length > 0 && imgData.images.every((i) => /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(i.thumb));
 report('Shaheen images', imgOk, `HTTP ${img.status} · ${imgData?.images?.length ?? 0} image(s)${imgData?.images?.[0] ? ` · e.g. «${imgData.images[0].title}» (${imgData.images[0].license})` : ''}`,
