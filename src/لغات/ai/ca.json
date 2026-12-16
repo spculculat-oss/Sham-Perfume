@@ -170,6 +170,7 @@
   "sf_direct_reserved": "La vostra comanda {ref} està reservada",
   "sf_direct_send": "Enviar",
   "sf_direct_title": "Pagar directament a la botiga",
+  "sf_direct_txref": "Número de transacció de la vostra aplicació bancària",
   "sf_direct_until": "Reservat fins al {date}.",
   "sf_direct_wallet": "Cartera mòbil",
   "sf_email": "Correu electrònic",
