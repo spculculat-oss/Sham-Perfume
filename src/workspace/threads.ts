@@ -172,7 +172,7 @@ export function loadWorkspaceTheme(): WorkspaceTheme {
     const stored = localStorage.getItem(THEME_KEY);
     if (stored === 'dark' || stored === 'light') return stored;
   } catch { /* SSR or blocked */ }
-  return 'light';
+  return 'dark';
 }
 
 export function saveWorkspaceTheme(theme: WorkspaceTheme): void {

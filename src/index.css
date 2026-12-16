@@ -137,6 +137,7 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   --ws-panel: #fbfbfa;
   --ws-surface: #f4f4f4;
   --ws-surface-hover: #ececec;
+  --ws-hover: #ececec;
   --ws-card: #ffffff;
   --ws-border: #e6e6e6;
   --ws-border-strong: #d4d4d4;
@@ -163,26 +164,27 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
 }
 
 .sham-ws[data-ws-theme='dark'] {
-  --ws-bg: #212121;
-  --ws-sidebar: #171717;
-  --ws-panel: #1b1b1b;
-  --ws-surface: #2f2f2f;
-  --ws-surface-hover: #383838;
-  --ws-card: #262626;
-  --ws-border: #303030;
-  --ws-border-strong: #424242;
-  --ws-ink: #ececec;
-  --ws-ink-2: #c7c7c7;
-  --ws-muted: #9a9a9a;
-  --ws-user-bg: #2f2f2f;
-  --ws-user-ink: #f5f5f5;
-  --ws-cta-bg: #ffffff;
-  --ws-cta-ink: #0d0d0d;
-  --ws-accent: #19c37d;
-  --ws-accent-soft: rgba(25, 195, 125, 0.14);
-  --ws-speak-bg: rgba(25, 195, 125, 0.13);
-  --ws-speak-border: #19c37d;
-  --ws-composer-shadow: 0 10px 32px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --ws-bg: #0f0c09;
+  --ws-sidebar: #0b0907;
+  --ws-panel: #120e0b;
+  --ws-surface: #1b1510;
+  --ws-surface-hover: #251d16;
+  --ws-hover: #251d16;
+  --ws-card: #16110d;
+  --ws-border: #2a211b;
+  --ws-border-strong: #3d3026;
+  --ws-ink: #f4ece2;
+  --ws-ink-2: #cfc2b2;
+  --ws-muted: #9c8c7b;
+  --ws-user-bg: #221a13;
+  --ws-user-ink: #f8f1e7;
+  --ws-cta-bg: #f5bc54;
+  --ws-cta-ink: #120d08;
+  --ws-accent: #f5bc54;
+  --ws-accent-soft: rgba(245, 188, 84, 0.14);
+  --ws-speak-bg: rgba(245, 188, 84, 0.12);
+  --ws-speak-border: #f5bc54;
+  --ws-composer-shadow: 0 14px 38px rgba(0, 0, 0, 0.52), 0 1px 2px rgba(245, 188, 84, 0.08);
   color-scheme: dark;
 }
 
@@ -666,15 +668,15 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   /* Level 2 Subtle Wells & Secondary Panels (stone-50 / slate-50 -> #19140f) */
   .sham-7lol-canvas :where(
     .bg-stone-50,
-    [class~="bg-stone-50/90"],
-    [class~="bg-stone-50/80"],
-    [class~="bg-stone-50/70"],
-    [class~="bg-stone-50/60"],
-    [class~="bg-stone-50/50"],
+    [class*="bg-stone-50/"],
     .bg-slate-50,
+    [class*="bg-slate-50/"],
     .bg-gray-50,
+    [class*="bg-gray-50/"],
     .bg-zinc-50,
+    [class*="bg-zinc-50/"],
     .bg-neutral-50,
+    [class*="bg-neutral-50/"],
     [class~="bg-[#faf7f2]"],
     [class~="bg-[#f8f5f0]"],
     [class~="bg-[#fdfbf7]"]
@@ -685,11 +687,11 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   /* Level 3 Chips, Table Headers & Muted Pills (stone-100 / stone-200 -> #211a14) */
   .sham-7lol-canvas :where(
     .bg-stone-100,
-    [class~="bg-stone-100/80"],
-    [class~="bg-stone-100/70"],
-    [class~="bg-stone-100/60"],
+    [class*="bg-stone-100/"],
     .bg-slate-100,
+    [class*="bg-slate-100/"],
     .bg-gray-100,
+    [class*="bg-gray-100/"],
     .bg-zinc-100,
     .bg-neutral-100
   ) {
@@ -698,8 +700,7 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
 
   .sham-7lol-canvas :where(
     .bg-stone-200,
-    [class~="bg-stone-200/80"],
-    [class~="bg-stone-200/60"],
+    [class*="bg-stone-200/"],
     .bg-slate-200,
     .bg-gray-200
   ) {
@@ -709,73 +710,77 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   /* Tinted Semantic Surfaces (Amber / Rose / Emerald / Indigo / Sky / Red) */
   .sham-7lol-canvas :where(
     .bg-amber-50,
-    [class~="bg-amber-50/90"],
-    [class~="bg-amber-50/80"],
-    [class~="bg-amber-50/70"],
-    [class~="bg-amber-50/60"],
-    [class~="bg-amber-50/50"],
-    [class~="bg-amber-50/40"],
+    [class*="bg-amber-50/"],
     .bg-orange-50,
-    .bg-yellow-50
+    [class*="bg-orange-50/"],
+    .bg-yellow-50,
+    [class*="bg-yellow-50/"]
   ) {
     background-color: rgba(245, 158, 11, 0.09) !important;
   }
 
-  .sham-7lol-canvas :where(.bg-amber-100, [class~="bg-amber-100/80"], [class~="bg-amber-100/60"], .bg-orange-100) {
+  .sham-7lol-canvas :where(.bg-amber-100, [class*="bg-amber-100/"], .bg-orange-100, .bg-yellow-100) {
     background-color: rgba(245, 158, 11, 0.16) !important;
   }
 
   .sham-7lol-canvas :where(
     .bg-rose-50,
-    [class~="bg-rose-50/80"],
-    [class~="bg-rose-50/60"],
-    [class~="bg-rose-50/50"],
-    .bg-pink-50
+    [class*="bg-rose-50/"],
+    .bg-pink-50,
+    [class*="bg-pink-50/"],
+    .bg-fuchsia-50,
+    [class*="bg-fuchsia-50/"]
   ) {
     background-color: rgba(244, 63, 94, 0.09) !important;
   }
 
-  .sham-7lol-canvas :where(.bg-rose-100, .bg-pink-100) {
+  .sham-7lol-canvas :where(.bg-rose-100, [class*="bg-rose-100/"], .bg-pink-100, .bg-fuchsia-100) {
     background-color: rgba(244, 63, 94, 0.17) !important;
   }
 
   .sham-7lol-canvas :where(
     .bg-emerald-50,
-    [class~="bg-emerald-50/80"],
-    [class~="bg-emerald-50/60"],
-    [class~="bg-emerald-50/50"],
+    [class*="bg-emerald-50/"],
     .bg-green-50,
-    .bg-teal-50
+    [class*="bg-green-50/"],
+    .bg-teal-50,
+    [class*="bg-teal-50/"],
+    .bg-lime-50,
+    [class*="bg-lime-50/"]
   ) {
     background-color: rgba(16, 185, 129, 0.09) !important;
   }
 
-  .sham-7lol-canvas :where(.bg-emerald-100, .bg-green-100, .bg-teal-100) {
+  .sham-7lol-canvas :where(.bg-emerald-100, [class*="bg-emerald-100/"], .bg-green-100, .bg-teal-100, .bg-lime-100) {
     background-color: rgba(16, 185, 129, 0.16) !important;
   }
 
   .sham-7lol-canvas :where(
     .bg-sky-50,
+    [class*="bg-sky-50/"],
+    .bg-cyan-50,
+    [class*="bg-cyan-50/"],
     .bg-blue-50,
+    [class*="bg-blue-50/"],
     .bg-indigo-50,
+    [class*="bg-indigo-50/"],
     .bg-violet-50,
+    [class*="bg-violet-50/"],
     .bg-purple-50,
-    [class~="bg-indigo-50/60"],
-    [class~="bg-blue-50/60"],
-    [class~="bg-purple-50/60"]
+    [class*="bg-purple-50/"]
   ) {
     background-color: rgba(99, 102, 241, 0.10) !important;
   }
 
-  .sham-7lol-canvas :where(.bg-sky-100, .bg-blue-100, .bg-indigo-100, .bg-violet-100, .bg-purple-100) {
+  .sham-7lol-canvas :where(.bg-sky-100, [class*="bg-sky-100/"], .bg-cyan-100, .bg-blue-100, [class*="bg-blue-100/"], .bg-indigo-100, [class*="bg-indigo-100/"], .bg-violet-100, .bg-purple-100) {
     background-color: rgba(99, 102, 241, 0.18) !important;
   }
 
-  .sham-7lol-canvas :where(.bg-red-50, [class~="bg-red-50/80"], [class~="bg-red-50/60"]) {
+  .sham-7lol-canvas :where(.bg-red-50, [class*="bg-red-50/"]) {
     background-color: rgba(239, 68, 68, 0.10) !important;
   }
 
-  .sham-7lol-canvas :where(.bg-red-100) {
+  .sham-7lol-canvas :where(.bg-red-100, [class*="bg-red-100/"]) {
     background-color: rgba(239, 68, 68, 0.18) !important;
   }
 

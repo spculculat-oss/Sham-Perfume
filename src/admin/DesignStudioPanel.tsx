@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, Copy, Image, Loader2, Palette, RefreshCw, Sparkles } from 'lucide-react';
 import type { Product } from '../../server/core/types';
-import { DESIGN_PANEL_TIMEOUT_MS } from '../../server/design/assistant';
-import type { DesignBriefRequest, DesignBriefResponse, DesignCreativeBrief, DesignObjective, DesignPlatform, DesignSpecialty } from '../types/design';
+import { DESIGN_PANEL_TIMEOUT_MS, type DesignBriefRequest, type DesignBriefResponse, type DesignCreativeBrief, type DesignObjective, type DesignPlatform, type DesignSpecialty } from '../types/design';
 import { copyChatText } from '../utils/clipboard';
 import { T } from './adminL10n';
 import { AdminApiError, adminRequest, send } from './adminApi';

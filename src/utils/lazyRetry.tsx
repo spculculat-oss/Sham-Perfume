@@ -55,10 +55,30 @@ export class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
     return { error };
   }
 
+  componentDidMount() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('hashchange', this.handleRouteChange);
+      window.addEventListener('popstate', this.handleRouteChange);
+    }
+  }
+
+  componentWillUnmount() {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('hashchange', this.handleRouteChange);
+      window.removeEventListener('popstate', this.handleRouteChange);
+    }
+  }
+
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(`[sham] ${this.props.area || 'app'} crashed:`, error, info.componentStack);
     if (isStaleBundleError(error)) reloadForFreshBundle();
   }
+
+  private handleRouteChange = () => {
+    if (this.state.error) {
+      this.setState({ error: null });
+    }
+  };
 
   private reset = () => {
     this.setState({ error: null });
@@ -77,22 +97,22 @@ export class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
       ? (ar ? 'الموقع اتحدّث وإنت فاتحه. دوس «إعادة تحميل» عشان تاخد النسخة الجديدة.' : 'The site was updated while it was open. Reload to get the new version.')
       : (ar ? 'باقي الموقع شغال عادي. جرّب تاني، ولو المشكلة فضلت دوس «إعادة تحميل».' : 'The rest of the site still works. Try again, or reload the page.');
     return (
-      <div dir={ar ? 'rtl' : 'ltr'} className={`${this.props.compact ? 'py-10' : 'min-h-[60vh] py-20'} flex items-center justify-center px-4`}>
-        <div className="max-w-md w-full rounded-2xl border border-amber-200 bg-white p-6 text-center shadow-sm">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-2xl">🌿</div>
-          <h2 className="mb-2 text-lg font-bold text-stone-900">{title}</h2>
-          <p className="mb-5 text-sm leading-relaxed text-stone-600">{body}</p>
+      <div dir={ar ? 'rtl' : 'ltr'} className={`${this.props.compact ? 'py-10' : 'min-h-[60vh] py-20'} flex items-center justify-center bg-[#0b0907] px-4 text-[#f4ece2]`}>
+        <div className="max-w-md w-full rounded-2xl border border-[#3d3026] bg-[#14100c] p-6 text-center shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)]">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[#f5bc54]/30 bg-[#f5bc54]/10 text-2xl">🌿</div>
+          <h2 className="mb-2 text-lg font-bold text-[#f4ece2]">{title}</h2>
+          <p className="mb-5 text-sm leading-relaxed text-[#cfc2b2]">{body}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => window.location.reload()} className="rounded-xl bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-800">
+            <button type="button" onClick={() => window.location.reload()} className="rounded-xl bg-[#f5bc54] px-4 py-2.5 text-sm font-bold text-[#120d08] hover:bg-[#fbd07c] cursor-pointer">
               {ar ? 'إعادة تحميل' : 'Reload'}
             </button>
             {!stale && (
-              <button type="button" onClick={this.reset} className="rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-sm font-semibold text-stone-800 hover:bg-stone-100">
+              <button type="button" onClick={this.reset} className="rounded-xl border border-[#3d3026] bg-[#1b1510] px-4 py-2.5 text-sm font-semibold text-[#f4ece2] hover:bg-[#251d16] cursor-pointer">
                 {ar ? 'جرّب تاني' : 'Try again'}
               </button>
             )}
             {this.props.onReset && (
-              <button type="button" onClick={() => { window.location.hash = '#home'; this.reset(); }} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-stone-600 hover:bg-stone-100">
+              <button type="button" onClick={() => { window.location.hash = '#home'; this.reset(); }} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#cfc2b2] hover:bg-[#1b1510] cursor-pointer">
                 {ar ? 'الرئيسية' : 'Home'}
               </button>
             )}

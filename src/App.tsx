@@ -1316,29 +1316,33 @@ export default function App() {
 
         {/* Give the community, workspace, reading hall and news desk their own first screen. */}
         {!(activeTab === 'community' || activeTab.startsWith('community/') || activeTab === 'workspace' || activeTab === 'islamic_library' || inNews) && (
-          <TopPromoHub
-            currentLang={currentLang}
-            onViewStore={() => navigateToTab('store')}
-            onNavigateToTab={(tab) => navigateToTab(tab)}
-            onOpenEnvironmentModal={handleOpenEnvironmentModal}
-            onOpenPrivacyModal={handleOpenPrivacyModal}
-            showPlatformPromos={activeTab !== 'home' && activeTab !== 'perfumes'}
-            startCollapsed={activeTab !== 'store'}
-          />
+          <div className="sham-7lol-canvas contents">
+            <TopPromoHub
+              currentLang={currentLang}
+              onViewStore={() => navigateToTab('store')}
+              onNavigateToTab={(tab) => navigateToTab(tab)}
+              onOpenEnvironmentModal={handleOpenEnvironmentModal}
+              onOpenPrivacyModal={handleOpenPrivacyModal}
+              showPlatformPromos={activeTab !== 'home' && activeTab !== 'perfumes'}
+              startCollapsed={activeTab !== 'store'}
+            />
+          </div>
         )}
 
         {/* Hero Showcase (only shown when in concentration tab or home) */}
         {activeTab === 'concentration' && (
-          <Hero
-            onQuickStart={(tab) => {
-              navigateToTab(tab);
-            }}
-            currentLang={currentLang}
-          />
+          <div className="sham-7lol-canvas contents">
+            <Hero
+              onQuickStart={(tab) => {
+                navigateToTab(tab);
+              }}
+              currentLang={currentLang}
+            />
+          </div>
         )}
 
         {/* Main Container */}
-        <main className={`${!isHomeStage ? 'sham-7lol-canvas ' : ''}${activeTab === 'workspace' ? 'flex-1 min-h-72 flex flex-col max-w-[96rem] w-full mx-auto px-2 sm:px-4 py-2 sm:py-3' : inNews ? 'flex-1 max-w-7xl min-w-0 w-full mx-auto px-3 sm:px-7 pb-3 sm:pb-5' : isHomeStage ? 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-7 py-3 sm:py-6' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10'}`}>
+        <main className={`${!isHomeStage && activeTab !== 'workspace' ? 'sham-7lol-canvas ' : ''}${activeTab === 'workspace' ? 'flex-1 min-h-72 flex flex-col max-w-[96rem] w-full mx-auto px-2 sm:px-4 py-2 sm:py-3' : inNews ? 'flex-1 max-w-7xl min-w-0 w-full mx-auto px-3 sm:px-7 pb-3 sm:pb-5' : isHomeStage ? 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-7 py-3 sm:py-6' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10'}`}>
           {/* Universal Navigation Breadcrumbs Bar with Back to Home & Back to Previous */}
           {activeTab !== 'workspace' && activeTab !== 'home' && (
             <NavigationBreadcrumbs
@@ -1809,26 +1813,28 @@ export default function App() {
         </div>
 
       {/* Floating Interactive Master Perfumer AI Chatbot with Transfer Bridge */}
-      <PerfumerAIChatbot
-        currentLang={currentLang}
-        onApplyToConcentrationCalculator={handleApplyToConcentrationCalculator}
-        onApplyToPyramidCalculator={handleApplyToPyramidCalculator}
-        onRecordToRecipeLibrary={handleRecordToRecipeLibrary}
-        onCalculateCosting={handleCalculateCosting}
-        onPrintSpecSheet={handlePrintSpecSheetForFormula}
-        onOpenTool={handleOpenShaheenTool}
-        compactLauncher={inNews}
-        hidden={activeTab === 'master_ai' || activeTab === 'workspace' || activeTab === 'islamic_library'}
-      />
+      <div className="sham-7lol-canvas contents">
+        <PerfumerAIChatbot
+          currentLang={currentLang}
+          onApplyToConcentrationCalculator={handleApplyToConcentrationCalculator}
+          onApplyToPyramidCalculator={handleApplyToPyramidCalculator}
+          onRecordToRecipeLibrary={handleRecordToRecipeLibrary}
+          onCalculateCosting={handleCalculateCosting}
+          onPrintSpecSheet={handlePrintSpecSheetForFormula}
+          onOpenTool={handleOpenShaheenTool}
+          compactLauncher={inNews}
+          hidden={activeTab === 'master_ai' || activeTab === 'workspace' || activeTab === 'islamic_library'}
+        />
 
-      {/* Sham Core services assistant: orders, store, bespoke, B2B, support (opposite corner to Shaheen) */}
-      {activeTab !== 'workspace' && <ShamAssistant currentLang={currentLang} compactLauncher={inNews} />}
+        {/* Sham Core services assistant: orders, store, bespoke, B2B, support (opposite corner to Shaheen) */}
+        {activeTab !== 'workspace' && <ShamAssistant currentLang={currentLang} compactLauncher={inNews} />}
 
-      {/* «مجلس المتخصصين»: استشارة علوم شاهين في أي قسم وفي أي وقت (وسط الشاشة السفلي) */}
-      {activeTab !== 'islamic_library' && activeTab !== 'workspace' && <SpecialistsHub section={activeTab} lang={currentLang} />}
+        {/* «مجلس المتخصصين»: استشارة علوم شاهين في أي قسم وفي أي وقت (وسط الشاشة السفلي) */}
+        {activeTab !== 'islamic_library' && activeTab !== 'workspace' && <SpecialistsHub section={activeTab} lang={currentLang} />}
 
-      {/* «الأيقونات العائمة»: شريط جانبي يظهر بس لما أيقونة تتخفي أو تتحرك — يرجّعها أو يرجّع أماكنها */}
-      <FloatingDockManager lang={currentLang} />
+        {/* «الأيقونات العائمة»: شريط جانبي يظهر بس لما أيقونة تتخفي أو تتحرك — يرجّعها أو يرجّع أماكنها */}
+        <FloatingDockManager lang={currentLang} />
+      </div>
       {calculator !== 'closed' && (
         <ErrorBoundary compact area="Calculator" ar={currentLang === 'ar'} onReset={closeCalculator}>
           <Suspense fallback={<ClockCalculatorLoading lang={currentLang} />}>
@@ -1975,82 +1981,84 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* User Profile Page */}
-      {showProfilePage && profileUser && (
+      <div className="sham-7lol-canvas contents">
+        {/* User Profile Page */}
+        {showProfilePage && profileUser && (
+            <Suspense fallback={null}>
+          <UserProfilePage
+            user={profileUser}
+            currentLang={currentLang}
+            isAdmin={false}
+            onLogout={handleLogout}
+            onClose={handleCloseProfilePage}
+          />
+            </Suspense>
+        )}
+
+        {/* User Authentication & Account Modal */}
+        {isAuthModalOpen && (
           <Suspense fallback={null}>
-        <UserProfilePage
-          user={profileUser}
-          currentLang={currentLang}
-          isAdmin={false}
-          onLogout={handleLogout}
-          onClose={handleCloseProfilePage}
-        />
+            <AuthModal
+            currentLang={currentLang}
+            onSuccess={handleAuthSuccess}
+            onOpenPrivacyPolicy={() => {
+              handleCloseAuthModal();
+              handleOpenPrivacyModal();
+            }}
+            onClose={handleCloseAuthModal}
+          />
           </Suspense>
-      )}
+        )}
 
-      {/* User Authentication & Account Modal */}
-      {isAuthModalOpen && (
-        <Suspense fallback={null}>
-          <AuthModal
-          currentLang={currentLang}
-          onSuccess={handleAuthSuccess}
-          onOpenPrivacyPolicy={() => {
-            handleCloseAuthModal();
-            handleOpenPrivacyModal();
-          }}
-          onClose={handleCloseAuthModal}
-        />
-        </Suspense>
-      )}
-
-      {/* World Countries & Detailed Facility Address Modal */}
-      {isEnvironmentModalOpen && (
-        <Suspense fallback={null}>
-          <CountryAndAddressModal
-          currentProfile={currentEnvironment}
-          currentAddress={detailedAddress}
-          currentUser={currentUser}
-          onUpdateProfile={handleUpdateEnvironment}
-          onUpdateAddress={(newAddr) => {
-            setDetailedAddress(newAddr);
-            showToast(fmt(L('toast_addr_saved_tpl'), { name: newAddr.labOrFacilityName || newAddr.city || '' }));
-          }}
-          onApplyRegionalFormulaToWorkbench={handleApplyToConcentrationCalculator}
-          onClose={handleCloseEnvironmentModal}
-          currentLang={currentLang}
-          onSelectLanguage={handleSelectLanguage}
-        />
-        </Suspense>
-      )}
-
-      {/* User Data Protection & GDPR Privacy Modal */}
-      {isPrivacyModalOpen && (
-        <Suspense fallback={null}>
-          <DataPrivacyModal
-          currentLang={currentLang}
-          currentUser={currentUser}
-          onUserDataWiped={handleUserDataWiped}
-          onClose={handleClosePrivacyModal}
-        />
-        </Suspense>
-      )}
-
-      {/* Legal Center — L-08..L-20, L-37 Fix: شامل الشروط والخصوصية وUN1266 وAI */}
-      {isLegalCenterOpen && (
+        {/* World Countries & Detailed Facility Address Modal */}
+        {isEnvironmentModalOpen && (
           <Suspense fallback={null}>
-        <LegalCenter
-          currentLang={currentLang}
-          initialTab={legalInitialTab as any}
-          onClose={() => {
-            activeModalsRef.current.legal = false;
-            setIsLegalCenterOpen(false);
-          }}
-        />
+            <CountryAndAddressModal
+            currentProfile={currentEnvironment}
+            currentAddress={detailedAddress}
+            currentUser={currentUser}
+            onUpdateProfile={handleUpdateEnvironment}
+            onUpdateAddress={(newAddr) => {
+              setDetailedAddress(newAddr);
+              showToast(fmt(L('toast_addr_saved_tpl'), { name: newAddr.labOrFacilityName || newAddr.city || '' }));
+            }}
+            onApplyRegionalFormulaToWorkbench={handleApplyToConcentrationCalculator}
+            onClose={handleCloseEnvironmentModal}
+            currentLang={currentLang}
+            onSelectLanguage={handleSelectLanguage}
+          />
           </Suspense>
-      )}
+        )}
 
-      {/* Cookie Consent Banner — L-12 Fix: GDPR/ePrivacy consent */}
-      <CookieConsent currentLang={currentLang} onOpenPolicy={() => { setLegalInitialTab('cookies'); setIsLegalCenterOpen(true); activeModalsRef.current.legal = true; }} />
+        {/* User Data Protection & GDPR Privacy Modal */}
+        {isPrivacyModalOpen && (
+          <Suspense fallback={null}>
+            <DataPrivacyModal
+            currentLang={currentLang}
+            currentUser={currentUser}
+            onUserDataWiped={handleUserDataWiped}
+            onClose={handleClosePrivacyModal}
+          />
+          </Suspense>
+        )}
+
+        {/* Legal Center — L-08..L-20, L-37 Fix: شامل الشروط والخصوصية وUN1266 وAI */}
+        {isLegalCenterOpen && (
+            <Suspense fallback={null}>
+          <LegalCenter
+            currentLang={currentLang}
+            initialTab={legalInitialTab as any}
+            onClose={() => {
+              activeModalsRef.current.legal = false;
+              setIsLegalCenterOpen(false);
+            }}
+          />
+            </Suspense>
+        )}
+
+        {/* Cookie Consent Banner — L-12 Fix: GDPR/ePrivacy consent */}
+        <CookieConsent currentLang={currentLang} onOpenPolicy={() => { setLegalInitialTab('cookies'); setIsLegalCenterOpen(true); activeModalsRef.current.legal = true; }} />
+      </div>
 
       </div>
       </ClockToolsProvider>

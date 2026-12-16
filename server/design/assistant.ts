@@ -1,4 +1,4 @@
-import { DESIGN_OBJECTIVES, DESIGN_PLATFORMS, DESIGN_SPECIALTIES, type DesignBriefRequest, type DesignBriefResponse, type DesignCreativeBrief, type DesignObjective, type DesignPlatform, type DesignSpecialty } from '../../src/types/design';
+import { DESIGN_OBJECTIVES, DESIGN_PANEL_TIMEOUT_MS, DESIGN_PLATFORMS, DESIGN_SPECIALTIES, type DesignBriefRequest, type DesignBriefResponse, type DesignCollaborationSource, type DesignCreativeBrief, type DesignObjective, type DesignPlatform, type DesignSpecialty } from '../../src/types/design';
 import { designLessonFor, type DesignLesson } from '../../src/design/curriculum';
 import { buildDesignCollaborationContext } from './collaboration';
 import { supervisorGuidance } from '../core/liveData';
@@ -15,7 +15,7 @@ type Fetch = typeof fetch;
  * a request the panel already dropped can only surface as a network error, never as the real code the merchant
  * needs to see. 36 s + 12 s per engine keeps the worst case inside the panel's window with room to spare.
  */
-export const DESIGN_PANEL_TIMEOUT_MS = 50_000;
+export { DESIGN_PANEL_TIMEOUT_MS };
 export const DESIGN_TOTAL_TIMEOUT_MS = 36_000;
 export const DESIGN_ENGINE_TIMEOUT_MS = 12_000;
 

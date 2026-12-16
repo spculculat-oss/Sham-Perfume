@@ -32,12 +32,14 @@ function Root() {
   }, []);
   if (admin || ops || owner) {
     return (
-      <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-stone-500">…</div>}>
-        {owner ? <OwnerSuite /> : ops ? <OpsMapGate /> : <AdminApp />}
-        {/* «مجلس المتخصصين»: استشاريّو أقسام الموقع — يشتغل من متصفح الإدارة بدون سيرفر */}
-        <SpecialistsHub section="admin_panel" lang={getInitialLanguage()} />
-        <FloatingDockManager lang={getInitialLanguage()} />
-      </Suspense>
+      <div className="sham-7lol-canvas min-h-screen bg-[#0b0907] text-[#f4ece2]">
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-[#0b0907] text-[#a69684]">…</div>}>
+          {owner ? <OwnerSuite /> : ops ? <OpsMapGate /> : <AdminApp />}
+          {/* «مجلس المتخصصين»: استشاريّو أقسام الموقع — يشتغل من متصفح الإدارة بدون سيرفر */}
+          <SpecialistsHub section="admin_panel" lang={getInitialLanguage()} />
+          <FloatingDockManager lang={getInitialLanguage()} />
+        </Suspense>
+      </div>
     );
   }
   return <App />;

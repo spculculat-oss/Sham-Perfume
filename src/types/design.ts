@@ -180,3 +180,7 @@ export interface DesignBriefResponse {
     privacyNoteAr: string;
   };
 }
+
+/** Browser abort deadline shared between DesignStudioPanel and server/design/assistant (kept in src/types so browser bundles never pull server modules). */
+export const DESIGN_PANEL_TIMEOUT_MS = 50_000;
+

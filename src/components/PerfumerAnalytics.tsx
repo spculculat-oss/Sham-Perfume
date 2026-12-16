@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import * as d3 from 'd3';
+import 'd3-transition';
 import {
   BarChart3,
   PieChart,
@@ -38,10 +39,21 @@ const CONCENTRATION_LABELS: Record<string, { ar: string; en: string; color: stri
 };
 
 const NOTE_CATEGORY_COLORS = {
-  top: '#f59e0b',    // Amber / Citrus top notes
-  heart: '#10b981',  // Emerald floral heart notes
-  base: '#8b5cf6',   // Purple woods/resins base notes
+  top: '#f5bc54',    // Amber / Citrus top notes
+  heart: '#34d399',  // Emerald floral heart notes
+  base: '#a78bfa',   // Violet woods/resins base notes
 };
+
+// Retain d3-transition prototype extension across aggressive tree-shakers (Vite 8 / Rolldown) and guard selection.transition().
+const _keepD3Transition = d3.transition;
+void _keepD3Transition;
+function animateSelection(sel: any, durationMs: number, easeFn?: (t: number) => number): any {
+  if (sel && typeof sel.transition === 'function') {
+    const tr = sel.transition().duration(durationMs);
+    return easeFn ? tr.ease(easeFn) : tr;
+  }
+  return sel;
+}
 
 export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
   savedFormulas,
@@ -275,17 +287,15 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
         setActiveTooltip(null);
       });
 
-    bars.transition()
-      .duration(750)
-      .ease(d3.easeCubicOut)
-      .attr('width', (d) => xScale(d.count));
+    animateSelection(bars, 750, d3.easeCubicOut)
+      .attr('width', (d: any) => xScale(d.count));
 
     // Value Labels on Bars
     g.selectAll('.val-label')
       .data(rawMaterialsData)
       .enter()
       .append('text')
-      .attr('class', 'val-label text-[11px] font-bold fill-stone-700')
+      .attr('class', 'val-label text-[11px] font-bold fill-[#f4ece2]')
       .attr('y', (d) => (yScale(d.name) || 0) + yScale.bandwidth() / 2 + 4)
       .attr('x', (d) => xScale(d.count) + 8)
       .text((d) => `${d.count}`);
@@ -296,8 +306,8 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
       .attr('font-family', 'inherit')
       .attr('font-size', '11px');
 
-    yAxis.select('.domain').attr('stroke', '#cbd5e1');
-    yAxis.selectAll('text').attr('fill', '#334155').attr('font-weight', '500');
+    yAxis.select('.domain').attr('stroke', '#332820');
+    yAxis.selectAll('text').attr('fill', '#e7dacc').attr('font-weight', '500');
 
     // X Axis
     const xAxis = g.append('g')
@@ -306,7 +316,8 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
       .attr('font-family', 'inherit')
       .attr('font-size', '11px');
 
-    xAxis.select('.domain').attr('stroke', '#cbd5e1');
+    xAxis.select('.domain').attr('stroke', '#332820');
+    xAxis.selectAll('text').attr('fill', '#a69684');
   }, [rawMaterialsData, isAr]);
 
   // D3 Chart 2: Preferred Concentration Types (Donut Chart)
@@ -346,12 +357,10 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
       .append('path')
       .attr('class', 'slice cursor-pointer transition-all')
       .attr('fill', (d) => d.data.color)
-      .attr('stroke', '#ffffff')
+      .attr('stroke', '#14100c')
       .attr('stroke-width', 2)
       .on('mouseenter', (event, d) => {
-        d3.select(event.currentTarget as any)
-          .transition()
-          .duration(200)
+        animateSelection(d3.select(event.currentTarget as any), 200)
           .attr('d', hoverArc as any);
         setActiveTooltip({
           x: event.clientX,
@@ -361,34 +370,36 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
         });
       })
       .on('mouseleave', (event) => {
-        d3.select(event.currentTarget as any)
-          .transition()
-          .duration(200)
+        animateSelection(d3.select(event.currentTarget as any), 200)
           .attr('d', arc as any);
         setActiveTooltip(null);
       });
 
-    slices.transition()
-      .duration(800)
-      .attrTween('d', function (d) {
-        const i = d3.interpolate({ startAngle: 0, endAngle: 0 }, d);
-        return function (t) {
-          return arc(i(t)) || '';
-        };
-      });
+    if (typeof (slices as any).transition === 'function') {
+      slices.transition()
+        .duration(800)
+        .attrTween('d', function (d) {
+          const i = d3.interpolate({ startAngle: 0, endAngle: 0 }, d);
+          return function (t) {
+            return arc(i(t)) || '';
+          };
+        });
+    } else {
+      slices.attr('d', arc as any);
+    }
 
     // Center metric
     const totalCount = d3.sum(concentrationData, (d) => d.count);
     g.append('text')
       .attr('text-anchor', 'middle')
       .attr('dy', '-0.2em')
-      .attr('class', 'text-2xl font-black fill-stone-900')
+      .attr('class', 'text-2xl font-black fill-[#f4ece2]')
       .text(totalCount);
 
     g.append('text')
       .attr('text-anchor', 'middle')
       .attr('dy', '1.4em')
-      .attr('class', 'text-[11px] font-bold fill-stone-500 uppercase tracking-wider')
+      .attr('class', 'text-[11px] font-bold fill-[#a69684] uppercase tracking-wider')
       .text(isAr ? 'تركيبة' : 'Formulas');
   }, [concentrationData, isAr]);
 
@@ -417,8 +428,8 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
       .attr('x2', '0%')
       .attr('y2', '100%');
 
-    gradient.append('stop').attr('offset', '0%').attr('stop-color', '#d97706').attr('stop-opacity', 0.45);
-    gradient.append('stop').attr('offset', '100%').attr('stop-color', '#d97706').attr('stop-opacity', 0.02);
+    gradient.append('stop').attr('offset', '0%').attr('stop-color', '#f5bc54').attr('stop-opacity', 0.42);
+    gradient.append('stop').attr('offset', '100%').attr('stop-color', '#f5bc54').attr('stop-opacity', 0.02);
 
     const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
 
@@ -435,7 +446,7 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
       .attr('class', 'grid')
       .call(d3.axisLeft(yScale).ticks(4).tickSize(-innerWidth).tickFormat(() => ''))
       .selectAll('line')
-      .attr('stroke', '#f1f5f9')
+      .attr('stroke', '#261e17')
       .attr('stroke-dasharray', '3,3');
 
     // Area generator
@@ -461,18 +472,20 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
     const path = g.append('path')
       .datum(dailyCountsData)
       .attr('fill', 'none')
-      .attr('stroke', '#d97706')
+      .attr('stroke', '#f5bc54')
       .attr('stroke-width', 2.5)
       .attr('d', line);
 
     // Animate line
     const totalLength = (path.node() as SVGPathElement)?.getTotalLength() || 1000;
-    path.attr('stroke-dasharray', `${totalLength} ${totalLength}`)
-      .attr('stroke-dashoffset', totalLength)
-      .transition()
-      .duration(1000)
-      .ease(d3.easeCubicOut)
-      .attr('stroke-dashoffset', 0);
+    if (typeof (path as any).transition === 'function') {
+      path.attr('stroke-dasharray', `${totalLength} ${totalLength}`)
+        .attr('stroke-dashoffset', totalLength)
+        .transition()
+        .duration(1000)
+        .ease(d3.easeCubicOut)
+        .attr('stroke-dashoffset', 0);
+    }
 
     // Dots
     g.selectAll('.dot')
@@ -483,11 +496,11 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
       .attr('cx', (d) => xScale(d.dateStr) || 0)
       .attr('cy', (d) => yScale(d.count))
       .attr('r', 4.5)
-      .attr('fill', '#ffffff')
-      .attr('stroke', '#d97706')
+      .attr('fill', '#14100c')
+      .attr('stroke', '#f5bc54')
       .attr('stroke-width', 2.5)
       .on('mouseenter', (event, d) => {
-        d3.select(event.currentTarget as any).attr('r', 7).attr('fill', '#d97706');
+        d3.select(event.currentTarget as any).attr('r', 7).attr('fill', '#f5bc54');
         const titlesText = d.titles.length > 0 ? ` (${d.titles.slice(0, 3).join('، ')})` : '';
         setActiveTooltip({
           x: event.clientX,
@@ -497,7 +510,7 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
         });
       })
       .on('mouseleave', (event) => {
-        d3.select(event.currentTarget as any).attr('r', 4.5).attr('fill', '#ffffff');
+        d3.select(event.currentTarget as any).attr('r', 4.5).attr('fill', '#14100c');
         setActiveTooltip(null);
       });
 
@@ -508,8 +521,8 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
       .attr('font-family', 'inherit')
       .attr('font-size', '10px');
 
-    xAxis.select('.domain').attr('stroke', '#cbd5e1');
-    xAxis.selectAll('text').attr('fill', '#64748b').attr('transform', 'rotate(-25)').style('text-anchor', 'end');
+    xAxis.select('.domain').attr('stroke', '#332820');
+    xAxis.selectAll('text').attr('fill', '#cfc2b2').attr('transform', 'rotate(-25)').style('text-anchor', 'end');
 
     // Y Axis
     const yAxis = g.append('g')
@@ -517,8 +530,8 @@ export const PerfumerAnalytics: React.FC<PerfumerAnalyticsProps> = ({
       .attr('font-family', 'inherit')
       .attr('font-size', '11px');
 
-    yAxis.select('.domain').attr('stroke', '#cbd5e1');
-    yAxis.selectAll('text').attr('fill', '#64748b');
+    yAxis.select('.domain').attr('stroke', '#332820');
+    yAxis.selectAll('text').attr('fill', '#cfc2b2');
   }, [dailyCountsData, isAr]);
 
   // Export Analytics JSON
