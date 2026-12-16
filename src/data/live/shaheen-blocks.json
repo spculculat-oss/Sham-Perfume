@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-13T00:05:51.789Z",
+ "updatedAt": "2026-12-16T16:50:11.799Z",
  "programs": [
   {
    "id": "school-day",
@@ -265,6 +265,20 @@
  "runs": [
   {
    "program": "ai-self",
+   "at": "2026-12-16T16:50:11.799Z",
+   "ok": true,
+   "steps": 8,
+   "failed": 0
+  },
+  {
+   "program": "site-care",
+   "at": "2026-12-16T16:50:11.799Z",
+   "ok": true,
+   "steps": 12,
+   "failed": 0
+  },
+  {
+   "program": "ai-self",
    "at": "2026-12-13T00:05:51.789Z",
    "ok": true,
    "steps": 8,
@@ -527,20 +541,6 @@
    "at": "2026-11-03T18:30:04.113Z",
    "ok": true,
    "steps": 8,
-   "failed": 0
-  },
-  {
-   "program": "site-care",
-   "at": "2026-11-03T09:40:26.184Z",
-   "ok": true,
-   "steps": 12,
-   "failed": 0
-  },
-  {
-   "program": "school-day",
-   "at": "2026-11-03T07:23:45.601Z",
-   "ok": true,
-   "steps": 5,
    "failed": 0
   }
  ]
