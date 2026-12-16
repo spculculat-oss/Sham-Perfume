@@ -77,7 +77,7 @@ interface CommonsPage {
 async function commonsSearch(query: string, options: { fetch?: typeof fetch; signal?: AbortSignal; limit?: number; kind?: 'photograph' }): Promise<MediaImage[]> {
   const request = options.fetch || fetch;
   const params = new URLSearchParams({
-    action: 'query', format: 'json', formatversion: '1', generator: 'search', gsrnamespace: '6', gsrlimit: '16',
+    action: 'query', format: 'json', formatversion: '1', generator: 'search', gsrnamespace: '6', gsrlimit: '24',
     gsrsearch: `${query} filetype:bitmap`, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '500',
     iiextmetadatafilter: 'LicenseShortName|Artist|ImageDescription|Categories|ObjectName', origin: '*',
   });

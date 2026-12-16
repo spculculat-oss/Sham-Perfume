@@ -16,8 +16,8 @@ type Fetch = typeof fetch;
  * needs to see. 36 s + 12 s per engine keeps the worst case inside the panel's window with room to spare.
  */
 export { DESIGN_PANEL_TIMEOUT_MS };
-export const DESIGN_TOTAL_TIMEOUT_MS = 36_000;
-export const DESIGN_ENGINE_TIMEOUT_MS = 12_000;
+export const DESIGN_TOTAL_TIMEOUT_MS = 38_000;
+export const DESIGN_ENGINE_TIMEOUT_MS = 18_000;
 
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const clip = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -168,12 +168,59 @@ export function cleanDesignCreative(raw: unknown, fallbackSpecialty?: DesignSpec
   return creative;
 }
 
+/** Extract candidate balanced JSON object slices (skipping string contents) so stray braces in prose do not mask valid JSON. */
+function balancedJsonObjects(text: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = -1;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; continue; }
+    if (ch === '{') {
+      if (depth === 0) start = i;
+      depth += 1;
+    } else if (ch === '}' && depth > 0) {
+      depth -= 1;
+      if (depth === 0 && start >= 0) {
+        out.push(text.slice(start, i + 1));
+        start = -1;
+      }
+    }
+  }
+  return out;
+}
+
 export function parseDesignCreative(text: string, fallbackSpecialty?: DesignSpecialty): DesignCreativeBrief | undefined {
-  const body = text.replace(/```(?:json)?/gi, '').trim();
+  const body = text
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/```(?:json)?/gi, '')
+    .trim();
+  const candidates: string[] = [];
   const start = body.indexOf('{');
   const end = body.lastIndexOf('}');
-  if (start < 0 || end <= start) return undefined;
-  try { return cleanDesignCreative(JSON.parse(body.slice(start, end + 1)), fallbackSpecialty); } catch { return undefined; }
+  if (start >= 0 && end > start) candidates.push(body.slice(start, end + 1));
+  for (const slice of balancedJsonObjects(body).reverse()) {
+    if (!candidates.includes(slice)) candidates.push(slice);
+  }
+  for (const candidate of candidates) {
+    for (const attempt of [candidate, candidate.replace(/,\s*([}\]])/g, '$1')]) {
+      try {
+        const parsed = cleanDesignCreative(JSON.parse(attempt), fallbackSpecialty);
+        if (parsed) return parsed;
+      } catch {
+        // try next balanced JSON candidate
+      }
+    }
+  }
+  return undefined;
 }
 
 function designSystem(input: DesignBriefRequest, guidance: string, lesson: DesignLesson): string {
@@ -269,9 +316,16 @@ export async function createDesignBrief(input: DesignBriefRequest, options: {
         maxTokens: 3600,
         maxChars: 20_000,
       });
-      if (signal.aborted) { timedOut ||= total.aborted; continue; }
+      if (signal.aborted) {
+        timedOut ||= total.aborted;
+        console.warn('[design] engine attempt aborted:', total.aborted ? 'total_timeout' : 'engine_timeout');
+        continue;
+      }
       const creative = raw ? parseDesignCreative(raw, input.specialty) : undefined;
-      if (!creative) continue;
+      if (!creative) {
+        console.warn('[design] engine attempt rejected:', raw ? 'invalid_or_incomplete_brief' : 'empty_response');
+        continue;
+      }
       creative.specialty = input.specialty;
       creative.specialtyLabel = input.specialty === 'custom' ? input.customSpecialty : undefined;
       creative.format = input.platform === 'custom_design' ? input.customDeliverable! : FORMAT[input.platform];
@@ -290,8 +344,10 @@ export async function createDesignBrief(input: DesignBriefRequest, options: {
           privacyNoteAr: 'سجل الفريق يعرّف الأدوار المسجلة ولا يعني تشغيل كل أداة؛ التقارير المعروضة أدناه فقط هي التي دُمجت فعلياً. لم تُستدعَ الأدوات ذات الأثر الجانبي، ولم تُشارك بيانات مالية أو تعاقدية أو بيانات زوار أو طلبات أو محادثات خاصة.',
         },
       };
-    } catch {
+    } catch (error) {
       timedOut ||= total.aborted;
+      const errName = error instanceof Error ? error.name : 'unknown_error';
+      console.warn('[design] engine attempt failed:', errName);
     }
   }
   if (total.aborted || timedOut) throw new AssistantError(504, 'PROVIDER_TIMEOUT', 'استغرق إعداد التصور وقتاً أطول من اللازم؛ جرّب مرة أخرى.');

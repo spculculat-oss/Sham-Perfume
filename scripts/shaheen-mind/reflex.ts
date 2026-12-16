@@ -25,7 +25,6 @@ export interface ReflexInput {
   tradeSpecialistId: string;
 }
 
-const money = (value: number) => Math.round(value * 100) / 100;
 /** The destination in English for the English answer («Shipping to Egypt», never «to مصر»). */
 const nameEn = (code: string, fallback: string) => {
   try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || fallback; } catch { return fallback; }
@@ -33,7 +32,8 @@ const nameEn = (code: string, fallback: string) => {
 
 export function buildReflex(input: ReflexInput): ReflexFile {
   const entries: ReflexEntry[] = [];
-  const inEgp = (usd: number) => money(convert(usd, input.shipping.currency, 'EGP', input.fx));
+  // Round straight from convert() (no intermediate 2-decimal rounding that turns 1823.4999 → 1823.50 → 1824).
+  const roundEgp = (usd: number) => Math.round(convert(usd, input.shipping.currency, 'EGP', input.fx));
 
   for (const d of input.destinations) {
     const real = realShipping(d.code, 1, input.shipping);
@@ -45,15 +45,15 @@ export function buildReflex(input: ReflexInput): ReflexFile {
       const fee = handlingFee(real, input.shipping);
       const vat = d.customsVerified && d.vatPercent !== null ? `الجمارك: ضريبة ${d.vatPercent}% بتتضاف في بلدك والعميل بيتحملها.` : 'الجمارك: مش متأكدين من رقمها — بتتأكد قبل الدفع.';
       const answerAr = [
-        `الشحن لأول زجاجة لـ${d.nameAr}: ${Math.round(inEgp(charged))} ج.م.`,
-        `الرقم مبني على تكلفة الشركة المنشورة (${Math.round(inEgp(real))} ج.م) + هامش تجهيز ${Math.round(inEgp(fee))} ج.م — يعني مكسب المتجر 50% بيفضل صافي.`,
+        `الشحن لأول زجاجة لـ${d.nameAr}: ${roundEgp(charged)} ج.م.`,
+        `الرقم مبني على تكلفة الشركة المنشورة (${roundEgp(real)} ج.م) + هامش تجهيز ${roundEgp(fee)} ج.م — يعني مكسب المتجر 50% بيفضل صافي.`,
         vat,
         d.carrierNameAr ? `الشركة: ${d.carrierNameAr} — العطر UN1266 (سائل قابل للاشتعال)، والسعر النهائي بيتأكد قبل الدفع.` : 'العطر UN1266 (سائل قابل للاشتعال)، والسعر النهائي بيتأكد قبل الدفع.',
         `المصدر: ${source} · ${date}`,
       ].join('\n');
       const answerEn = [
-        `Shipping for the first bottle to ${nameEn(d.code, d.nameAr)}: ${Math.round(inEgp(charged))} EGP.`,
-        `Built on the carrier's published cost (${Math.round(inEgp(real))} EGP) + a ${Math.round(inEgp(fee))} EGP handling margin — so the store's 50% stays net.`,
+        `Shipping for the first bottle to ${nameEn(d.code, d.nameAr)}: ${roundEgp(charged)} EGP.`,
+        `Built on the carrier's published cost (${roundEgp(real)} EGP) + a ${roundEgp(fee)} EGP handling margin — so the store's 50% stays net.`,
         d.customsVerified && d.vatPercent !== null ? `Customs: ${d.vatPercent}% VAT is added in your country.` : 'Customs: not verified yet — confirmed before payment.',
         'Perfume is UN1266 (flammable); the final price is confirmed before payment.',
         `Source: ${source} · ${date}`,
@@ -73,14 +73,14 @@ export function buildReflex(input: ReflexInput): ReflexFile {
         id: `reflex-ship-${d.code}`, kind: 'shipping', nameAr: d.nameAr, code: d.code, lang: 'ar',
         question: `الشحن لـ${d.nameAr} بكام؟`,
         answerAr: [
-          `الشحن لأول زجاجة لـ${d.nameAr}: ${Math.round(inEgp(charged))} ج.م (سعر منطقة «${zone.name.ar}»).`,
+          `الشحن لأول زجاجة لـ${d.nameAr}: ${roundEgp(charged)} ج.م (سعر منطقة «${zone.name.ar}»).`,
           'المسار ده لسه من غير تعريفة شركة منشورة، فالرقم تقديري من جدول المناطق وبيتأكد قبل الدفع — مفيش رقم شركة مخترع.',
           vat,
           'العطر UN1266 (سائل قابل للاشتعال) — القبول على المسار بيتأكد قبل الدفع.',
           `المصدر: src/data/shipping.json · ${date}`,
         ].join('\n'),
         answerEn: [
-          `Shipping for the first bottle to ${nameEn(d.code, d.nameAr)}: ${Math.round(inEgp(charged))} EGP (zone «${zone.name.en}»).`,
+          `Shipping for the first bottle to ${nameEn(d.code, d.nameAr)}: ${roundEgp(charged)} EGP (zone «${zone.name.en}»).`,
           'No published carrier rate covers this lane yet, so this is an estimate from the zone table — confirmed before payment.',
           d.customsVerified && d.vatPercent !== null ? `Customs: ${d.vatPercent}% VAT is added in your country.` : 'Customs: not verified yet — confirmed before payment.',
           'Perfume is UN1266 (flammable); the final price is confirmed before payment.',
