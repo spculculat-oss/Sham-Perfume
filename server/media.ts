@@ -70,40 +70,82 @@ function wikimediaUrl(raw: unknown): string | undefined {
 
 interface CommonsPage {
   index?: number; title?: string;
-  imageinfo?: { thumburl?: string; width?: number; responsiveUrls?: Record<string, string>; thumbwidth?: number; thumbheight?: number; descriptionurl?: string; mime?: string;
+  imageinfo?: { thumburl?: string; url?: string; width?: number; height?: number; size?: number; responsiveUrls?: Record<string, string>; thumbwidth?: number; thumbheight?: number; descriptionurl?: string; mime?: string;
     extmetadata?: Record<string, { value?: unknown }> }[];
 }
+interface CommonsResponse {
+  error?: { code?: string; info?: string };
+  warnings?: Record<string, unknown>;
+  query?: { pages?: Record<string, CommonsPage> };
+}
+
+const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
+  if (signal?.aborted) { reject(signal.reason); return; }
+  const onAbort = () => { clearTimeout(timer); reject(signal?.reason); };
+  const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
+  signal?.addEventListener('abort', onAbort, { once: true });
+});
 
 async function commonsSearch(query: string, options: { fetch?: typeof fetch; signal?: AbortSignal; limit?: number; kind?: 'photograph' }): Promise<MediaImage[]> {
   const request = options.fetch || fetch;
   const params = new URLSearchParams({
     action: 'query', format: 'json', formatversion: '1', generator: 'search', gsrnamespace: '6', gsrlimit: '24',
     gsrsearch: `${query} filetype:bitmap`, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '500',
-    iiextmetadatafilter: 'LicenseShortName|Artist|ImageDescription|Categories|ObjectName', origin: '*',
+    iiextmetadatafilter: 'LicenseShortName|Artist|ImageDescription|Categories|ObjectName',
   });
-  const response = await request(`https://commons.wikimedia.org/w/api.php?${params}`, { headers: { 'User-Agent': UA, 'Api-User-Agent': UA }, signal: options.signal });
-  if (!response.ok) throw new Error(`Wikimedia HTTP ${response.status}`);
-  const data = await response.json() as { query?: { pages?: Record<string, CommonsPage> } };
-  const images = Object.values(data.query?.pages || {})
+  let data: CommonsResponse | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await request(`https://commons.wikimedia.org/w/api.php?${params}`, { headers: { 'User-Agent': UA, 'Api-User-Agent': UA }, signal: options.signal });
+    if (!response.ok) {
+      if (attempt === 0 && (response.status === 429 || response.status >= 500) && !options.signal?.aborted) {
+        await pause(250, options.signal);
+        continue;
+      }
+      throw new Error(`Wikimedia HTTP ${response.status}`);
+    }
+    const body = await response.json() as CommonsResponse;
+    if (body?.error) {
+      const code = String(body.error.code || 'unknown').slice(0, 64);
+      if (attempt === 0 && !options.signal?.aborted) {
+        await pause(250, options.signal);
+        continue;
+      }
+      console.warn('[media] wikimedia error', { code });
+      throw new Error(`Wikimedia error ${code}`);
+    }
+    data = body;
+    break;
+  }
+  const pages = Object.values(data?.query?.pages || {});
+  let noThumb = 0;
+  let dropped = 0;
+  const valid = pages
     .sort((a, b) => (a.index ?? 99) - (b.index ?? 99))
     .map((p): MediaImage | undefined => {
       const info = p.imageinfo?.[0];
       const title = (p.title || '').replace(/^File:/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_/g, ' ').trim();
-      const thumb = wikimediaUrl(info?.thumburl);
-      if (!info || !thumb) return undefined;
-      if (!/^image\/(jpeg|png|webp)$/.test(info.mime || '')) return undefined;
-      if ((info.thumbwidth || 0) < 200 || (info.thumbheight || 0) < 150 || UNSAFE.test(title)) return undefined;
+      const rawThumb = wikimediaUrl(info?.thumburl);
+      const canUseOriginal = !rawThumb && Boolean(info?.url)
+        && (info?.width || 0) >= 200 && (info?.width || 0) <= 1600
+        && (info?.height || 0) >= 150 && (info?.height || 0) <= 1600
+        && (!info?.size || info.size <= 1_500_000);
+      const thumb = rawThumb || (canUseOriginal ? wikimediaUrl(info?.url) : undefined);
+      const width = rawThumb ? (info?.thumbwidth || 0) : (info?.width || 0);
+      const height = rawThumb ? (info?.thumbheight || 0) : (info?.height || 0);
+      if (!info || !thumb) { noThumb++; return undefined; }
+      if (!/^image\/(jpeg|png|webp)$/.test(info.mime || '') || width < 200 || height < 150 || UNSAFE.test(title)) { dropped++; return undefined; }
       const meta = info.extmetadata || {};
-      if (options.kind === 'photograph' && !isPhotographCandidate([title, ...['ImageDescription', 'Categories', 'ObjectName'].map((key) => stripHtml(meta[key]?.value))].join(' '))) return undefined;
+      if (options.kind === 'photograph' && !isPhotographCandidate([title, ...['ImageDescription', 'Categories', 'ObjectName'].map((key) => stripHtml(meta[key]?.value))].join(' '))) { dropped++; return undefined; }
       return {
-        title: title.slice(0, 120), thumb, width: info.thumbwidth || 500, height: info.thumbheight || 375,
+        title: title.slice(0, 120), thumb, width: width || 500, height: height || 375,
         ...(wikimediaUrl(info.responsiveUrls?.['2']) ? { large: wikimediaUrl(info.responsiveUrls?.['2']) } : {}),
         page: info.descriptionurl && /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl) ? info.descriptionurl : 'https://commons.wikimedia.org/',
         license: stripHtml(meta.LicenseShortName?.value).slice(0, 40) || 'Wikimedia Commons',
         author: stripHtml(meta.Artist?.value).slice(0, 80),
       };
     })
-    .filter((x): x is MediaImage => Boolean(x))
+    .filter((x): x is MediaImage => Boolean(x));
+  const images = valid
     // Commons expands synonyms (oud → Dutch place names): keep files whose title names the topic.
     .filter((img) => relevantImageTitle(query, withoutPlaceCompounds(img.title)))
     // Visitors read Arabic or Latin-script languages: captions in other scripts are reduced to their
@@ -112,6 +154,17 @@ async function commonsSearch(query: string, options: { fetch?: typeof fetch; sig
     .sort((a, b) => Number(b.readable) - Number(a.readable) || a.i - b.i)
     .map(({ img }) => img)
     .slice(0, options.limit ?? 4);
+  if (!images.length) {
+    console.warn('[media] wikimedia empty', {
+      words: query.split(/\s+/).length,
+      pages: pages.length,
+      valid: valid.length,
+      noThumb,
+      dropped,
+      filtered: valid.length - images.length,
+      hasWarnings: Boolean(data?.warnings),
+    });
+  }
   return images;
 }
 
@@ -241,11 +294,16 @@ export async function searchPlace(query: string, options: { fetch?: typeof fetch
 
 type Cached = { at: number; data: AnyResult };
 const cache: Map<string, Cached> = ((globalThis as { __shamMediaCache?: Map<string, Cached> }).__shamMediaCache ??= new Map());
-// Empty image results and a plain search link (no key / key refused) are rechecked hourly so enabling the YouTube API shows up soon.
+const EMPTY_TTL_MS = 60_000;
+const LINK_TTL_MS = 3600_000;
+// Empty image/place results are only held briefly so transient upstream throttling cannot poison the cache for an hour.
+// A plain video search link (no key / key refused) is rechecked hourly so enabling the YouTube API shows up soon.
 const ttl = (data: AnyResult) => {
-  if (('images' in data && !data.images.length) || ('places' in data && !data.places.length) || ('source' in data && data.source === 'link')) return 3600_000;
+  if (('images' in data && !data.images.length) || ('places' in data && !data.places.length)) return EMPTY_TTL_MS;
+  if ('source' in data && data.source === 'link') return LINK_TTL_MS;
   return 'places' in data ? 7 * 24 * 3600_000 : 24 * 3600_000; // places do not move
 };
+const cacheHeader = (data: AnyResult) => `public, max-age=${Math.min(3600, Math.floor(ttl(data) / 1000))}`;
 
 /** Public route: GET /api/media?type=image|video&q=…&lang=xx (rate limited, cached for a day). */
 export function createMediaRouter(options: { env?: Env; fetch?: typeof fetch } = {}) {
@@ -261,7 +319,7 @@ export function createMediaRouter(options: { env?: Env; fetch?: typeof fetch } =
     if (req.query.kind !== undefined && (!kind || type !== 'image')) { res.status(400).json({ code: 'INVALID_MEDIA_QUERY' }); return; }
     const key = `${type}:${kind || 'any'}:${lang || ''}:${q.toLowerCase()}`;
     const hit = cache.get(key);
-    if (hit && Date.now() - hit.at < ttl(hit.data)) { res.setHeader('Cache-Control', 'public, max-age=3600'); res.json(hit.data); return; }
+    if (hit && Date.now() - hit.at < ttl(hit.data)) { res.setHeader('Cache-Control', cacheHeader(hit.data)); res.json(hit.data); return; }
     if (!limiter.allow(clientKey(req))) { res.status(429).json({ error: 'Too many media lookups, please wait a minute', code: 'RATE_LIMITED' }); return; }
     try {
       const signal = AbortSignal.timeout(type === 'place' ? 10_000 : 8000);
@@ -272,9 +330,10 @@ export function createMediaRouter(options: { env?: Env; fetch?: typeof fetch } =
           : await searchVideos(q, { env, fetch: options.fetch, signal, lang: lang?.slice(0, 2) });
       if (cache.size > 500) cache.delete(cache.keys().next().value!);
       cache.set(key, { at: Date.now(), data });
-      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.setHeader('Cache-Control', cacheHeader(data));
       res.json(data);
     } catch {
+      res.setHeader('Cache-Control', 'no-store');
       res.status(502).json({ error: 'Media search is unavailable right now', code: 'MEDIA_UNAVAILABLE' });
     }
   });
