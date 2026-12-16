@@ -93,7 +93,7 @@ const HARD_CODED = /(?:^|[\s>(])(?:€|£|\$)\s?\d{1,5}(?:[.,]\d{1,2})?(?![\w-])
  * dollars), the translation packs (their examples are illustrative and localized), the internal bot handbook and the
  * manoeuvre's test prompts.
  */
-const MONEY_OWNERS = /^(src\/utils\/(pricing|chatPrices|displayCurrency|countryCurrencyMeta|storeCheckout|priceDrills|botHandbook|maneuverDrills)\.ts|src\/finance\/|src\/data\/|src\/legal\/|src\/bank\/|src\/لغات\/|src\/admin\/)/;
+const MONEY_OWNERS = /^(src\/utils\/(pricing|chatPrices|displayCurrency|countryCurrencyMeta|storeCheckout|priceDrills|botHandbook|maneuverDrills|shaheenOrg)\.ts|src\/finance\/|src\/data\/|src\/legal\/|src\/bank\/|src\/لغات\/|src\/admin\/)/;
 /** A regex, a `$1` replacement or a comment is not a price. */
 const NOT_A_PRICE = [/replace\(/, /\/\^/, /\$\d/, /^\s*(\/\/|\*|\/\*)/];
 

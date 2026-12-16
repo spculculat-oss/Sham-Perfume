@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-11-18T15:10:30.672Z",
+ "updatedAt": "2026-12-16T20:44:12.817Z",
  "nodes": [
   {
    "id": "brand:Afnan",
@@ -6584,6 +6584,18 @@
    "id": "lesson:tool-branch",
    "kind": "lesson",
    "labelAr": "القرار والتكرار المحدود",
+   "ref": "scripts/shaheen-school/curriculum.ts"
+  },
+  {
+   "id": "lesson:tool-calculator_tutor-about",
+   "kind": "lesson",
+   "labelAr": "مجال تعليم الرياضيات",
+   "ref": "scripts/shaheen-school/curriculum.ts"
+  },
+  {
+   "id": "lesson:tool-calculator_tutor-dev",
+   "kind": "lesson",
+   "labelAr": "طرق تطوير تعليم الرياضيات",
    "ref": "scripts/shaheen-school/curriculum.ts"
   },
   {
@@ -18320,6 +18332,12 @@
    }
   },
   {
+   "id": "section:academy",
+   "kind": "section",
+   "labelAr": "academy",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
    "id": "section:admin_panel",
    "kind": "section",
    "labelAr": "admin_panel",
@@ -18362,6 +18380,24 @@
    "ref": "src/utils/shaheenSpecialists.ts"
   },
   {
+   "id": "section:designer",
+   "kind": "section",
+   "labelAr": "designer",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
+   "id": "section:developer_level",
+   "kind": "section",
+   "labelAr": "developer_level",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
+   "id": "section:formula_intelligence",
+   "kind": "section",
+   "labelAr": "formula_intelligence",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
    "id": "section:guide",
    "kind": "section",
    "labelAr": "guide",
@@ -18371,6 +18407,12 @@
    "id": "section:home",
    "kind": "section",
    "labelAr": "home",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
+   "id": "section:islamic_library",
+   "kind": "section",
+   "labelAr": "islamic_library",
    "ref": "src/utils/shaheenSpecialists.ts"
   },
   {
@@ -18398,6 +18440,12 @@
    "ref": "src/utils/shaheenSpecialists.ts"
   },
   {
+   "id": "section:perfume_atlas",
+   "kind": "section",
+   "labelAr": "perfume_atlas",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
    "id": "section:perfume_designers",
    "kind": "section",
    "labelAr": "perfume_designers",
@@ -18407,6 +18455,18 @@
    "id": "section:perfume_news",
    "kind": "section",
    "labelAr": "perfume_news",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
+   "id": "section:perfumer_analytics",
+   "kind": "section",
+   "labelAr": "perfumer_analytics",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
+   "id": "section:perfumer_game",
+   "kind": "section",
+   "labelAr": "perfumer_game",
    "ref": "src/utils/shaheenSpecialists.ts"
   },
   {
@@ -18437,6 +18497,24 @@
    "id": "section:store",
    "kind": "section",
    "labelAr": "store",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
+   "id": "section:studio",
+   "kind": "section",
+   "labelAr": "studio",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
+   "id": "section:studio_3d",
+   "kind": "section",
+   "labelAr": "studio_3d",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
+   "id": "section:studio_voice",
+   "kind": "section",
+   "labelAr": "studio_voice",
    "ref": "src/utils/shaheenSpecialists.ts"
   },
   {
@@ -18785,6 +18863,12 @@
    "ref": "scripts/shaheen-school/"
   },
   {
+   "id": "topic:tool-calculator_tutor",
+   "kind": "topic",
+   "labelAr": "tool-calculator_tutor",
+   "ref": "scripts/shaheen-school/"
+  },
+  {
    "id": "topic:tool-contracts_agent",
    "kind": "topic",
    "labelAr": "tool-contracts_agent",
@@ -18934,815 +19018,815 @@
    "from": "carrier:pos_malaysia",
    "to": "destination:MY",
    "relation": "carried_by",
-   "weight": 2.78,
+   "weight": 2.71,
    "unit": "USD",
    "source": "https://sellershipment.com/ecommerce-shipping-cost/pos-laju-rate/ + https://jomjual.my/blog/jt-vs-pos-laju-vs-ninja-van-vs-dhl-perbandingan-kadar-penghantaran-malaysia-2026",
    "checkedAt": "2026-10-30",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 2.78 دولار + 2.53 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 2.71 دولار + 2.47 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:AE",
    "relation": "carried_by",
-   "weight": 28.29,
+   "weight": 27.62,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 28.29 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 27.62 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:AL",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:AT",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 10.61 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 10.36 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:BA",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:BE",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:BG",
    "relation": "carried_by",
-   "weight": 55.51,
+   "weight": 54.2,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 55.51 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 54.2 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:BH",
    "relation": "carried_by",
-   "weight": 26.52,
+   "weight": 25.89,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 26.52 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 25.89 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:BN",
    "relation": "carried_by",
-   "weight": 15.2,
+   "weight": 14.84,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 15.2 دولار + 2.12 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 14.84 دولار + 2.07 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:CA",
    "relation": "carried_by",
-   "weight": 38.9,
+   "weight": 37.97,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 38.9 دولار + 7.78 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 37.97 دولار + 7.59 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:CH",
    "relation": "carried_by",
-   "weight": 45.97,
+   "weight": 44.88,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 45.97 دولار + 10.61 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 44.88 دولار + 10.36 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:CY",
    "relation": "carried_by",
-   "weight": 55.51,
+   "weight": 54.2,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 55.51 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 54.2 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:CZ",
    "relation": "carried_by",
-   "weight": 55.51,
+   "weight": 54.2,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 55.51 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 54.2 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:DE",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 6.72 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 6.56 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:DJ",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:DK",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:DZ",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:EE",
    "relation": "carried_by",
-   "weight": 55.51,
+   "weight": 54.2,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 55.51 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 54.2 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:EG",
    "relation": "carried_by",
-   "weight": 31.82,
+   "weight": 31.07,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 31.82 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 31.07 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:ES",
    "relation": "carried_by",
-   "weight": 40.66,
+   "weight": 39.7,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 40.66 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 39.7 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:FI",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:FR",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:GB",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:GR",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:HR",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:HU",
    "relation": "carried_by",
-   "weight": 56.57,
+   "weight": 55.23,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 56.57 دولار + 12.73 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 55.23 دولار + 12.43 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:ID",
    "relation": "carried_by",
-   "weight": 15.91,
+   "weight": 15.53,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 15.91 دولار + 2.12 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 15.53 دولار + 2.07 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:IE",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:IQ",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:IS",
    "relation": "carried_by",
-   "weight": 43.49,
+   "weight": 42.46,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 43.49 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 42.46 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:IT",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:JO",
    "relation": "carried_by",
-   "weight": 26.52,
+   "weight": 25.89,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 26.52 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 25.89 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:KH",
    "relation": "carried_by",
-   "weight": 18.39,
+   "weight": 17.95,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 18.39 دولار + 2.12 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 17.95 دولار + 2.07 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:KM",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:KW",
    "relation": "carried_by",
-   "weight": 26.52,
+   "weight": 25.89,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 26.52 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 25.89 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:LA",
    "relation": "carried_by",
-   "weight": 18.39,
+   "weight": 17.95,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 18.39 دولار + 2.83 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 17.95 دولار + 2.76 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:LB",
    "relation": "carried_by",
-   "weight": 56.57,
+   "weight": 55.23,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 56.57 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 55.23 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:LT",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:LU",
    "relation": "carried_by",
-   "weight": 50.92,
+   "weight": 49.71,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 50.92 دولار + 7.78 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 49.71 دولار + 7.59 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:LV",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:LY",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:MA",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 15.91 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 15.53 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:MD",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:ME",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:MK",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:MM",
    "relation": "carried_by",
-   "weight": 28.29,
+   "weight": 27.62,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 28.29 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 27.62 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:MR",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:MT",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:MX",
    "relation": "carried_by",
-   "weight": 48.44,
+   "weight": 47.29,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 48.44 دولار + 10.61 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 47.29 دولار + 10.36 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:NL",
    "relation": "carried_by",
-   "weight": 38.9,
+   "weight": 37.97,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 38.9 دولار + 8.13 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 37.97 دولار + 7.94 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:NO",
    "relation": "carried_by",
-   "weight": 42.43,
+   "weight": 41.43,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 42.43 دولار + 8.84 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 41.43 دولار + 8.63 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:OM",
    "relation": "carried_by",
-   "weight": 53.04,
+   "weight": 51.78,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 53.04 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 51.78 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:PH",
    "relation": "carried_by",
-   "weight": 19.45,
+   "weight": 18.99,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 19.45 دولار + 2.83 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 18.99 دولار + 2.76 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:PL",
    "relation": "carried_by",
-   "weight": 56.57,
+   "weight": 55.23,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 56.57 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 55.23 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:PS",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:PT",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 5.3 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 5.18 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:QA",
    "relation": "carried_by",
-   "weight": 26.52,
+   "weight": 25.89,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 26.52 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 25.89 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:RO",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:RS",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:SA",
    "relation": "carried_by",
-   "weight": 28.29,
+   "weight": 27.62,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 28.29 دولار + 8.84 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 27.62 دولار + 8.63 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:SD",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:SE",
    "relation": "carried_by",
-   "weight": 45.97,
+   "weight": 44.88,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 45.97 دولار + 10.61 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 44.88 دولار + 10.36 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:SG",
    "relation": "carried_by",
-   "weight": 14.14,
+   "weight": 13.81,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 14.14 دولار + 1.77 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 13.81 دولار + 1.73 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:SI",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:SK",
    "relation": "carried_by",
-   "weight": 55.51,
+   "weight": 54.2,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 55.51 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 54.2 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:SO",
    "relation": "carried_by",
-   "weight": 63.65,
+   "weight": 62.14,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 63.65 دولار + 19.45 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 62.14 دولار + 18.99 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:SY",
    "relation": "carried_by",
-   "weight": 54.81,
+   "weight": 53.51,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 54.81 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 53.51 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:TH",
    "relation": "carried_by",
-   "weight": 15.91,
+   "weight": 15.53,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 15.91 دولار + 2.12 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 15.53 دولار + 2.07 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:TN",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 10.61 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 10.36 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:TR",
    "relation": "carried_by",
-   "weight": 24.75,
+   "weight": 24.16,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 24.75 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 24.16 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:UA",
    "relation": "carried_by",
-   "weight": 54.81,
+   "weight": 53.51,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 54.81 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 53.51 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:US",
    "relation": "carried_by",
-   "weight": 35.36,
+   "weight": 34.52,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 35.36 دولار + 7.07 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 34.52 دولار + 6.9 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:VN",
    "relation": "carried_by",
-   "weight": 17.68,
+   "weight": 17.26,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 17.68 دولار + 2.12 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 17.26 دولار + 2.07 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "carrier:poslaju_intl",
    "to": "destination:YE",
    "relation": "carried_by",
-   "weight": 55.51,
+   "weight": 54.2,
    "unit": "USD",
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
    "checkedAt": "2026-10-25",
    "confidence": 1,
-   "noteAr": "أول ٥٠٠ جم 55.51 دولار + 14.14 لكل ٥٠٠ جم زيادة"
+   "noteAr": "أول ٥٠٠ جم 54.2 دولار + 13.81 لكل ٥٠٠ جم زيادة"
   },
   {
    "from": "destination:AE",
@@ -35019,6 +35103,34 @@
   },
   {
    "from": "lesson:tool-branch",
+   "to": "specialist:specialist_tech",
+   "relation": "teaches",
+   "source": "scripts/shaheen-school/curriculum.ts",
+   "confidence": 1
+  },
+  {
+   "from": "lesson:tool-calculator_tutor-about",
+   "to": "topic:tool-calculator_tutor",
+   "relation": "in_topic",
+   "source": "scripts/shaheen-school/curriculum.ts",
+   "confidence": 1
+  },
+  {
+   "from": "lesson:tool-calculator_tutor-about",
+   "to": "specialist:specialist_tech",
+   "relation": "teaches",
+   "source": "scripts/shaheen-school/curriculum.ts",
+   "confidence": 1
+  },
+  {
+   "from": "lesson:tool-calculator_tutor-dev",
+   "to": "topic:tool-calculator_tutor",
+   "relation": "in_topic",
+   "source": "scripts/shaheen-school/curriculum.ts",
+   "confidence": 1
+  },
+  {
+   "from": "lesson:tool-calculator_tutor-dev",
    "to": "specialist:specialist_tech",
    "relation": "teaches",
    "source": "scripts/shaheen-school/curriculum.ts",
@@ -54861,7 +54973,21 @@
   },
   {
    "from": "specialist:specialist_business",
+   "to": "section:formula_intelligence",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_business",
    "to": "section:perfume_news",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_business",
+   "to": "section:perfumer_analytics",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -54888,6 +55014,13 @@
    "confidence": 1
   },
   {
+   "from": "specialist:specialist_business",
+   "to": "section:studio",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
    "from": "specialist:specialist_culture",
    "to": "section:community",
    "relation": "advises",
@@ -54897,6 +55030,13 @@
   {
    "from": "specialist:specialist_culture",
    "to": "section:home",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_culture",
+   "to": "section:islamic_library",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -54931,6 +55071,13 @@
   },
   {
    "from": "specialist:specialist_engineering",
+   "to": "section:developer_level",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_engineering",
    "to": "section:master_ai",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
@@ -54945,7 +55092,21 @@
   },
   {
    "from": "specialist:specialist_engineering",
+   "to": "section:studio_3d",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_engineering",
    "to": "section:workspace",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_health",
+   "to": "section:academy",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55008,7 +55169,21 @@
   },
   {
    "from": "specialist:specialist_learning",
+   "to": "section:academy",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_learning",
    "to": "section:community",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_learning",
+   "to": "section:developer_level",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55022,7 +55197,28 @@
   },
   {
    "from": "specialist:specialist_learning",
+   "to": "section:perfumer_game",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_learning",
+   "to": "section:studio_voice",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_learning",
    "to": "section:workspace",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_scents",
+   "to": "section:academy",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55044,6 +55240,20 @@
   {
    "from": "specialist:specialist_scents",
    "to": "section:costing",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_scents",
+   "to": "section:designer",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_scents",
+   "to": "section:formula_intelligence",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55078,7 +55288,21 @@
   },
   {
    "from": "specialist:specialist_scents",
+   "to": "section:perfume_atlas",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_scents",
    "to": "section:perfume_designers",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_scents",
+   "to": "section:perfumer_game",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55120,7 +55344,35 @@
   },
   {
    "from": "specialist:specialist_scents",
+   "to": "section:studio",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_scents",
+   "to": "section:studio_3d",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_scents",
+   "to": "section:studio_voice",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_scents",
    "to": "section:world_perfumes",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_science",
+   "to": "section:academy",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55155,6 +55407,20 @@
   },
   {
    "from": "specialist:specialist_science",
+   "to": "section:designer",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_science",
+   "to": "section:formula_intelligence",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_science",
    "to": "section:maceration_simulator",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
@@ -55176,7 +55442,21 @@
   },
   {
    "from": "specialist:specialist_science",
+   "to": "section:perfumer_analytics",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_science",
    "to": "section:perfumes",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_science",
+   "to": "section:studio",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55184,6 +55464,13 @@
   {
    "from": "specialist:specialist_security",
    "to": "section:admin_panel",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_security",
+   "to": "section:developer_level",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55225,7 +55512,21 @@
   },
   {
    "from": "specialist:specialist_society",
+   "to": "section:islamic_library",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_society",
    "to": "section:library",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_society",
+   "to": "section:perfume_atlas",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55253,6 +55554,20 @@
   },
   {
    "from": "specialist:specialist_tech",
+   "to": "section:designer",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_tech",
+   "to": "section:developer_level",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_tech",
    "to": "section:home",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
@@ -55268,6 +55583,20 @@
   {
    "from": "specialist:specialist_tech",
    "to": "section:molecule_studio",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_tech",
+   "to": "section:studio_3d",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_tech",
+   "to": "section:studio_voice",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55311,31 +55640,31 @@
   }
  ],
  "stats": {
-  "nodes": 2523,
-  "edges": 5076,
+  "nodes": 2537,
+  "edges": 5111,
   "byKind": {
    "brand": 33,
    "carrier": 2,
    "customs": 74,
    "destination": 74,
-   "lesson": 1076,
+   "lesson": 1078,
    "origin": 3,
    "product": 1161,
-   "section": 22,
+   "section": 33,
    "specialist": 10,
    "supplier": 3,
-   "topic": 65
+   "topic": 66
   },
   "byRelation": {
    "carried_by": 74,
    "cleared_by": 74,
-   "in_topic": 1076,
-   "teaches": 1076,
+   "in_topic": 1078,
+   "teaches": 1078,
    "applies_to": 312,
    "delivers_to": 74,
    "brand_of": 1161,
    "supplied_by": 1161,
-   "advises": 65,
+   "advises": 96,
    "ships_from": 3
   },
   "orphans": [],
@@ -55348,7 +55677,7 @@
    {
     "id": "specialist:specialist_tech",
     "labelAr": "م. عمر الحاسوب",
-    "degree": 425
+    "degree": 431
    },
    {
     "id": "brand:Maison Alhambra",
@@ -55363,12 +55692,12 @@
    {
     "id": "specialist:specialist_society",
     "labelAr": "أ. مريم المجتمع",
-    "degree": 138
+    "degree": 140
    },
    {
     "id": "specialist:specialist_business",
     "labelAr": "أ. طارق التجارة",
-    "degree": 120
+    "degree": 123
    },
    {
     "id": "topic:lang",
@@ -55388,7 +55717,7 @@
    {
     "id": "specialist:specialist_science",
     "labelAr": "د. هند العلوم",
-    "degree": 90
+    "degree": 95
    },
    {
     "id": "brand:Ard Al Zaafaran",
@@ -55412,5 +55741,5 @@
   "depth": 25,
   "whyAr": "أضعف حلقات العقل: 0 وجهة من غير سعر شحن موثّق · 0 درس مش موصول بمتخصصه · 0 منتج مش موصول بمورده · 0 حافة عالمية قديمة أو بلا تاريخ"
  },
- "summaryAr": "عقل شاهين: 2523 عقدة و5076 حافة (100/100). منتج 1161 · درس 1076 · وجهة 74 · شركة شحن 2 · جمارك 74 · مورد 3 · ماركة 33 · موضوع 65 · متخصص 10."
+ "summaryAr": "عقل شاهين: 2537 عقدة و5111 حافة (100/100). منتج 1161 · درس 1078 · وجهة 74 · شركة شحن 2 · جمارك 74 · مورد 3 · ماركة 33 · موضوع 66 · متخصص 10."
 }

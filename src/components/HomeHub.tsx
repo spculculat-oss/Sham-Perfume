@@ -1686,15 +1686,15 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               </button>
             ))}
           </div>
-          <div dir="ltr" className="hidden sm:flex items-center gap-3 font-mono text-[11px] text-[#7c6f62]">
+          <div className="hidden sm:flex items-center gap-3 font-mono text-[11px] text-[#7c6f62]">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-amber-400" />
-              <span>ACTIVE NODE</span>
+              <span>{pickArEn(currentLang, 'عقدة نشطة', 'ACTIVE NODE')}</span>
             </span>
             <span>·</span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-4 h-px bg-amber-500/70" />
-              <span>LIVE SIGNAL</span>
+              <span>{pickArEn(currentLang, 'إشارة مباشرة', 'LIVE SIGNAL')}</span>
             </span>
           </div>
         </div>

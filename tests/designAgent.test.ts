@@ -227,3 +227,48 @@ test('the panel waits with the shared constant and reports its own deadline hone
   assert.doesNotMatch(panel, /AbortSignal\.timeout\(\d/, 'no hard-coded timeout may drift from the server again');
   assert.match(panel, /AbortError/, 'a deadline that fired is reported as such, not as a broken connection');
 });
+
+test('parseDesignCreative strips reasoning blocks, trailing commas and stray prose braces', () => {
+  const withThinkAndComma = `<think>Consider {draft: 1} before finalising</think>
+Here is the brief:
+\`\`\`json
+{
+  "specialty": "ui_ux",
+  "title": "تجربة صفحة العطر على الهاتف",
+  "concept": "عرض هرمي واضح يبرز العائلة العطرية والتوافق قبل زر الإضافة.",
+  "format": "صفحة ويب متجاوبة",
+  "strategy": "تبسيط المسار نحو تفاصيل العطر وتخفيف التشتيت البصري.",
+  "audience": "متسوقو العطور عبر الهاتف",
+  "visualDirection": "تباين داكن دافئ مع إبراز ذهبي هادئ ومقروء.",
+  "informationArchitecture": "عنوان واضح ثم صورة حقيقية ثم النوتات ثم خيارات الشراء.",
+  "layout": "عمود واحد مرن للهاتف بعرض كامل ومساحات تنفس كافية.",
+  "palette": [
+    {"name": "فحمي", "hex": "#12100E", "use": "الخلفية الأساسية"},
+    {"name": "كريمي", "hex": "#F4EFE6", "use": "النص الأساسي"},
+    {"name": "عنبر", "hex": "#D4A359", "use": "عناصر التركيز"},
+  ],
+  "typography": "خط عربي واضح بأحجام متدرجة وتباعد سطور مريح.",
+  "experienceFlow": "تصفح ثم قراءة النوتات ثم اختيار الحجم ثم تأكيد الطلب.",
+  "interactionNotes": "حالات تحميل وخطأ واضحة دون إخفاء زر الرجوع.",
+  "headline": "",
+  "caption": "",
+  "cta": "",
+  "assetDirection": "صور طبيعية للزجاجة على خلفية محايدة بدون نصوص مدمجة.",
+  "assetSearchTerms": ["perfume bottle studio lighting"],
+  "imagePrompt": "Minimalist glass perfume bottle on warm dark stone, studio lighting, no text",
+  "altText": "زجاجة عطر زجاجية بإضاءة استوديو هادئة",
+  "responsiveNotes": "أهداف لمس مريحة بعرض كامل على شاشة ٣٩٠ بكسل.",
+  "accessibilityNotes": "تباين نصي مرتفع ودعم كامل لاتجاه اليمين إلى اليسار.",
+  "productionNotes": "استخدام صور مرخصة وعدم تثبيت أسعار داخل الصور.",
+  "successCriteria": "وضوح التدرج العطري وسهولة الوصول لكل حالة.",
+  "qualityChecklist": ["فحص التباين على الهاتف", "التحقق من RTL",],
+  "siteImprovementIdeas": [],
+}
+\`\`\`
+Note: check {viewport}.`;
+  const parsed = parseDesignCreative(withThinkAndComma, 'ui_ux');
+  assert.ok(parsed, 'valid JSON wrapped in <think>, trailing commas and braced prose should parse');
+  assert.equal(parsed?.specialty, 'ui_ux');
+  assert.equal(parsed?.palette.length, 3);
+  assert.equal(parsed?.qualityChecklist.length, 2);
+});
