@@ -71,15 +71,30 @@ export const restHumanVoice = (ms = OFF_MS, now = Date.now()) => { offUntil = Ma
 export function speechGroups(chunks: readonly string[], first = 180, rest = 480, isClip: (sentence: string) => boolean = () => false): string[] {
   const out: string[] = [];
   let open = false; // the last group can still take more sentences
+  const append = (chunk: string) => {
+    if (!chunk) return;
+    const last = out[out.length - 1];
+    const limit = out.length === 0 ? first : rest;
+    if (open && last !== undefined && last.length + 1 + chunk.length <= limit) out[out.length - 1] = last + ' ' + chunk;
+    else { out.push(chunk); open = true; }
+  };
   for (const raw of chunks) {
     for (const sentence of raw.replace(/\s+/g, ' ').trim().split(/(?<=[.!?؟؛…])\s+/u)) {
       const chunk = sentence.trim();
       if (!chunk) continue;
       if (isClip(chunk)) { out.push(chunk); open = false; continue; }
-      const last = out[out.length - 1];
-      const limit = out.length === 1 ? first : rest;
-      if (open && last !== undefined && last.length + 1 + chunk.length <= limit) out[out.length - 1] = `${last} ${chunk}`;
-      else { out.push(chunk); open = true; }
+      const limit = out.length === 0 ? first : rest;
+      if (chunk.length <= limit || !/\s/.test(chunk)) { append(chunk); continue; }
+      // A long single sentence used to bypass the short-first-group limit. Split only at word boundaries,
+      // preserving every word and punctuation mark; an unusually long single word remains intact.
+      let part = '';
+      for (const word of chunk.split(/\s+/)) {
+        const cap = out.length === 0 ? first : rest;
+        if (!part) part = word;
+        else if (part.length + 1 + word.length <= cap) part += ' ' + word;
+        else { append(part); part = word; }
+      }
+      append(part);
     }
   }
   return out;
