@@ -192,6 +192,16 @@ test('human voice: a short first group (he starts sooner), then longer ones', ()
   assert.equal(groups.length, 3);
 });
 
+test('human voice: a long first sentence is split at word boundaries so speech starts sooner', () => {
+  const sentence = Array.from({ length: 48 }, (_, i) => `كلمة${i + 1}`).join(' ') + '.';
+  const groups = speechGroups([sentence], 130, 480);
+  assert.ok(groups.length > 1);
+  assert.ok(groups[0]!.length <= 130);
+  assert.ok(groups.slice(1).every((group) => group.length <= 480));
+  assert.equal(groups.join(' '), sentence, 'splitting preserves all words and punctuation');
+  assert.deepEqual(speechGroups(['x'.repeat(170)], 130, 480), ['x'.repeat(170)], 'a single unbroken token is not corrupted');
+});
+
 test('human voice: server speech accepts every site language and names its target language in the TTS prompt', () => {
   for (const { code, name } of SUPPORTED_LANGUAGES) {
     const request = cleanSpeechRequest({ text: 'A short test sentence.', language: code });
