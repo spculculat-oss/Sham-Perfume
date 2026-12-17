@@ -74,7 +74,7 @@ export function speechGroups(chunks: readonly string[], first = 180, rest = 480,
   const append = (chunk: string) => {
     if (!chunk) return;
     const last = out[out.length - 1];
-    const limit = out.length === 0 ? first : rest;
+    const limit = out.length <= 1 ? first : rest;
     if (open && last !== undefined && last.length + 1 + chunk.length <= limit) out[out.length - 1] = last + ' ' + chunk;
     else { out.push(chunk); open = true; }
   };
@@ -89,7 +89,7 @@ export function speechGroups(chunks: readonly string[], first = 180, rest = 480,
       // preserving every word and punctuation mark; an unusually long single word remains intact.
       let part = '';
       for (const word of chunk.split(/\s+/)) {
-        const cap = out.length === 0 ? first : rest;
+        const cap = out.length <= 1 ? first : rest;
         if (!part) part = word;
         else if (part.length + 1 + word.length <= cap) part += ' ' + word;
         else { append(part); part = word; }
