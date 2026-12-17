@@ -83,7 +83,7 @@ export function speechGroups(chunks: readonly string[], first = 180, rest = 480,
       const chunk = sentence.trim();
       if (!chunk) continue;
       if (isClip(chunk)) { out.push(chunk); open = false; continue; }
-      const limit = out.length === 0 ? first : rest;
+      const limit = out.length <= 1 ? first : rest;
       if (chunk.length <= limit || !/\s/.test(chunk)) { append(chunk); continue; }
       // A long single sentence used to bypass the short-first-group limit. Split only at word boundaries,
       // preserving every word and punctuation mark; an unusually long single word remains intact.
