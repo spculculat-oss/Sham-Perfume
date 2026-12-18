@@ -34,6 +34,7 @@ import { probeEngines } from '../shaheen';
 import { createDesignBrief, validateDesignRequest } from '../design/assistant';
 import { SHAHEEN_SITE_SETTINGS } from '../config/shaheen';
 import { engineStatuses, probeLocalModel } from './engines';
+import { platformsMode } from './selfReliance';
 import { activeSeats, councilAvailable, publicTranscript } from './council';
 import type { CollectionName, RequestStatus, ServiceRequest } from './types';
 import { moneyFor, moneyOut } from './replyMoney';
@@ -567,7 +568,7 @@ export function createShamCore(options: CoreOptions = {}) {
     res.json({
       ...await probeLocalModel({ env, fetch: options.fetch }),
       storage: { kind: store.kind, persistent: store.persistent, available: !storeError },
-      hostedPlatforms: 'off',
+      platformsMode: platformsMode(env),
     });
   }));
   admin.put('/settings', wrap(async (req, res) => { await repo.updateSettings(req.body || {}); res.json(await settingsView()); }));
