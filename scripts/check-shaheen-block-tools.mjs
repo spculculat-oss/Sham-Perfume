@@ -25,7 +25,10 @@ try {
     }, language);
   };
   const button = (name) => page.getByRole('button', { name, exact: true });
-  const open = () => page.getByTestId('ws-tab-blocks').click();
+  const open = async () => {
+    await page.getByTestId('ws-tools-menu-toggle').click();
+    await page.getByTestId('ws-tool-menu-blocks').click();
+  };
   const run = () => button('Run tool').click();
   const editor = () => page.getByRole('textbox', { name: 'Blocks JSON definition' });
   const output = () => page.getByTestId('block-results').innerText();

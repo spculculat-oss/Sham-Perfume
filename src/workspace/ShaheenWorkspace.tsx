@@ -7,8 +7,8 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { lazyWithReload } from '../utils/lazyRetry';
 import {
-  Blocks, Box, Code2, Flame, FolderOpen, Github, Image as ImageIcon, Link2, Loader2, Maximize2, MessageSquare,
-  Minimize2, Moon, Palette, PanelLeft, PanelRight, Radio, Search, SquarePen, Sun, Trash2, Wand2, Workflow, X,
+  Blocks, Box, ChevronDown, Code2, Flame, FolderOpen, Github, Image as ImageIcon, Link2, Loader2, Maximize2, MessageSquare,
+  Minimize2, Moon, Palette, PanelLeft, PanelRight, Radio, Search, SquarePen, Sun, Trash2, Wand2, Workflow, Wrench, X,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { formatLocalizedNumber } from '../لغات/numerals';
@@ -35,6 +35,7 @@ import { checkServer, serverReachable, type WsContextFile, type WsStatus } from 
 import type { CodeBlock, Runnable } from './codeBlocks';
 import type { ToolSpec } from '../utils/shaheenToolBuilder';
 import { wsText, type WsKey } from './strings';
+import { pickArEn } from '../لغات/localize';
 
 /** «استوديو شاهين», «بلوكات شاهين» and «مهارات بلندر 3D» load only when opened. */
 const BlocksPanel = lazyWithReload(() => import('./BlocksPanel'));
@@ -105,6 +106,7 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
   const [chatQuery, setChatQuery] = useState('');
 
   const [tab, setTab] = useState<Tab>('chat');
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [theme, setTheme] = useState<WorkspaceTheme>(loadWorkspaceTheme);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -452,6 +454,46 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
 
           <span className="flex-1" />
 
+          {/* Keep the conversation as the focus; tools open on demand like a chat assistant tool picker. */}
+          {tab === 'chat' && (
+            <div className="relative">
+              <button
+                type="button"
+                data-testid="ws-tools-menu-toggle"
+                aria-expanded={toolsOpen}
+                aria-controls="ws-tools-menu"
+                onClick={() => setToolsOpen((open) => !open)}
+                className="inline-flex h-8.5 items-center gap-1.5 rounded-full border border-[var(--ws-border)] bg-[var(--ws-surface)] px-3 text-[12px] font-medium text-[var(--ws-ink-soft)] transition hover:bg-[var(--ws-hover)] hover:text-[var(--ws-ink)] cursor-pointer"
+              >
+                <Wrench className="h-3.5 w-3.5" />
+                <span>{pickArEn(lang, 'الأدوات', 'Tools')}</span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${toolsOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {toolsOpen && (
+                <div
+                  id="ws-tools-menu"
+                  role="menu"
+                  aria-label={pickArEn(lang, 'أدوات مساحة شاهين', 'Shaheen workspace tools')}
+                  className="absolute end-0 top-[calc(100%+0.6rem)] z-40 grid w-[min(21rem,calc(100vw-2rem))] grid-cols-2 gap-1.5 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-elevated)] p-2 shadow-2xl"
+                >
+                  {TABS.filter(({ id }) => id !== 'chat').map(({ id, key, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="menuitem"
+                      data-testid={`ws-tool-menu-${id}`}
+                      onClick={() => { setTab(id); setToolsOpen(false); }}
+                      className="flex min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-start text-[12.5px] font-medium text-[var(--ws-ink-soft)] transition hover:bg-[var(--ws-hover)] hover:text-[var(--ws-ink)] cursor-pointer"
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{w(key)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Live Info / Canvas split-screen toggle */}
           {tab === 'chat' && (
             <button
@@ -508,8 +550,8 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
           </button>
         </header>
 
-        {/* Minimalist single-row workspace tools bar (always directly accessible on desktop & mobile) */}
-        <nav
+        {/* Tool tabs remain visible inside specialist workspaces; chat keeps a clean, focused canvas. */}
+        {tab !== 'chat' && <nav
           className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--ws-border)] bg-[var(--ws-bg)] px-2.5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-4"
           role="tablist"
           aria-label={w('title')}
@@ -522,7 +564,7 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setTab(id)}
+                onClick={() => { setTab(id); setToolsOpen(false); }}
                 data-testid={`ws-tab-${id}`}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition cursor-pointer ${
                   active
@@ -535,7 +577,7 @@ export default function ShaheenWorkspace({ currentLang }: { currentLang: Support
               </button>
             );
           })}
-        </nav>
+        </nav>}
 
         {/* Content body + optional split-screen Live Info / Canvas panel */}
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
