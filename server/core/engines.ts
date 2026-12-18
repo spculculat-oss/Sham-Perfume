@@ -73,6 +73,8 @@ export async function probeLocalModel(options: {
     const response = await request(endpoint, {
       method: 'GET',
       headers: engine.apiKey ? { Authorization: `Bearer ${engine.apiKey}` } : {},
+      // A local server must not redirect this probe to a remote host.
+      redirect: 'manual',
       signal: controller.signal,
     });
     const latencyMs = Date.now() - started;
