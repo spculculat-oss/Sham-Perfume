@@ -4,6 +4,7 @@
  *   /api/admin/*      management API (Bearer SHAM_ADMIN_TOKEN, constant-time compare)
  */
 import { HINT_MIN_SCORE, buildSelfStudy, chatReport, hintFrom, knowledgeMap } from './selfStudy';
+import { buildEvolutionReport } from './evolution';
 import { createGovernanceRouter } from '../governance/router';
 import { createOwnerRoomRouter } from '../ownerRoom';
 import { createStateAgentRouter } from '../stateAgent';
@@ -519,6 +520,14 @@ export function createShamCore(options: CoreOptions = {}) {
     const [gaps, index, docs, conversations] = await Promise.all([repo.gaps(), repo.searchIndex(), repo.allKnowledge(), repo.conversations()]);
     const study = buildSelfStudy(gaps, { hint: (question) => hintFrom(index.search(question, 4, HINT_MIN_SCORE)) });
     res.json({ ...study, shelves: knowledgeMap(docs, study.fields), report: chatReport(conversations, gaps) });
+  }));
+  /** «Sham Evolution»: a read-only improvement loop based on actual visitor outcomes. */
+  admin.get('/evolution', wrap(async (_req, res) => {
+    const [gaps, index, docs, conversations] = await Promise.all([repo.gaps(), repo.searchIndex(), repo.allKnowledge(), repo.conversations()]);
+    const study = buildSelfStudy(gaps, { hint: (question) => hintFrom(index.search(question, 4, HINT_MIN_SCORE)) });
+    const shelves = knowledgeMap(docs, study.fields);
+    const report = chatReport(conversations, gaps);
+    res.json(buildEvolutionReport({ study, chat: report, shelves }));
   }));
   admin.get('/feedback', wrap(async (_req, res) => {
     const items = (await repo.conversations()).flatMap((c) => c.messages.map((m, i) => ({ m, i, c }))
