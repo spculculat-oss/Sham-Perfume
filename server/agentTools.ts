@@ -217,7 +217,7 @@ export async function runTool(name: string, value: unknown, context: {
       const query = text(args, 'query', 300);
       if (!context.webGate) throw new ToolInputError('Sham Internet Gateway is unavailable');
       const result = await context.webGate.fetch({
-        kind: 'search', bot: 'shaheen_workspace', q: query, lang: context.language || 'ar', live: needsLiveWeb(query),
+        kind: 'search', bot: 'shaheen_workspace', q: query, lang: context.language || 'ar', live: true,
       });
       return {
         via: result.via,
