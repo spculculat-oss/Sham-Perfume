@@ -12,6 +12,7 @@
  * - Server-Sent Events (SSE) real-time progress streaming to both Shaheen UI surfaces.
  */
 import express from 'express';
+import { platformsOff } from './core/selfReliance';
 import {
   GoogleGenAI,
   ThinkingLevel,
