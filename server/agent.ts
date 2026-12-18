@@ -19,7 +19,11 @@ export async function executeAgent(input: ChatRequest, documents: AgentDocument[
   const totalTimeoutMs = imageTask ? 85_000 : 38_000;
   const signal = AbortSignal.any([AbortSignal.timeout(totalTimeoutMs), ...(options.signal ? [options.signal] : [])]);
   const model = options.callModel || callAgentModel;
-  const webGate = options.webGate || (options.fetch ? createNetGate({ env, fetch: options.fetch }) : sharedNetGate(env));
+  const gateFetch: typeof fetch = (url, init = {}) => (options.fetch || fetch)(url, {
+    ...init, signal: init.signal ? AbortSignal.any([signal, init.signal]) : signal,
+  });
+  // Production shares the same process-wide gate as Shaheen chat; tests may inject an isolated fetch/gate.
+  const webGate = options.webGate || (options.fetch ? createNetGate({ env, fetch: gateFetch }) : sharedNetGate(options.env || process.env));
   let remainingRequests = 5;
   const modelFetch: typeof fetch = async (url, init) => {
     if (remainingRequests <= 0) throw new Error('Agent upstream request budget exhausted');
