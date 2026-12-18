@@ -155,7 +155,7 @@ test('autonomous web search is available without API keys and returns safe sourc
   const searchRequests: string[] = [];
   let modelCalls = 0;
   const result = await executeAgent(input, [], {
-    env: {},
+    env: { SHAM_AI_PLATFORMS: 'off' },
     fetch: (async (url) => {
       searchRequests.push(String(url));
       return new Response('<html><body><div class="result"><a class="result__a" href="https://perfume.example/oud">Oud guide</a><span class="result__snippet">A guide to agarwood and oud.</span></div></body></html>', {
