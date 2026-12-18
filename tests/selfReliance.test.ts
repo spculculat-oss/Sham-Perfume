@@ -28,7 +28,7 @@ test('the owner\'s self-reliance switch is the default and closes outside AI pla
   assert.equal(readControls({}).aiPlatforms, 'off');
   assert.ok(platformsOff(OFF));
   assert.ok(!platformsOff({}));
-  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /منصات الذكاء الاصطناعي/.test(r.textAr) && /يقفل المنصات خالص/.test(r.textAr)));
+  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /منصات الذكاء الاصطناعي/.test(r.textAr) && /لا تُطلب مفاتيح API/.test(r.textAr)));
 });
 
 test('off: every hosted engine and Manus are closed, whatever keys exist', () => {
