@@ -134,7 +134,7 @@ test('off: nothing known → an honest «I am not sure» (200), never a guess or
 
 test('the owner desk can turn the platforms off and on; Shaheen cannot', () => {
   assert.ok('self_reliant' in OWNER_ACTIONS && 'platforms_on' in OWNER_ACTIONS);
-  const on = readControls({ aiPlatforms: 'on' });
+  const on = readControls({ aiPlatforms: 'auto' });
   const off = applyOwnerCommand(on, 'self_reliant', undefined, 'owner');
   assert.equal(off.controls.aiPlatforms, 'off');
   assert.ok(off.changed);
