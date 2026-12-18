@@ -33,7 +33,7 @@ import { buildPublicStatement } from '../../src/utils/platformCensus';
 import { probeEngines } from '../shaheen';
 import { createDesignBrief, validateDesignRequest } from '../design/assistant';
 import { SHAHEEN_SITE_SETTINGS } from '../config/shaheen';
-import { engineStatuses } from './engines';
+import { engineStatuses, probeLocalModel } from './engines';
 import { activeSeats, councilAvailable, publicTranscript } from './council';
 import type { CollectionName, RequestStatus, ServiceRequest } from './types';
 import { moneyFor, moneyOut } from './replyMoney';
@@ -561,6 +561,15 @@ export function createShamCore(options: CoreOptions = {}) {
     storage: { kind: store.kind, persistent: store.persistent, error: storeError },
   });
   admin.get('/settings', wrap(async (_req, res) => { res.json(await settingsView()); }));
+
+  /** A local-only readiness check; never probes a hosted gateway or returns credentials. */
+  admin.get('/local-model/health', wrap(async (_req, res) => {
+    res.json({
+      ...await probeLocalModel({ env, fetch: options.fetch }),
+      storage: { kind: store.kind, persistent: store.persistent, available: !storeError },
+      hostedPlatforms: 'off',
+    });
+  }));
   admin.put('/settings', wrap(async (req, res) => { await repo.updateSettings(req.body || {}); res.json(await settingsView()); }));
 
   /** «الخبير شاهين»: real one-line request to every allowed engine (wrong key / model / server shows up here). */
