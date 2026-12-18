@@ -37,9 +37,9 @@ Sham Core هو مساعد الخدمات ولوحة الإدارة داخل مو
  └──────┬──────────────┬──────────────────┬───────────────────────┬───────────────────┘
         │              │                  │                       │
    Repository      Tool registry     Engine policy (failover)   Trace → admin
- (قواعد العمل)   retrieve_knowledge   self_hosted → gemini →
-        │         search_catalog       openai → claude →
-        ▼         prepare_request_form deepseek → sham_local ✅ دائماً
+ (قواعد العمل)   retrieve_knowledge   self_hosted (خادم شام نفسه) →
+        │         search_catalog       sham_local ✅ دائماً
+        ▼         prepare_request_form [المحركات المستضافة مغلقة افتراضياً]
      Store        track_order
  file | firestore calc_concentration
    | memory       list_services
