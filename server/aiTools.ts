@@ -20,9 +20,10 @@ export function createAiToolsRouter() {
   const getAi = () => {
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (platformsOff(process.env) || !apiKey) {
-      const err: any = new Error('GEMINI_API_KEY is not configured on server');
+      const disabled = platformsOff(process.env);
+      const err: any = new Error(disabled ? 'Hosted AI platforms are disabled by the owner' : 'GEMINI_API_KEY is not configured on server');
       err.status = 503;
-      err.code = 'MISSING_API_KEY';
+      err.code = disabled ? 'AI_PLATFORMS_DISABLED' : 'MISSING_API_KEY';
       throw err;
     }
     return new GoogleGenAI({
