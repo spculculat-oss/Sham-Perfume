@@ -50,14 +50,11 @@ function int16FromBase64(b64: string): Int16Array {
 
 function buildLiveWsUrl(voice: string, lang: string, mode: 'perfumer' | 'workspace'): string {
   const base = `${API_BASE}/ws/live`;
-  if (base.startsWith('https://')) {
-    return `wss://${base.slice('https://'.length)}?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}&mode=${mode}`;
-  }
-  if (base.startsWith('http://')) {
-    return `ws://${base.slice('http://'.length)}?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}`;
-  }
+  const query = `?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}&mode=${mode}`;
+  if (base.startsWith('https://')) return `wss://${base.slice('https://'.length)}${query}`;
+  if (base.startsWith('http://')) return `ws://${base.slice('http://'.length)}${query}`;
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${window.location.host}${base}?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}`;
+  return `${proto}//${window.location.host}${base}${query}`;
 }
 
 export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
