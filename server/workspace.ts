@@ -33,6 +33,7 @@ import {
 import { ImageReadError, readImage } from './imageReader';
 import { callEngine, engineStatuses, failureDetail, fastGeminiModel, groundingSources, GEMINI_DEFAULT_MODEL, type EngineFailure, type EngineTurn } from './core/engines';
 import { googleHealth } from './core/googleHealth';
+import { platformsOff } from './core/selfReliance';
 import { liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
 import { asksForSources, hideUnrequestedSources } from '../src/utils/chatSources';
 import { RateLimiter, clientKey } from './core/rateLimit';
@@ -570,7 +571,7 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
   }
 
   const googleLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
-    if (!env.GEMINI_API_KEY?.trim() || searchDisabled) return undefined;
+    if (platformsOff(env) || !env.GEMINI_API_KEY?.trim() || searchDisabled) return undefined;
     const started = Date.now();
     const models = [...new Set([env.GEMINI_SEARCH_MODEL?.trim() || GOOGLE_SEARCH_MODELS[0], ...GOOGLE_SEARCH_MODELS, GEMINI_DEFAULT_MODEL])];
     for (const model of models) {
@@ -742,6 +743,7 @@ async function findImageModel(key: string, not: string, request: typeof fetch): 
  * configured model is gone (404) the account's own model list is asked once for another that draws.
  */
 export async function drawImage(prompt: string, image: string | undefined, { env, fetch: request = fetch, style, aspect, references = [], mask, resolution = '1K', transparent = false, operation = image ? 'edit' : 'generate', signal }: { env: Env; fetch?: typeof fetch; style?: ImageStyleId; aspect?: ImageAspect; references?: string[]; mask?: string; resolution?: '1K' | '2K'; transparent?: boolean; operation?: 'generate' | 'edit' | 'upscale'; signal?: AbortSignal }): Promise<ImageResult> {
+  if (platformsOff(env)) return { failure: 'no_engine', detail: 'No local image-generation engine is configured' };
   if (wantsRealPhoto(prompt)) throw new ReadError(400, 'REAL_PHOTO_REQUIRES_SEARCH', 'Use image search for real photographs');
   const imageProvider = env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase();
   const useNanoBanana3 = imageProvider === 'nano-banana-3' || (!imageProvider && hasNanoBanana3Credentials(env));
