@@ -22,10 +22,10 @@ import controls from '../src/data/owner/controls.json';
 const OFF = { [AI_PLATFORMS_VAR]: 'off' };
 const KEYS = { GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a', DEEPSEEK_API_KEY: 'd', OPENROUTER_API_KEY: 'r', PERPLEXITY_API_KEY: 'p', MANUS_API_KEY: 'm' };
 
-test('the owner\'s platform switch is read (now «تلقائي»: tests/platformsAuto.test.ts); «off» still closes everything', () => {
-  assert.equal(readControls(controls).aiPlatforms, 'auto');
+test('the owner\'s self-reliance switch is the default and closes outside AI platforms', () => {
+  assert.equal(readControls(controls).aiPlatforms, 'off');
   assert.equal(readControls({ aiPlatforms: 'off' }).aiPlatforms, 'off');
-  assert.equal(readControls({}).aiPlatforms, 'on'); // an old file keeps the old behaviour
+  assert.equal(readControls({}).aiPlatforms, 'off');
   assert.ok(platformsOff(OFF));
   assert.ok(!platformsOff({}));
   assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /منصات الذكاء الاصطناعي/.test(r.textAr) && /يقفل المنصات خالص/.test(r.textAr)));
