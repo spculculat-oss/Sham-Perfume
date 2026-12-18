@@ -1,17 +1,229 @@
 {
- "updatedAt": "2026-12-16T15:58:04.574Z",
+ "updatedAt": "2026-12-18T23:51:48.921Z",
  "authors": [
   "s.p.culculat@gmail.com"
  ],
  "checks": {
   "lint": "success",
-  "test": "failure",
-  "build": "skipped",
-  "pages": "skipped",
-  "at": "2026-12-16T15:58:04.574Z",
-  "sha": "9cfc2f0d02f5c468c96399c617905911d70626b8"
+  "test": "success",
+  "build": "success",
+  "pages": "success",
+  "at": "2026-12-18T23:51:48.921Z",
+  "sha": "75955c1758c2f9de81e67d3ab07581f28b7ba378"
  },
  "commits": [
+  {
+   "sha": "ace21bc760826a57d5fd6579cb7115678083318a",
+   "date": "2026-12-19T01:37:56+02:00",
+   "title": "fix: retain encyclopedia fallback when free web search is unavailable",
+   "summary": "",
+   "files": 1,
+   "additions": 20,
+   "deletions": 1,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
+  {
+   "sha": "c33ae0105a8c0941e5632aeabb567a575a410325",
+   "date": "2026-12-19T01:19:41+02:00",
+   "title": "fix: keep public keyless search available for all queries",
+   "summary": "",
+   "files": 1,
+   "additions": 1,
+   "deletions": 1,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
+  {
+   "sha": "7ac7bb6619ee54ba0876bbaba844e6e594f0c588",
+   "date": "2026-12-19T00:16:19+02:00",
+   "title": "test(agent): keep public search available when AI vendors are off",
+   "summary": "",
+   "files": 1,
+   "additions": 1,
+   "deletions": 1,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [
+    {
+     "level": "info",
+     "kind": "tests",
+     "text": "ضاف/حدّث 1 ملف اختبارات"
+    }
+   ],
+   "verdict": "received"
+  },
+  {
+   "sha": "4bce2295dade745e2632464790686b13eb40ac34",
+   "date": "2026-12-19T00:16:17+02:00",
+   "title": "fix(agent): preserve keyless web gateway through agent tools",
+   "summary": "",
+   "files": 1,
+   "additions": 6,
+   "deletions": 6,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
+  {
+   "sha": "0dde06d42fd549f14ef61c6df19028d436050484",
+   "date": "2026-12-19T00:07:17+02:00",
+   "title": "test(voice): assert microphone uses selected Arabic locale",
+   "summary": "",
+   "files": 1,
+   "additions": 1,
+   "deletions": 0,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [
+    {
+     "level": "info",
+     "kind": "tests",
+     "text": "ضاف/حدّث 1 ملف اختبارات"
+    }
+   ],
+   "verdict": "received"
+  },
+  {
+   "sha": "54dcca52c223e18ff8095bd849eab0579d2a08df",
+   "date": "2026-12-19T00:06:46+02:00",
+   "title": "fix(agent): share the process gateway and honor request cancellation",
+   "summary": "",
+   "files": 1,
+   "additions": 5,
+   "deletions": 1,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
+  {
+   "sha": "032ee924c8044c89fabccca07b27f6f44ed13a4a",
+   "date": "2026-12-19T00:06:22+02:00",
+   "title": "test(agent): verify gateway search survives AI platform shutdown",
+   "summary": "",
+   "files": 1,
+   "additions": 1,
+   "deletions": 1,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [
+    {
+     "level": "info",
+     "kind": "tests",
+     "text": "ضاف/حدّث 1 ملف اختبارات"
+    }
+   ],
+   "verdict": "received"
+  },
+  {
+   "sha": "b29b4cb19045aa56a25dc1f6127e5d99406519a8",
+   "date": "2026-12-19T00:06:20+02:00",
+   "title": "fix(agent): use keyless live search through the central gateway",
+   "summary": "",
+   "files": 1,
+   "additions": 1,
+   "deletions": 1,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
+  {
+   "sha": "91baae7bbf82a70a0e5fbfbb07bd2f5ff47f7e8b",
+   "date": "2026-12-19T00:06:01+02:00",
+   "title": "fix(agent): route independent web tools through Sham Internet Gateway",
+   "summary": "",
+   "files": 1,
+   "additions": 3,
+   "deletions": 0,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [
+    {
+     "level": "info",
+     "kind": "tests",
+     "text": "ضاف/حدّث 1 ملف اختبارات"
+    }
+   ],
+   "verdict": "received"
+  },
+  {
+   "sha": "741367c5647d4e31278a925abf6f4325835fcd05",
+   "date": "2026-12-19T00:05:59+02:00",
+   "title": "fix(agent): route independent web tools through Sham Internet Gateway",
+   "summary": "",
+   "files": 1,
+   "additions": 4,
+   "deletions": 2,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
+  {
+   "sha": "4713c12827ec94e9d956bc1e14124db8182146f8",
+   "date": "2026-12-19T00:05:57+02:00",
+   "title": "fix(agent): route independent web tools through Sham Internet Gateway",
+   "summary": "",
+   "files": 1,
+   "additions": 20,
+   "deletions": 24,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
+  {
+   "sha": "b6114bf2d80cf0eb8a2682a139395338e81074b4",
+   "date": "2026-12-19T00:04:18+02:00",
+   "title": "test(voice): cover false English ASR during Arabic speech",
+   "summary": "",
+   "files": 1,
+   "additions": 2,
+   "deletions": 0,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [
+    {
+     "level": "info",
+     "kind": "tests",
+     "text": "ضاف/حدّث 1 ملف اختبارات"
+    }
+   ],
+   "verdict": "received"
+  },
+  {
+   "sha": "81ff8838564e33fc83cc527d8dd5c0a51c3d02a0",
+   "date": "2026-12-19T00:04:15+02:00",
+   "title": "fix(voice): require clear English phrase before switching Arabic session",
+   "summary": "",
+   "files": 1,
+   "additions": 1,
+   "deletions": 1,
+   "added": [],
+   "deleted": [],
+   "modified": 1,
+   "flags": [],
+   "verdict": "received"
+  },
   {
    "sha": "9a32012094b8381c997da901e205ca365ebc98a9",
    "date": "2026-12-12T14:13:42+02:00",
@@ -763,51 +975,22 @@
     }
    ],
    "verdict": "received"
-  },
-  {
-   "sha": "eef70b421e951b5bf6ae05d41e1f15dc0717918f",
-   "date": "2026-10-17T10:20:53+03:00",
-   "title": "feat(ui): enhance product card aesthetics with subtle gradients",
-   "summary": "Apply updated gradient backgrounds and hover animations to product cards in both the catalog and storefront to improve visual appeal and consistency.",
-   "files": 2,
-   "additions": 8,
-   "deletions": 6,
-   "added": [],
-   "deleted": [],
-   "modified": 2,
-   "flags": [],
-   "verdict": "received"
-  },
-  {
-   "sha": "46af362519b1c174cedbb72baebd36920d4e8283",
-   "date": "2026-10-17T09:59:34+03:00",
-   "title": "feat: add sales category charts",
-   "summary": "Integrate Recharts to visualize merchant sales data by category in both the Merchant Portal and Admin Dashboard.",
-   "files": 10,
-   "additions": 2411,
-   "deletions": 261,
-   "added": [
-    "src/components/StoreSalesCategoryChart.tsx",
-    "tests/storeSalesCategoryChart.test.ts"
-   ],
-   "deleted": [],
-   "modified": 8,
-   "flags": [
-    {
-     "level": "info",
-     "kind": "dependency",
-     "text": "مكتبات جديدة: recharts"
-    },
-    {
-     "level": "info",
-     "kind": "tests",
-     "text": "ضاف/حدّث 1 ملف اختبارات"
-    }
-   ],
-   "verdict": "received"
   }
  ],
  "reviewed": [
+  "81ff8838564e33fc83cc527d8dd5c0a51c3d02a0",
+  "b6114bf2d80cf0eb8a2682a139395338e81074b4",
+  "4713c12827ec94e9d956bc1e14124db8182146f8",
+  "741367c5647d4e31278a925abf6f4325835fcd05",
+  "91baae7bbf82a70a0e5fbfbb07bd2f5ff47f7e8b",
+  "b29b4cb19045aa56a25dc1f6127e5d99406519a8",
+  "032ee924c8044c89fabccca07b27f6f44ed13a4a",
+  "54dcca52c223e18ff8095bd849eab0579d2a08df",
+  "0dde06d42fd549f14ef61c6df19028d436050484",
+  "4bce2295dade745e2632464790686b13eb40ac34",
+  "7ac7bb6619ee54ba0876bbaba844e6e594f0c588",
+  "c33ae0105a8c0941e5632aeabb567a575a410325",
+  "ace21bc760826a57d5fd6579cb7115678083318a",
   "cf65f8f226dc12f3128802d2ac34d1535dc4b3a8",
   "f6005103b2c00fafb2cfd3e4d5fa9e57015cd133",
   "93dd27c2abd77121137f72f2c3986fa9c6f61309",
@@ -858,5 +1041,5 @@
   "5e3b1f2d2b244e8b3078bedea92d8f09398bd0af",
   "6271a804f4d5242ab1a01cfed2cbd7cb5b300638"
  ],
- "head": "9cfc2f0d02f5c468c96399c617905911d70626b8"
+ "head": "75955c1758c2f9de81e67d3ab07581f28b7ba378"
 }
