@@ -1,4 +1,5 @@
 import { createHash, createSign } from 'node:crypto';
+import { platformsOff } from './core/selfReliance';
 
 type Env = Record<string, string | undefined>;
 type Resolution = '1K' | '2K' | '4K' | '8K';
@@ -33,6 +34,7 @@ const MODEL = 'gemini-nano-banana-3';
 const tokenCache = new Map<string, { token: string; expiresAt: number }>();
 
 function credentials(env: Env): Credentials | undefined {
+  if (platformsOff(env)) return undefined;
   let service: Record<string, unknown> = {};
   const raw = env.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON?.trim();
   if (raw) {

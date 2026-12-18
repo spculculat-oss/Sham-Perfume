@@ -24,6 +24,7 @@
 import express from 'express';
 import { createHash } from 'node:crypto';
 import { RateLimiter, clientKey } from './core/rateLimit';
+import { platformsOff } from './core/selfReliance';
 import type { ShaheenMemory } from './core/memory';
 import { cleanSayPair, sayKey } from '../src/utils/sayWords';
 import { arabicSpeechText } from '../src/utils/latinToArabic';
@@ -83,7 +84,7 @@ const DIALECT_STYLE: Record<string, string> = {
   maghrebi: 'Moroccan Arabic accent', sudanese: 'Sudanese Arabic accent', yemeni: 'Yemeni Arabic accent', msa: 'clear Modern Standard Arabic',
 };
 
-export const voiceEnabled = (env: Env) => Boolean(env.GEMINI_API_KEY?.trim()) && (env.SHAM_VOICE_ENGINE || '').trim().toLowerCase() !== 'off';
+export const voiceEnabled = (env: Env) => !platformsOff(env) && Boolean(env.GEMINI_API_KEY?.trim()) && (env.SHAM_VOICE_ENGINE || '').trim().toLowerCase() !== 'off';
 export const voiceModel = (env: Env) => (env.SHAM_VOICE_MODEL || '').trim() || 'gemini-3.8-flash-lite-tts';
 export const dailyVoiceLimit = (env: Env) => { const n = Math.floor(Number(env.SHAM_VOICE_DAILY_LIMIT)); return n > 0 ? Math.min(5000, n) : 400; };
 const voiceName = (env: Env, gender: SpeechGender) => (gender === 'female' ? env.SHAM_VOICE_FEMALE : env.SHAM_VOICE_MALE)?.trim() || (gender === 'female' ? 'Sulafat' : 'Achird');

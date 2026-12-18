@@ -22,13 +22,30 @@ import controls from '../src/data/owner/controls.json';
 const OFF = { [AI_PLATFORMS_VAR]: 'off' };
 const KEYS = { GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a', DEEPSEEK_API_KEY: 'd', OPENROUTER_API_KEY: 'r', PERPLEXITY_API_KEY: 'p', MANUS_API_KEY: 'm' };
 
-test('the owner\'s platform switch is read (now «تلقائي»: tests/platformsAuto.test.ts); «off» still closes everything', () => {
-  assert.equal(readControls(controls).aiPlatforms, 'auto');
+test('the owner\'s self-reliance switch is the default and closes outside AI platforms', () => {
+  assert.equal(readControls(controls).aiPlatforms, 'off');
   assert.equal(readControls({ aiPlatforms: 'off' }).aiPlatforms, 'off');
-  assert.equal(readControls({}).aiPlatforms, 'on'); // an old file keeps the old behaviour
+  assert.equal(readControls({}).aiPlatforms, 'off');
   assert.ok(platformsOff(OFF));
   assert.ok(!platformsOff({}));
-  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /منصات الذكاء الاصطناعي/.test(r.textAr) && /يقفل المنصات خالص/.test(r.textAr)));
+  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /منصات الذكاء الاصطناعي/.test(r.textAr) && /لا تُطلب مفاتيح API/.test(r.textAr)));
+});
+
+test('0.0.0.0 is not accepted as an owned local model address', () => {
+  assert.equal(isOwnMachine('http://0.0.0.0:11434/v1'), false);
+});
+
+test('the owner default blocks hosted providers even if deployment keys still exist', async () => {
+  const env: Record<string, string | undefined> = { ...process.env, ...KEYS };
+  assert.equal(env[AI_PLATFORMS_VAR], 'off');
+  assert.ok(engineStatuses(env).filter((s) => s.kind === 'hosted').every((s) => !s.configured));
+  let calls = 0;
+  const fetch = (async () => { calls++; return new Response('{}'); }) as unknown as typeof globalThis.fetch;
+  const reply = await callEngine('openai', 'unused', [{ role: 'user', text: 'hello' }], {
+    env, fetch, signal: AbortSignal.timeout(2000), temperature: 0,
+  });
+  assert.equal(reply, undefined);
+  assert.equal(calls, 0, 'no request leaves Sham even when an old API key remains configured');
 });
 
 test('off: every hosted engine and Manus are closed, whatever keys exist', () => {
@@ -117,7 +134,7 @@ test('off: nothing known → an honest «I am not sure» (200), never a guess or
 
 test('the owner desk can turn the platforms off and on; Shaheen cannot', () => {
   assert.ok('self_reliant' in OWNER_ACTIONS && 'platforms_on' in OWNER_ACTIONS);
-  const on = readControls({});
+  const on = readControls({ aiPlatforms: 'auto' });
   const off = applyOwnerCommand(on, 'self_reliant', undefined, 'owner');
   assert.equal(off.controls.aiPlatforms, 'off');
   assert.ok(off.changed);

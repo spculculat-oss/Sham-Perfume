@@ -12,6 +12,7 @@
  * Visitors never see the vendor's name: errors and statuses are ours.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { platformsOff } from './core/selfReliance';
 
 type Env = Record<string, string | undefined>;
 export type VideoAccess = 'off' | 'owner' | 'everyone';
@@ -24,7 +25,7 @@ export class VideoError extends Error {
 }
 
 export function videoAccess(env: Env): VideoAccess {
-  if (!env.GEMINI_API_KEY?.trim()) return 'off';
+  if (platformsOff(env) || !env.GEMINI_API_KEY?.trim()) return 'off';
   const mode = env.SHAM_VIDEO_ENGINE?.trim().toLowerCase();
   return mode === 'owner' || mode === 'everyone' ? mode : 'off';
 }

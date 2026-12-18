@@ -12,6 +12,7 @@
  * - Server-Sent Events (SSE) real-time progress streaming to both Shaheen UI surfaces.
  */
 import express from 'express';
+import { platformsOff } from './core/selfReliance';
 import {
   GoogleGenAI,
   ThinkingLevel,
@@ -81,6 +82,7 @@ export function scrubVendorText(text: string): string {
 }
 
 export function createAgentAiClient(env: Env = process.env): GoogleGenAI {
+  if (platformsOff(env)) throw new ChatError(503, 'AI_PLATFORMS_DISABLED', 'محركات الذكاء الخارجية مغلقة؛ يلزم تجهيز المحرك المحلي لهذه المهمة.');
   const apiKey = env.GEMINI_API_KEY?.trim();
   if (!apiKey || /^MY_|placeholder/i.test(apiKey)) {
     throw new ChatError(503, 'PROVIDER_NOT_CONFIGURED', 'AI service key is not configured on server');
@@ -1078,8 +1080,8 @@ export async function runShaheenAgent(
     };
   }
 
-  let ai: GoogleGenAI | undefined = options.ai;
-  if (!ai) {
+  let ai: GoogleGenAI | undefined = platformsOff(env) ? undefined : options.ai;
+  if (!ai && !platformsOff(env)) {
     try {
       ai = createAgentAiClient(env);
     } catch {
@@ -1090,7 +1092,8 @@ export async function runShaheenAgent(
     .filter((s) => s.configured && s.id !== 'gemini' && s.id !== 'sham_local')
     .map((s) => s.id as ModelEngineId);
   if (!ai && !configuredSecondary.length) {
-    throw new ChatError(503, 'PROVIDER_NOT_CONFIGURED', 'AI service key is not configured on server');
+    throw new ChatError(503, platformsOff(env) ? 'AI_PLATFORMS_DISABLED' : 'PROVIDER_NOT_CONFIGURED',
+      platformsOff(env) ? 'تم إيقاف محركات الذكاء الخارجية؛ لم يُجهز بديل الوكيل المحلي لهذه المهمة بعد.' : 'AI service key is not configured on server');
   }
   const thinkingLevel = mapThinkingLevel(input.reasoningDepth || (input.agentMode === 'architect' ? 'max' : 'deep'));
   const enableWeb = input.autoWebSearch !== false;

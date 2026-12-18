@@ -4,6 +4,7 @@
  * Nothing is stored or logged — the picture and what was read only pass through.
  */
 import { GEMINI_DEFAULT_MODEL, geminiThinking } from './core/engines';
+import { platformsOff } from './core/selfReliance';
 import { IMAGE_READ_INSTRUCTION, parseImageDataUrl, readingFromModel, type ImageReading } from '../src/utils/imageReading';
 
 type Env = Record<string, string | undefined>;
@@ -19,7 +20,7 @@ export async function readImage(image: unknown, language: string, { env, fetch: 
   const inline = parseImageDataUrl(image);
   if (!inline) throw new ImageReadError(400, 'BAD_IMAGE', 'A png, jpeg or webp image up to 3 MB is required');
   const key = env.GEMINI_API_KEY?.trim();
-  if (!key || env.SHAM_VISION?.trim().toLowerCase() === 'off') throw new ImageReadError(503, 'NO_VISION_ENGINE', 'No image reader is connected');
+  if (platformsOff(env) || !key || env.SHAM_VISION?.trim().toLowerCase() === 'off') throw new ImageReadError(503, 'NO_VISION_ENGINE', 'No local image reader is connected');
   let refused = false;
   for (const model of visionModels(env)) {
     try {

@@ -1,6 +1,7 @@
 import express from 'express';
 import { GoogleGenAI } from '@google/genai';
 import { RateLimiter, clientKey } from './core/rateLimit';
+import { platformsOff } from './core/selfReliance';
 
 export interface GroundedPlace {
   title: string;
@@ -71,10 +72,10 @@ export function createMapsRouter(env: Record<string, string | undefined> = proce
         : 'ar';
 
       const geminiKey = (env.GEMINI_API_KEY || '').trim();
-      if (!geminiKey) {
+      if (platformsOff(env) || !geminiKey) {
         res.status(503).json({
           error: 'Location discovery service is not configured yet.',
-          code: 'NOT_CONFIGURED',
+          code: platformsOff(env) ? 'AI_PLATFORMS_DISABLED' : 'NOT_CONFIGURED',
         });
         return;
       }

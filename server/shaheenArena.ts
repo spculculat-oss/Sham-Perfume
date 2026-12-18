@@ -9,6 +9,7 @@
  * final solution, and tracks real visitor Arena votes (`POST /api/shaheen/arena/vote`).
  */
 import { randomUUID } from 'node:crypto';
+import { platformsOff } from './core/selfReliance';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type {
   AgentArtifact,
@@ -136,6 +137,7 @@ export function extractArtifactsFromText(
 }
 
 function defaultClient(env: Env): GoogleGenAI | undefined {
+  if (platformsOff(env)) return undefined;
   const apiKey = env.GEMINI_API_KEY?.trim();
   if (!apiKey || /^MY_|placeholder/i.test(apiKey)) return undefined;
   return new GoogleGenAI({
@@ -196,13 +198,14 @@ export async function runShaheenArena(
   const ar = input.language === 'ar' || input.language === 'fa';
   const battleId = `arena-${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
 
-  const ai = options.ai || defaultClient(env);
+  const ai = platformsOff(env) ? undefined : options.ai || defaultClient(env);
   const configuredSecondary: ModelEngineId[] = engineStatuses(env)
     .filter((s) => s.configured && s.id !== 'gemini' && s.id !== 'sham_local')
     .map((s) => s.id as ModelEngineId);
 
   if (!ai && !configuredSecondary.length) {
-    throw new ChatError(503, 'PROVIDER_NOT_CONFIGURED', 'AI service key is not configured on server');
+    throw new ChatError(503, platformsOff(env) ? 'AI_PLATFORMS_DISABLED' : 'PROVIDER_NOT_CONFIGURED',
+      platformsOff(env) ? 'تم إيقاف محركات الذكاء الخارجية؛ لم يُجهز بديل الحلبة المحلي بعد.' : 'AI service key is not configured on server');
   }
 
   const labelA = ar ? 'المسار أ · المهندس التنفيذي' : 'Track A · Pragmatic Builder';

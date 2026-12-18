@@ -44,6 +44,52 @@ export function openCompatibleEngine(env: Env) {
 }
 
 /**
+ * Safe readiness probe for a model hosted on this same machine.
+ * It never probes gateways or arbitrary remote URLs, and returns no credentials or response body.
+ */
+export type LocalModelProbe = {
+  status: 'not_configured' | 'blocked_remote' | 'ready' | 'unreachable' | 'unexpected_response';
+  model?: string;
+  latencyMs?: number;
+};
+
+export async function probeLocalModel(options: {
+  env?: Env;
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+} = {}): Promise<LocalModelProbe> {
+  const env = options.env || process.env;
+  const engine = openCompatibleEngine(env);
+  if (!engine || engine.gateway) return { status: 'not_configured' };
+  if (!isOwnMachine(engine.baseUrl)) return { status: 'blocked_remote' };
+
+  const request = options.fetch || fetch;
+  const base = engine.baseUrl.replace(/\/+$/, '');
+  const endpoint = new URL('models', `${base}/`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), Math.max(250, Math.min(options.timeoutMs ?? 2500, 5000)));
+  const started = Date.now();
+  try {
+    const response = await request(endpoint, {
+      method: 'GET',
+      headers: engine.apiKey ? { Authorization: `Bearer ${engine.apiKey}` } : {},
+      // A local server must not redirect this probe to a remote host.
+      redirect: 'manual',
+      signal: controller.signal,
+    });
+    const latencyMs = Date.now() - started;
+    if (!response.ok) return { status: 'unexpected_response', model: engine.model, latencyMs };
+    const payload = await response.json().catch(() => null) as { data?: unknown } | null;
+    if (!payload || !Array.isArray(payload.data)) return { status: 'unexpected_response', model: engine.model, latencyMs };
+    return { status: 'ready', model: engine.model, latencyMs };
+  } catch {
+    return { status: 'unreachable', model: engine.model, latencyMs: Date.now() - started };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
  * Perplexity: since 2026-09-27 its Sonar chat-completions shape is retired; the Agent API (POST /v1/agent) takes
  * `instructions` + `input` items and returns a typed `output` array. A preset (fast…xhigh) brings its own web
  * search; an explicit model id ("vendor/model") gets the web_search tool added.

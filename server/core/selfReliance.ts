@@ -38,6 +38,6 @@ export const platformsAuto = (env: Env = process.env) => platformsMode(env) === 
 export function isOwnMachine(url: string | undefined): boolean {
   try {
     const host = new URL(url || '').hostname.replace(/^\[|\]$/g, '').toLowerCase();
-    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '0.0.0.0' || host.endsWith('.localhost');
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost');
   } catch { return false; }
 }

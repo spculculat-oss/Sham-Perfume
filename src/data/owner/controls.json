@@ -1,11 +1,16 @@
 {
  "version": 1,
- "updatedAt": "2026-10-26T07:18:01.190Z",
+ "updatedAt": "2026-12-18T00:00:00.000Z",
  "frozen": false,
  "paused": [],
  "selfDevelopment": "state",
- "aiPlatforms": "auto",
+ "aiPlatforms": "off",
  "log": [
+  {
+   "at": "2026-12-18T00:00:00.000Z",
+   "action": "self_reliant",
+   "by": "spculculat-oss (تأسيس Sham Core دون مفاتيح أو منصات ذكاء اصطناعي خارجية)"
+  },
   {
    "at": "2026-10-26T07:18:01.190Z",
    "action": "unfreeze",
