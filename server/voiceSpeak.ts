@@ -111,13 +111,13 @@ export function cleanSpeechRequest(body: unknown): SpeechRequest | undefined {
   return { text, language, ...(dialect ? { dialect } : {}), gender: b.gender === 'female' ? 'female' : 'male', ...(mood ? { mood } : {}) };
 }
 
-/** The engine's documented single-speaker form: a short delivery note, a colon, then the exact words. */
+/** Arabic TTS receives only the words to say: no English instruction that could leak into playback. */
 export function speechPrompt(req: SpeechRequest): string {
-  // The delivery note stays in English: written in Arabic, the engine read it aloud (live probe, 2026-11-14).
-  // An Arabic line gets no Latin words left in it (they were said in English mid-sentence: «بيتكلم إنجليزي مع العربي»).
+  // The Arabic text is already normalized for speech; keep the prompt itself Arabic-only so the model cannot
+  // narrate or paraphrase an English delivery instruction before or between the visitor-facing words.
   const text = req.language === 'ar' ? arabicSpeechText(req.text, (req.dialect || 'egyptian') as Dialect) : req.text;
+  if (req.language === 'ar') return text;
   const style = speechStyle(req.language, req.dialect, req.mood);
-  if (req.language === 'ar') return `Say this in a ${style}: ${text}`;
   const languageName = SUPPORTED_LANGUAGES.find(({ code }) => code === req.language)?.name || req.language;
   return `Say this in ${languageName} in a ${style}: ${text}`;
 }

@@ -10,6 +10,7 @@ import { MemoryStore } from '../server/core/store';
 import { emptyMemory } from '../src/utils/shaheenMemory';
 import { anchorPair, applySayWords, cleanSayPair, learnedLine, mergeSayWords, teachingPair } from '../src/utils/sayWords';
 import { speechGroups } from '../src/utils/humanVoice';
+import { arabicSpeechText } from '../src/utils/latinToArabic';
 import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
 
 const VENDOR = /gemini|google|openai|chatgpt|claude|anthropic|deepseek/i;
@@ -42,7 +43,7 @@ test('human voice: on with the server key, off on request; a conversational mode
   const voice = (b: typeof male) => b.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName;
   assert.notEqual(voice(male), voice(female));
   assert.deepEqual(male.generationConfig.responseModalities, ['AUDIO']);
-  assert.match(male.contents[0]!.parts[0]!.text, /Egyptian Arabic accent[^:]*: أهلاً بيك$/, 'a short delivery note, then the words exactly');
+  assert.equal(male.contents[0]!.parts[0]!.text, 'أهلاً بيك', 'Arabic speech sends only the visitor-facing words, with no delivery instruction');
   assert.equal(voiceModels({})[0], voiceModel({}));
   assert.equal(voiceModels({ SHAM_VOICE_MODEL: 'x-tts' }).length, 4, 'the chosen model plus backups');
   assert.equal(voiceModels({}).length, 4, 'four free quotas used in turn');
@@ -207,20 +208,19 @@ test('human voice: server speech accepts every site language and names its targe
     const request = cleanSpeechRequest({ text: 'A short test sentence.', language: code });
     assert.equal(request?.language, code, `${name} request accepted`);
     const prompt = speechPrompt(request!);
-    if (code === 'ar') assert.match(prompt, /Egyptian Arabic accent/);
+    if (code === 'ar') assert.doesNotMatch(prompt, /[A-Za-z]/, 'Arabic prompt contains no English instruction or Latin text');
     else assert.ok(prompt.startsWith(`Say this in ${name} in a `), `${name} is explicit in the prompt`);
   }
 });
 
-test('human voice: an Arabic line reaches the engine with no Latin words left, and the note stays English (never read aloud)', () => {
+test('human voice: Arabic TTS sends only Arabic speech text, with no English instruction that can leak into audio', () => {
   const prompt = speechPrompt({ text: 'الـ top notes فيها bergamot، جرب Ombre Nomade. SKU: LAT-095', language: 'ar', gender: 'male' });
-  assert.match(prompt, /^Say this in a Egyptian Arabic accent/);
-  const said = prompt.slice(prompt.indexOf(': ') + 2);
-  assert.doesNotMatch(said, /[A-Za-z]/, said);
-  assert.match(said, /النوتات العليا/);
-  assert.match(said, /برغموت/);
-  assert.doesNotMatch(said, /095/, 'a product code is for the screen');
-  assert.equal(speechPrompt({ text: 'Try Ombre Nomade', language: 'en', gender: 'male' }).endsWith(': Try Ombre Nomade'), true, 'other languages untouched');
+  assert.doesNotMatch(prompt, /[A-Za-z]/, prompt);
+  assert.match(prompt, /النوتات العليا/);
+  assert.match(prompt, /برغموت/);
+  assert.doesNotMatch(prompt, /095/, 'a product code is for the screen');
+  assert.equal(prompt, arabicSpeechText('الـ top notes فيها bergamot، جرب Ombre Nomade. SKU: LAT-095', 'egyptian'));
+  assert.equal(speechPrompt({ text: 'Try Ombre Nomade', language: 'en', gender: 'male' }).startsWith('Say this in English in a '), true, 'other languages retain their explicit instruction');
 });
 
 test('human voice: a model that says «quota» rests until the time it gave; the next one speaks; all resting → busy with Retry-After', async () => {
