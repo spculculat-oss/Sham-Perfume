@@ -43,7 +43,7 @@ test('human voice: on with the server key, off on request; a conversational mode
   const voice = (b: typeof male) => b.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName;
   assert.notEqual(voice(male), voice(female));
   assert.deepEqual(male.generationConfig.responseModalities, ['AUDIO']);
-  assert.match(male.contents[0]!.parts[0]!.text, /Egyptian Arabic accent[^:]*: أهلاً بيك$/, 'a short delivery note, then the words exactly');
+  assert.equal(male.contents[0]!.parts[0]!.text, 'أهلاً بيك', 'Arabic speech sends only the visitor-facing words, with no delivery instruction');
   assert.equal(voiceModels({})[0], voiceModel({}));
   assert.equal(voiceModels({ SHAM_VOICE_MODEL: 'x-tts' }).length, 4, 'the chosen model plus backups');
   assert.equal(voiceModels({}).length, 4, 'four free quotas used in turn');
