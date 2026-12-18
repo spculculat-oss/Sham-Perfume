@@ -56,6 +56,8 @@ test('after a sentence: words in the other language move the conversation; a bad
   assert.deepEqual(languageAfterSentence({ heard: 'can you recommend oud', current: 'ar', site: 'ar' }), { switchTo: 'en', askAgain: false }, 'a natural short request should switch');
   assert.equal(languageAfterSentence({ heard: 'the mood', current: 'ar', site: 'ar' }).switchTo, undefined, 'a short ambiguous fragment must not switch');
   assert.equal(languageAfterSentence({ heard: 'what is', confidence: 0.92, current: 'ar', site: 'ar' }).switchTo, undefined, 'a short ASR fragment must not flip Arabic speech to English');
+  assert.equal(languageAfterSentence({ heard: 'the best perfume for you', confidence: 0.91, current: 'ar', site: 'ar' }).switchTo, undefined, 'an English-looking ASR hallucination must not flip an Arabic session unless it is a clear spoken request');
+  assert.equal(languageAfterSentence({ heard: 'I want something fresh for the gym', confidence: 0.91, current: 'ar', site: 'ar' }).switchTo, 'en', 'a clear English request still changes the conversation language');
   // Arabic said into the English engine comes back as unsure English words: an Egyptian visitor → Arabic, «say it again».
   assert.deepEqual(languageAfterSentence({ heard: 'is the cool mood', confidence: 0.32, current: 'en', site: 'en', country: 'EG' }), { switchTo: 'ar', askAgain: true });
   assert.equal(languageAfterSentence({ heard: 'is the cool mood', confidence: 0.32, current: 'en', site: 'en', country: 'US', deviceLanguages: ['en-US'] }).switchTo, undefined);
