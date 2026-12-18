@@ -17,9 +17,11 @@ interface LiveVoiceModalProps {
   open: boolean;
   onClose: () => void;
   currentLang: SupportedLanguage;
+  mode?: 'perfumer' | 'workspace';
+  onTranscript?: (line: LiveVoiceTranscript) => void;
 }
 
-interface TranscriptLine {
+export interface LiveVoiceTranscript {
   id: string;
   role: 'user' | 'shahin';
   text: string;
@@ -46,10 +48,10 @@ function int16FromBase64(b64: string): Int16Array {
   return new Int16Array(bytes.buffer);
 }
 
-function buildLiveWsUrl(voice: string, lang: string): string {
+function buildLiveWsUrl(voice: string, lang: string, mode: 'perfumer' | 'workspace'): string {
   const base = `${API_BASE}/ws/live`;
   if (base.startsWith('https://')) {
-    return `wss://${base.slice('https://'.length)}?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}`;
+    return `wss://${base.slice('https://'.length)}?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}&mode=${mode}`;
   }
   if (base.startsWith('http://')) {
     return `ws://${base.slice('http://'.length)}?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}`;
@@ -62,13 +64,16 @@ export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
   open,
   onClose,
   currentLang,
+  mode = 'perfumer',
+  onTranscript,
 }) => {
   const [status, setStatus] = useState<'idle' | 'connecting' | 'connected' | 'error'>('idle');
   const [voice, setVoice] = useState<(typeof VOICES)[number]>('Charon');
   const [muted, setMuted] = useState(false);
   const [textDraft, setTextDraft] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [lines, setLines] = useState<TranscriptLine[]>([]);
+  const [lines, setLines] = useState<LiveVoiceTranscript[]>([]);
+  const linesRef = useRef<LiveVoiceTranscript[]>([]);
 
   const wsRef = useRef<WebSocket | null>(null);
   const mutedRef = useRef(muted);
@@ -173,14 +178,16 @@ export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
   const appendTranscript = useCallback((role: 'user' | 'shahin', text: string) => {
     const clean = text.trim();
     if (!clean) return;
-    setLines((prev) => {
-      const last = prev[prev.length - 1];
-      if (last && last.role === role) {
-        return [...prev.slice(0, -1), { ...last, text: `${last.text} ${clean}` }];
-      }
-      return [...prev, { id: `${Date.now()}-${Math.random()}`, role, text: clean }].slice(-24);
-    });
-  }, []);
+    const prev = linesRef.current;
+    const last = prev[prev.length - 1];
+    const nextLine: LiveVoiceTranscript = last && last.role === role
+      ? { ...last, text: `${last.text} ${clean}` }
+      : { id: `${Date.now()}-${Math.random()}`, role, text: clean };
+    const next = (last && last.role === role ? [...prev.slice(0, -1), nextLine] : [...prev, nextLine]).slice(-24);
+    linesRef.current = next;
+    setLines(next);
+    onTranscript?.(nextLine);
+  }, [onTranscript]);
 
   const startCall = async () => {
     if (isStaticHosting) {
@@ -190,6 +197,7 @@ export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
     }
     stopCall();
     setErrorMsg(null);
+    linesRef.current = [];
     setLines([]);
     setStatus('connecting');
 
@@ -209,7 +217,7 @@ export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
       playCtxRef.current = playCtx;
       nextStartTimeRef.current = playCtx.currentTime;
 
-      const ws = new WebSocket(buildLiveWsUrl(voice, currentLang));
+      const ws = new WebSocket(buildLiveWsUrl(voice, currentLang, mode));
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -314,7 +322,9 @@ export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
             </span>
             <div>
               <h3 className="font-black text-sm sm:text-base">
-                {txt('مكالمة صوتية مباشرة مع الخبير شاهين', 'Live Voice Consultation — Master Shahin')}
+                {mode === 'workspace'
+                  ? txt('محادثة صوتية مباشرة مع شاهين', 'Live voice chat with Shaheen')
+                  : txt('مكالمة صوتية مباشرة مع الخبير شاهين', 'Live Voice Consultation — Master Shahin')}
               </h3>
               <p className="text-[11px] text-amber-300">
                 {status === 'connected'
@@ -409,7 +419,9 @@ export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
             <div className="text-center py-10 text-xs text-stone-500">
               {status === 'connected'
                 ? txt('تحدث الآن عبر الميكروفون… ستظهر ترجمة الحوار هنا لحظياً.', 'Speak into your mic… live transcription appears here.')
-                : txt('اضغط «بدء المكالمة الصوتية» للحديث المباشر مع شاهين عن أي تركيبة.', 'Click "Start Live Call" to speak directly with Shahin about any blend.')}
+                : mode === 'workspace'
+                  ? txt('ابدأ محادثة صوتية عامة مع شاهين، وسيظهر نص الحوار هنا وفي سجل المحادثة.', 'Start a general voice chat with Shaheen; the transcript will appear here and in chat history.')
+                  : txt('اضغط «بدء المكالمة الصوتية» للحديث المباشر مع شاهين عن أي تركيبة.', 'Click "Start Live Call" to speak directly with Shahin about any blend.')}
             </div>
           )}
 
