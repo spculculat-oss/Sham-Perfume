@@ -20,7 +20,9 @@ test('local model probe never contacts a remote model endpoint', async () => {
 test('local model probe checks the local OpenAI-compatible models endpoint without requiring an API key', async () => {
   let requestedUrl = '';
   let authorization: string | null = null;
+  let redirectMode: RequestRedirect | undefined;
   const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
+    redirectMode = init?.redirect;
     requestedUrl = String(input);
     authorization = new Headers(init?.headers).get('authorization');
     return new Response(JSON.stringify({ data: [{ id: 'qwen-local' }] }), {
@@ -35,6 +37,7 @@ test('local model probe checks the local OpenAI-compatible models endpoint witho
   assert.equal(result.model, 'qwen-local');
   assert.match(requestedUrl, /^http:\/\/127\.0\.0\.1:11434\/v1\/models$/);
   assert.equal(authorization, null);
+  assert.equal(redirectMode, 'manual');
 });
 
 test('local model probe reports unreachable without leaking transport errors', async () => {
@@ -45,4 +48,18 @@ test('local model probe reports unreachable without leaking transport errors', a
   });
   assert.equal(result.status, 'unreachable');
   assert.equal(JSON.stringify(result).includes('sensitive'), false);
+});
+
+test('local model probe refuses to follow a local server redirect', async () => {
+  let redirectMode: RequestRedirect | undefined;
+  const fetcher = (async (_input: string | URL | Request, init?: RequestInit) => {
+    redirectMode = init?.redirect;
+    return new Response(null, { status: 302, headers: { location: 'https://example.invalid/models' } });
+  }) as typeof fetch;
+  const result = await probeLocalModel({
+    env: { SHAM_AI_PLATFORMS: 'off', SHAM_LLM_BASE_URL: 'http://127.0.0.1:11434/v1' },
+    fetch: fetcher,
+  });
+  assert.equal(redirectMode, 'manual');
+  assert.equal(result.status, 'unexpected_response');
 });
