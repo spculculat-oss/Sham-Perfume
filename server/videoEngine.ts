@@ -12,6 +12,7 @@
  * Visitors never see the vendor's name: errors and statuses are ours.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { platformsOff } from './core/selfReliance';
 
 type Env = Record<string, string | undefined>;
 export type VideoAccess = 'off' | 'owner' | 'everyone';
