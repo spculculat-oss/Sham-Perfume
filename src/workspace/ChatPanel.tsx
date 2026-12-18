@@ -9,7 +9,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown, ArrowUp, Brain, Check, Code2, Copy, Download, FileText, Globe, Languages,
   Image as ImageIcon, Loader2, PanelRightOpen, Paperclip, Pencil, RotateCcw,
-  Save, Square, Table2, Upload, Volume2, VolumeX, X,
+  Save, Square, Table2, Upload, Volume2, VolumeX, X, PhoneCall,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../types/i18n';
 import { ShaheenMarkdown } from '../components/ShaheenMarkdown';
@@ -35,6 +35,7 @@ import { useSmoothText } from '../hooks/useSmoothText';
 import { useShaheenVoiceMode, type ShaheenVoiceMessage } from '../hooks/useShaheenVoiceMode';
 import { ShaheenVoiceModeButton } from '../components/ShaheenVoiceModeButton';
 import { ShaheenVoiceStage } from '../components/ShaheenVoiceStage';
+import { ShaheenLiveVoiceModal, type LiveVoiceTranscript } from '../components/ShaheenLiveVoiceModal';
 import { askMessages } from '../utils/heardFix';
 import { ShaheenAvatar } from './ShaheenAvatar';
 import {
@@ -131,6 +132,7 @@ export function ChatPanel({
 }) {
   const w = (k: WsKey) => wsText(lang, k);
   const [input, setInput] = useState('');
+  const [liveVoiceOpen, setLiveVoiceOpen] = useState(false);
   // Replies follow the page language by default; the visitor can choose a different language for this workspace.
   const [replyLanguage, setReplyLanguage] = useState<SupportedLanguage>(lang);
   useEffect(() => { setReplyLanguage(lang); }, [lang]);
@@ -600,6 +602,17 @@ export function ChatPanel({
             </select>
           </label>
           <div className="relative" data-testid="ws-voice"><ShaheenVoiceModeButton language={replyLanguage} voice={voice} disabled={!serverReachable()} /></div>
+          <button
+            type="button"
+            onClick={() => setLiveVoiceOpen(true)}
+            title={pickArEn(lang, 'محادثة صوتية مباشرة ثنائية الاتجاه', 'Two-way real-time voice chat')}
+            aria-label={pickArEn(lang, 'محادثة صوتية مباشرة', 'Live voice chat')}
+            data-testid="ws-live-voice-open"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-emerald-600/35 bg-emerald-600/10 px-3 text-[12px] font-semibold text-emerald-700 transition hover:bg-emerald-600/15 cursor-pointer"
+          >
+            <PhoneCall className="h-3.5 w-3.5" />
+            <span>{pickArEn(lang, 'مباشر', 'Live')}</span>
+          </button>
           {busy ? (
             <button
               type="button"
@@ -938,6 +951,18 @@ export function ChatPanel({
           </div>
         </>
       )}
+      <ShaheenLiveVoiceModal
+        open={liveVoiceOpen}
+        onClose={() => setLiveVoiceOpen(false)}
+        currentLang={replyLanguage}
+        mode="workspace"
+        onTranscript={(line: LiveVoiceTranscript) => setItems((prev) => {
+          const role: ChatItem['role'] = line.role === 'user' ? 'user' : 'assistant';
+          const index = prev.findIndex((item) => item.id === line.id);
+          if (index >= 0) return prev.map((item, i) => i === index ? { ...item, role, text: line.text, streaming: false } : item);
+          return [...prev, { id: line.id, role, text: line.text }];
+        })}
+      />
     </div>
   );
 }
