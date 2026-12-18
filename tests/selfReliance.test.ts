@@ -31,6 +31,10 @@ test('the owner\'s self-reliance switch is the default and closes outside AI pla
   assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /منصات الذكاء الاصطناعي/.test(r.textAr) && /لا تُطلب مفاتيح API/.test(r.textAr)));
 });
 
+test('0.0.0.0 is not accepted as an owned local model address', () => {
+  assert.equal(isOwnMachine('http://0.0.0.0:11434/v1'), false);
+});
+
 test('the owner default blocks hosted providers even if deployment keys still exist', async () => {
   const env: Record<string, string | undefined> = { ...process.env, ...KEYS };
   assert.equal(env[AI_PLATFORMS_VAR], 'off');
