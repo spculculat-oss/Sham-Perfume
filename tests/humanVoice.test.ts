@@ -10,6 +10,7 @@ import { MemoryStore } from '../server/core/store';
 import { emptyMemory } from '../src/utils/shaheenMemory';
 import { anchorPair, applySayWords, cleanSayPair, learnedLine, mergeSayWords, teachingPair } from '../src/utils/sayWords';
 import { speechGroups } from '../src/utils/humanVoice';
+import { arabicSpeechText } from '../src/utils/latinToArabic';
 import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
 
 const VENDOR = /gemini|google|openai|chatgpt|claude|anthropic|deepseek/i;
@@ -207,7 +208,7 @@ test('human voice: server speech accepts every site language and names its targe
     const request = cleanSpeechRequest({ text: 'A short test sentence.', language: code });
     assert.equal(request?.language, code, `${name} request accepted`);
     const prompt = speechPrompt(request!);
-    if (code === 'ar') assert.match(prompt, /Egyptian Arabic accent/);
+    if (code === 'ar') assert.doesNotMatch(prompt, /[A-Za-z]/, 'Arabic prompt contains no English instruction or Latin text');
     else assert.ok(prompt.startsWith(`Say this in ${name} in a `), `${name} is explicit in the prompt`);
   }
 });
