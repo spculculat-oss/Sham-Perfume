@@ -81,6 +81,7 @@ export function scrubVendorText(text: string): string {
 }
 
 export function createAgentAiClient(env: Env = process.env): GoogleGenAI {
+  if (platformsOff(env)) throw new ChatError(503, 'AI_PLATFORMS_DISABLED', 'محركات الذكاء الخارجية مغلقة؛ يلزم تجهيز المحرك المحلي لهذه المهمة.');
   const apiKey = env.GEMINI_API_KEY?.trim();
   if (!apiKey || /^MY_|placeholder/i.test(apiKey)) {
     throw new ChatError(503, 'PROVIDER_NOT_CONFIGURED', 'AI service key is not configured on server');
