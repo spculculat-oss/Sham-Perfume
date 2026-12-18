@@ -123,7 +123,7 @@ export function languageAfterSentence({ heard, confidence, current, site, countr
   if (written === 'ar' && current !== 'ar' && !ARABIC_SCRIPT_LANGUAGES.has(current)) {
     return { switchTo: 'ar', askAgain: false };
   }
-  if (written === 'en' && current === 'ar' && (strongEnglish(heard) || clearEnglishVoicePhrase(heard))) {
+  if (written === 'en' && current === 'ar' && clearEnglishVoicePhrase(heard)) {
     return { switchTo: 'en', askAgain: false };
   }
   if (understood >= 2) return { askAgain: false };
