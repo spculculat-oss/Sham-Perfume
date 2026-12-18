@@ -73,6 +73,7 @@ test('after a sentence: words in the other language move the conversation; a bad
 test('the voice hook hears and speaks in the conversation\'s language, and a sound alone never stops or holds Shaheen', () => {
   const hook = readFileSync('src/hooks/useShaheenVoiceMode.ts', 'utf8');
   assert.match(hook, /speechLocaleFor\(talkLanguage, currentStoreCountry\(\), dialect\)/);
+  assert.match(hook, /recognition\.lang = localeRef\.current;/, 'speech recognition must use the selected conversation locale');
   assert.match(hook, /languageAfterSentence\(/);
   assert.match(hook, /watch\.onspeechstart = null;/);
   assert.match(hook, /if \(!candidate\.said\.trim\(\)\) \{ dropCandidate\(\); return; \}/);
