@@ -9,6 +9,7 @@
  * final solution, and tracks real visitor Arena votes (`POST /api/shaheen/arena/vote`).
  */
 import { randomUUID } from 'node:crypto';
+import { platformsOff } from './core/selfReliance';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type {
   AgentArtifact,
