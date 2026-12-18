@@ -45,7 +45,7 @@ export function createNetGate({ env, fetch: request = fetch, lookup, now = Date.
     // Explicit clock lookups are the exception: they stay Google-only so their answer has an auditable path.
     const found = await webSearch(r.q!, languageOf(r.lang), {
       env, fetch: request, ...(lookup ? { lookup } : {}), live,
-      googleOnly: r.googleOnly, keylessOnly: !r.googleOnly && live,
+      googleOnly: r.googleOnly, keylessOnly: !r.googleOnly,
     });
     return { kind: 'search', ...(found.answer ? { answer: found.answer.slice(0, 6000) } : {}), sources: found.results.slice(0, 8), via: found.kind, cached: false, at: new Date(now()).toISOString() };
   };
