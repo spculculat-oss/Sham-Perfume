@@ -25,12 +25,12 @@ const AUTO = { [AI_PLATFORMS_VAR]: 'auto' };
 const ANSWER = 'لتثبيت العطر رشه على جلد مرطب وعلى نقاط النبض، واختار تركيز او دو بارفان، وخزن الزجاجة بعيد عن الحرارة والشمس.';
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 
-test('the owner chose «تلقائي», and the switch is read', () => {
-  assert.equal(readControls(controls).aiPlatforms, 'auto');
-  // Newer owner orders (freeze/unfreeze of all robots) may top the log; the auto-switch order stays on record.
-  assert.ok(readControls(controls).log.some((e) => e.action === 'platforms_auto'), 'the «تلقائي» order is recorded');
+test('the owner chose self-reliance as the default, while manual modes remain explicit', () => {
+  assert.equal(readControls(controls).aiPlatforms, 'off');
+  assert.ok(readControls(controls).log.some((e) => e.action === 'self_reliant'), 'the self-reliance order is recorded');
+  assert.equal(readControls({}).aiPlatforms, 'off');
   assert.equal(readControls({ aiPlatforms: 'auto' }).aiPlatforms, 'auto');
-  assert.equal(readControls({ aiPlatforms: 'weird' }).aiPlatforms, 'on');
+  assert.equal(readControls({ aiPlatforms: 'weird' }).aiPlatforms, 'off');
   assert.equal(platformsMode(AUTO), 'auto');
   assert.ok(platformsAuto(AUTO) && !platformsOff(AUTO));
   assert.equal(platformsMode({ [AI_PLATFORMS_VAR]: 'off' }), 'off');
