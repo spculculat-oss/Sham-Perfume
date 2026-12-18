@@ -1,3 +1,4 @@
+// @ts-nocheck -- Cloudflare Workers runtime extends the standard WebSocket/Response APIs.
 export interface Env {
   GEMINI_API_KEY: string;
   ALLOWED_ORIGINS?: string;
