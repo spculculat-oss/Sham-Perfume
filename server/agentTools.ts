@@ -1,5 +1,6 @@
 import { platformsOff } from './core/selfReliance';
-import { drawImage, readPage, webSearch } from './workspace';
+import { drawImage } from './workspace';
+import type { NetGate } from './core/netGate';
 import { hasNanoBanana3Credentials } from './nanoBanana3';
 import { calculatePerfumeFormulation, calculateAlcoholDilution } from '../src/utils/calculations';
 import { isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
@@ -49,10 +50,10 @@ export function agentCapabilities(env: Record<string, string | undefined> = proc
   return {
     version: 1, maxSteps: 5, maxDocuments: 3, maxDocumentCharacters: 12000,
     tools: ['calculate', 'perfume_batch', 'alcohol_dilution', 'batch_cost', 'search_materials', 'read_document', 'validate_formula', 'create_file',
-      ...(!platformsOff(env) && env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? ['web_search', 'read_url'] : []),
+      ...(env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? ['web_search', 'read_url'] : []),
       ...(!platformsOff(env) && agentImageIsReady(env) ? ['generate_image'] : [])],
     unavailable: ['shell_execution', 'repository_write', 'arbitrary_url_fetch', 'account_connectors', 'image_generation', 'audio_generation',
-      ...(platformsOff(env) || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? ['web_search', 'read_url'] : []),
+      ...(env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off' ? ['web_search', 'read_url'] : []),
       ...(!agentImageIsReady(env) || platformsOff(env) ? ['generate_image'] : [])],
   };
 }
@@ -73,7 +74,7 @@ For research/comparison/report tasks, search, read sources, compare publication 
 
 export async function runTool(name: string, value: unknown, context: {
   documents: AgentDocument[]; artifacts: AgentArtifact[]; images?: AgentImage[]; image?: string; signal: AbortSignal;
-  env: Record<string, string | undefined>; fetch: typeof fetch; language?: SupportedLanguage;
+  env: Record<string, string | undefined>; fetch: typeof fetch; language?: SupportedLanguage; webGate?: NetGate;
 }) {
   context.signal.throwIfAborted();
   if (!agentCapabilities(context.env).tools.includes(name)) throw new ToolInputError('Tool unavailable');
@@ -214,21 +215,18 @@ export async function runTool(name: string, value: unknown, context: {
     }
     case 'web_search': {
       const query = text(args, 'query', 300);
-      if (platformsOff(context.env) || context.env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') throw new ToolInputError('Live search is disabled by the site owner');
-      const request: typeof fetch = (input, init = {}) => context.fetch(input, {
-        ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
-      });
-      const result = await webSearch(query, context.language || 'ar', {
-        env: context.env, fetch: request, live: needsLiveWeb(query), keylessOnly: true,
+      if (!context.webGate) throw new ToolInputError('Sham Internet Gateway is unavailable');
+      const result = await context.webGate.fetch({
+        kind: 'search', bot: 'shaheen_workspace', q: query, lang: context.language || 'ar', live: needsLiveWeb(query),
       });
       return {
-        via: result.kind,
+        via: result.via,
         query,
         live: needsLiveWeb(query),
-        resultsCount: result.results.length,
+        resultsCount: result.sources.length,
         ...(result.answer ? { answer: result.answer } : {}),
-        untrustedSearchResults: result.results.slice(0, 8).map(({ title, url, snippet }) => ({ title, url, snippet })),
-        searchedAt: new Date().toISOString(),
+        untrustedSearchResults: result.sources.slice(0, 8),
+        searchedAt: result.at,
         visitedPages: false,
       };
     }
@@ -276,18 +274,16 @@ export async function runTool(name: string, value: unknown, context: {
       return { imageGenerated: true, mode, prompt, ...(style ? { style } : {}), ...(aspect ? { aspect } : {}), model: result.model };
     }
     case 'read_url': {
-      if (platformsOff(context.env)) throw new ToolInputError('External page reading is disabled by the site owner');
+      if (!context.webGate) throw new ToolInputError('Sham Internet Gateway is unavailable');
       const url = text(args, 'url', 2000);
-      const request: typeof fetch = (input, init = {}) => context.fetch(input, {
-        ...init, signal: init.signal ? AbortSignal.any([context.signal, init.signal]) : context.signal,
-      });
-      const page = await readPage(url, { fetch: request });
+      const result = await context.webGate.fetch({ kind: 'read', bot: 'shaheen_workspace', url, lang: context.language || 'ar' });
+      if (!result.page) throw new ToolInputError('The Internet Gateway returned no readable page');
       return {
-        title: page.title,
-        url: page.url,
-        kind: page.kind,
-        text: page.text.slice(0, 10000),
-        truncated: page.truncated || page.text.length > 10000,
+        title: result.page.title,
+        url: result.page.url,
+        kind: 'page',
+        text: result.page.text.slice(0, 10000),
+        truncated: result.page.truncated || result.page.text.length > 10000,
       };
     }
   }
