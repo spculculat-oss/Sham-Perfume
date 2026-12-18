@@ -31,6 +31,6 @@ test('vision and image generation do not make an outbound request while hosted A
   await assert.rejects(readImage(png, 'ar', { env: OFF, fetch: fetcher }), (error: unknown) =>
     error instanceof ImageReadError && error.code === 'NO_VISION_ENGINE');
   const image = await drawImage('A perfume bottle on a studio table', undefined, { env: OFF, fetch: fetcher });
-  assert.equal(image.failure, 'no_engine');
+  assert.ok('failure' in image && image.failure === 'no_engine');
   assert.equal(calls, 0);
 });
