@@ -1079,8 +1079,8 @@ export async function runShaheenAgent(
     };
   }
 
-  let ai: GoogleGenAI | undefined = options.ai;
-  if (!ai) {
+  let ai: GoogleGenAI | undefined = platformsOff(env) ? undefined : options.ai;
+  if (!ai && !platformsOff(env)) {
     try {
       ai = createAgentAiClient(env);
     } catch {
@@ -1091,7 +1091,8 @@ export async function runShaheenAgent(
     .filter((s) => s.configured && s.id !== 'gemini' && s.id !== 'sham_local')
     .map((s) => s.id as ModelEngineId);
   if (!ai && !configuredSecondary.length) {
-    throw new ChatError(503, 'PROVIDER_NOT_CONFIGURED', 'AI service key is not configured on server');
+    throw new ChatError(503, platformsOff(env) ? 'AI_PLATFORMS_DISABLED' : 'PROVIDER_NOT_CONFIGURED',
+      platformsOff(env) ? 'تم إيقاف محركات الذكاء الخارجية؛ لم يُجهز بديل الوكيل المحلي لهذه المهمة بعد.' : 'AI service key is not configured on server');
   }
   const thinkingLevel = mapThinkingLevel(input.reasoningDepth || (input.agentMode === 'architect' ? 'max' : 'deep'));
   const enableWeb = input.autoWebSearch !== false;
