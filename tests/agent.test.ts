@@ -149,6 +149,9 @@ test('artifacts cannot write files, traverse directories, execute HTML/CSV, or e
 test('autonomous web search is available without API keys and returns safe source links', async () => {
   assert.ok(agentCapabilities({}).tools.includes('web_search'));
   assert.ok(agentCapabilities({}).tools.includes('read_url'));
+  assert.ok(agentCapabilities({ SHAM_AI_PLATFORMS: 'off' }).tools.includes('web_search'), 'turning off AI vendors must not disable the independent public web gateway');
+  assert.ok(agentCapabilities({ SHAM_AI_PLATFORMS: 'off' }).tools.includes('read_url'));
+  assert.ok(!agentCapabilities({ SHAM_AI_PLATFORMS: 'off', SHAM_WORKSPACE_WEB_SEARCH: 'off' }).tools.includes('web_search'));
   const searchRequests: string[] = [];
   let modelCalls = 0;
   const result = await executeAgent(input, [], {
