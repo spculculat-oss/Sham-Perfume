@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from 'node:http';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { platformsOff } from './core/selfReliance';
 
 const LIVE_MODEL = 'gemini-3.8-live';
 const ALLOWED_VOICES = new Set(['Charon', 'Kore', 'Zephyr', 'Puck', 'Fenrir']);
@@ -76,6 +77,11 @@ export function attachLiveVoiceServer(
       }
     };
 
+    if (platformsOff(env)) {
+      sendJson(ws, { type: 'error', code: 'AI_PLATFORMS_DISABLED', message: 'الصوت المباشر المحلي لم يُجهز بعد؛ تم إيقاف الاتصال بمحركات الذكاء الخارجية.' });
+      cleanup();
+      return;
+    }
     const apiKey = (env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
       sendJson(ws, {
