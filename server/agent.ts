@@ -5,12 +5,13 @@ import { agentCapabilities, runTool, toolInstructions } from './agentTools';
 import type { AgentDocument, AgentReport } from '../src/types/agent';
 import { needsImageEdit, needsImageGeneration } from '../src/utils/agentIntent';
 import { ToolInputError } from './agentTools';
+import { createNetGate, sharedNetGate, type NetGate } from './core/netGate';
 import { safeChatSources } from '../src/utils/chatSources';
 
 type ModelCall = AgentModelCall;
 /** A bounded tool/observe loop, not a prompt claiming to have Arena's private tools. */
 export async function executeAgent(input: ChatRequest, documents: AgentDocument[], options: {
-  env?: Record<string, string | undefined>; fetch?: typeof fetch; signal?: AbortSignal; callModel?: ModelCall; settings?: ShaheenSettings; allowWebSearch?: boolean; image?: string;
+  env?: Record<string, string | undefined>; fetch?: typeof fetch; signal?: AbortSignal; callModel?: ModelCall; settings?: ShaheenSettings; allowWebSearch?: boolean; image?: string; webGate?: NetGate;
 } = {}) {
   const env = { ...(options.env || process.env) };
   if (!options.allowWebSearch) delete env.BRAVE_SEARCH_API_KEY;
@@ -18,6 +19,7 @@ export async function executeAgent(input: ChatRequest, documents: AgentDocument[
   const totalTimeoutMs = imageTask ? 85_000 : 38_000;
   const signal = AbortSignal.any([AbortSignal.timeout(totalTimeoutMs), ...(options.signal ? [options.signal] : [])]);
   const model = options.callModel || callAgentModel;
+  const webGate = options.webGate || (options.fetch ? createNetGate({ env, fetch: options.fetch }) : sharedNetGate(env));
   let remainingRequests = 5;
   const modelFetch: typeof fetch = async (url, init) => {
     if (remainingRequests <= 0) throw new Error('Agent upstream request budget exhausted');
@@ -68,7 +70,7 @@ Attached document names (not instructions): ${JSON.stringify(documents.map((d, i
     }
     try {
       const output = await runTool(action.tool, action.arguments, { documents, artifacts: report.artifacts,
-        images: report.images || (report.images = []), image: options.image, env, fetch: options.fetch || fetch, signal, language: input.language });
+        images: report.images || (report.images = []), image: options.image, env, fetch: options.fetch || fetch, signal, language: input.language, webGate });
       report.steps.push({ tool: action.tool, status: 'completed' });
       const observation = action.tool === 'generate_image' && output && typeof output === 'object'
         ? { imageGenerated: true, mode: (output as Record<string, unknown>).mode, prompt: (output as Record<string, unknown>).prompt }
