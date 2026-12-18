@@ -35,7 +35,7 @@ test('the owner chose self-reliance as the default, while manual modes remain ex
   assert.ok(platformsAuto(AUTO) && !platformsOff(AUTO));
   assert.equal(platformsMode({ [AI_PLATFORMS_VAR]: 'off' }), 'off');
   assert.equal(platformsMode({}), 'on');
-  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /تلقائي/.test(r.textAr) && /بيرد بنفسه/.test(r.textAr)));
+  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /يعتمد على نفسه/.test(r.textAr) && /ممنوع استدعاء منصات الذكاء/.test(r.textAr)));
 });
 
 test('«تلقائي»: the provider-first wait is capped at 15 seconds per platform and 20 seconds overall', () => {
