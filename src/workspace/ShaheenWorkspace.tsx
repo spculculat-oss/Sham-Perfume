@@ -35,6 +35,7 @@ import { checkServer, serverReachable, type WsContextFile, type WsStatus } from 
 import type { CodeBlock, Runnable } from './codeBlocks';
 import type { ToolSpec } from '../utils/shaheenToolBuilder';
 import { wsText, type WsKey } from './strings';
+import { pickArEn } from '../لغات/localize';
 
 /** «استوديو شاهين», «بلوكات شاهين» and «مهارات بلندر 3D» load only when opened. */
 const BlocksPanel = lazyWithReload(() => import('./BlocksPanel'));
