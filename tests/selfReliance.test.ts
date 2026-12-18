@@ -31,6 +31,19 @@ test('the owner\'s self-reliance switch is the default and closes outside AI pla
   assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /منصات الذكاء الاصطناعي/.test(r.textAr) && /لا تُطلب مفاتيح API/.test(r.textAr)));
 });
 
+test('the owner default blocks hosted providers even if deployment keys still exist', async () => {
+  const env = { ...process.env, ...KEYS };
+  assert.equal(env[AI_PLATFORMS_VAR], 'off');
+  assert.ok(engineStatuses(env).filter((s) => s.kind === 'hosted').every((s) => !s.configured));
+  let calls = 0;
+  const fetch = (async () => { calls++; return new Response('{}'); }) as unknown as typeof globalThis.fetch;
+  const reply = await callEngine('openai', 'unused', [{ role: 'user', text: 'hello' }], {
+    env, fetch, signal: AbortSignal.timeout(2000), temperature: 0,
+  });
+  assert.equal(reply, undefined);
+  assert.equal(calls, 0, 'no request leaves Sham even when an old API key remains configured');
+});
+
 test('off: every hosted engine and Manus are closed, whatever keys exist', () => {
   const statuses = engineStatuses({ ...KEYS, ...OFF });
   for (const s of statuses.filter((x) => x.kind === 'hosted')) assert.equal(s.configured, false, s.id);
