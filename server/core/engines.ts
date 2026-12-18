@@ -64,7 +64,7 @@ export async function probeLocalModel(options: {
   if (!isOwnMachine(engine.baseUrl)) return { status: 'blocked_remote' };
 
   const request = options.fetch || fetch;
-  const base = engine.baseUrl.replace(/\\/+$/, '');
+  const base = engine.baseUrl.replace(/\/+$/, '');
   const endpoint = new URL('models', `${base}/`);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), Math.max(250, Math.min(options.timeoutMs ?? 2500, 5000)));
