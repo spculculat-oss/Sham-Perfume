@@ -12,6 +12,7 @@
  */
 import express from 'express';
 import { RateLimiter, clientKey } from './core/rateLimit';
+import { platformsOff } from './core/selfReliance';
 import { audioFromReply, SpeechError, VoiceBudget, cleanSpeechRequest, synthesize, voiceEnabled, ModelRest } from './voiceSpeak';
 import type { SupportedLanguage } from '../src/types/i18n';
 
@@ -110,7 +111,7 @@ export function createStudioVoiceRouter(deps: { env?: Env; fetch?: Fetch } = {})
   const speakBudget = new VoiceBudget(300);
   const speakRest = new ModelRest();
 
-  const key = () => env.GEMINI_API_KEY?.trim();
+  const key = () => platformsOff(env) ? '' : env.GEMINI_API_KEY?.trim();
   const off = (flag: string) => (env[flag] || '').trim().toLowerCase() === 'off';
 
   /* ------------------------------------------------- transcription ------------------------------------------------- */
