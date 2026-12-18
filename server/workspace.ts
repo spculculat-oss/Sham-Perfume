@@ -567,7 +567,26 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
       }))) : Promise.resolve([]),
     ]);
     const results = filterFuelIncidentResults(q, combineSearchResults([searx, feeds.flat(), duck]));
-    return results.length ? { results, kind: 'web' } : { results: [], kind: 'encyclopedia' };
+    if (results.length) return { results, kind: 'web' };
+    // Keyless public search can be unavailable for ordinary topics; retain the free encyclopedia
+    // as an explicitly labelled fallback instead of returning an empty result set.
+    if (!live) {
+      const encyclopediaResults: SearchResult[] = [];
+      for (const wiki of [...new Set([language === 'ar' ? 'ar' : language, 'en'])].filter((item) => /^[a-z]{2}$/.test(item))) {
+        try {
+          const url = `https://${wiki}.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=5&origin=*&srsearch=${encodeURIComponent(q)}`;
+          const response = await request(url, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'ShamShaheen/1.0 (+https://spculculat-oss.github.io/Sham-Perfume/)' } });
+          if (!response.ok) continue;
+          const data = await response.json() as { query?: { search?: Array<{ title: string; snippet: string }> } };
+          for (const hit of data.query?.search || []) {
+            encyclopediaResults.push({ title: hit.title, url: `https://${wiki}.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, snippet: decode(hit.snippet.replace(/<[^>]+>/g, '')).trim() });
+          }
+          if (encyclopediaResults.length >= 5) break;
+        } catch { /* try the next language */ }
+      }
+      return { results: encyclopediaResults.slice(0, 8), kind: 'encyclopedia' };
+    }
+    return { results: [], kind: 'encyclopedia' };
   }
 
   const googleLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {

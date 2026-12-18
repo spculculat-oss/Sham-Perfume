@@ -55,7 +55,7 @@ test('agent refuses disabled administration, invalid attachments and invalid sea
 test('agent honors owner shutdown for external search and per-visitor request limits', async () => {
   await withRouter({ repo: repo(), env: { SHAM_AI_PLATFORMS: 'off', BRAVE_SEARCH_API_KEY: 'test', SHAM_SHAHEEN_RATE_PER_MIN: '1' } }, async (url) => {
     const caps = await (await fetch(`${url}/capabilities`)).json();
-    assert.equal(caps.tools.includes('web_search'), false);
+    assert.equal(caps.tools.includes('web_search'), true, 'disabling external AI vendors must leave the independent public web gateway available');
     const first = await fetch(`${url}/chat`, post({ message: 'Compute ten times fifty' }));
     assert.equal(first.status, 503);
     const second = await fetch(`${url}/chat`, post({ message: 'Compute ten times fifty' }));
