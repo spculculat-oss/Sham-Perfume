@@ -32,7 +32,7 @@ test('the owner\'s self-reliance switch is the default and closes outside AI pla
 });
 
 test('the owner default blocks hosted providers even if deployment keys still exist', async () => {
-  const env = { ...process.env, ...KEYS };
+  const env: Record<string, string | undefined> = { ...process.env, ...KEYS };
   assert.equal(env[AI_PLATFORMS_VAR], 'off');
   assert.ok(engineStatuses(env).filter((s) => s.kind === 'hosted').every((s) => !s.configured));
   let calls = 0;
