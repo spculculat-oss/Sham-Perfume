@@ -28,6 +28,17 @@ export interface LiveVoiceTranscript {
 }
 
 const VOICES = ['Charon', 'Kore', 'Zephyr', 'Puck', 'Fenrir'] as const;
+const LIVE_VOICE_BASE = (() => {
+  const raw = import.meta.env?.VITE_LIVE_VOICE_URL;
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  try {
+    const url = new URL(raw.trim());
+    return url.protocol === 'https:' ? url.origin + url.pathname.replace(/\/+$/, '') : '';
+  } catch {
+    return '';
+  }
+})();
+const LIVE_VOICE_REQUIRES_WORKER = Boolean(import.meta.env?.PROD);
 
 function base64FromInt16(int16: Int16Array): string {
   const bytes = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
@@ -49,7 +60,8 @@ function int16FromBase64(b64: string): Int16Array {
 }
 
 function buildLiveWsUrl(voice: string, lang: string, mode: 'perfumer' | 'workspace'): string {
-  const base = `${API_BASE}/ws/live`;
+  const host = LIVE_VOICE_BASE || (LIVE_VOICE_REQUIRES_WORKER ? '' : API_BASE);
+  const base = `${host}/ws/live`;
   const query = `?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}&mode=${mode}`;
   if (base.startsWith('https://')) return `wss://${base.slice('https://'.length)}${query}`;
   if (base.startsWith('http://')) return `ws://${base.slice('http://'.length)}${query}`;
@@ -187,8 +199,11 @@ export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
   }, [onTranscript]);
 
   const startCall = async () => {
-    if (isStaticHosting) {
-      setErrorMsg(txt('المكالمات الصوتية المباشرة غير متاحة في الاستضافة الثابتة.', 'Live voice requires server runtime.'));
+    if (isStaticHosting || (LIVE_VOICE_REQUIRES_WORKER && !LIVE_VOICE_BASE)) {
+      setErrorMsg(txt(
+        'خدمة الصوت المباشر لم تُربط بعد. يلزم ضبط رابط خدمة الصوت قبل بدء المكالمة.',
+        'Live voice is not configured yet. The dedicated voice Worker URL must be set before calling.',
+      ));
       setStatus('error');
       return;
     }
