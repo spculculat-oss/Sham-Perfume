@@ -92,7 +92,8 @@ export function buildEvolutionReport(input: {
       requiresOwnerApproval: true,
     });
   }
-  const weakest = shelves.find((s) => s.strength === 'empty' || s.strength === 'weak');
+  const hasAnyKnowledge = shelves.some((s) => s.lessons > 0);
+  const weakest = shelves.find((s) => s.strength === 'weak' || (hasAnyKnowledge && s.strength === 'empty'));
   if (weakest) {
     add({
       id: 'strengthen-knowledge-shelf',
