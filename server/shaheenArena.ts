@@ -203,7 +203,8 @@ export async function runShaheenArena(
     .map((s) => s.id as ModelEngineId);
 
   if (!ai && !configuredSecondary.length) {
-    throw new ChatError(503, 'PROVIDER_NOT_CONFIGURED', 'AI service key is not configured on server');
+    throw new ChatError(503, platformsOff(env) ? 'AI_PLATFORMS_DISABLED' : 'PROVIDER_NOT_CONFIGURED',
+      platformsOff(env) ? 'تم إيقاف محركات الذكاء الخارجية؛ لم يُجهز بديل الحلبة المحلي بعد.' : 'AI service key is not configured on server');
   }
 
   const labelA = ar ? 'المسار أ · المهندس التنفيذي' : 'Track A · Pragmatic Builder';
