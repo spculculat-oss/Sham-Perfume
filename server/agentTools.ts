@@ -1,6 +1,6 @@
 import { platformsOff } from './core/selfReliance';
 import { drawImage } from './workspace';
-import type { NetGate } from './core/netGate';
+import { createNetGate, type NetGate } from './core/netGate';
 import { hasNanoBanana3Credentials } from './nanoBanana3';
 import { calculatePerfumeFormulation, calculateAlcoholDilution } from '../src/utils/calculations';
 import { isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
@@ -215,9 +215,9 @@ export async function runTool(name: string, value: unknown, context: {
     }
     case 'web_search': {
       const query = text(args, 'query', 300);
-      if (!context.webGate) throw new ToolInputError('Sham Internet Gateway is unavailable');
-      const result = await context.webGate.fetch({
-        kind: 'search', bot: 'shaheen_workspace', q: query, lang: context.language || 'ar', live: true,
+      const gate = context.webGate || createNetGate({ env: context.env, fetch: context.fetch });
+      const result = await gate.fetch({
+        kind: 'search', bot: 'shaheen_workspace', q: query, lang: context.language || 'ar', live: needsLiveWeb(query),
       });
       return {
         via: result.via,
@@ -274,9 +274,9 @@ export async function runTool(name: string, value: unknown, context: {
       return { imageGenerated: true, mode, prompt, ...(style ? { style } : {}), ...(aspect ? { aspect } : {}), model: result.model };
     }
     case 'read_url': {
-      if (!context.webGate) throw new ToolInputError('Sham Internet Gateway is unavailable');
+      const gate = context.webGate || createNetGate({ env: context.env, fetch: context.fetch });
       const url = text(args, 'url', 2000);
-      const result = await context.webGate.fetch({ kind: 'read', bot: 'shaheen_workspace', url, lang: context.language || 'ar' });
+      const result = await gate.fetch({ kind: 'read', bot: 'shaheen_workspace', url, lang: context.language || 'ar' });
       if (!result.page) throw new ToolInputError('The Internet Gateway returned no readable page');
       return {
         title: result.page.title,
