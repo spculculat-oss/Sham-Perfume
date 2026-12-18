@@ -1,6 +1,7 @@
 import express from 'express';
 import { GoogleGenAI, Type } from '@google/genai';
 import { RateLimiter, clientKey } from './core/rateLimit';
+import { platformsOff } from './core/selfReliance';
 
 interface HarmonyNoteInput {
   nameAr?: string;
@@ -18,7 +19,7 @@ export function createAiToolsRouter() {
   // Initialize GoogleGenAI SDK with environment key and required User-Agent
   const getAi = () => {
     const apiKey = process.env.GEMINI_API_KEY?.trim();
-    if (!apiKey) {
+    if (platformsOff(process.env) || !apiKey) {
       const err: any = new Error('GEMINI_API_KEY is not configured on server');
       err.status = 503;
       err.code = 'MISSING_API_KEY';
