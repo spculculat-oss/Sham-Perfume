@@ -5,8 +5,11 @@ import { WebSocketServer, type WebSocket } from 'ws';
 const LIVE_MODEL = 'gemini-3.8-live';
 const ALLOWED_VOICES = new Set(['Charon', 'Kore', 'Zephyr', 'Puck', 'Fenrir']);
 
-function buildLiveSystemInstruction(lang: string): string {
+export function buildLiveSystemInstruction(lang: string, mode: 'perfumer' | 'workspace' = 'perfumer'): string {
   const isAr = lang === 'ar';
+  if (mode === 'workspace') return isAr
+    ? `أنت شاهين، مساعد ذكي عام داخل مساحة محادثة شام. أجب عن أسئلة المستخدم في مختلف المجالات، وليس العطور فقط. افهم السياق السابق، واسأل سؤالاً توضيحياً عند الحاجة. كن دقيقاً وعملياً، وميّز بين الحقائق المؤكدة والتقديرات. لا تدّعِ الوصول إلى معلومات مباشرة أو تنفيذ إجراءات لم تقم بها. تحدث بالعربية المصرية الواضحة ما لم يطلب المستخدم لغة أخرى. لا تذكر أسماء نماذج أو شركات ذكاء اصطناعي؛ هويتك شاهين. اجعل ردودك الصوتية طبيعية ومختصرة، ويمكنك التوقف والاستماع عندما يقاطعك المستخدم.`
+    : `You are Shaheen, the general-purpose conversational assistant in Sham's workspace. Answer across topics, not only perfumery. Use conversation context, ask clarifying questions when needed, be accurate and practical, distinguish verified facts from estimates, and never claim live access or completed actions you do not have. Speak naturally and concisely in the requested language. Do not mention AI model or vendor names; your identity is Shaheen. Support natural turn-taking and interruptions.`;
   return isAr
     ? `أنت «الخبير شاهين»، شيخ العطارين في منصة «صمم عطرك مع شام». تتحدث في مكالمة صوتية مباشرة باللغة العربية الفصيحة الواضحة أو اللهجة البيضاء المفهومة.
 قواعد أساسية:
@@ -89,6 +92,7 @@ export function attachLiveVoiceServer(
 
     let voiceName = 'Charon';
     let lang = 'ar';
+    let mode: 'perfumer' | 'workspace' = 'perfumer';
     try {
       const url = new URL(request.url || '', 'http://localhost');
       const requestedVoice = url.searchParams.get('voice') || 'Charon';
@@ -99,6 +103,7 @@ export function attachLiveVoiceServer(
       if (requestedLang) {
         lang = requestedLang;
       }
+      mode = url.searchParams.get('mode') === 'workspace' ? 'workspace' : 'perfumer';
     } catch {
       // keep defaults
     }
@@ -123,7 +128,7 @@ export function attachLiveVoiceServer(
           },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
-          systemInstruction: buildLiveSystemInstruction(lang),
+          systemInstruction: buildLiveSystemInstruction(lang, mode),
         },
         callbacks: {
           onopen: () => {
