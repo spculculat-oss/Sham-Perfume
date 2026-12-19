@@ -3,7 +3,7 @@ import { IMAGE_CRAFT_INSTRUCTION, IMAGE_HONESTY_INSTRUCTION } from '../src/utils
 import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, isContextFollowUp } from '../src/utils/conversationContext';
 import { compareLegacyContext, createUnifiedConversationContext } from '../src/utils/unifiedConversationContext';
 import { NATURAL_TALK_INSTRUCTION, PRECISE_ANSWER_INSTRUCTION, needInstruction, polishReply } from '../src/utils/naturalTalk';
-import { THINKING_CRAFT_INSTRUCTION } from '../src/utils/thinkingCraft';
+import { DIALOGUE_QUALITY_INSTRUCTION, THINKING_CRAFT_INSTRUCTION, fixReply, needsRevision, profileQuestion, reviewReply, revisionRequest, thinkingHint } from '../src/utils/thinkingCraft';
 import { createResearchSpider } from '../src/utils/researchSpider';
 import { IMAGE_WEB_INSTRUCTION, chatWebAsks, isPictureTalk, stripWebAsks, webFindings } from '../src/utils/imageReading';
 import { replyLanguageFor } from '../src/utils/talkLanguage';
@@ -433,6 +433,8 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
   const requested = settings.allowVisitorChoice ? input.model : 'auto';
   if (requested === 'council') return executeCouncil(input, options, env, settings);
   const style = requested === 'fast' || requested === 'deep' ? requested : input.voice ? 'fast' : undefined;
+  const questionProfile = profileQuestion(input.message, input.conversationHistory.some((turn) => turn.role === 'assistant'));
+  const answerShape = thinkingHint(questionProfile);
   const shopping = isShoppingTurn(input.message, input.conversationHistory);
   const shouldSearch = (requested === 'auto' || requested === 'fast' || requested === 'deep')
     && !shopping && Boolean(researchQueries(input.message, input.language));
@@ -448,6 +450,7 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
   const candidates = health ? health.order(wanted) : wanted;
   if (!candidates.length) throw new ChatError(503, 'PROVIDER_NOT_CONFIGURED', 'No API key configured for the requested provider');
   // Vercel functions stop at 60 s: keep the whole failover chain inside that.
+  const startedAt = Date.now();
   const total = AbortSignal.any([AbortSignal.timeout(options.totalTimeoutMs ?? 50000), ...(options.signal ? [options.signal] : [])]);
   // Questions about news get the real headlines Shaheen collected (every 12 h) instead of invented ones.
   // «علم البيع»: a buying conversation tells the engine how this visitor should be spoken to (his style, motive…).
@@ -463,6 +466,7 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
     live = liveWebBlock(found, today, input.language);
   }
   const instruction = systemInstruction(input.language, settings.instructions, style, input) + PRECISE_ANSWER_INSTRUCTION
+    + `\n${DIALOGUE_QUALITY_INSTRUCTION}${answerShape ? `\n\nشكل الإجابة المناسب لهذا السؤال:\n${answerShape}` : ''}`
     + needInstruction(input.message, { answered: input.conversationHistory.some((turn) => turn.role === 'assistant') }) + (liveAsk ? live : await newsContext(input.message, input.language, env).catch(() => ''))
     + await supervisorGuidance('shaheen_chat', env).catch(() => '') + (shopping ? `\n${shoppingBrief(input.message, input.conversationHistory, input.language)}` : '');
   // «شاهين ابن الناس»: an upset, formal, older or foreign visitor is spoken to accordingly; a complaint is cleaned.
@@ -541,10 +545,27 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
         }
         health?.ok(provider);
         const polished = complaint ? polishRelations(reply.trim()) : shopping ? polishSale(reply.trim()) : reply.trim();
-        const citationCleaned = hideUnrequestedSources(polished);
+        const initialReview = reviewReply(input.message, polished, questionProfile);
+        let checkedReply = fixReply(polished);
+        // Deep mode gets one bounded rewrite only when the quality checklist finds a real structural miss.
+        // Machine-readable formula/tool/media payloads are kept byte-for-byte; never risk damaging an action card.
+        const hasStructuredPayload = /```\\s*sham-(?:formula|tool|media|image|video)\\b/i.test(checkedReply);
+        if (style === 'deep' && needsRevision(initialReview) && !hasStructuredPayload && !signal.aborted && Date.now() - startedAt < 42_000) {
+          const revised = await callEngine(provider, fullInstruction, [{ role: 'user', text: revisionRequest(turns[turns.length - 1]!.text, checkedReply, initialReview) }], {
+            env, fetch: options.fetch, signal, temperature: 0.2, model,
+            maxTokens: Math.min(maxTokens, 4096), maxChars: 24000,
+          }).catch(() => undefined);
+          if (typeof revised === 'string' && revised.trim()) {
+            const candidate = fixReply(revised.trim());
+            const remaining = reviewReply(input.message, candidate, questionProfile).filter((note) => note.severity === 'revise').length;
+            const original = initialReview.filter((note) => note.severity === 'revise').length;
+            if (remaining < original) checkedReply = candidate;
+          }
+        }
+        const citationCleaned = hideUnrequestedSources(checkedReply);
         // A live answer always shows where it came from (today's news without its links is not checkable).
         const answer = asksForSources(input.message) || ((liveAsk || searched) && sources.length) ? appendRequestedSources(citationCleaned, sources.slice(0, 5), input.language)
-          : provider === 'perplexity' ? citationCleaned : polished;
+          : provider === 'perplexity' ? citationCleaned : checkedReply;
         return { outcome: 'ok', value: { reply: answer, mode: requested, ...(sources.length ? { sources } : {}), engine: { id: provider, provider, name: ENGINE_INFO[provider].name,
           badge: ENGINE_INFO[provider].name, model, accentColor: ENGINE_INFO[provider].color } } };
       }

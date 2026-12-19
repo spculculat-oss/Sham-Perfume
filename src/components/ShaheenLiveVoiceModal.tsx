@@ -1,455 +1,268 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Loader2,
-  Mic,
-  MicOff,
-  Phone,
-  PhoneOff,
-  Send,
-  Volume2,
-  X,
-} from 'lucide-react';
-import { SupportedLanguage } from '../types/i18n';
-import { API_BASE, isStaticHosting } from '../utils/api';
-import { pickArEn } from '../لغات/localize';
+import { Loader2, Mic, MicOff, PhoneOff, Send, Volume2, X } from 'lucide-react';
+import type { SupportedLanguage } from '../types/i18n';
+import { apiUrl, isStaticHosting } from '../utils/api';
+import { getSessionToken } from '../community/api';
 
-interface LiveVoiceModalProps {
-  open: boolean;
-  onClose: () => void;
-  currentLang: SupportedLanguage;
+interface LiveVoiceModalProps { open: boolean; onClose: () => void; currentLang: SupportedLanguage }
+type CallState = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'reconnecting' | 'error';
+type TranscriptLine = { id: string; role: 'user' | 'shahin'; text: string };
+type SessionResponse = { clientSecret?: string; model?: string; code?: string };
+
+const words = (lang: SupportedLanguage) => {
+  const ar = lang === 'ar';
+  return {
+    title: ar ? 'شاهين AI — محادثة مباشرة' : 'SHAHIN AI — Live conversation',
+    start: ar ? 'ابدأ المكالمة' : 'Start conversation',
+    end: ar ? 'إنهاء المكالمة' : 'End conversation',
+    mute: ar ? 'كتم الميكروفون' : 'Mute microphone',
+    unmute: ar ? 'تشغيل الميكروفون' : 'Unmute microphone',
+    interrupt: ar ? 'أوقف الرد الصوتي' : 'Interrupt spoken reply',
+    placeholder: ar ? 'اكتب رسالة لشاهين…' : 'Type a message to Shahin…',
+    send: ar ? 'إرسال' : 'Send',
+    retry: ar ? 'إعادة الاتصال' : 'Retry connection',
+    consent: ar
+      ? 'أوافق على إرسال صوتي لخدمة المحادثة المباشرة لمعالجته. لا يحفظ شام ملف الصوت أو نص المحادثة في حسابي من هذه الواجهة.'
+      : 'I agree to send my audio to the live conversation service for processing. Sham does not save the audio file or transcript to my account from this interface.',
+    states: ar
+      ? { idle: 'جاهز', connecting: 'جارٍ الاتصال…', listening: 'شاهين بيسمعك', thinking: 'شاهين بيفكر…', speaking: 'شاهين بيتكلم', reconnecting: 'الاتصال انقطع؛ أعد المحاولة', error: 'تعذر تشغيل المكالمة' }
+      : { idle: 'Ready', connecting: 'Connecting…', listening: 'Shahin is listening', thinking: 'Shahin is thinking…', speaking: 'Shahin is speaking', reconnecting: 'Connection lost; try again', error: 'Could not start the call' },
+    errors: ar
+      ? { member: 'سجّل الدخول أولًا لاستخدام شاهين الصوتي.', missing: 'خدمة الصوت المباشر غير مهيأة على الخادم حاليًا.', limit: 'وصلت إلى حد جلسات الصوت لهذا الوقت. حاول لاحقًا.', generic: 'تعذر بدء المحادثة الصوتية. حاول مرة أخرى بعد قليل.', mic: 'اسمح باستخدام الميكروفون ثم حاول مرة أخرى.', unsupported: 'المتصفح لا يدعم الاتصال الصوتي المباشر.' }
+      : { member: 'Sign in to use live Shahin voice.', missing: 'Live voice is not configured on the server.', limit: 'You have reached the live voice session limit. Please try again later.', generic: 'Could not start the live conversation. Please try again.', mic: 'Allow microphone access, then try again.', unsupported: 'This browser does not support live voice calls.' },
+  };
+};
+
+function apiErrorMessage(code: string | undefined, lang: SupportedLanguage, fallback: string): string {
+  if (code === 'MEMBER_REQUIRED') return words(lang).errors.member;
+  if (code === 'VOICE_NOT_CONFIGURED') return words(lang).errors.missing;
+  if (code === 'VOICE_SESSION_LIMIT') return words(lang).errors.limit;
+  return fallback;
 }
 
-interface TranscriptLine {
-  id: string;
-  role: 'user' | 'shahin';
-  text: string;
-}
-
-const VOICES = ['Charon', 'Kore', 'Zephyr', 'Puck', 'Fenrir'] as const;
-
-function base64FromInt16(int16: Int16Array): string {
-  const bytes = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
-  let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
-}
-
-function int16FromBase64(b64: string): Int16Array {
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    bytes[i] = bin.charCodeAt(i);
-  }
-  return new Int16Array(bytes.buffer);
-}
-
-function buildLiveWsUrl(voice: string, lang: string): string {
-  const base = `${API_BASE}/ws/live`;
-  if (base.startsWith('https://')) {
-    return `wss://${base.slice('https://'.length)}?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}`;
-  }
-  if (base.startsWith('http://')) {
-    return `ws://${base.slice('http://'.length)}?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}`;
-  }
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${window.location.host}${base}?voice=${encodeURIComponent(voice)}&lang=${encodeURIComponent(lang)}`;
-}
-
-export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({
-  open,
-  onClose,
-  currentLang,
-}) => {
-  const [status, setStatus] = useState<'idle' | 'connecting' | 'connected' | 'error'>('idle');
-  const [voice, setVoice] = useState<(typeof VOICES)[number]>('Charon');
+export const ShaheenLiveVoiceModal: React.FC<LiveVoiceModalProps> = ({ open, onClose, currentLang }) => {
+  const t = words(currentLang);
+  const [state, setState] = useState<CallState>('idle');
   const [muted, setMuted] = useState(false);
-  const [textDraft, setTextDraft] = useState('');
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [consented, setConsented] = useState(false);
+  const [volume, setVolume] = useState(0.85);
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
   const [lines, setLines] = useState<TranscriptLine[]>([]);
-
-  const wsRef = useRef<WebSocket | null>(null);
-  const mutedRef = useRef(muted);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const peerRef = useRef<RTCPeerConnection | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const channelRef = useRef<RTCDataChannel | null>(null);
+  const generationRef = useRef(0);
+  const mutedRef = useRef(false);
   mutedRef.current = muted;
 
-  const micCtxRef = useRef<AudioContext | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const processorRef = useRef<ScriptProcessorNode | null>(null);
-
-  const playCtxRef = useRef<AudioContext | null>(null);
-  const nextStartTimeRef = useRef<number>(0);
-  const activeSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
-
-  const txt = (ar: string, en: string) => pickArEn(currentLang, ar, en);
-
-  const clearPlaybackQueue = useCallback(() => {
-    for (const src of activeSourcesRef.current) {
-      try {
-        src.stop();
-        src.disconnect();
-      } catch {
-        // ignore
-      }
-    }
-    activeSourcesRef.current.clear();
-    if (playCtxRef.current) {
-      nextStartTimeRef.current = playCtxRef.current.currentTime;
-    } else {
-      nextStartTimeRef.current = 0;
-    }
+  const release = useCallback(() => {
+    generationRef.current += 1;
+    channelRef.current?.close();
+    channelRef.current = null;
+    peerRef.current?.getSenders().forEach((sender) => { try { sender.track?.stop(); } catch { /* already stopped */ } });
+    peerRef.current?.close();
+    peerRef.current = null;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (audioRef.current) audioRef.current.srcObject = null;
+    setMuted(false);
+    setState('idle');
   }, []);
 
-  const stopCall = useCallback(() => {
-    clearPlaybackQueue();
-    if (processorRef.current) {
-      processorRef.current.disconnect();
-      processorRef.current.onaudioprocess = null;
-      processorRef.current = null;
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    if (micCtxRef.current) {
-      void micCtxRef.current.close().catch(() => {});
-      micCtxRef.current = null;
-    }
-    if (playCtxRef.current) {
-      void playCtxRef.current.close().catch(() => {});
-      playCtxRef.current = null;
-    }
-    if (wsRef.current) {
-      try {
-        wsRef.current.close();
-      } catch {
-        // ignore
-      }
-      wsRef.current = null;
-    }
-    setStatus('idle');
-  }, [clearPlaybackQueue]);
+  useEffect(() => () => release(), [release]);
+  useEffect(() => { if (!open) release(); }, [open, release]);
+  useEffect(() => { if (audioRef.current) audioRef.current.volume = volume; }, [volume]);
 
-  useEffect(() => {
-    if (!open) {
-      stopCall();
-    }
-  }, [open, stopCall]);
-
-  useEffect(() => () => stopCall(), [stopCall]);
-
-  const schedulePcm24k = useCallback((b64: string) => {
-    const playCtx = playCtxRef.current;
-    if (!playCtx) return;
-    if (playCtx.state === 'suspended') void playCtx.resume();
-
-    const int16 = int16FromBase64(b64);
-    if (int16.length === 0) return;
-
-    const float32 = new Float32Array(int16.length);
-    for (let i = 0; i < int16.length; i++) {
-      float32[i] = int16[i] / 32768;
-    }
-
-    const buffer = playCtx.createBuffer(1, float32.length, 24000);
-    buffer.copyToChannel(float32, 0);
-
-    const src = playCtx.createBufferSource();
-    src.buffer = buffer;
-    src.connect(playCtx.destination);
-
-    const now = playCtx.currentTime;
-    const startAt = Math.max(now, nextStartTimeRef.current);
-    nextStartTimeRef.current = startAt + buffer.duration;
-
-    activeSourcesRef.current.add(src);
-    src.onended = () => {
-      activeSourcesRef.current.delete(src);
-    };
-    src.start(startAt);
-  }, []);
-
-  const appendTranscript = useCallback((role: 'user' | 'shahin', text: string) => {
-    const clean = text.trim();
-    if (!clean) return;
-    setLines((prev) => {
-      const last = prev[prev.length - 1];
-      if (last && last.role === role) {
-        return [...prev.slice(0, -1), { ...last, text: `${last.text} ${clean}` }];
-      }
-      return [...prev, { id: `${Date.now()}-${Math.random()}`, role, text: clean }].slice(-24);
+  const appendTranscript = useCallback((role: TranscriptLine['role'], id: string, text: string, append = false) => {
+    if (!text) return;
+    setLines((previous) => {
+      const index = previous.findIndex((line) => line.id === id && line.role === role);
+      if (index < 0) return [...previous, { id, role, text }].slice(-60);
+      return previous.map((line, i) => i === index ? { ...line, text: append ? line.text + text : text } : line);
     });
   }, []);
 
-  const startCall = async () => {
-    if (isStaticHosting) {
-      setErrorMsg(txt('المكالمات الصوتية المباشرة غير متاحة في الاستضافة الثابتة.', 'Live voice requires server runtime.'));
-      setStatus('error');
+  const onRealtimeEvent = useCallback((raw: MessageEvent<string>) => {
+    let event: Record<string, unknown>;
+    try { event = JSON.parse(raw.data) as Record<string, unknown>; } catch { return; }
+    const type = String(event.type || '');
+    if (type === 'input_audio_buffer.speech_started') { setState('listening'); return; }
+    if (type === 'response.created') { setState('thinking'); return; }
+    if (type === 'output_audio_buffer.started') { setState('speaking'); return; }
+    if (type === 'output_audio_buffer.stopped' || type === 'response.done') { setState('listening'); return; }
+    if (type === 'conversation.item.input_audio_transcription.completed') {
+      const item = String(event.item_id || `user-${Date.now()}`);
+      appendTranscript('user', item, String(event.transcript || ''));
+      setState('thinking');
       return;
     }
-    stopCall();
-    setErrorMsg(null);
+    if (type === 'response.output_audio_transcript.delta') {
+      const item = String(event.item_id || event.response_id || 'assistant-live');
+      appendTranscript('shahin', item, String(event.delta || ''), true);
+      return;
+    }
+    if (type === 'response.output_audio_transcript.done') {
+      const item = String(event.item_id || event.response_id || 'assistant-live');
+      appendTranscript('shahin', item, String(event.transcript || ''));
+      return;
+    }
+    if (type === 'error') {
+      const detail = event.error && typeof event.error === 'object' ? event.error as { code?: unknown } : undefined;
+      setError(apiErrorMessage(String(detail?.code || ''), currentLang, t.errors.generic));
+      setState('error');
+    }
+  }, [appendTranscript, currentLang, t.errors.generic]);
+
+  const startCall = useCallback(async () => {
+    if (isStaticHosting) { setError(t.errors.generic); setState('error'); return; }
+    if (!consented) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined') {
+      setError(t.errors.unsupported); setState('error'); return;
+    }
+    const token = getSessionToken();
+    if (!token) {
+      setError(t.errors.member);
+      setState('error');
+      onClose();
+      window.dispatchEvent(new Event('sham-require-auth'));
+      return;
+    }
+    release();
+    const generation = generationRef.current;
+    setError('');
     setLines([]);
-    setStatus('connecting');
-
+    setState('connecting');
+    let localStream: MediaStream | undefined;
+    let peer: RTCPeerConnection | undefined;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-        },
+      // Request permission in the user's click handler. No audio is kept by this component.
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (generation !== generationRef.current) { localStream.getTracks().forEach((track) => track.stop()); return; }
+      streamRef.current = localStream;
+      const response = await fetch(apiUrl('/api/voice/live/session'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ language: currentLang }),
+        cache: 'no-store',
       });
-      streamRef.current = stream;
+      const session = await response.json().catch(() => ({})) as SessionResponse;
+      if (!response.ok || !session.clientSecret || !session.model) {
+        if (response.status === 401) { onClose(); window.dispatchEvent(new Event('sham-require-auth')); }
+        throw new Error(apiErrorMessage(session.code, currentLang, t.errors.generic));
+      }
+      if (generation !== generationRef.current) return;
 
-      const micCtx = new AudioContext({ sampleRate: 16000 });
-      const playCtx = new AudioContext({ sampleRate: 24000 });
-      micCtxRef.current = micCtx;
-      playCtxRef.current = playCtx;
-      nextStartTimeRef.current = playCtx.currentTime;
-
-      const ws = new WebSocket(buildLiveWsUrl(voice, currentLang));
-      wsRef.current = ws;
-
-      ws.onopen = () => {
-        const source = micCtx.createMediaStreamSource(stream);
-        const processor = micCtx.createScriptProcessor(4096, 1, 1);
-        processorRef.current = processor;
-
-        processor.onaudioprocess = (ev) => {
-          const socket = wsRef.current;
-          if (!socket || socket.readyState !== WebSocket.OPEN || mutedRef.current) return;
-          const input = ev.inputBuffer.getChannelData(0);
-          const int16 = new Int16Array(input.length);
-          for (let i = 0; i < input.length; i++) {
-            const s = Math.max(-1, Math.min(1, input[i]));
-            int16[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-          }
-          socket.send(JSON.stringify({ type: 'audio', data: base64FromInt16(int16) }));
-        };
-
-        source.connect(processor);
-        processor.connect(micCtx.destination);
-      };
-
-      ws.onmessage = (ev) => {
-        try {
-          const msg = JSON.parse(String(ev.data)) as {
-            type?: string;
-            data?: string;
-            text?: string;
-            message?: string;
-          };
-          if (msg.type === 'ready') {
-            setStatus('connected');
-          } else if (msg.type === 'audio' && msg.data) {
-            schedulePcm24k(msg.data);
-          } else if (msg.type === 'interrupted') {
-            clearPlaybackQueue();
-          } else if (msg.type === 'inputTranscript' && msg.text) {
-            appendTranscript('user', msg.text);
-          } else if (msg.type === 'outputTranscript' && msg.text) {
-            appendTranscript('shahin', msg.text);
-          } else if (msg.type === 'error') {
-            setErrorMsg(msg.message || txt('حدث خطأ في الاتصال الصوتي', 'Voice connection error'));
-            setStatus('error');
-          }
-        } catch {
-          // ignore malformed server frame
+      peer = new RTCPeerConnection();
+      peerRef.current = peer;
+      peer.ontrack = (event) => {
+        const audio = audioRef.current;
+        if (audio && event.streams[0]) {
+          audio.srcObject = event.streams[0];
+          void audio.play().catch(() => setError(t.errors.generic));
         }
       };
-
-      ws.onerror = () => {
-        setErrorMsg(txt('تعذر إتمام اتصال الصوت المباشر.', 'Live voice connection failed.'));
-        setStatus('error');
+      peer.onconnectionstatechange = () => {
+        if (peer?.connectionState === 'connected') setState('listening');
+        else if (peer?.connectionState === 'disconnected' || peer?.connectionState === 'failed') {
+          setState('reconnecting');
+          setError(t.states.reconnecting);
+        }
       };
+      localStream.getAudioTracks().forEach((track) => { track.enabled = !mutedRef.current; peer!.addTrack(track, localStream!); });
+      const channel = peer.createDataChannel('oai-events');
+      channelRef.current = channel;
+      channel.addEventListener('message', onRealtimeEvent as EventListener);
 
-      ws.onclose = () => {
-        setStatus((prev) => (prev === 'error' ? 'error' : 'idle'));
-      };
-    } catch {
-      setErrorMsg(txt('يرجى السماح بالوصول إلى الميكروفون لبدء المكالمة.', 'Please allow microphone access to start the call.'));
-      setStatus('error');
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      const sdpResponse = await fetch(`https://api.openai.com/v1/realtime/calls?model=${encodeURIComponent(session.model)}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session.clientSecret}`, 'Content-Type': 'application/sdp' },
+        body: offer.sdp,
+      });
+      if (!sdpResponse.ok) throw new Error(t.errors.generic);
+      const answer = await sdpResponse.text();
+      if (generation !== generationRef.current) return;
+      await peer.setRemoteDescription({ type: 'answer', sdp: answer });
+    } catch (cause) {
+      localStream?.getTracks().forEach((track) => track.stop());
+      peer?.close();
+      if (peerRef.current === peer) peerRef.current = null;
+      streamRef.current = null;
+      channelRef.current?.close();
+      channelRef.current = null;
+      const message = cause instanceof Error && cause.message ? cause.message : t.errors.generic;
+      if (/permission|denied|notallowed/i.test(message)) setError(t.errors.mic);
+      else setError(message);
+      setState('error');
     }
-  };
+  }, [consented, currentLang, onClose, onRealtimeEvent, release, t.errors.generic, t.errors.member, t.errors.mic, t.errors.unsupported, t.states.reconnecting]);
+
+  const sendText = useCallback((event: React.FormEvent) => {
+    event.preventDefault();
+    const text = draft.trim();
+    const channel = channelRef.current;
+    if (!text || channel?.readyState !== 'open') return;
+    const id = `typed-${Date.now()}`;
+    appendTranscript('user', id, text);
+    channel.send(JSON.stringify({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text }] } }));
+    channel.send(JSON.stringify({ type: 'response.create', response: { output_modalities: ['audio', 'text'] } }));
+    setDraft('');
+    setState('thinking');
+  }, [appendTranscript, draft]);
 
   const toggleMute = () => {
-    setMuted((prev) => {
-      const next = !prev;
-      if (next && wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: 'audioStreamEnd' }));
-      }
-      return next;
-    });
+    const next = !muted;
+    setMuted(next);
+    streamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !next; });
+  };
+  const interrupt = () => {
+    if (channelRef.current?.readyState === 'open') {
+      channelRef.current.send(JSON.stringify({ type: 'response.cancel' }));
+      channelRef.current.send(JSON.stringify({ type: 'output_audio_buffer.clear' }));
+    }
+    if (audioRef.current) audioRef.current.pause();
+    setState('listening');
   };
 
-  const sendLiveText = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = textDraft.trim();
-    if (!clean || wsRef.current?.readyState !== WebSocket.OPEN) return;
-    wsRef.current.send(JSON.stringify({ type: 'text', text: clean }));
-    appendTranscript('user', clean);
-    setTextDraft('');
+  const retryCall = () => {
+    release();
+    window.setTimeout(() => { void startCall(); }, 0);
   };
 
   if (!open) return null;
-
+  const stateLabel = t.states[state];
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={() => {
-        stopCall();
-        onClose();
-      }}
-    >
-      <div
-        className="w-full max-w-xl rounded-3xl bg-white border border-stone-200 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="px-5 py-4 bg-stone-900 text-white flex items-center justify-between border-b border-stone-800">
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-2xl bg-amber-600 text-white flex items-center justify-center">
-              <Volume2 className="w-5 h-5" />
-            </span>
-            <div>
-              <h3 className="font-black text-sm sm:text-base">
-                {txt('مكالمة صوتية مباشرة مع الخبير شاهين', 'Live Voice Consultation — Master Shahin')}
-              </h3>
-              <p className="text-[11px] text-amber-300">
-                {status === 'connected'
-                  ? txt('متصل الآن · تحدث بحرية ويمكنك مقاطعة شاهين في أي لحظة', 'Connected · Speak naturally anytime')
-                  : status === 'connecting'
-                  ? txt('جاري فتح الخط الصوتي المباشر…', 'Opening real-time voice channel…')
-                  : txt('محادثة صوتية ثنائية الاتجاه في الزمن الحقيقي', 'Two-way real-time voice dialogue')}
-              </p>
-            </div>
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="shahin-live-title" dir={currentLang === 'ar' ? 'rtl' : 'ltr'} className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-amber-200 bg-white shadow-2xl">
+        <header className="flex items-center justify-between gap-3 border-b border-stone-200 bg-stone-950 px-4 py-3 text-white">
+          <div><h2 id="shahin-live-title" className="font-black text-amber-200">{t.title}</h2><p role="status" className="mt-1 text-xs text-stone-300">{stateLabel}</p></div>
+          <button type="button" onClick={() => { release(); onClose(); }} aria-label={currentLang === 'ar' ? 'إغلاق' : 'Close'} className="rounded-full p-2 hover:bg-white/10"><X className="h-5 w-5" /></button>
+        </header>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+          <div className={`mx-auto flex size-24 items-center justify-center rounded-full border-4 transition ${state === 'speaking' ? 'border-amber-400 bg-amber-100 shadow-[0_0_50px_rgba(251,191,36,.45)]' : state === 'listening' ? 'border-emerald-400 bg-emerald-50' : 'border-stone-200 bg-stone-50'}`} aria-hidden="true">
+            {state === 'connecting' ? <Loader2 className="h-8 w-8 animate-spin text-amber-700" /> : state === 'speaking' ? <Volume2 className="h-9 w-9 text-amber-800" /> : state === 'listening' ? <Mic className="h-9 w-9 text-emerald-700" /> : <span className="text-3xl">🧪</span>}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              stopCall();
-              onClose();
-            }}
-            className="p-1.5 rounded-full text-stone-400 hover:text-white cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          {!streamRef.current && <label className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-stone-700"><input type="checkbox" checked={consented} onChange={(event) => setConsented(event.target.checked)} className="mt-1" /><span>{t.consent}</span></label>}
+          {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+          <div className="space-y-3" aria-live="polite">{lines.map((line) => <p key={line.id} className={`max-w-[90%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm leading-relaxed ${line.role === 'user' ? 'ms-auto bg-stone-100 text-stone-800' : 'me-auto bg-amber-50 text-stone-900'}`}>{line.text}</p>)}</div>
         </div>
-
-        {/* Voice Controls Strip */}
-        <div className="p-4 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <label className="text-xs font-bold text-stone-700">{txt('نبرة الصوت:', 'Voice:')}</label>
-            <select
-              value={voice}
-              disabled={status === 'connected' || status === 'connecting'}
-              onChange={(e) => setVoice(e.target.value as (typeof VOICES)[number])}
-              className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-stone-800 disabled:opacity-60"
-            >
-              {VOICES.map((v) => (
-                <option key={v} value={v}>{v}</option>
-              ))}
-            </select>
+        <audio ref={audioRef} autoPlay className="hidden" />
+        {streamRef.current ? (
+          <div className="flex flex-wrap items-center justify-center gap-2 border-t border-stone-200 p-3">
+            <button type="button" onClick={toggleMute} aria-label={muted ? t.unmute : t.mute} className="inline-flex size-11 items-center justify-center rounded-full border border-stone-300 hover:bg-stone-100">{muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}</button>
+            <button type="button" onClick={interrupt} className="rounded-full border border-stone-300 px-4 py-2 text-xs font-bold hover:bg-stone-100">{t.interrupt}</button>
+            {(state === 'error' || state === 'reconnecting') && <button type="button" onClick={retryCall} className="rounded-full border border-amber-500 px-4 py-2 text-xs font-bold text-amber-900 hover:bg-amber-50">{t.retry}</button>}
+            <label className="flex items-center gap-2 text-xs text-stone-600"><Volume2 className="h-4 w-4" /><input type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => setVolume(Number(event.target.value))} aria-label={currentLang === 'ar' ? 'مستوى الصوت' : 'Volume'} /></label>
+            <button type="button" onClick={() => { release(); }} className="inline-flex h-11 items-center gap-2 rounded-full bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800"><PhoneOff className="h-4 w-4" />{t.end}</button>
+            <form onSubmit={sendText} className="flex w-full gap-2 pt-1"><input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={1000} placeholder={t.placeholder} className="min-w-0 flex-1 rounded-xl border border-stone-300 px-3 py-2 text-sm"/><button type="submit" disabled={!draft.trim()} aria-label={t.send} className="inline-flex size-10 items-center justify-center rounded-xl bg-stone-900 text-white disabled:opacity-40"><Send className="h-4 w-4" /></button></form>
           </div>
-
-          <div className="flex items-center gap-2">
-            {status === 'connected' || status === 'connecting' ? (
-              <>
-                <button
-                  type="button"
-                  onClick={toggleMute}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border cursor-pointer ${
-                    muted
-                      ? 'bg-rose-50 text-rose-700 border-rose-300'
-                      : 'bg-white text-stone-800 border-stone-300 hover:bg-stone-100'
-                  }`}
-                >
-                  {muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-emerald-600" />}
-                  <span>{muted ? txt('كتم نشط', 'Muted') : txt('الميكروفون', 'Mic Active')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={stopCall}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <PhoneOff className="w-4 h-4" />
-                  <span>{txt('إنهاء المكالمة', 'End Call')}</span>
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void startCall()}
-                className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black flex items-center gap-2 shadow-sm cursor-pointer"
-              >
-                <Phone className="w-4 h-4" />
-                <span>{txt('بدء المكالمة الصوتية', 'Start Live Call')}</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Live Transcript Feed */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[220px] bg-white">
-          {status === 'connecting' && (
-            <div className="flex items-center justify-center gap-2 py-8 text-xs text-amber-800 font-semibold">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>{txt('جاري الاتصال بالخبير شاهين…', 'Connecting to Master Shahin…')}</span>
-            </div>
-          )}
-
-          {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
-              {errorMsg}
-            </div>
-          )}
-
-          {lines.length === 0 && status !== 'connecting' && !errorMsg && (
-            <div className="text-center py-10 text-xs text-stone-500">
-              {status === 'connected'
-                ? txt('تحدث الآن عبر الميكروفون… ستظهر ترجمة الحوار هنا لحظياً.', 'Speak into your mic… live transcription appears here.')
-                : txt('اضغط «بدء المكالمة الصوتية» للحديث المباشر مع شاهين عن أي تركيبة.', 'Click "Start Live Call" to speak directly with Shahin about any blend.')}
-            </div>
-          )}
-
-          {lines.map((line) => (
-            <div
-              key={line.id}
-              className={`p-3 rounded-2xl text-xs leading-relaxed ${
-                line.role === 'user'
-                  ? 'bg-amber-900 text-white ms-8'
-                  : 'bg-stone-100 text-stone-900 me-8 border border-stone-200'
-              }`}
-            >
-              <div className="text-[10px] font-bold opacity-75 mb-0.5">
-                {line.role === 'user' ? txt('أنت', 'You') : txt('الخبير شاهين', 'Master Shahin')}
-              </div>
-              <div>{line.text}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Optional Quick Text Input during active call */}
-        {status === 'connected' && (
-          <form onSubmit={sendLiveText} className="p-3 bg-stone-50 border-t border-stone-200 flex items-center gap-2">
-            <input
-              type="text"
-              value={textDraft}
-              onChange={(e) => setTextDraft(e.target.value)}
-              placeholder={txt('أو أرسل سطراً نصياً داخل المكالمة…', 'Or type a quick note into the live call…')}
-              className="flex-1 px-3 py-2 rounded-xl bg-white border border-stone-200 text-xs text-stone-900 focus:outline-none focus:border-amber-700"
-            />
-            <button
-              type="submit"
-              disabled={!textDraft.trim()}
-              className="px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-amber-900 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </form>
+        ) : (
+          <div className="border-t border-stone-200 p-3"><button type="button" onClick={() => { void startCall(); }} disabled={!consented || state === 'connecting' || isStaticHosting} className="mx-auto flex items-center gap-2 rounded-full bg-amber-800 px-5 py-3 text-sm font-black text-white hover:bg-amber-900 disabled:cursor-not-allowed disabled:opacity-40"><Mic className="h-4 w-4" />{state === 'connecting' ? t.states.connecting : t.start}</button></div>
         )}
-      </div>
+      </section>
     </div>
   );
 };

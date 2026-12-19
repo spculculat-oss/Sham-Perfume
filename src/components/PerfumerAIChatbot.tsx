@@ -27,6 +27,7 @@ import {
   Trash2,
   Clock,
   AlertCircle,
+  PhoneCall,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import perfumerImg from '../assets/images/master_perfumer_compounding_1791693212967.jpg';
@@ -40,6 +41,7 @@ import { useShaheenModels } from '../hooks/useShaheenModels';
 import { useShaheenVoiceMode, type ShaheenVoiceTurn } from '../hooks/useShaheenVoiceMode';
 import { ShaheenVoiceModeButton } from './ShaheenVoiceModeButton';
 import { ShaheenVoiceStage } from './ShaheenVoiceStage';
+import { ShaheenLiveVoiceModal } from './ShaheenLiveVoiceModal';
 import { ShaheenServiceStatus, ShaheenModesPanel, busyNoteText, chatErrorText, shaheenWelcome } from './ShaheenServiceStatus';
 import { ShaheenMarkdown, stripFormulaBlock } from './ShaheenMarkdown';
 import { ShaheenMedia } from './ShaheenMedia';
@@ -874,6 +876,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
     L('preset_6'),
   ];
   const [isOpen, setIsOpen] = useState(false);
+  const [liveVoiceOpen, setLiveVoiceOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const { messages, setMessages, daysRemaining, isLoading, busy, sendMessage, retryLast, clearHistory } = useShaheenChat();
   const imagePick = useImagePick(currentLang);
@@ -1760,6 +1763,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
                     <div className="flex items-center gap-1.5">
                       <ImageAttachButton pick={imagePick} disabled={isStaticHosting || isLoading || modelStatus.isUnavailable(selectedModel)} className="rounded-full border-0 bg-stone-100 hover:bg-stone-200" />
                       <ShaheenVoiceModeButton language={currentLang} voice={voice} disabled={isStaticHosting || hidden} />
+                      <button type="button" onClick={() => setLiveVoiceOpen(true)} disabled={isStaticHosting || hidden} aria-label={currentLang === 'ar' ? 'محادثة صوتية مباشرة' : 'Start live voice conversation'} title={currentLang === 'ar' ? 'محادثة صوتية مباشرة للأعضاء' : 'Member-only live voice conversation'} className="inline-flex size-10 items-center justify-center rounded-full bg-amber-100 text-amber-900 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40"><PhoneCall className="h-4 w-4" /></button>
                       <VoiceTranscribeButton
                         lang={currentLang}
                         compact
@@ -1785,6 +1789,7 @@ export const PerfumerAIChatbot: React.FC<PerfumerAIChatbotProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
+      <ShaheenLiveVoiceModal open={liveVoiceOpen} onClose={() => setLiveVoiceOpen(false)} currentLang={currentLang} />
     </div>
   );
 };
