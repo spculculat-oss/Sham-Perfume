@@ -27,6 +27,27 @@ test('chat validates and trims messages, model, language and history', () => {
   ]) assert.throws(() => validateChatRequest(value), ChatError);
 });
 
+test('Shaheen receives a question-specific analysis rubric and deep mode revises a structurally weak draft before replying', async () => {
+  const calls: { system: string; messages: { role: string; content: string }[] }[] = [];
+  const weak = 'العود والورد يختلفان في الثبات والسعر، ولكل واحد منهما استخدامات مختلفة. '.repeat(8);
+  const strong = 'العود أثبت وأدفأ، والورد أخف وأنسب للصيف.\n\n| المعيار | العود | الورد |\n|---|---|---|\n| الطابع | دافئ | زهري |\n| الأنسب | الشتاء | الصيف |\n\nللصيف أرشح الورد.';
+  const result = await executeChat(validateChatRequest({ message: 'قارن بين العود والورد من حيث الثبات والسعر، وأيهما أنسب للصيف؟', model: 'deep', language: 'ar' }), {
+    env: { OPENAI_API_KEY: 'test-openai' },
+    settings: { ...SHAHEEN_SITE_SETTINGS, engines: ['openai'] },
+    fetch: (async (_url, init) => {
+      const body = JSON.parse(String(init?.body)) as { messages: { role: string; content: string }[] };
+      calls.push({ system: body.messages.find((message) => message.role === 'system')?.content || '', messages: body.messages });
+      return json({ choices: [{ message: { content: calls.length === 1 ? weak : strong } }] });
+    }) as typeof fetch,
+  });
+  assert.equal(calls.length, 2, 'deep mode makes one bounded quality rewrite after the first draft');
+  assert.match(calls[0]!.system, /منهج شاهين للحوار والتحليل/);
+  assert.match(calls[0]!.system, /نوع السؤال: مقارنة/);
+  assert.match(calls[1]!.messages.find((message) => message.role === 'user')!.content, /المراجعة لقت الملاحظات/);
+  assert.equal(result.reply, strong);
+  assert.doesNotMatch(result.reply, /سلسلة التفكير|ملاحظات تفكيرك الداخلي|المراجعة لقت/);
+});
+
 test('placeholder keys are not advertised as working providers', () => {
   assert.ok(getChatModels({ GEMINI_API_KEY: 'MY_GEMINI_API_KEY', OPENAI_API_KEY: '  ' }).every((model) => !model.hasApiKey));
   assert.equal(getChatModels({ OPENAI_API_KEY: 'test' })[0].hasApiKey, true);

@@ -20,6 +20,7 @@ import { createIntelligenceRouter } from './intelligence/router';
 import { createAdminIntelligenceRouter } from './intelligence/adminRouter';
 import { createNewsRouter } from './newsExplain';
 import { createVoiceRouter } from './voiceSpeak';
+import { createLiveVoiceSessionRouter } from './liveVoiceSession';
 import { createStudioVoiceRouter } from './studioVoice';
 // «جديد من جوجل استوديو»: أدوات الذكاء الاصطناعي (التوافق، تصميم الملصقات، الصوت)، وكيل شاهين الذكي
 // متعدد الخطوات، وخرائط جوجل الملموسة — كلها إضافات بجانب أدوات الخادم الموجودة.
@@ -131,6 +132,8 @@ app.use('/api', createStoreRouter({ repo: shamCore.repo, health: shamCore.runtim
 // Exported for server.ts, which attaches the live-voice and messenger-call WebSocket servers to it.
 export const community = createCommunity();
 app.use('/api', createCommunityRouter(community));
+// Member-only realtime voice session bootstrap. The provider credential is returned only as an ephemeral client secret.
+app.use('/api/voice', createLiveVoiceSessionRouter({ community }));
 // «مسؤول التعاقدات»: supplier agreements with electronic consent (decision L-40, server/contracts) — same database.
 app.use('/api', createContractsRouter(community, { env: process.env, finance: shamCore.finance }));
 // «ذكاء التركيبات والخزنة السحابية وأرصدة WorldFirst»: محرك التحسين LP/MILP + الخزنة المعزولة + تسوية WorldFirst.
