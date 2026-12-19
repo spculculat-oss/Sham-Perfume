@@ -73,6 +73,8 @@ app.use((error: any, _req: express.Request, res: express.Response, next: express
 
 // Sham Core (services assistant + admin) and the shared settings store used by Shaheen as well.
 const shamCore = createShamCore();
+// One Internet Gateway instance shared by the regular chat, autonomous agent and workspace.
+const internetGate = sharedNetGate(process.env);
 
 app.get('/api/health', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -101,14 +103,14 @@ app.get('/api/home-headlines', async (req, res) => {
 
 // «الخبير شاهين»: GET /api/models + POST /api/chat. Settings come from server/config/shaheen.ts and the
 // admin dashboard, so both sites (Vercel and GitHub Pages, which calls this API) behave the same.
-app.use('/api/agent', createToolAgentRouter({ repo: shamCore.repo, runtime: shamCore.runtime }));
-app.use('/api', createShaheenRouter({ repo: shamCore.repo, runtime: shamCore.runtime, memory: shamCore.memory }));
+app.use('/api/agent', createToolAgentRouter({ repo: shamCore.repo, runtime: shamCore.runtime, webGate: internetGate }));
+app.use('/api', createShaheenRouter({ repo: shamCore.repo, runtime: shamCore.runtime, memory: shamCore.memory, webGate: internetGate }));
 // «مجلس المتخصصين»: وكيل الاستشارة الذكي بأدواته (مدرسة شاهين وعلومها، الذاكرة، المكتبة، المواد،
 // حاسبات المعمل، المتجر، النشرة، الملجأ، المصادر المفتوحة) — POST /api/specialists/consult.
 app.use('/api/specialists', createSpecialistsRouter({ repo: shamCore.repo, runtime: shamCore.runtime, memory: shamCore.memory }));
 app.use('/api', createMediaRouter());
 // «مساحة شاهين»: Shaheen as a general assistant (any subject) — search, reading pages and PDFs, images, the owner's Notion/Slack.
-app.use('/api/workspace', createWorkspaceRouter({ health: shamCore.runtime.health, webGate: sharedNetGate(process.env) }));
+app.use('/api/workspace', createWorkspaceRouter({ health: shamCore.runtime.health, webGate: internetGate }));
 app.use('/api/calculator', createCalculatorTutorRouter({ health: shamCore.runtime.health }));
 // «نشرة شاهين — شاهين يشرحلك الخبر»: POST /api/news/explain (server/newsExplain.ts).
 app.use('/api/news', createNewsRouter());
