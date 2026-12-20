@@ -7,7 +7,8 @@
  */
 const { default: puppeteer } = await import(process.env.PUPPETEER_PATH || 'puppeteer-core');
 
-const QUESTION = (process.env.CHAT_UI_QUESTION || 'اخبار حرب روسيا واوكرانيا اية').trim();
+const QUESTION_INPUT = (process.env.CHAT_UI_QUESTION || 'اخبار حرب روسيا واوكرانيا اية').trim();
+const QUESTIONS = QUESTION_INPUT.split(/\r?\n[ \t]*---[ \t]*\r?\n/).map((question) => question.trim()).filter(Boolean);
 const rawModes = (process.env.CHAT_UI_MODE || 'all').trim().toLowerCase();
 const rawSites = (process.env.CHAT_UI_SITE || 'both').trim().toLowerCase();
 const MAX_WAIT_MS = 90_000;
@@ -19,8 +20,15 @@ const SITES = {
 const MODES = ['auto', 'fast', 'deep'];
 const esc = (value) => String(value).replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A');
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const summarizeCalls = (calls) => calls.map(({ startedAt: requestStarted, reply, bodyExcerpt, ...call }) => ({
+  ...call,
+  ...(call.apiMs === undefined && requestStarted ? { waitingMs: Date.now() - requestStarted } : {}),
+  ...(call.status && call.status >= 400 && bodyExcerpt ? { bodyExcerpt } : {}),
+}));
 
-if (!QUESTION || QUESTION.length > 4000) throw new Error('CHAT_UI_QUESTION must be 1–4000 characters.');
+if (!QUESTIONS.length || QUESTIONS.length > 8 || QUESTIONS.some((question) => question.length > 4000)) {
+  throw new Error('CHAT_UI_QUESTION must contain 1–8 turns, each 1–4000 characters; separate turns with a line containing --- .');
+}
 if (!['all', ...MODES].includes(rawModes)) throw new Error('CHAT_UI_MODE must be auto, fast, deep, or all.');
 if (!['both', ...Object.keys(SITES)].includes(rawSites)) throw new Error('CHAT_UI_SITE must be pages, vercel, branch, or both.');
 const sites = rawSites === 'both' ? Object.values(SITES).filter((site) => site.label !== 'Branch build + production API') : [SITES[rawSites]];
@@ -35,8 +43,6 @@ try {
       const apiCalls = [];
       const consoleErrors = [];
       const pageErrors = [];
-      let submitStartedAt = 0;
-      let firstVisibleAt = 0;
       let pageStatus = 0;
       page.on('pageerror', (error) => pageErrors.push(String(error).slice(0, 240)));
       page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(String(message.text()).slice(0, 240)); });
@@ -47,14 +53,23 @@ try {
         if (!/^\/api\/(?:agent\/)?chat\/?$/.test(url.pathname)) return;
         let body = {};
         try { body = JSON.parse(request.postData() || '{}'); } catch { /* report the route even if the payload is malformed */ }
+        const lastMessage = Array.isArray(body.messages) ? body.messages.at(-1) : undefined;
+        const requestMessage = typeof body.message === 'string' ? body.message
+          : typeof lastMessage?.text === 'string' ? lastMessage.text
+            : typeof lastMessage?.content === 'string' ? lastMessage.content : undefined;
+        const matchedTurn = QUESTIONS.findIndex((question) => question === requestMessage);
+        const historyTurns = Array.isArray(body.conversationHistory) ? body.conversationHistory.length
+          : Array.isArray(body.messages) ? Math.max(0, body.messages.length - 1) : undefined;
         apiCalls.push({
           route: url.pathname,
           startedAt: Date.now(),
           model: typeof body.model === 'string' ? body.model : undefined,
           language: typeof body.language === 'string' ? body.language : undefined,
           webSearch: body.webSearch === true,
-          historyTurns: Array.isArray(body.conversationHistory) ? body.conversationHistory.length : undefined,
-          messageMatches: body.message === QUESTION,
+          historyTurns,
+          requestText: typeof requestMessage === 'string' ? requestMessage.slice(0, 600) : undefined,
+          matchedTurn: matchedTurn >= 0 ? matchedTurn + 1 : undefined,
+          messageMatches: matchedTurn >= 0,
         });
       });
       page.on('response', async (response) => {
@@ -86,10 +101,9 @@ try {
         if (call) call.networkError = request.failure()?.errorText || 'request failed';
       });
 
-      const startedAt = Date.now();
-      let visible = { text: '', errorBubble: false, messageCount: 0 };
       let modeControl;
       let failure;
+      const turnResults = [];
       try {
         await page.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1 ShamChatRepro');
         await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -137,68 +151,109 @@ try {
           return [...document.querySelectorAll('button[aria-pressed]')]
             .some((button) => match.test(`${button.innerText} ${button.title}`) && button.getAttribute('aria-pressed') === 'true');
         }, { timeout: 5_000 }, mode);
-        const before = await page.$$eval('.font-sans[dir="auto"]', (nodes) => nodes.length);
-        await page.type(textareaSelector, QUESTION, { delay: 0 });
-        const submit = await page.$eval(textareaSelector, (textarea) => {
-          const button = textarea.closest('form')?.querySelector('button[type="submit"]');
-          return button ? { found: true, disabled: button.disabled } : { found: false, disabled: true };
-        });
-        if (!submit.found) throw new Error('The chat form send button was not found.');
-        if (submit.disabled) throw new Error('Chat send button stayed disabled after entering the question.');
-        submitStartedAt = Date.now();
-        await page.$eval(textareaSelector, (textarea) => textarea.closest('form')?.querySelector('button[type="submit"]')?.click());
-        try {
-          await page.waitForFunction((count) => {
+        for (const [turnIndex, question] of QUESTIONS.entries()) {
+          let turnFailure;
+          const callStart = apiCalls.length;
+          const before = await page.$$eval('.font-sans[dir="auto"]', (nodes) => nodes.length);
+          await page.type(textareaSelector, question, { delay: 0 });
+          const submit = await page.$eval(textareaSelector, (textarea) => {
+            const button = textarea.closest('form')?.querySelector('button[type="submit"]');
+            return button ? { found: true, disabled: button.disabled } : { found: false, disabled: true };
+          });
+          if (!submit.found) throw new Error(`Turn ${turnIndex + 1}: the chat form send button was not found.`);
+          if (submit.disabled) throw new Error(`Turn ${turnIndex + 1}: chat send button stayed disabled after entering the question.`);
+          const submittedAt = Date.now();
+          await page.$eval(textareaSelector, (textarea) => textarea.closest('form')?.querySelector('button[type="submit"]')?.click());
+          let firstVisibleAt = 0;
+          try {
+            await page.waitForFunction((count) => {
+              const nodes = [...document.querySelectorAll('.font-sans[dir="auto"]')];
+              return nodes.length >= count + 2 && Boolean(nodes.at(-1)?.innerText.trim());
+            }, { timeout: MAX_WAIT_MS }, before);
+            firstVisibleAt = Date.now();
+          } catch (error) {
+            turnFailure = `No finished chat bubble within ${MAX_WAIT_MS / 1000}s: ${String(error).slice(0, 180)}`;
+          }
+          await wait(1_800);
+          const visible = await page.evaluate(() => {
             const nodes = [...document.querySelectorAll('.font-sans[dir="auto"]')];
-            return nodes.length >= count + 2 && Boolean(nodes.at(-1)?.innerText.trim());
-          }, { timeout: MAX_WAIT_MS }, before);
-          firstVisibleAt = Date.now();
-        } catch (error) {
-          failure = `No finished chat bubble within ${MAX_WAIT_MS / 1000}s: ${String(error).slice(0, 180)}`;
+            const last = nodes.at(-1);
+            return {
+              text: (last?.innerText || '').trim().slice(0, 2200),
+              errorBubble: Boolean(last?.closest('[class*="bg-rose-50"]')),
+              messageCount: nodes.length,
+            };
+          });
+          const turnCalls = apiCalls.slice(callStart);
+          const lastCall = turnCalls.at(-1);
+          const answerText = String(lastCall?.reply || visible.text || '').trim();
+          const turnOk = !turnFailure && Boolean(lastCall?.status === 200 && answerText && !visible.errorBubble);
+          turnResults.push({
+            turn: turnIndex + 1,
+            question,
+            apiCalls: summarizeCalls(turnCalls),
+            uiMs: submittedAt && firstVisibleAt ? firstVisibleAt - submittedAt : undefined,
+            visible,
+            answerExcerpt: answerText.slice(0, 1200),
+            failure: turnFailure,
+            ok: turnOk,
+          });
         }
-        await wait(1_800);
-        visible = await page.evaluate(() => {
-          const nodes = [...document.querySelectorAll('.font-sans[dir="auto"]')];
-          const last = nodes.at(-1);
-          return {
-            text: (last?.innerText || '').trim().slice(0, 2200),
-            errorBubble: Boolean(last?.closest('[class*="bg-rose-50"]')),
-            messageCount: nodes.length,
-          };
-        });
       } catch (error) {
         failure ||= String(error).slice(0, 500);
       }
 
       await wait(350);
-      const lastCall = apiCalls.at(-1);
-      const completedCalls = apiCalls.map(({ startedAt: requestStarted, finishedAt, reply, bodyExcerpt, ...call }) => ({
-        ...call,
-        ...(call.apiMs === undefined && requestStarted ? { waitingMs: Date.now() - requestStarted } : {}),
-        ...(call.status && call.status >= 400 && bodyExcerpt ? { bodyExcerpt } : {}),
-      }));
-      const uiMs = submitStartedAt && firstVisibleAt ? firstVisibleAt - submitStartedAt : undefined;
-      const answerText = String(lastCall?.reply || visible.text || '').trim();
-      const ok = !failure && Boolean(lastCall?.status === 200 && answerText && !visible.errorBubble);
+      const completedCalls = summarizeCalls(apiCalls);
+      const ok = !failure && turnResults.length === QUESTIONS.length && turnResults.every((turn) => turn.ok);
       if (!ok) failures++;
+      const lastTurn = turnResults.at(-1);
       const result = {
         site: site.label,
         url: site.url,
         pageHttp: pageStatus,
         mode,
-        question: QUESTION,
+        ...(QUESTIONS.length === 1 ? { question: QUESTIONS[0] } : { questions: QUESTIONS }),
         modeChip: modeControl,
-        apiCalls: completedCalls.map(({ reply, bodyExcerpt, ...summary }) => summary),
-        uiMs,
-        visible: { ...visible, text: visible.text.slice(0, 1600) },
-        answerExcerpt: answerText.slice(0, 1600),
+        apiCalls: completedCalls,
+        turns: turnResults,
+        uiMs: lastTurn?.uiMs,
+        visible: lastTurn?.visible,
+        answerExcerpt: lastTurn?.answerExcerpt,
         browserErrors: { page: pageErrors.slice(0, 5), console: consoleErrors.slice(-5) },
         failure,
         ok,
       };
-      const text = JSON.stringify(result);
-      console.log(text);
-      console.log(`::${ok ? 'notice' : 'warning'} title=Live chat UI · ${esc(site.label)} · ${mode}::${esc(text.slice(0, 8000))}`);
+      console.log(JSON.stringify(result));
+      for (const turn of turnResults) {
+        const detail = JSON.stringify({
+          turn: turn.turn,
+          question: turn.question,
+          apiCalls: turn.apiCalls,
+          uiMs: turn.uiMs,
+          visible: { ...turn.visible, text: turn.visible.text.slice(0, 1200) },
+          answerExcerpt: turn.answerExcerpt,
+          failure: turn.failure,
+          ok: turn.ok,
+        });
+        console.log(`::${turn.ok ? 'notice' : 'warning'} title=Live chat turn ${turn.turn} · ${esc(site.label)} · ${mode}::${esc(detail)}`);
+      }
+      const sequence = JSON.stringify({
+        site: site.label,
+        mode,
+        turnCount: turnResults.length,
+        turns: turnResults.map((turn) => ({
+          turn: turn.turn,
+          route: turn.apiCalls.map((call) => call.route).join(','),
+          status: turn.apiCalls.map((call) => call.status).filter((status) => status !== undefined),
+          historyTurns: turn.apiCalls.map((call) => call.historyTurns),
+          matchedTurn: turn.apiCalls.map((call) => call.matchedTurn),
+          ok: turn.ok,
+        })),
+        failure,
+        ok,
+      });
+      console.log(`::${ok ? 'notice' : 'warning'} title=Live chat sequence · ${esc(site.label)} · ${mode}::${esc(sequence)}`);
       await page.close().catch(() => undefined);
       await wait(2_000);
     }
