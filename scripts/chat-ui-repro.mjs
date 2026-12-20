@@ -41,6 +41,7 @@ try {
     for (const mode of modes) {
       const page = await browser.newPage();
       const apiCalls = [];
+      let activeTurn;
       const consoleErrors = [];
       const pageErrors = [];
       let pageStatus = 0;
@@ -57,7 +58,7 @@ try {
         const requestMessage = typeof body.message === 'string' ? body.message
           : typeof lastMessage?.text === 'string' ? lastMessage.text
             : typeof lastMessage?.content === 'string' ? lastMessage.content : undefined;
-        const matchedTurn = QUESTIONS.findIndex((question) => question === requestMessage);
+        const exactMatchIndex = QUESTIONS.findIndex((question) => question === requestMessage);
         const historyTurns = Array.isArray(body.conversationHistory) ? body.conversationHistory.length
           : Array.isArray(body.messages) ? Math.max(0, body.messages.length - 1) : undefined;
         apiCalls.push({
@@ -68,8 +69,8 @@ try {
           webSearch: body.webSearch === true,
           historyTurns,
           requestText: typeof requestMessage === 'string' ? requestMessage.slice(0, 600) : undefined,
-          matchedTurn: matchedTurn >= 0 ? matchedTurn + 1 : undefined,
-          messageMatches: matchedTurn >= 0,
+          matchedTurn: activeTurn ?? (exactMatchIndex >= 0 ? exactMatchIndex + 1 : undefined),
+          messageMatchesExact: exactMatchIndex >= 0,
         });
       });
       page.on('response', async (response) => {
@@ -153,6 +154,7 @@ try {
         }, { timeout: 5_000 }, mode);
         for (const [turnIndex, question] of QUESTIONS.entries()) {
           let turnFailure;
+          activeTurn = turnIndex + 1;
           const callStart = apiCalls.length;
           const before = await page.$$eval('.font-sans[dir="auto"]', (nodes) => nodes.length);
           await page.type(textareaSelector, question, { delay: 0 });
@@ -187,10 +189,11 @@ try {
           const turnCalls = apiCalls.slice(callStart);
           const lastCall = turnCalls.at(-1);
           const answerText = String(lastCall?.reply || visible.text || '').trim();
-          const turnOk = !turnFailure && Boolean(lastCall?.status === 200 && answerText && !visible.errorBubble);
+          const turnOk = !turnFailure && Boolean(answerText && !visible.errorBubble && (!lastCall || lastCall.status === 200));
           turnResults.push({
             turn: turnIndex + 1,
             question,
+            responseKind: lastCall ? 'chat-api' : 'no-observed-chat-api',
             apiCalls: summarizeCalls(turnCalls),
             uiMs: submittedAt && firstVisibleAt ? firstVisibleAt - submittedAt : undefined,
             visible,
@@ -229,6 +232,7 @@ try {
         const detail = JSON.stringify({
           turn: turn.turn,
           question: turn.question,
+          responseKind: turn.responseKind,
           apiCalls: turn.apiCalls,
           uiMs: turn.uiMs,
           visible: { ...turn.visible, text: turn.visible.text.slice(0, 1200) },
@@ -244,6 +248,7 @@ try {
         turnCount: turnResults.length,
         turns: turnResults.map((turn) => ({
           turn: turn.turn,
+          responseKind: turn.responseKind,
           route: turn.apiCalls.map((call) => call.route).join(','),
           status: turn.apiCalls.map((call) => call.status).filter((status) => status !== undefined),
           historyTurns: turn.apiCalls.map((call) => call.historyTurns),
