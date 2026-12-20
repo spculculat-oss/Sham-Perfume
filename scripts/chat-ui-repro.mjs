@@ -11,6 +11,9 @@ const QUESTION_INPUT = (process.env.CHAT_UI_QUESTION || 'اخبار حرب رو�
 const QUESTIONS = QUESTION_INPUT.split(/\r?\n[ \t]*---[ \t]*\r?\n/).map((question) => question.trim()).filter(Boolean);
 const rawModes = (process.env.CHAT_UI_MODE || 'all').trim().toLowerCase();
 const rawSites = (process.env.CHAT_UI_SITE || 'both').trim().toLowerCase();
+const GATE_QUERY = (process.env.CHAT_UI_GATE_QUERY || [...QUESTIONS].reverse()
+  .find((question) => /اخبار|أخبار|تطورات|حرب|اليوم|الآن|ابحث|مصادر|\b(?:news|war|latest|today|search)\b/iu.test(question)) || '').trim();
+const API_SITE = 'https://sham-perfume-49bf.vercel.app';
 const MAX_WAIT_MS = 90_000;
 const SITES = {
   pages: { label: 'GitHub Pages', url: 'https://spculculat-oss.github.io/Sham-Perfume/' },
@@ -35,6 +38,42 @@ const sites = rawSites === 'both' ? Object.values(SITES).filter((site) => site.l
 const modes = rawModes === 'all' ? MODES : [rawModes];
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=ar'] });
 let failures = 0;
+
+async function probeLiveSearch(query) {
+  if (!query) return;
+  const started = Date.now();
+  let detail;
+  try {
+    const response = await fetch(`${API_SITE}/api/workspace/search`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: new URL(API_SITE).origin },
+      body: JSON.stringify({ q: query, language: /[\u0600-\u06FF]/.test(query) ? 'ar' : 'en' }),
+      signal: AbortSignal.timeout(35_000),
+    });
+    const raw = await response.text();
+    let data = {};
+    try { data = JSON.parse(raw); } catch { data = { raw: raw.slice(0, 500) }; }
+    const results = Array.isArray(data.results) ? data.results : [];
+    const sources = results.slice(0, 5).map((source) => {
+      let host = '';
+      try { host = new URL(source.url).hostname; } catch { host = 'invalid-url'; }
+      return { title: source.title, host, url: source.url, snippet: String(source.snippet || '').slice(0, 220) };
+    });
+    const live = response.status === 200 && data.kind === 'web' && results.length > 0;
+    detail = { route: `${API_SITE}/api/workspace/search`, query, http: response.status, ms: Date.now() - started,
+      kind: data.kind, resultCount: results.length, liveResults: live, sources,
+      answer: typeof data.answer === 'string' ? data.answer.slice(0, 1200) : undefined,
+      code: data.code, error: data.error, raw: data.raw };
+    if (!live) failures++;
+  } catch (error) {
+    detail = { route: `${API_SITE}/api/workspace/search`, query, http: 0, ms: Date.now() - started,
+      liveResults: false, error: String(error).slice(0, 500) };
+    failures++;
+  }
+  const text = JSON.stringify(detail);
+  console.log(text);
+  console.log(`::${detail.liveResults ? 'notice' : 'warning'} title=Internet gate direct search · Vercel::${esc(text.slice(0, 6000))}`);
+}
 
 try {
   for (const site of sites) {
@@ -263,6 +302,7 @@ try {
       await wait(2_000);
     }
   }
+  await probeLiveSearch(GATE_QUERY);
 } finally {
   await browser.close().catch(() => undefined);
 }
