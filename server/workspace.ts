@@ -2,7 +2,7 @@ import { blockBuilderReply, parseToolSpec, runTool, TOOL_BUILDER_INSTRUCTION } f
 import { asksAboutBlender, blenderDirectorContext } from '../src/utils/blenderSkills';
 import { REAL_PHOTO_INSTRUCTION, realPhotoReply, wantsRealPhoto } from '../src/utils/realPhotos';
 import { IMAGE_CRAFT_INSTRUCTION, IMAGE_HONESTY_INSTRUCTION, craftEditPrompt, craftImagePrompt, isImageAspect, isImageStyle, type ImageAspect, type ImageStyleId } from '../src/utils/imageCraft';
-import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, conversationFocus, isContextFollowUp } from '../src/utils/conversationContext';
+import { CONTINUITY_INSTRUCTION, asksForAnalysis, contextualMessage, contextualSearchText, conversationFocus, isContextFollowUp, type ConversationTurn } from '../src/utils/conversationContext';
 /**
  * «مساحة شاهين»: Shaheen as a general assistant — any subject, not perfume only.
  *   /api/workspace/status   what is open right now (no vendor names: visitors never see them)
@@ -34,7 +34,10 @@ import { ImageReadError, readImage } from './imageReader';
 import { callEngine, engineStatuses, failureDetail, fastGeminiModel, groundingSources, GEMINI_DEFAULT_MODEL, type EngineFailure, type EngineTurn } from './core/engines';
 import { googleHealth } from './core/googleHealth';
 import { platformsOff } from './core/selfReliance';
-import { liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
+import { runAgent, referralAnswer } from '../src/utils/shaheenAgent';
+import { RAW_MATERIALS_DATABASE } from '../src/data/rawMaterials';
+import { trainedKnowledge } from './core/liveData';
+import { filterRelevantLiveResults, isLiveWebTalk, liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
 import { asksForSources, hideUnrequestedSources } from '../src/utils/chatSources';
 import { RateLimiter, clientKey } from './core/rateLimit';
 import { cleanVideoRequest, dailyLimit, DailyBudget, readJob, signJob, startVideo, videoAccess, videoBytes, VideoError, videoStatus } from './videoEngine';
@@ -301,6 +304,9 @@ export function multilingualSearchQueries(query: string, language: SupportedLang
     const place = /الوراق|warraq/.test(normalized) ? 'Warraq Cairo Egypt' : 'Cairo Egypt';
     variants.push(`fuel tanker truck crash fire ring road ${place} recent news`, `حادث ناقلة وقود الطريق الدائري ${/الوراق|warraq/.test(normalized) ? 'الوراق القاهرة' : 'القاهرة'} آخر الأخبار`);
   }
+  const mentionsTaiwan = /تايوان|تايواني|تايبيه|taiwan|taipei/.test(normalized);
+  const mentionsChina = /صين|الصيني|الصينية|بكين|china|chinese|beijing/.test(normalized);
+  if (mentionsTaiwan && mentionsChina) variants.push('China Taiwan latest military tensions news today', 'Taiwan Strait China PLA military activity latest today');
   const mentionsUkraine = /اوكرانيا|ukraine/.test(normalized);
   const mentionsRussia = /روسيا|russia/.test(normalized);
   if (wantsWar && mentionsRussia && mentionsUkraine) variants.push('latest Russia Ukraine war news updates today');
@@ -444,7 +450,7 @@ async function duckDuckGoLookup(searchQueries: string[], request: typeof fetch):
 }
 
 /** Parse a public RSS search feed: no credential, no page scraping, just titles, snippets and source links. */
-export function parsePublicNewsRss(xml: string): SearchResult[] {
+export function parsePublicNewsRss(xml: string, query?: string): SearchResult[] {
   const parser = new SaxesParser({ xmlns: false });
   const results: SearchResult[] = [];
   const fields = new Set(['title', 'link', 'description', 'source']);
@@ -486,7 +492,9 @@ export function parsePublicNewsRss(xml: string): SearchResult[] {
   });
   parser.write(xml).close();
   if (!rootSeen) throw new Error('Missing RSS root');
-  return combineSearchResults([results]);
+  // Apply query-specific entity checks before publisher diversity ranking, so unrelated headlines from one outlet
+  // cannot crowd a genuinely relevant result out of the short list.
+  return combineSearchResults([query ? filterRelevantLiveResults(query, results) : results]);
 }
 
 function publicNewsRssUrl(query: string, language: SupportedLanguage): string {
@@ -562,11 +570,11 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
             headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
           });
           if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
-          return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
+          return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)), searchQuery);
         } catch { return []; }
       }))) : Promise.resolve([]),
     ]);
-    const results = filterFuelIncidentResults(q, combineSearchResults([searx, feeds.flat(), duck]));
+    const results = filterRelevantLiveResults(q, filterFuelIncidentResults(q, combineSearchResults([searx, feeds.flat(), duck])));
     if (results.length) return { results, kind: 'web' };
     // Keyless public search can be unavailable for ordinary topics; retain the free encyclopedia
     // as an explicitly labelled fallback instead of returning an empty result set.
@@ -673,12 +681,14 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     perplexityLookup(),
     googleOnly || searchDisabled ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup }))).then(combineSearchResults),
   ]);
-  let results = filterFuelIncidentResults(q, combineSearchResults([google?.results || [], brave, perplexity?.results || [], searx]));
-  const answer = google?.answer && perplexity?.answer
+  const rawResults = filterFuelIncidentResults(q, combineSearchResults([google?.results || [], brave, perplexity?.results || [], searx]));
+  let results = live ? filterRelevantLiveResults(q, rawResults) : rawResults;
+  const rawAnswer = google?.answer && perplexity?.answer
     ? language === 'ar'
       ? `ملخصا بحث مستقلان للمقارنة (قد تتداخل التغطية؛ تحقّق من كل ادعاء عبر روابط المقالات):\n[نتائج البحث أ]\n${google.answer}\n\n[نتائج البحث ب]\n${perplexity.answer}`
       : `Independent search summaries for cross-checking (coverage may overlap; verify each claim against linked articles):\n[Search results A]\n${google.answer}\n\n[Search results B]\n${perplexity.answer}`
     : google?.answer || perplexity?.answer;
+  const answer = live && !googleOnly && (results.length === 0 || results.length !== rawResults.length) ? undefined : rawAnswer;
   // No-key last resort for live/current questions: query two public news RSS indexes in the visitor's locale.
   // RSS gives headlines and short snippets, not a complete index; never call its output «all news on the internet».
   if (!results.length && live && !googleOnly && !searchDisabled) {
@@ -691,10 +701,10 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
           headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
         });
         if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
-        return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
+        return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)), searchQuery);
       } catch { return []; }
     })));
-    results = filterFuelIncidentResults(q, combineSearchResults(feeds));
+    results = filterRelevantLiveResults(q, filterFuelIncidentResults(q, combineSearchResults(feeds)));
   }
   if (googleOnly) return answer ? { answer, results: google?.results || [], kind: 'web' } : { results: [], kind: 'web' };
   if (answer && results.length) return { answer, results, kind: 'web' };
@@ -722,11 +732,14 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
 /** Send workspace lookups through the shared platform gateway when one is wired by the server. */
 async function workspaceGatewaySearch(gate: WorkspaceWebGate, query: string, language: SupportedLanguage, { live = false, googleOnly = false }: { live?: boolean; googleOnly?: boolean } = {}) {
   const response = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: query, lang: language, ...(live ? { live: true } : {}), ...(googleOnly ? { googleOnly: true } : {}) });
-  const results = response.sources.flatMap((source) => {
+  const cleanedResults = response.sources.flatMap((source) => {
     const cleaned = cleanSearchResult(source);
     return cleaned ? [cleaned] : [];
   });
-  return { ...(response.answer ? { answer: response.answer } : {}), results, kind: response.via === 'web' ? 'web' as const : 'encyclopedia' as const };
+  const results = live ? filterRelevantLiveResults(query, cleanedResults) : cleanedResults;
+  // A synthesized live answer with no source still on-topic is not safe to pass through.
+  const answer = live && !googleOnly && (results.length === 0 || results.length !== cleanedResults.length) ? undefined : response.answer;
+  return { ...(answer ? { answer } : {}), results, kind: response.via === 'web' ? 'web' as const : 'encyclopedia' as const };
 }
 
 // ── Images ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -918,6 +931,43 @@ export type AskEvent =
   /** The platform writing the reply failed midway: what was shown so far is dropped and another one starts over. */
   | { type: 'reset' };
 
+function groundedOfflineNewsAnalysis(sources: SearchResult[], searchAnswer?: string): string {
+  const evidence = sources.slice(0, 5).map((source) => ({
+    title: source.title.replace(/\s+/g, ' ').trim().slice(0, 180),
+    snippet: source.snippet.replace(/\s+/g, ' ').trim().slice(0, 520),
+  })).filter((source) => source.title || source.snippet);
+  const corpus = `${searchAnswer || ''} ${evidence.map((source) => `${source.title} ${source.snippet}`).join(' ')}`.toLowerCase();
+  const themes = [
+    [/(?:اتهام|تصريح|دبلوماس|مفاوض|عقوب|accus|diplomac|statement|talks|sanction)/i, 'التصريحات والتحركات الدبلوماسية'],
+    [/(?:دعم|مساعد|تمويل|حزمة|مليار|كرون|aid|support|funding|package|billion)/i, 'الدعم والمساعدات الخارجية'],
+    [/(?:تجنيد|استدراج|وظيف|الجبهة|مجند|recruit|job offer|front line)/i, 'التجنيد والآثار الإنسانية للحرب'],
+    [/(?:جبهة|هجوم|ضربات|قوات|تقدم|انسحاب|سيطرة|frontline|attack|strike|troops|advance|withdrawal)/i, 'التطورات العسكرية الميدانية'],
+  ] as const;
+  const observed = themes.filter(([pattern]) => pattern.test(corpus)).map(([, label]) => label);
+  const bullets = evidence.map((source) => `- **${source.title || 'نتيجة بحث'}**${source.snippet ? ` — ${source.snippet}` : ''}`).join('\n');
+  const observation = observed.length > 1
+    ? `النتائج المتاحة تمس أكثر من مسار: ${observed.join('، ')}. هذا يرسم صورة متعددة الجوانب، لكنه لا يعني وحده أن ميزان الحرب تغيّر.`
+    : observed.length === 1
+      ? `النتائج المتاحة تركز أساساً على ${observed[0]}؛ لذلك لا تكفي وحدها لتكوين صورة شاملة عن الحرب.`
+      : 'العناوين والملخصات المتاحة لا تكفي لتحديد اتجاه واضح للحرب أو وزن التطورات ميدانياً.';
+  return `**تحليل أولي من نتائج البحث الحالية**\n${searchAnswer?.trim() ? `ملخص البوابة: ${searchAnswer.trim().slice(0, 1400)}\n\n` : ''}${bullets ? `**ما وجدته البوابة:**\n${bullets}\n\n` : ''}**القراءة:** ${observation}\n\n**حدود الاستنتاج:** من العناوين والمقتطفات وحدها لا يصح استنتاج تقدّم ميداني، تغيّر السيطرة، أو قرب هدنة. يلزم لذلك التحقق من نصوص المقالات وتواريخها ومقارنة تقارير ميدانية مستقلة. هذا تحليل محدود للمصادر الظاهرة، وليس تأكيداً مستقلاً لكل ادعاء.`;
+}
+
+async function selfReliantWorkspaceReply(question: string, history: ConversationTurn[], language: SupportedLanguage, env: Env, request: typeof fetch): Promise<{ reply: string; sources: SearchResult[] } | undefined> {
+  // The reviewed local curriculum and material cards are Arabic-first. Never return that text as though it were
+  // translated when the visitor is writing in another language.
+  if (language !== 'ar') return undefined;
+  const focus = conversationFocus(question, history);
+  // The local evidence index is strongest on the original subject; mixing a short follow-up into the query can
+  // dilute the entity match («بيستخدم في إيه؟» after a material question). Reuse that user-authored subject only.
+  const localQuestion = focus?.question || question;
+  const lessons = await trainedKnowledge(env, request).catch(() => []);
+  const result = await runAgent(localQuestion, language, {
+    sources: { lessons: lessons.map(({ id, title, content, tags }) => ({ id, title, content, tags })), materials: RAW_MATERIALS_DATABASE },
+  });
+  return { reply: result.answer || referralAnswer(language, result.expert, false), sources: [] };
+}
+
 export async function askWorkspace(body: AskBody, { env, fetch: request = fetch, lookup = defaultLookup, signal, now = () => new Date(), retryDelayMs = 700, health, webGate, onEvent }: { env: Env; fetch?: typeof fetch; lookup?: Lookup; signal?: AbortSignal; now?: () => Date; retryDelayMs?: number; health?: EngineHealth; webGate?: WorkspaceWebGate; onEvent?: (event: AskEvent) => void }): Promise<{ reply: string; sources: SearchResult[]; via?: 'search' }> {
   const language = languageOf(body.language);
   const task: WorkspaceTask = (['plan', 'summarize', 'site', 'storyboard', 'graphic', 'block', 'bot', 'blocks', 'blender'] as const).find((t) => t === body.task) || 'chat';
@@ -936,7 +986,10 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   const wantsSources = task === 'chat' && asksForSources(lastQuestion);
   const visibleReply = (reply: string) => wantsSources ? reply : hideUnrequestedSources(reply);
   const liveClock = task === 'chat' && asksCurrentDateTime(lastQuestion);
-  const liveQuestion = task === 'chat' && (wantsLiveInfo(lastQuestion) || needsLiveWeb(lastQuestion));
+  const priorTurns = rawTurns.slice(0, -1);
+  const contextualLiveFollowUp = isContextFollowUp(lastQuestion, priorTurns) && isLiveWebTalk(lastQuestion, priorTurns);
+  const liveQuestion = task === 'chat' && (wantsLiveInfo(lastQuestion) || needsLiveWeb(lastQuestion) || contextualLiveFollowUp);
+  const offlineNewsAnalysis = task === 'chat' && liveQuestion && asksForAnalysis(lastQuestion);
   if (liveClock || body.search === true || (body.search !== false && liveQuestion)) {
     onEvent?.({ type: 'stage', stage: 'searching' });
     const searchTurns = askTurns({ ...body, context: [] }, false);
@@ -946,7 +999,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     const asked = contextualSearchText(latest, searchTurns.slice(0, -1)).slice(0, 1200);
     const searchQuery = liveClock ? dateTimeSearchQuery(asked, language) : asked;
     // Never search a contextless 'show me pictures' or a JSON context wrapper. Clock/date questions are Google-only.
-    found = isContextFollowUp(latest) && !focus ? { results: [] as SearchResult[], answer: undefined }
+    found = isContextFollowUp(latest, searchTurns.slice(0, -1)) && !focus ? { results: [] as SearchResult[], answer: undefined }
       : await (async () => {
         if (!webGate) return webSearch(searchQuery, language, { env, fetch: request, lookup, live: liveQuestion, googleOnly: liveClock });
         const queries = liveQuestion && !liveClock ? liveWebQueries(asked, language, now()) : [searchQuery];
@@ -1001,6 +1054,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   if (liveClock && found.answer?.trim()) return { reply: visibleReply(found.answer.trim().slice(0, 6000)), sources, via: 'search' };
   // What a live search already answered is never thrown away because the writing platforms are down.
   const fromSearch = (): { reply: string; sources: SearchResult[]; via: 'search' } | undefined => {
+    if (offlineNewsAnalysis && sources.length) return { reply: visibleReply(groundedOfflineNewsAnalysis(sources, found.answer)), sources, via: 'search' };
     if (found.answer?.trim() && (sources.length || liveClock)) return { reply: visibleReply(found.answer.trim().slice(0, 6000)), sources, via: 'search' };
     // If a writing engine is unavailable, don't turn the source list itself into the answer unless asked.
     if (sources.length) {
@@ -1031,6 +1085,12 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   if (!engines.length) {
     const answered = fromSearch() || await searchFallback();
     if (answered) return answered;
+    // Hosted engines are intentionally disabled on some deployments. Keep the Arabic workspace useful with
+    // Shaheen's reviewed local library and deterministic reasoning; never send the prompt to a hidden platform.
+    if (task === 'chat') {
+      const local = await selfReliantWorkspaceReply(lastQuestion, rawTurns.slice(0, -1), language, env, request);
+      if (local) return local;
+    }
     throw new ReadError(503, 'NO_ENGINE', 'No AI platform is open right now');
   }
   const today = now().toISOString().slice(0, 10);
@@ -1211,8 +1271,10 @@ export function createWorkspaceRouter(options: WorkspaceOptions = {}): express.R
 
   router.get('/status', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    const modelAvailable = configuredEngines(env).length > 0;
     res.json({
-      ai: configuredEngines(env).length > 0,
+      ai: modelAvailable,
+      answerMode: modelAvailable ? 'model' : 'self-reliant-limited',
       search: env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() !== 'off' ? 'web' : 'encyclopedia',
       image: ((env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase() === 'nano-banana-3' ? hasNanoBanana3Credentials(env) : env.SHAM_IMAGE_PROVIDER?.trim().toLowerCase() === 'legacy' ? Boolean(env.GEMINI_API_KEY?.trim()) : Boolean(env.GEMINI_API_KEY?.trim() || hasNanoBanana3Credentials(env))) && env.SHAM_WORKSPACE_IMAGES?.trim().toLowerCase() !== 'off') ? 'ai' : 'off',
       notion: Boolean(env.NOTION_TOKEN?.trim()), slack: Boolean(env.SLACK_WEBHOOK_URL?.trim()),

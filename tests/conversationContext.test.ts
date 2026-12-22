@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contextualMessage, contextualSearchText, conversationFocus, isContextFollowUp, type ConversationTurn } from '../src/utils/conversationContext';
+import { asksForAnalysis, contextualMessage, contextualSearchText, conversationFocus, isContextFollowUp, type ConversationTurn } from '../src/utils/conversationContext';
 import { withContext } from '../src/utils/shaheenBrain';
 import { askTurns, askWorkspace, workspaceInstruction } from '../server/workspace';
 import { executeChat, systemInstruction, validateChatRequest } from '../server/shaheen';
@@ -13,8 +13,21 @@ const history: ConversationTurn[] = [
 ];
 
 test('elliptical requests include illustration, explanation, comparison and improvement, not new subjects', () => {
-  for (const text of ['هاتلى صور توضيحيه', 'هاتلي صور توضيحية', 'اشرح أكتر', 'قارن بينهم', 'طور الفكرة', 'هات مثال', 'show me illustrative images', 'compare them', 'improve this idea']) assert.equal(isContextFollowUp(text), true, text);
+  for (const text of ['هاتلى صور توضيحيه', 'هاتلي صور توضيحية', 'اشرح أكتر', 'قارن بينهم', 'طور الفكرة', 'هات مثال', 'بيستخدم في ايه؟', 'وظيفته ايه؟', 'show me illustrative images', 'compare them', 'improve this idea']) assert.equal(isContextFollowUp(text), true, text);
   for (const text of ['هات صور برج القاهرة', 'اشرح عيوب اللحام', 'هات صور توضيحية عن الطاقة الشمسية', 'show pictures of roses', 'compare welding and soldering', 'موضوع جديد: العطور', '']) assert.equal(isContextFollowUp(text), false, text);
+});
+
+test('a transcribed analysis follow-up inherits the recent live-news topic, but not an unrelated conversation', () => {
+  const history: ConversationTurn[] = [
+    { role: 'user', text: 'ايه آخر اخبار حرب روسيا واوكرانيا النهارده؟' },
+    { role: 'assistant', text: 'ظهرت نتائج عن التطورات السياسية والعسكرية.' },
+  ];
+  const followUp = 'اديني تحليلك للايجار'; // Common speech-to-text slip for «للأخبار».
+  assert.equal(asksForAnalysis(followUp), true);
+  assert.equal(isContextFollowUp(followUp, history), true);
+  assert.match(conversationFocus(followUp, history)!.question, /روسيا واوكرانيا/);
+  assert.match(contextualSearchText(followUp, history), /روسيا واوكرانيا/);
+  assert.equal(isContextFollowUp(followUp, [{ role: 'user', text: 'عايز اعرف إيجار شقة في القاهرة' }]), false);
 });
 
 test('a multi-word «all news about this topic» request resolves the earlier subject using user statements only', () => {

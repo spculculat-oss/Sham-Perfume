@@ -78,7 +78,11 @@ test('the visitor is told the real reason, and the owner gets one log line witho
     await assert.rejects(askWorkspace(plain, { env, fetch: quota.request, retryDelayMs: 0 }), (e: unknown) => e instanceof ReadError && e.code === 'ENGINES_QUOTA');
   } finally { console.warn = warn; }
   assert.equal(lines.length, 1); assert.match(lines[0]!, /openai=(rate_limited|no_credit)\(429\)/); assert.doesNotMatch(lines[0]!, /test|sk-/);
-  await assert.rejects(askWorkspace(plain, { env: {}, fetch: fake(ok).request }), (e: unknown) => e instanceof ReadError && e.code === 'NO_ENGINE');
+  const localOnly = fake(ok);
+  const offlineReply = await askWorkspace(plain, { env: {}, fetch: localOnly.request, retryDelayMs: 0 });
+  assert.match(offlineReply.reply, /لسه معنديش|مش هخمّن/);
+  assert.deepEqual(offlineReply.sources, []);
+  assert.equal(localOnly.seen.writes, 0, 'the local fallback never sends a prompt to a hosted engine');
   assert.deepEqual(askFailureCode([{ kind: 'timeout' }]), { status: 504, code: 'ENGINES_TIMEOUT' });
   assert.deepEqual(askFailureCode([{ kind: 'timeout' }, { kind: 'upstream_error' }]), { status: 503, code: 'ENGINES_BUSY' });
   assert.equal(errorKey(new ApiError(503, 'ENGINES_QUOTA')), 'ai_quota');
