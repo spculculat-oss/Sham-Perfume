@@ -7,7 +7,7 @@ import { DIALOGUE_QUALITY_INSTRUCTION, THINKING_CRAFT_INSTRUCTION, fixReply, nee
 import { createResearchSpider } from '../src/utils/researchSpider';
 import { IMAGE_WEB_INSTRUCTION, chatWebAsks, isPictureTalk, stripWebAsks, webFindings } from '../src/utils/imageReading';
 import { replyLanguageFor } from '../src/utils/talkLanguage';
-import { GENERAL_WEB_ASK_INSTRUCTION, LIVE_CACHE_WINDOW_MS, LIVE_SEARCH_MS, LIVE_WEB_ASK_INSTRUCTION, dateLabel, isLiveWebTalk, liveWebBlock, liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
+import { GENERAL_WEB_ASK_INSTRUCTION, LIVE_CACHE_WINDOW_MS, LIVE_SEARCH_MS, LIVE_WEB_ASK_INSTRUCTION, dateLabel, filterRelevantLiveResults, isLiveWebTalk, liveWebBlock, liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
 import { gateBrief, type GateAnswer } from '../src/utils/netGate';
 import { createNetGate, sharedNetGate } from './core/netGate';
 /**
@@ -385,8 +385,13 @@ async function gateSearch(gate: ChatWebGate, q: string, lang: string, ms: number
     ]);
     // Today's news from an encyclopedia (Bahrain 2011) is no news: an honest «the search did not answer» instead.
     if (liveOnly && answer.via === 'encyclopedia') return { q };
-    for (const s of answer.sources) if (!sources.some((x) => x.url === s.url)) sources.push({ title: s.title, url: s.url });
-    return answer.answer || answer.sources.length ? { q, brief: gateBrief(answer, 2500), ...(answer.answer ? { answer: answer.answer.trim() } : {}) } : { q };
+    const relevantSources = liveOnly ? filterRelevantLiveResults(q, answer.sources) : answer.sources;
+    // A live answer is not grounded if none of its cited titles/snippets actually mention the requested entities.
+    if (liveOnly && !relevantSources.length) return { q };
+    for (const s of relevantSources) if (!sources.some((x) => x.url === s.url)) sources.push({ title: s.title, url: s.url });
+    const groundedAnswer = liveOnly && relevantSources.length !== answer.sources.length ? undefined : answer.answer;
+    const grounded = { ...answer, ...(groundedAnswer ? { answer: groundedAnswer } : { answer: undefined }), sources: relevantSources };
+    return groundedAnswer || relevantSources.length ? { q, brief: gateBrief(grounded, 2500), ...(groundedAnswer ? { answer: groundedAnswer.trim() } : {}) } : { q };
   } catch { return { q }; } finally { if (timer) clearTimeout(timer); }
 }
 

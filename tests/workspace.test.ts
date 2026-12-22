@@ -123,12 +123,13 @@ async function withServer(env: Record<string, string>, fetcher: typeof fetch, ru
 }
 const post = (url: string, body: unknown, headers: Record<string, string> = {}) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
-test('workspace routes: status names no vendor; empty input is 400; no engine is 503; owner routes need the admin token', async () => {
+test('workspace routes: status names no vendor; empty input is 400; no model still leaves local Arabic chat available; owner routes need the admin token', async () => {
   const offline = (async () => { throw new Error('no network'); }) as typeof fetch;
   await withServer({ SHAM_ADMIN_TOKEN: 'a-long-admin-token-123' }, offline, async (base) => {
     const status = await (await fetch(`${base}/status`)).json() as Record<string, unknown>;
-    assert.deepEqual(Object.keys(status).sort(), ['ai', 'image', 'media', 'notion', 'search', 'slack', 'video', 'videoLeft']);
+    assert.deepEqual(Object.keys(status).sort(), ['ai', 'answerMode', 'image', 'media', 'notion', 'search', 'slack', 'video', 'videoLeft']);
     assert.equal(status.ai, false);
+    assert.equal(status.answerMode, 'self-reliant-limited', 'the Arabic local brain remains available when hosted writing platforms are off');
     assert.equal(status.image, 'off');
     assert.equal(status.media, false);
     assert.equal((await post(`${base}/search`, { q: '  ' })).status, 400);
@@ -137,8 +138,8 @@ test('workspace routes: status names no vendor; empty input is 400; no engine is
     assert.equal(image.status, 503);
     assert.equal((await image.json() as { code: string }).code, 'NO_IMAGE_ENGINE');
     const asked = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'hello' }] });
-    assert.equal(asked.status, 503);
-    assert.equal((await asked.json() as { code: string }).code, 'NO_ENGINE');
+    assert.equal(asked.status, 200, 'the workspace keeps its local conversational fallback when models are off');
+    assert.match((await asked.json() as { reply: string }).reply, /شاهين/);
     assert.equal((await post(`${base}/ask`, { messages: [] })).status, 400);
     assert.equal((await post(`${base}/read`, { url: 'http://169.254.169.254/latest/meta-data' })).status, 400);
     // Search falls back to the encyclopedia (offline here: no results, still 200).
@@ -150,6 +151,58 @@ test('workspace routes: status names no vendor; empty input is 400; no engine is
     assert.equal(slack.status, 503, 'the owner passes; Slack is simply not configured');
     assert.equal((await post(`${base}/owner/notion/search`, { q: 'x' }, { authorization: 'Bearer a-long-admin-token-123' })).status, 503);
   });
+});
+
+test('workspace self-reliant chat uses reviewed local material knowledge without sending a prompt to a model', async () => {
+  let searches = 0;
+  const gate: WorkspaceWebGate = { async fetch() { searches += 1; return { answer: undefined, sources: [], via: 'web', cached: false, at: new Date().toISOString() }; } };
+  const result = await askWorkspace({ messages: [{ role: 'user', text: 'ايه هو الامبروكسان' }], language: 'ar' }, {
+    env: { SHAM_AI_PLATFORMS: 'off', SHAM_LIVE_DATA: 'off' }, webGate: gate,
+  });
+  assert.match(result.reply, /أمبروكسان/);
+  assert.match(result.reply, /مثبتات/);
+  assert.deepEqual(result.sources, []);
+  assert.equal(searches, 1, 'the ordinary factual lookup is attempted through the shared gate before local knowledge');
+
+  const followUp = await askWorkspace({ messages: [
+    { role: 'user', text: 'ايه هو الامبروكسان' },
+    { role: 'assistant', text: 'هو مثبت عطري.' },
+    { role: 'user', text: 'بيستخدم في ايه؟' },
+  ], language: 'ar' }, { env: { SHAM_AI_PLATFORMS: 'off', SHAM_LIVE_DATA: 'off' }, webGate: gate });
+  assert.match(followUp.reply, /أمبروكسان/);
+  assert.match(followUp.reply, /الرائحة|النوع|الهرم العطري/);
+});
+
+test('workspace self-reliant mode re-searches a dictated news-analysis follow-up and gives a grounded local reading', async () => {
+  const requests: Array<{ kind?: string; q?: string; live?: boolean }> = [];
+  const gate: WorkspaceWebGate = { async fetch(body) {
+    const request = body as { kind?: string; q?: string; live?: boolean };
+    requests.push(request);
+    return {
+      answer: undefined,
+      via: 'web' as const,
+      sources: [
+        { title: 'Russia-Ukraine war: Sweden announces a new aid package', url: 'https://news.example/aid', snippet: 'The package adds financial support for Ukraine.' },
+        { title: 'Russia-Ukraine war recruitment report', url: 'https://news.example/recruiting', snippet: 'Investigators describe job offers used to recruit people for the front.' },
+      ],
+    };
+  } };
+  let providerCalls = 0;
+  const request = (async () => { providerCalls += 1; return new Response('{}'); }) as typeof fetch;
+  const result = await askWorkspace({ messages: [
+    { role: 'user', text: 'ايه آخر اخبار حرب روسيا واوكرانيا النهارده؟' },
+    { role: 'assistant', text: 'لقيت عناوين ونتائج من بوابة البحث.' },
+    { role: 'user', text: 'اديني تحليلك للايجار' },
+  ], language: 'ar' }, {
+    env: { SHAM_AI_PLATFORMS: 'off', SHAM_LIVE_DATA: 'off' }, webGate: gate, fetch: request,
+  });
+  assert.ok(requests.some((entry) => entry.kind === 'search' && entry.live && /روسيا|Russia/.test(entry.q || '') && /اوكرانيا|Ukraine/.test(entry.q || '')));
+  assert.match(result.reply, /تحليل أولي من نتائج البحث الحالية/);
+  assert.match(result.reply, /الدعم والمساعدات الخارجية/);
+  assert.match(result.reply, /التجنيد والآثار الإنسانية للحرب/);
+  assert.match(result.reply, /لا يصح استنتاج تقدّم ميداني/);
+  assert.equal(result.sources.length, 2);
+  assert.equal(providerCalls, 0, 'the owner-disabled configuration never sends the follow-up to an external model');
 });
 
 test('workspace routes: web references stay hidden unless the visitor asks for them', async () => {
@@ -268,13 +321,13 @@ test('workspace sends the colloquial United States-Iran live-news question as cl
       requests.push(input.q || '');
       assert.equal(input.live, true);
       const n = requests.length;
-      return { answer: 'تغطية حديثة من البحث.', sources: [{ title: `Report ${n}`, url: `https://news.example/iran-${n}`, snippet: 'خبر تجريبي للتحقق من مسار البحث.' }], via: 'web', cached: false, at: new Date().toISOString() };
+      return { answer: 'تغطية حديثة عن حرب إيران والولايات المتحدة.', sources: [{ title: `Iran-US war developments report ${n}`, url: `https://news.example/iran-${n}`, snippet: 'Latest developments involving Iran and the United States war.' }], via: 'web', cached: false, at: new Date().toISOString() };
     },
   };
   const fetcher = (async (url: string, init?: RequestInit) => {
     if (String(url).includes('openai')) {
       const body = JSON.parse(String(init?.body || '{}')) as { messages?: Array<{ content: string }> };
-      assert.match(body.messages?.at(-1)?.content || '', /تغطية حديثة من البحث/);
+      assert.match(body.messages?.at(-1)?.content || '', /تغطية حديثة عن حرب إيران والولايات المتحدة/);
       return new Response(JSON.stringify({ choices: [{ message: { content: 'دي خلاصة البحث المباشر عن التطورات.' } }] }), { headers: { 'content-type': 'application/json' } });
     }
     throw new Error(`Unexpected request: ${url}`);
@@ -354,6 +407,29 @@ test('workspace route: current news never falls back to a model trained on stale
   });
 });
 
+test('workspace live chat excludes unrelated China results rather than answering about unrelated events', async () => {
+  const searched: string[] = [];
+  let modelWasCalled = false;
+  const gate: WorkspaceWebGate = {
+    async fetch(body) {
+      searched.push((body as { q: string }).q);
+      return { answer: 'نتائج عن العولمة وصفقات السلاح في ليبيا.', sources: [
+        { title: 'صفقات التسلح في ليبيا تفتح تنافسًا أمريكيًا صينيًا', url: 'https://news.example/libya', snippet: 'تنافس صيني أمريكي على صفقات السلاح في ليبيا.' },
+      ], via: 'web', cached: false, at: new Date().toISOString() };
+    },
+  };
+  const fetcher = (async () => { modelWasCalled = true; throw new Error('must not ask a model to improvise without relevant sources'); }) as unknown as typeof fetch;
+  await withServer({ OPENAI_API_KEY: 'sk-test-key-123456789' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, { messages: [{ role: 'user', text: 'اخبار حرب الصين وتايوان' }], language: 'ar' });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: unknown[] };
+    assert.match(result.reply, /البحث المباشر ما رجّعش نتائج موثوقة/);
+    assert.deepEqual(result.sources, []);
+  }, gate);
+  assert.equal(searched.length, 3, 'searches explicit China–Taiwan aliases in Arabic and English');
+  assert.equal(modelWasCalled, false);
+});
+
 test('fuel-tanker news expands across languages, filters unrelated RSS headlines, and links independent publishers', async () => {
   const feeds: string[] = [];
   const fetcher = (async (input: string | URL) => {
@@ -383,6 +459,25 @@ test('fuel-tanker news expands across languages, filters unrelated RSS headlines
   assert.match(result.results[0]?.snippet || '', /شاحنة الوقود/);
   assert.ok(result.results.every((item) => !/الطقس/.test(item.title)), 'unrelated headlines do not survive incident relevance checks');
   assert.throws(() => parsePublicNewsRss('<!DOCTYPE rss><rss><channel/></rss>'), /DTD/);
+});
+
+test('public live RSS search keeps only headlines naming both China and Taiwan for their conflict query', async () => {
+  const feeds: string[] = [];
+  const fetcher = (async (input: string | URL) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'html.duckduckgo.com') return new Response('<html></html>');
+    feeds.push(url.href);
+    const rss = `<?xml version="1.0"?><rss version="2.0"><channel>
+      <item><title>هل حقًا انتهت العولمة؟</title><link>https://news.example/globalization</link><description>تحليل لاتجاهات العولمة.</description></item>
+      <item><title>صفقات التسلح في ليبيا وتنافس صيني أمريكي</title><link>https://news.example/libya</link><description>تنافس على صفقات السلاح في ليبيا.</description></item>
+      <item><title>China steps up military drills around Taiwan</title><link>https://news.example/china-taiwan</link><description>Taiwan reports Chinese military activity near the strait.</description></item>
+    </channel></rss>`;
+    return new Response(rss, { headers: { 'content-type': 'application/rss+xml' } });
+  }) as unknown as typeof fetch;
+  const result = await webSearch('اخبار حرب الصين وتايوان', 'ar', { env: {}, fetch: fetcher, live: true, keylessOnly: true });
+  assert.ok(feeds.length > 0);
+  assert.deepEqual(result.results.map((item) => item.url), ['https://news.example/china-taiwan']);
+  assert.equal(result.kind, 'web');
 });
 
 test('SearXNG performs keyless web search only through the configured HTTPS instance', async () => {
@@ -447,7 +542,7 @@ test('Arabic Russia-Ukraine war news gets English and Arabic live-search equival
     const url = new URL(String(input));
     if (url.hostname !== 'api.search.brave.com') throw new Error(`Unexpected search service: ${url.href}`);
     searched.push(url.searchParams.get('q') || '');
-    return new Response(JSON.stringify({ web: { results: [{ title: `Coverage ${searched.length}`, url: `https://news.example/${searched.length}` }] } }), { headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify({ web: { results: [{ title: `Russia Ukraine war coverage ${searched.length}`, url: `https://news.example/russia-ukraine-${searched.length}` }] } }), { headers: { 'content-type': 'application/json' } });
   }) as unknown as typeof fetch;
   const result = await webSearch(query, 'ar', { env: { BRAVE_SEARCH_API_KEY: 'brave-test-key' }, fetch: fetcher, live: true });
   assert.deepEqual(searched, queries);
@@ -455,7 +550,13 @@ test('Arabic Russia-Ukraine war news gets English and Arabic live-search equival
   assert.equal(result.kind, 'web');
 });
 
-test('workspace search normalizes tablet phrasing and expands Ukraine, Egypt-Libya, and red-mercury queries', () => {
+test('workspace search normalizes tablet phrasing and expands China-Taiwan, Ukraine, Egypt-Libya, and red-mercury queries', () => {
+  const chinaTaiwan = 'اخبار حرب الصين وتايوان';
+  assert.deepEqual(multilingualSearchQueries(chinaTaiwan, 'ar'), [
+    'China Taiwan latest military tensions news today',
+    'Taiwan Strait China PLA military activity latest today',
+    chinaTaiwan,
+  ]);
   const ukraine = 'على التابلت اخبارك حرب أوكرانيا أنهاردة ايه';
   assert.deepEqual(multilingualSearchQueries(ukraine, 'ar'), [
     'latest Ukraine war news updates today',
@@ -490,11 +591,10 @@ test('workspace falls back to a safe web snippet for factual questions when no w
   assert.equal(requests.length, 1);
   assert.equal(requests[0]?.bot, 'shaheen_workspace');
 
-  await assert.rejects(
-    askWorkspace({ messages: [{ role: 'user', text: 'اكتب لي قصة قصيرة عن عطر في المطر' }], language: 'ar' }, { env: {}, webGate }),
-    (error: unknown) => error instanceof ReadError && error.code === 'NO_ENGINE',
-    'creative prompts do not trigger a search-only fallback',
-  );
+  const creative = await askWorkspace({ messages: [{ role: 'user', text: 'اكتب لي قصة قصيرة عن عطر في المطر' }], language: 'ar' }, { env: {}, webGate });
+  assert.match(creative.reply, /لسه معنديش|مش هخمّن/);
+  assert.equal(requests.length, 1, 'creative prompts do not trigger a search-only fallback or a second search');
+  assert.deepEqual(creative.sources, []);
 });
 
 test('workspace search expands multilingual intent and combines every configured search platform', async () => {
@@ -714,7 +814,7 @@ test('production agent keyless search reaches the selected SearXNG instance with
     const url = new URL(String(input));
     requests.push(url.href);
     if (url.hostname === 'shrt.win') return new Response(JSON.stringify({ results: [{
-      title: 'Russia and Ukraine coverage', url: 'https://publisher.example/ukraine', content: 'Recent reporting returned by SearXNG.',
+      title: 'Russia and Ukraine war coverage', url: 'https://publisher.example/ukraine', content: 'Recent reporting about military activity in the Russia-Ukraine war returned by SearXNG.',
     }] }), { headers: { 'content-type': 'application/json' } });
     if (url.hostname === 'html.duckduckgo.com') return new Response('<html></html>', { headers: { 'content-type': 'text/html' } });
     if (url.hostname === 'news.google.com' || url.hostname === 'www.bing.com') {
@@ -732,7 +832,7 @@ test('production agent keyless search reaches the selected SearXNG instance with
   assert.ok(requests.some((url) => new URL(url).hostname === 'shrt.win'));
   assert.ok(!requests.some((url) => url.includes('generativelanguage.googleapis.com')));
   assert.deepEqual(result.results.map(({ title, url }) => ({ title, url })), [
-    { title: 'Russia and Ukraine coverage', url: 'https://publisher.example/ukraine' },
+    { title: 'Russia and Ukraine war coverage', url: 'https://publisher.example/ukraine' },
   ]);
 });
 

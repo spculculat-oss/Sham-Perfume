@@ -18,12 +18,12 @@ const wiki = (titles: string[]) => new Response(JSON.stringify({ query: { search
 const html = (title: string, body: string) => new Response(`<html><head><title>${title}</title></head><body><p>${body}</p></body></html>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 const publicLookup = async () => ['93.184.216.34'];
 
-function fakeWeb() {
+function fakeWeb(searchResult = { title: 'SearXNG result', url: 'https://source.example/page', content: 'Returned by the configured instance.' }) {
   const calls: string[] = [];
   const request = (async (input: string | URL | Request) => {
     const url = String(input instanceof Request ? input.url : input);
     calls.push(url);
-    if (url.includes('searx.example/search')) return new Response(JSON.stringify({ results: [{ title: 'SearXNG result', url: 'https://source.example/page', content: 'Returned by the configured instance.' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('searx.example/search')) return new Response(JSON.stringify({ results: [searchResult] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (url.includes('wikipedia.org/w/api.php')) return wiki(['عود', 'مسك', 'عنبر', 'زعفران', 'ورد']);
     if (url.includes('wikipedia.org/wiki/')) return html('صفحة الموسوعة', 'العود خشب عطري من شجر الأكويلاريا.');
     if (url.startsWith('https://example.com/')) return html('مثال', 'نص صفحة عامة للتجربة.');
@@ -129,7 +129,7 @@ test('the shared gateway searches the owner-configured SearXNG instance without 
 });
 
 test('live chat searches reach SearXNG without a Gemini API key', async () => {
-  const web = fakeWeb();
+  const web = fakeWeb({ title: 'Russia and Ukraine war update', url: 'https://source.example/page', content: 'Reporting on military activity in the Russia-Ukraine war.' });
   const env = { SHAM_SEARXNG_URL: 'https://searx.example' };
   assert.ok(!('GEMINI_API_KEY' in env));
   const gate = createNetGate({ env, fetch: web.request, lookup: publicLookup });
