@@ -62,40 +62,12 @@ const S = {
     fa: 'مشاهده اخبار و روندها',
   },
   pro_badge: {
-    ar: 'المنصة الاحترافية الأولى لخبراء ومصممي العطور',
-    en: 'Premier Professional Suite for Master Perfumers',
-    fr: 'La suite professionnelle de référence des maîtres parfumeurs',
-    es: 'La suite profesional líder para maestros perfumistas',
-    it: 'La suite professionale di riferimento per mastri profumieri',
-    de: 'Die professionelle Suite für Meister-Parfümeure',
-    ru: 'Ведущая профессиональная платформа для мастеров-парфюмеров',
-    zh: '调香大师首选专业平台',
-    tr: 'Usta parfümörler için birinci profesyonel platform',
-    fa: 'نخستین پلتفرم حرفه‌ای برای خبرگان و طراحان عطر',
-  },
-  feat_gravity: {
-    ar: 'دقة الكثافة النوعية (g / ml)',
-    en: 'Specific Gravity Density (g/ml)',
-    fr: 'Précision de densité (g/ml)',
-    es: 'Precisión de densidad (g/ml)',
-    it: 'Precisione di densità (g/ml)',
-    de: 'Dichtegenauigkeit (g/ml)',
-    ru: 'Точность плотности (г/мл)',
-    zh: '比重密度精度 (g/ml)',
-    tr: 'Yoğunluk hassasiyeti (g/ml)',
-    fa: 'دقت چگالی ویژه (گرم/میلی‌لیتر)',
+    ar: 'أدوات تركيب وحساب للعطور',
+    en: 'Tools for composing and calculating perfumes',
   },
   feat_ifra: {
-    ar: 'تحديثات IFRA ومعايير السلامة',
-    en: 'IFRA Standard Compliance',
-    fr: 'Conformité aux normes IFRA',
-    es: 'Cumplimiento de normas IFRA',
-    it: 'Conformità agli standard IFRA',
-    de: 'IFRA-Normenkonformität',
-    ru: 'Соответствие стандартам IFRA',
-    zh: 'IFRA 标准合规',
-    tr: 'IFRA standart uyumu',
-    fa: 'رعایت استانداردهای IFRA',
+    ar: 'تنبيهات تفكّرك بمراجعة حدود الخامات',
+    en: 'Reminders to check material limits',
   },
   feat_formulas: {
     ar: 'أشهر الوصفات العالمية والأخبار',
@@ -108,6 +80,10 @@ const S = {
     zh: '经典配方与趋势',
     tr: 'İkonik formüller ve trendler',
     fa: 'فرمول‌های معروف جهانی و اخبار',
+  },
+  hero_plain: {
+    ar: 'احسب نسب الزيت والكحول والماء، واقرأ عن الخامات، وتابع أخبار العطور مع اسم مصدرها.',
+    en: 'Work out oil, alcohol and water amounts, read about materials, and follow perfume news with its source named.',
   },
   atelier_label: {
     ar: 'معمل صمم عطرك مع شام الحرفي',
@@ -132,78 +108,6 @@ const S = {
     zh: '「香气是永不老去的记忆……以精准配比与纯粹热忱精心缔造」',
     tr: '«Parfüm hiç yaşlanmayan bir hatıradır.. hesaplı hassasiyet ve saf tutkuyla üretilir»',
     fa: '«عطر خاطره‌ای است که هرگز پیر نمی‌شود.. آن را با نسبت‌های دقیق و اشتیاقی خالص می‌سازیم»',
-  },
-  balance_badge: {
-    ar: 'دقة الميزان الكيميائي',
-    en: 'Analytical Balance 0.01g',
-    fr: 'Balance analytique 0,01g',
-    es: 'Balanza analítica 0.01g',
-    it: 'Bilancia analitica 0.01g',
-    de: 'Analysenwaage 0.01g',
-    ru: 'Аналитические весы 0.01g',
-    zh: '分析天平 0.01g',
-    tr: 'Analitik terazi 0.01g',
-    fa: 'دقت ترازوی تحلیلی ۰.۰۱g',
-  },
-  density_badge: {
-    ar: 'حساب كثافة الزيت 0.92g/ml',
-    en: 'Oil Density Calibrated 0.92g/ml',
-    fr: 'Densité d’huile calibrée 0,92 g/ml',
-    es: 'Densidad de aceite calibrada 0.92g/ml',
-    it: 'Densità olio calibrata 0.92g/ml',
-    de: 'Öldichte kalibriert 0.92g/ml',
-    ru: 'Плотность масла откалибрована 0.92 г/мл',
-    zh: '精油密度校准 0.92g/ml',
-    tr: 'Yağ yoğunluğu kalibre 0.92g/ml',
-    fa: 'چگالی روغن کالیبره ۰.۹۲ g/ml',
-  },
-  kpi_strengths: {
-    ar: 'مستويات تركيز قياسية (Extrait إلى Mist)',
-    en: 'Standard Strengths (Extrait to Mist)',
-    fr: 'Concentrations standards (Extrait à Mist)',
-    es: 'Concentraciones estándar (Extrait a Mist)',
-    it: 'Concentrazioni standard (da Extrait a Mist)',
-    de: 'Standard-Konzentrationen (Extrait bis Mist)',
-    ru: 'Стандартные концентрации (от Extrait до Mist)',
-    zh: '标准浓度等级（浓香精至清香水）',
-    tr: 'Standart konsantrasyonlar (Extrait’ten Mist’e)',
-    fa: 'سطوح غلظت استاندارد (از اکستریت تا میست)',
-  },
-  kpi_precision: {
-    ar: 'دقة ميزان المعمل بالكثافة النوعية',
-    en: 'Gravimetric 0.01g Scale Precision',
-    fr: 'Précision gravimétrique 0,01g',
-    es: 'Precisión gravimétrica 0.01g',
-    it: 'Precisione gravimetrica 0.01g',
-    de: 'Gravimetrische 0.01g-Präzision',
-    ru: 'Гравиметрическая точность 0.01g',
-    zh: '0.01g 重量法精度',
-    tr: 'Gravimetrik 0.01g hassasiyet',
-    fa: 'دقت ترازوی ۰.۰۱ گرمی',
-  },
-  kpi_ifra: {
-    ar: 'أحدث المعايير ولوائح السلامة الدولية',
-    en: 'Latest IFRA 51 Safety Compliance',
-    fr: 'Conformité IFRA 51 (dernière norme)',
-    es: 'Cumplimiento IFRA 51 más reciente',
-    it: 'Conformità IFRA 51 più recente',
-    de: 'Aktuellste IFRA-51-Konformität',
-    ru: 'Соответствие последнему IFRA 51',
-    zh: '最新 IFRA 51 安全合规',
-    tr: 'En güncel IFRA 51 uyumu',
-    fa: 'جدیدترین استانداردها و مقررات ایمنی بین‌المللی',
-  },
-  kpi_costing: {
-    ar: 'حساب التكاليف والأرباح وبطاقات التصنيع',
-    en: 'Costing Margins & Production Spec',
-    fr: 'Marges de coût et fiches de production',
-    es: 'Márgenes de costos y fichas de producción',
-    it: 'Margini di costo e schede di produzione',
-    de: 'Kostenmargen & Produktonsdatenblätter',
-    ru: 'Расчёт себестоимости и техкарты',
-    zh: '成本利润与生产规格单',
-    tr: 'Maliyet marjları ve üretim kartları',
-    fa: 'محاسبه هزینه‌ها، سود و کارت‌های تولید',
   },
   btn_cosmetics: {
     ar: 'عالم التجميل',
@@ -276,13 +180,14 @@ export const Hero: React.FC<HeroProps> = ({ onQuickStart, currentLang = 'ar' }) 
                 <span>{L('pro_badge')}</span>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.2] font-serif-luxury text-balance text-white">
-                {t('hero_title', currentLang)}
-              </h1>
+              {/* The banner sits under the calculator, so it is not the page's first heading. The part after the colon was a slogan. */}
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-[1.35] font-serif-luxury text-balance text-white">
+                {t('hero_title', currentLang).split(/\s*[:：]/)[0]}
+              </h2>
             </div>
 
             <p className="text-stone-300 text-xs sm:text-base leading-relaxed max-w-2xl font-light">
-              {t('hero_desc', currentLang)}
+              {L('hero_plain')}
             </p>
 
             {/* Quick Actions */}
@@ -327,10 +232,6 @@ export const Hero: React.FC<HeroProps> = ({ onQuickStart, currentLang = 'ar' }) 
             <div className="pt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-stone-400">
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>{L('feat_gravity')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>{L('feat_ifra')}</span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -352,7 +253,7 @@ export const Hero: React.FC<HeroProps> = ({ onQuickStart, currentLang = 'ar' }) 
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-6">
                 <div className="text-white space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="w-2 h-2 rounded-full bg-amber-300" />
                     <span className="text-xs font-semibold text-amber-300">
                       {L('atelier_label')}
                     </span>
@@ -363,55 +264,8 @@ export const Hero: React.FC<HeroProps> = ({ onQuickStart, currentLang = 'ar' }) 
                 </div>
               </div>
             </div>
-
-            {/* Floating Graphic Badge */}
-            <div className={`absolute -bottom-4 ${rtl ? '-right-4' : '-left-4'} bg-stone-900/95 backdrop-blur-md border border-amber-500/40 rounded-2xl p-3 shadow-xl flex items-center gap-3 hidden sm:flex`}>
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold font-serif-luxury text-lg border border-amber-500/30">
-                0.01
-              </div>
-              <div className={rtl ? 'text-right' : 'text-left'}>
-                <div className="text-xs font-bold text-white">{L('balance_badge')}</div>
-                <div className="text-[10px] text-stone-400">{L('density_badge')}</div>
-              </div>
-            </div>
           </div>
 
-        </div>
-
-        {/* 4-Item Luxury KPI Strip */}
-        <div className="mt-12 pt-8 border-t border-stone-800 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-          <div className="space-y-1 bg-stone-850/50 p-4 rounded-2xl border border-stone-800">
-            <div className="text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono-numbers">
-              6
-            </div>
-            <div className="text-xs text-stone-300 font-medium">
-              {L('kpi_strengths')}
-            </div>
-          </div>
-          <div className="space-y-1 bg-stone-850/50 p-4 rounded-2xl border border-stone-800">
-            <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono-numbers">
-              0.01g
-            </div>
-            <div className="text-xs text-stone-300 font-medium">
-              {L('kpi_precision')}
-            </div>
-          </div>
-          <div className="space-y-1 bg-stone-850/50 p-4 rounded-2xl border border-stone-800">
-            <div className="text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono-numbers">
-              IFRA 51
-            </div>
-            <div className="text-xs text-stone-300 font-medium">
-              {L('kpi_ifra')}
-            </div>
-          </div>
-          <div className="space-y-1 bg-stone-850/50 p-4 rounded-2xl border border-stone-800">
-            <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono-numbers">
-              100%
-            </div>
-            <div className="text-xs text-stone-300 font-medium">
-              {L('kpi_costing')}
-            </div>
-          </div>
         </div>
 
       </div>

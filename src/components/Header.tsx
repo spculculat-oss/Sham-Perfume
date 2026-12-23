@@ -29,6 +29,8 @@ import {
   AudioLines,
   GraduationCap,
   Code2,
+  ClipboardCheck,
+  MoreHorizontal,
 } from 'lucide-react';
 import { SupportedLanguage } from '../types/i18n';
 import { wsText } from '../workspace/strings';
@@ -175,19 +177,16 @@ export const Header: React.FC<HeaderProps> = ({
       icon: FlaskConical,
       iconColor: 'text-amber-600',
       items: [
-        { id: 'studio', label: pickArEn(currentLang, 'معمل العطور', 'Perfume lab'), fullLabel: pickArEn(currentLang, 'معمل تصميم العطور ومشاريعك المحفوظة', 'Perfume creation lab and saved projects'), icon: FlaskConical, isNew: true },
+        { id: 'studio', label: pickArEn(currentLang, 'معمل العطور', 'Perfume lab'), fullLabel: pickArEn(currentLang, 'معمل تصميم العطور ومشاريعك المحفوظة', 'Perfume creation lab and saved projects'), icon: FlaskConical },
         { id: 'concentration', label: t('nav_calc_short', currentLang, t('nav_calc', currentLang)), fullLabel: t('nav_calc', currentLang), icon: FlaskConical },
         { id: 'library', label: uiLabel('user_formulations', currentLang), fullLabel: uiLabel('user_formulations', currentLang), icon: Bookmark },
-        { id: 'molecule_studio', label: uiLabel('molecule_studio', currentLang), fullLabel: uiLabel('molecule_studio', currentLang), icon: Atom, isNew: true },
+        { id: 'molecule_studio', label: uiLabel('molecule_studio', currentLang), fullLabel: uiLabel('molecule_studio', currentLang), icon: Atom },
         { id: 'alcohol', label: t('nav_alcohol_short', currentLang, t('nav_alcohol', currentLang)), fullLabel: t('nav_alcohol', currentLang), icon: FlaskConical },
+        { id: 'formula_intelligence', label: pickArEn(currentLang, 'مراجعة التركيبة', 'Formula review'), fullLabel: pickArEn(currentLang, 'مراجعة التركيبة قبل الإنتاج', 'Review a formula before production'), icon: ClipboardCheck },
         { id: 'costing', label: t('nav_costing_short', currentLang, t('nav_costing', currentLang)), fullLabel: t('nav_costing', currentLang), icon: Newspaper },
         { id: 'maceration_simulator', label: t('nav_maceration_short', currentLang, t('nav_maceration', currentLang)), fullLabel: t('nav_maceration', currentLang, 'محاكي التعتيق الزمني'), icon: FlaskConical },
-        { id: 'designer', label: pickArEn(currentLang, 'المصمم الذكي', 'Designer Lab'), fullLabel: pickArEn(currentLang, 'معمل المصمم الذكي وتوافق العطر', 'AI Designer Lab & harmony'), icon: Palette, isNew: true },
-        { id: 'perfumer_analytics', label: pickArEn(currentLang, 'تحليلاتي', 'My analytics'), fullLabel: pickArEn(currentLang, 'تحليلات تركيباتي ونشاطي', 'My formula analytics'), icon: BarChart3, isNew: true },
-        { id: 'perfume_atlas', label: pickArEn(currentLang, 'أطلس العطور', 'Perfume atlas'), fullLabel: pickArEn(currentLang, 'أطلس العطور والمناطق', 'Fragrance atlas map'), icon: MapPin, isNew: true },
-        { id: 'perfumer_game', label: pickArEn(currentLang, 'تحدي المزج', 'Blending game'), fullLabel: pickArEn(currentLang, 'تحدي قطّارة العطار السريع', 'Artisan blending challenge'), icon: Flame, isNew: true },
-        { id: 'studio_voice', label: pickArEn(currentLang, 'استوديو الصوت', 'Voice studio'), fullLabel: pickArEn(currentLang, 'تسجيل صوتي وموسيقى العطر والصوت البشري', 'Recording to text, fragrance music and human voice'), icon: AudioLines, isNew: true },
-        { id: 'studio_3d', label: pickArEn(currentLang, 'استوديو 3D', '3D Studio'), fullLabel: pickArEn(currentLang, 'استوديو الزجاجة الكريستالية 3D', '3D Crystal Flacon Studio'), icon: Box, isNew: true },
+        { id: 'designer', label: pickArEn(currentLang, 'المصمم الذكي', 'Designer Lab'), fullLabel: pickArEn(currentLang, 'معمل المصمم الذكي وتوافق العطر', 'AI Designer Lab & harmony'), icon: Palette },
+        { id: 'perfume_atlas', label: pickArEn(currentLang, 'أطلس العطور', 'Perfume atlas'), fullLabel: pickArEn(currentLang, 'أطلس العطور والمناطق', 'Fragrance atlas map'), icon: MapPin },
       ],
     },
     {
@@ -198,14 +197,12 @@ export const Header: React.FC<HeaderProps> = ({
       icon: Compass,
       iconColor: 'text-amber-600',
       items: [
-        { id: 'perfume_news', label: t('nav_news_short', currentLang, t('nav_news', currentLang)), fullLabel: t('nav_news', currentLang), icon: Newspaper, isNew: true },
-        { id: 'islamic_library', label: pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en), fullLabel: pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en), icon: LibraryBig, isNew: true },
+        { id: 'perfume_news', label: t('nav_news_short', currentLang, t('nav_news', currentLang)), fullLabel: t('nav_news', currentLang), icon: Newspaper },
         { id: 'world_perfumes', label: t('nav_world_perfumes_short', currentLang, t('nav_world_perfumes', currentLang)), fullLabel: t('nav_world_perfumes', currentLang), icon: Compass },
         { id: 'pyramid', label: t('nav_pyramid_short', currentLang, t('nav_pyramid', currentLang)), fullLabel: t('nav_pyramid', currentLang), icon: Compass },
         { id: 'raw_materials', label: t('nav_raw_materials_short', currentLang, t('nav_raw_materials', currentLang)), fullLabel: t('nav_raw_materials', currentLang), icon: Database },
         { id: 'guide', label: t('nav_guide_short', currentLang, t('nav_guide', currentLang)), fullLabel: t('nav_guide', currentLang), icon: Newspaper },
-        { id: 'academy', label: pickArEn(currentLang, 'مدرسة العطور', 'Perfume school'), fullLabel: pickArEn(currentLang, 'مدرسة شام للعطور — منهج تعليمي وتدريبي', 'Sham Perfume School — a hands-on curriculum'), icon: GraduationCap, isNew: true },
-        { id: 'developer_level', label: pickArEn(currentLang, 'مستوى المطور', 'Developer hub'), fullLabel: pickArEn(currentLang, 'المستوى الجديد للمطور الذكي — ٤٠ مستودعاً ومسارات تطبيقية', 'Next-level developer hub — 40 repositories and practical paths'), icon: Code2, isNew: true },
+        { id: 'academy', label: pickArEn(currentLang, 'مدرسة العطور', 'Perfume school'), fullLabel: pickArEn(currentLang, 'مدرسة شام للعطور — منهج تعليمي وتدريبي', 'Sham Perfume School — a hands-on curriculum'), icon: GraduationCap },
       ],
     },
     {
@@ -215,15 +212,6 @@ export const Header: React.FC<HeaderProps> = ({
       fullLabel: t('nav_ai_master', currentLang),
       icon: Sparkles,
       iconColor: 'text-emerald-500',
-    },
-    {
-      // «مساحة شاهين»: Shaheen as a general assistant (any subject — chat, search, code, files, images, documents).
-      id: 'workspace',
-      type: 'single',
-      label: wsText(currentLang, 'title'),
-      fullLabel: wsText(currentLang, 'nav'),
-      icon: Wand2,
-      iconColor: 'text-violet-500',
     },
     {
       id: 'community',
@@ -241,6 +229,27 @@ export const Header: React.FC<HeaderProps> = ({
       icon: Store,
       iconColor: 'text-amber-600',
     },
+    {
+      // «المزيد»: useful sections a first visitor did not come for.
+      id: 'more-menu',
+      type: 'dropdown',
+      label: pickArEn(currentLang, 'المزيد', 'More'),
+      fullLabel: pickArEn(currentLang, 'المزيد من الأقسام', 'More sections'),
+      icon: MoreHorizontal,
+      iconColor: 'text-amber-600',
+      items: [
+        { id: 'sources', label: pickArEn(currentLang, 'المصادر وحدود الأدوات', 'Sources and limits'), fullLabel: pickArEn(currentLang, 'المصادر وحدود الأدوات', 'Sources and limits'), icon: ShieldCheck },
+        // «مساحة شاهين»: Shaheen as a general assistant (any subject — chat, search, code, files, images, documents).
+        { id: 'workspace', label: wsText(currentLang, 'title'), fullLabel: wsText(currentLang, 'nav'), icon: Wand2 },
+        { id: 'islamic_library', label: pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en), fullLabel: pickArEn(currentLang, ISLAMIC_LIBRARY_TITLE.ar, ISLAMIC_LIBRARY_TITLE.en), icon: LibraryBig },
+        { id: 'developer_level', label: pickArEn(currentLang, 'مستوى المطور', 'Developer hub'), fullLabel: pickArEn(currentLang, 'المستوى الجديد للمطور الذكي — ٤٠ مستودعاً ومسارات تطبيقية', 'Next-level developer hub — 40 repositories and practical paths'), icon: Code2 },
+        { id: 'perfumer_analytics', label: pickArEn(currentLang, 'تحليلاتي', 'My analytics'), fullLabel: pickArEn(currentLang, 'تحليلات تركيباتي ونشاطي', 'My formula analytics'), icon: BarChart3 },
+        { id: 'perfumer_game', label: pickArEn(currentLang, 'تحدي المزج', 'Blending game'), fullLabel: pickArEn(currentLang, 'تحدي قطّارة العطار السريع', 'Artisan blending challenge'), icon: Flame },
+        { id: 'studio_voice', label: pickArEn(currentLang, 'استوديو الصوت', 'Voice studio'), fullLabel: pickArEn(currentLang, 'تسجيل صوتي وموسيقى العطر والصوت البشري', 'Recording to text, fragrance music and human voice'), icon: AudioLines },
+        { id: 'studio_3d', label: pickArEn(currentLang, 'استوديو 3D', '3D Studio'), fullLabel: pickArEn(currentLang, 'استوديو الزجاجة الكريستالية 3D', '3D Crystal Flacon Studio'), icon: Box },
+        { id: 'more', label: pickArEn(currentLang, 'كل الأقسام الأخرى', 'All other sections'), fullLabel: pickArEn(currentLang, 'كل الأقسام الأخرى', 'All other sections'), icon: Compass },
+      ],
+    },
   ];
   const craftLevelLabels = {
     hobbyist: L('craft_hobbyist'),
@@ -254,7 +263,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
     <header ref={appHeaderRef} className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 px-3 sm:px-8 py-2.5 no-print shadow-xs">
-      <div className="max-w-7xl min-[1700px]:max-w-[1640px] min-[2000px]:max-w-[1900px] mx-auto flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-7xl min-[1700px]:max-w-[1640px] min-[2000px]:max-w-[1900px] mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-x-4">
         
         {/* Zone 1: Brand wordmark: صمم عطرك مع شام */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -263,7 +272,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
           <button 
             onClick={() => setActiveTab('home')}
-            className="text-right hidden md:flex flex-col items-start cursor-pointer group min-w-0 max-w-[180px] min-[1700px]:max-w-none"
+            className="text-start hidden md:flex xl:hidden min-[1600px]:flex flex-col items-start cursor-pointer group min-w-0 max-w-[180px] min-[1700px]:max-w-none"
           >
             <span className="max-w-full truncate text-[15px] sm:text-lg font-extrabold tracking-tight text-stone-950 group-hover:text-amber-800 transition-colors font-serif-luxury">
               {t('brand_name', currentLang)}
@@ -277,7 +286,7 @@ export const Header: React.FC<HeaderProps> = ({
           {activeTab !== 'home' && !focusedSection && (
             <button
               onClick={() => setActiveTab('home')}
-              className="hidden sm:flex shrink-0 items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold shadow-xs transition-all cursor-pointer me-1 animate-in fade-in"
+              className="hidden sm:flex xl:hidden shrink-0 items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold shadow-xs transition-all cursor-pointer me-1 animate-in fade-in"
               title={L('home_tooltip')}
             >
               <Home className="w-3.5 h-3.5 text-amber-300" />
@@ -287,11 +296,11 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Zone 2: Navigation links - Compact icon-only bar with dropdowns */}
-        <nav aria-label={L('primary_navigation')} className={newsDesk ? 'hidden' : focusedSection ? 'hidden 2xl:block relative py-1' : 'hidden xl:block relative flex items-center justify-center py-1'}>
+        <nav aria-label={L('primary_navigation')} className={newsDesk ? 'hidden' : focusedSection ? 'hidden 2xl:block relative py-1' : 'hidden xl:block relative py-1'}>
           {/* Logical edge fades frame the compact navigation in both reading directions. */}
           <div aria-hidden="true" className="absolute start-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white/95 to-transparent pointer-events-none z-10 rtl:bg-gradient-to-l"></div>
           <div aria-hidden="true" className="absolute end-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white/95 to-transparent pointer-events-none z-10 rtl:bg-gradient-to-r"></div>
-          <div className="flex items-center gap-1.5 relative z-20">
+          <div className="flex items-center gap-0.5 min-[1500px]:gap-1.5 relative z-20">
             {navGroups.map((group) => (
               group.type === 'single' ? (
                 <button
@@ -305,11 +314,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setOpenDropdownId(null);
                   }}
                   className={`transition-all py-1.5 px-2.5 rounded-xl flex items-center gap-1.5 cursor-pointer ${
-                    group.id === 'community'
-                      ? (activeTab === 'community' || activeTab.startsWith('community/'))
-                        ? 'bg-rose-900 text-white font-bold shadow-xs border border-rose-800'
-                        : 'bg-rose-50/80 hover:bg-rose-100 text-rose-950 font-bold border border-rose-200/80 hover:border-rose-300'
-                      : (activeTab === group.id || activeTab.startsWith(`${group.id}/`))
+                    (activeTab === group.id || activeTab.startsWith(`${group.id}/`))
                       ? 'text-stone-950 font-bold bg-stone-100 shadow-2xs border border-stone-200/80'
                       : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
                   }`}
@@ -317,19 +322,10 @@ export const Header: React.FC<HeaderProps> = ({
                   aria-label={group.fullLabel}
                   aria-current={activeTab === group.id || activeTab.startsWith(`${group.id}/`) ? 'page' : undefined}
                 >
-                  <group.icon className={`w-4 h-4 ${group.id === 'community' && (activeTab === 'community' || activeTab.startsWith('community/')) ? 'text-amber-300' : group.iconColor} shrink-0`} />
-                  <span className={`text-xs ${group.id === 'community' ? 'font-black' : group.id === 'perfumes' || group.id === 'cosmetics' ? 'font-bold' : 'hidden min-[1700px]:inline font-semibold'}`}>
+                  <group.icon className={`w-4 h-4 xl:hidden min-[1600px]:block ${group.iconColor} shrink-0`} />
+                  <span className={`text-xs ${group.id === 'perfumes' || group.id === 'cosmetics' ? 'font-bold' : 'font-semibold'} whitespace-nowrap`}>
                     {group.label}
                   </span>
-                  {group.id === 'community' && (
-                    <span className={`hidden min-[1700px]:inline px-1.5 py-0.5 rounded-full text-[9px] font-black ${
-                      (activeTab === 'community' || activeTab.startsWith('community/'))
-                        ? 'bg-rose-800 text-white'
-                        : 'bg-rose-600 text-white animate-pulse'
-                    }`}>
-                      {pickArEn(currentLang, 'سوشيال', 'Social')}
-                    </span>
-                  )}
                 </button>
               ) : (
                 <div key={group.id} className="relative" data-nav-group="true">
@@ -348,10 +344,7 @@ export const Header: React.FC<HeaderProps> = ({
                     aria-controls={openDropdownId === group.id ? `desktop-nav-menu-${group.id}` : undefined}
                   >
                     <group.icon className={`w-4.5 h-4.5 ${group.iconColor} shrink-0`} />
-                    <span className="hidden min-[1700px]:inline text-xs font-semibold text-stone-800">{group.label}</span>
-                    <span className="px-1 py-0 rounded-full bg-amber-500 text-white text-[9px] font-bold leading-none">
-                      {group.items?.length}
-                    </span>
+                    <span className="whitespace-nowrap text-xs font-semibold text-stone-800">{group.label}</span>
                     <ChevronDown className={`w-3 h-3 text-stone-600 ms-0.5 shrink-0 transition-transform duration-200 ${openDropdownId === group.id ? 'rotate-180' : ''}`} />
                   </button>
                   {openDropdownId === group.id && (
@@ -360,9 +353,6 @@ export const Header: React.FC<HeaderProps> = ({
                         <div className="flex items-center gap-2">
                           <div className={`w-2 h-2 rounded-full ${group.iconColor?.replace('text-emerald-500', 'bg-emerald-500').replace('text-amber-700', 'bg-amber-500').replace('text-amber-600', 'bg-amber-500')}`}></div>
                           <span className="text-xs font-bold text-amber-900">{group.fullLabel}</span>
-                          <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 text-[10px] font-medium border border-amber-500/30">
-                            {group.items?.length} {uiLabel('unit_tools', currentLang)}
-                          </span>
                         </div>
                         <p className="text-[10px] text-amber-700 mt-0.5 leading-tight text-start">
                           {group.id === 'tools' && uiLabel('group_tools_desc', currentLang)}
@@ -390,11 +380,6 @@ export const Header: React.FC<HeaderProps> = ({
                               <item.icon className={`w-4 h-4 shrink-0 ${activeTab === item.id ? 'text-amber-700' : 'text-stone-500'}`} />
                               <span className="text-sm font-medium truncate">{item.fullLabel}</span>
                             </div>
-                            {item.isNew && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 text-[10px] font-bold border border-amber-500/30 shrink-0">
-                                NEW
-                              </span>
-                            )}
                           </button>
                         ))}
                       </div>
@@ -416,7 +401,7 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Zone 3: Global Controls (Language, Environment/Homeland, User Auth, Privacy, Print) */}
-        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 min-[1600px]:gap-2.5 shrink-0">
           
           {/* 1. Unified languages button — the only language list in the platform */}
           <LanguageSelector
@@ -624,25 +609,16 @@ export const Header: React.FC<HeaderProps> = ({
                     setActiveTab(group.id);
                     setOpenDropdownId(null);
                   }}
-                  className={`whitespace-nowrap px-3 py-1.5 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
-                    isCommunity
-                      ? isActive
-                        ? 'bg-rose-900 text-white font-bold shadow-xs'
-                        : 'bg-rose-50 text-rose-950 font-bold border border-rose-200'
-                      : isActive
+                  className={`whitespace-nowrap min-h-11 px-3.5 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+                    isActive
                       ? 'bg-amber-900 text-white font-bold shadow-xs'
                       : 'text-stone-700 hover:text-stone-900 bg-stone-100/90 font-medium'
                   }`}
                   title={group.fullLabel}
                   aria-current={isActive ? 'page' : undefined}
                 >
-                  <group.icon className={`w-3.5 h-3.5 shrink-0 ${isCommunity ? (isActive ? 'text-amber-300' : 'text-rose-600') : (isActive ? 'text-amber-300' : group.iconColor)}`} />
-                  <span className="text-[11px]">{group.label}</span>
-                  {isCommunity && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold">
-                      {pickArEn(currentLang, 'سوشيال', 'Social')}
-                    </span>
-                  )}
+                  <group.icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-amber-300' : group.iconColor}`} />
+                  <span className="text-[13px]">{group.label}</span>
                 </button>
               );
             }
@@ -653,7 +629,7 @@ export const Header: React.FC<HeaderProps> = ({
                 key={group.id}
                 type="button"
                 onClick={() => setOpenDropdownId(prev => prev === group.id ? null : group.id)}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
+                className={`whitespace-nowrap min-h-11 px-3.5 rounded-lg flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors ${
                   isOpen || isGroupActive
                     ? 'bg-amber-900 text-white font-bold shadow-xs'
                     : 'text-stone-700 hover:text-stone-900 bg-stone-100/90 font-medium'
@@ -664,12 +640,7 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-controls={isOpen ? `mobile-nav-menu-${group.id}` : undefined}
               >
                 <group.icon className={`w-3.5 h-3.5 shrink-0 ${isOpen || isGroupActive ? 'text-amber-300' : group.iconColor}`} />
-                <span className="text-xs">{group.label}</span>
-                <span className={`px-1 py-0.5 rounded-full text-[11px] font-bold ${
-                  isOpen || isGroupActive ? 'bg-amber-800 text-amber-200' : 'bg-amber-100 text-amber-800'
-                }`}>
-                  {group.items?.length}
-                </span>
+                <span className="text-[13px]">{group.label}</span>
                 <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
               </button>
             );
@@ -689,9 +660,6 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="flex items-center gap-2">
                   <activeGroup.icon className={`w-4 h-4 ${activeGroup.iconColor}`} />
                   <span className="text-xs font-bold text-amber-950">{activeGroup.fullLabel}</span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-800 text-[10px] font-bold border border-amber-500/30">
-                    {activeGroup.items?.length} {uiLabel('unit_tools', currentLang)}
-                  </span>
                 </div>
                 <button
                   type="button"
@@ -710,7 +678,7 @@ export const Header: React.FC<HeaderProps> = ({
                       setActiveTab(item.id);
                       setOpenDropdownId(null);
                     }}
-                    className={`w-full px-3 py-2 text-start flex items-center justify-between gap-2 rounded-xl transition-colors cursor-pointer ${
+                    className={`w-full min-h-11 px-3 py-2 text-start flex items-center justify-between gap-2 rounded-xl transition-colors cursor-pointer ${
                       activeTab === item.id
                         ? 'bg-amber-100 text-amber-950 font-bold border-s-4 border-amber-600'
                         : 'hover:bg-stone-50 text-stone-700 font-medium'
@@ -718,13 +686,8 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <item.icon className={`w-3.5 h-3.5 shrink-0 ${activeTab === item.id ? 'text-amber-700' : 'text-stone-500'}`} />
-                      <span className="text-xs truncate">{item.fullLabel}</span>
+                      <span className="text-sm truncate">{item.fullLabel}</span>
                     </div>
-                    {item.isNew && (
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px] font-bold shrink-0">
-                        NEW
-                      </span>
-                    )}
                   </button>
                 ))}
               </div>

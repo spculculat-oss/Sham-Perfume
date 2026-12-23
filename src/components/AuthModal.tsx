@@ -128,16 +128,8 @@ const S = {
     fa: 'رایانامه:',
   },
   password_label: {
-    ar: 'كلمة المرور المشفرة:',
-    en: 'Encrypted Password:',
-    fr: 'Mot de passe chiffré :',
-    es: 'Contraseña cifrada:',
-    it: 'Password cifrata:',
-    de: 'Verschlüsseltes Passwort:',
-    ru: 'Зашифрованный пароль:',
-    zh: '加密密码：',
-    tr: 'Şifreli parola:',
-    fa: 'گذرواژه رمزنگاری‌شده:',
+    ar: 'كلمة المرور:',
+    en: 'Password:',
   },
   craft_label: {
     ar: 'المستوى الحرفي في تصنيع العطور:',
@@ -1124,7 +1116,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               {/* Sham Security — Google/Apple/Meta practices visible */}
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[10px] leading-relaxed text-amber-900">
-                <div className="flex items-center gap-1.5 font-bold"><ShieldCheck className="w-3.5 h-3.5 text-amber-700" />{pickArEn(currentLang, 'حماية شام — كما في جوجل وآبل', 'Sham Security — Google/Apple grade')}</div>
+                <div className="flex items-center gap-1.5 font-bold"><ShieldCheck className="w-3.5 h-3.5 text-amber-700" />{pickArEn(currentLang, 'حماية الحساب', 'Account protection')}</div>
                 <ul className="mt-1 list-disc list-inside space-y-0.5 text-stone-700">
                   <li>{pickArEn(currentLang, 'كلمة المرور تُفحص ضد 10 آلاف كلمة مسرّبة + تشفير scrypt', 'Password checked vs 10k breached + scrypt hashing')}</li>
                   <li>{pickArEn(currentLang, 'قفل الحساب 15 دقيقة بعد 5 محاولات خاطئة', 'Lockout 15 min after 5 failed attempts')}</li>

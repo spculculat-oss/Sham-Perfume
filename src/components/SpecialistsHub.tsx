@@ -256,11 +256,12 @@ export default function SpecialistsHub({ section, lang }: SpecialistsHubProps) {
     <button
       type="button"
       onClick={() => setOpen((v) => !v)}
-      className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap rounded-full bg-emerald-700 hover:bg-emerald-800 text-white shadow-xl px-3.5 py-2 sm:px-5 sm:py-3 text-xs sm:text-sm font-bold"
+      className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap rounded-full bg-emerald-700 hover:bg-emerald-800 text-white shadow-xl min-h-11 min-w-11 justify-center px-3 py-2 sm:px-5 sm:py-3 text-xs sm:text-sm font-bold"
       aria-label={t.open}
     >
       <Users className="w-4 h-4 sm:w-5 sm:h-5" />
-      <span>{t.open}</span>
+      {/* On phones the open-the-hub pill sits over the page, so it shows only its icon there. */}
+      <span className={section === 'perfume_news' ? '' : 'max-sm:sr-only'}>{t.open}</span>
       <span className="hidden sm:flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
         <Sparkles className="w-3 h-3" />{t.agentLabel}
       </span>

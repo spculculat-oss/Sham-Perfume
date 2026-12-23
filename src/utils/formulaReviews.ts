@@ -26,12 +26,15 @@ export interface FormulaReviewItem {
   batchCode: string;
   date: string; // ISO YYYY-MM-DD
   helpfulCount: number;
+  /** A sample written by us, never counted in the average. */
+  isExample?: boolean;
   sourceTab: 'formulas' | 'world_perfumes' | 'designer';
 }
 
 const STORAGE_KEY = 'sham_formula_positive_reviews_v1';
 const HELPFUL_KEY = 'sham_formula_reviews_helpful_v1';
 
+/** Samples that show what a review looks like. They are not customers, and the page says so on every card. */
 const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
   {
     id: 'fr-seed-1',
@@ -40,10 +43,10 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     formulaTitleEn: 'Royal Amber Oud Extrait',
     olfactoryFamily: 'oriental',
     concentrationLabel: '25% Extrait',
-    reviewerNameAr: 'م. طارق العسيري',
-    reviewerNameEn: 'Eng. Tariq Al-Asiri',
-    reviewerRoleAr: 'صانع عطور مستقل · الرياض',
-    reviewerRoleEn: 'Independent Perfumer · Riyadh',
+    reviewerNameAr: 'مثال توضيحي',
+    reviewerNameEn: 'Example',
+    reviewerRoleAr: 'نموذج، وليس رأي عميل',
+    reviewerRoleEn: 'A sample, not a customer review',
     rating: 5,
     headlineAr: 'ثبات يتخطى 14 ساعة بعد التعتيق البارد',
     headlineEn: 'Over 14h longevity after cold maceration',
@@ -56,7 +59,8 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     sillageEn: 'Regal wide projection',
     batchCode: 'SHAM-OUD-08',
     date: '2026-11-18',
-    helpfulCount: 28,
+    helpfulCount: 0,
+    isExample: true,
     sourceTab: 'formulas',
   },
   {
@@ -66,10 +70,10 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     formulaTitleEn: 'Baccarat Rouge 540 Accord',
     olfactoryFamily: 'oriental',
     concentrationLabel: '24% Extrait',
-    reviewerNameAr: 'د. نادية كمال',
-    reviewerNameEn: 'Dr. Nadia Kamal',
-    reviewerRoleAr: 'كيميائية عطور · القاهرة',
-    reviewerRoleEn: 'Fragrance Chemist · Cairo',
+    reviewerNameAr: 'مثال توضيحي',
+    reviewerNameEn: 'Example',
+    reviewerRoleAr: 'نموذج، وليس رأي عميل',
+    reviewerRoleEn: 'A sample, not a customer review',
     rating: 5,
     headlineAr: 'هالة أثيرية نقية وتوازن أمبروكسان دقيق',
     headlineEn: 'Crystal ethereal aura & balanced Ambroxan',
@@ -82,7 +86,8 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     sillageEn: 'Radiant lingering aura',
     batchCode: 'BR-540-EX',
     date: '2026-11-15',
-    helpfulCount: 21,
+    helpfulCount: 0,
+    isExample: true,
     sourceTab: 'world_perfumes',
   },
   {
@@ -92,10 +97,10 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     formulaTitleEn: 'Parisian Rose & Vanilla EDP',
     olfactoryFamily: 'floral',
     concentrationLabel: '20% EDP',
-    reviewerNameAr: 'سلمى الشهابي',
-    reviewerNameEn: 'Salma Al-Shehabi',
-    reviewerRoleAr: 'مصممة خطوط بوتيك · دبي',
-    reviewerRoleEn: 'Boutique Line Designer · Dubai',
+    reviewerNameAr: 'مثال توضيحي',
+    reviewerNameEn: 'Example',
+    reviewerRoleAr: 'نموذج، وليس رأي عميل',
+    reviewerRoleEn: 'A sample, not a customer review',
     rating: 5,
     headlineAr: 'أنوثة زهرية ناعمة محبوبة من أول تجربة',
     headlineEn: 'Velvety floral signature loved from first spray',
@@ -108,7 +113,8 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     sillageEn: 'Refined moderate trail',
     batchCode: 'SHAM-FLR-02',
     date: '2026-11-11',
-    helpfulCount: 17,
+    helpfulCount: 0,
+    isExample: true,
     sourceTab: 'formulas',
   },
   {
@@ -118,10 +124,10 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     formulaTitleEn: 'Creed Aventus Master Formula',
     olfactoryFamily: 'woody',
     concentrationLabel: '20% EDP',
-    reviewerNameAr: 'أحمد زيدان',
-    reviewerNameEn: 'Ahmed Zaidan',
-    reviewerRoleAr: 'تاجر عطور نيش · عمّان',
-    reviewerRoleEn: 'Niche Perfumery Owner · Amman',
+    reviewerNameAr: 'مثال توضيحي',
+    reviewerNameEn: 'Example',
+    reviewerRoleAr: 'نموذج، وليس رأي عميل',
+    reviewerRoleEn: 'A sample, not a customer review',
     rating: 5,
     headlineAr: 'اتزان مثالي بين الأناناس المدخن والبتولا',
     headlineEn: 'Crisp smoked pineapple & birch harmony',
@@ -134,7 +140,8 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     sillageEn: 'Assertive clean projection',
     batchCode: 'AVT-2026',
     date: '2026-11-08',
-    helpfulCount: 19,
+    helpfulCount: 0,
+    isExample: true,
     sourceTab: 'world_perfumes',
   },
   {
@@ -144,10 +151,10 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     formulaTitleEn: 'Dior Sauvage Aromatic Blend',
     olfactoryFamily: 'citrus',
     concentrationLabel: '18% EDP',
-    reviewerNameAr: 'عمر المنصور',
-    reviewerNameEn: 'Omar Al-Mansour',
-    reviewerRoleAr: 'مختبر عينات · الكويت',
-    reviewerRoleEn: 'Sample Evaluator · Kuwait',
+    reviewerNameAr: 'مثال توضيحي',
+    reviewerNameEn: 'Example',
+    reviewerRoleAr: 'نموذج، وليس رأي عميل',
+    reviewerRoleEn: 'A sample, not a customer review',
     rating: 4,
     headlineAr: 'انتعاش حمضي فوار وثبات يومي يعتمد عليه',
     headlineEn: 'Sparkling bergamot punch with all-day hold',
@@ -160,7 +167,8 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     sillageEn: 'Strong initial sillage',
     batchCode: 'SVG-18EDP',
     date: '2026-11-04',
-    helpfulCount: 13,
+    helpfulCount: 0,
+    isExample: true,
     sourceTab: 'world_perfumes',
   },
   {
@@ -170,10 +178,10 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     formulaTitleEn: 'Khamrah & Angels’ Share Gourmand',
     olfactoryFamily: 'gourmand',
     concentrationLabel: '22% EDP',
-    reviewerNameAr: 'رنا الحسيني',
-    reviewerNameEn: 'Rana Al-Husseini',
-    reviewerRoleAr: 'مصممة عطور · بيروت',
-    reviewerRoleEn: 'Perfume Designer · Beirut',
+    reviewerNameAr: 'مثال توضيحي',
+    reviewerNameEn: 'Example',
+    reviewerRoleAr: 'نموذج، وليس رأي عميل',
+    reviewerRoleEn: 'A sample, not a customer review',
     rating: 5,
     headlineAr: 'دفء شتوي آسر بالقرفة والتونكا والبرالين',
     headlineEn: 'Captivating winter warmth of cinnamon & tonka',
@@ -186,7 +194,8 @@ const SEED_FORMULA_REVIEWS: FormulaReviewItem[] = [
     sillageEn: 'Rich enveloping sillage',
     batchCode: 'KHM-22W',
     date: '2026-10-29',
-    helpfulCount: 24,
+    helpfulCount: 0,
+    isExample: true,
     sourceTab: 'world_perfumes',
   },
 ];

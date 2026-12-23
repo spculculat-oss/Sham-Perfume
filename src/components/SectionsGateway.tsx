@@ -90,7 +90,7 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
         : pickArEn(currentLang, 'تركيبات كريمات وسيرومات تحتاج HLB وpH بميزان واحد.', 'Creams & serums need exact HLB, pH & batch stability in one lab.');
     const solutionLine =
       tone === 'amber'
-        ? pickArEn(currentLang, '١٢ نافذة معمل حية بميزان 0.01g وذكاء تركيبات فوري.', '12 live lab windows with 0.01g scale & instant formula audit.')
+        ? pickArEn(currentLang, 'حاسبات ومراجعة للتركيبة في مكان واحد.', 'Calculators and formula review in one place.')
         : pickArEn(currentLang, 'استوديو مستحضرات متكامل من الخامة حتى بطاقة التشغيل.', 'End-to-end cosmetics formulator from phase balance to spec sheet.');
     return (
       <article
@@ -118,8 +118,7 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
               {idx} — {sysTag}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#3a2e25] bg-[#15100c]/90 px-2.5 py-0.5 text-[10px] font-mono text-[#d9cfc3]">
-              <Radio className="w-2.5 h-2.5 text-emerald-400" />
-              <span>LIVE</span>
+              <span>{pickArEn(currentLang, 'قسم', 'Section')}</span>
             </span>
           </div>
 
@@ -202,7 +201,7 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 font-mono text-xs font-bold text-[#ff5a1f]">
             <span className="h-2 w-2 rounded-full bg-[#ff5a1f] sham-signal-dot" />
-            <span>02 — {pickArEn(currentLang, 'الأبواب الكبرى وخريطة المحرك', 'CORE GATEWAYS & LIVE CODE MAP')}</span>
+            <span>02 — {pickArEn(currentLang, 'الأبواب الرئيسية', 'CORE GATEWAYS')}</span>
           </div>
           <h2 className="text-2xl sm:text-4xl font-black text-[#f4ece2]">{ct('homeTitle')}</h2>
           <p className="text-xs sm:text-sm text-[#a39787] max-w-2xl">{ct('homeSubtitle')}</p>
@@ -217,12 +216,12 @@ export function SectionsGateway({ currentLang, onNavigate }: Props) {
           <span className="h-8 w-px bg-[#2a211b]" />
           <div>
             <b dir="ltr" className="block font-mono text-xl font-semibold tabular-nums text-[#ff5a1f] leading-none">36+</b>
-            <span className="mt-1 block text-[11px] text-[#a39787]">{pickArEn(currentLang, 'مسار تشغيل حي', 'Live Flows')}</span>
+            <span className="mt-1 block text-[11px] text-[#a39787]">{pickArEn(currentLang, 'أداة وقسم', 'Tools & sections')}</span>
           </div>
           <span className="h-8 w-px bg-[#2a211b]" />
           <div>
             <b dir="ltr" className="block font-mono text-xl font-semibold tabular-nums text-amber-400 leading-none">100</b>
-            <span className="mt-1 block text-[11px] text-[#a39787]">{pickArEn(currentLang, 'لغة مدعومة', 'Languages')}</span>
+            <span className="mt-1 block text-[11px] text-[#a39787]">{pickArEn(currentLang, 'لغة واجهة', 'Interface languages')}</span>
           </div>
         </div>
       </div>

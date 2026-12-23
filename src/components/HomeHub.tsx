@@ -113,6 +113,7 @@ import { PORTAL_L10N as PORTAL_L10N_BASE, NEWS_L10N_A, NewsL10N } from '../لغ�
 import { NEWS_L10N_B } from '../لغات/hubL10n2';
 import { NEWS_L10N_C } from '../لغات/hubL10n3';
 import { mergeHubL10n } from '../لغات/hubL10nExt';
+import { NEWS_CORRECTIONS, PORTAL_CORRECTIONS, withCorrections } from '../لغات/hubCorrections';
 import { freeShippingOffer, freeShippingSentence } from '../utils/freeShipping';
 import { useStoreMoney } from '../utils/storeCheckout';
 
@@ -147,10 +148,10 @@ interface PortalDefinition {
 const S = {
   hero_badge: { ar: 'البوابة الرئيسية المتكاملة لجميع أقسام المعمل ومنصات العطور', en: 'Integrated Master Command Suite for All Laboratory & Perfume Portals', fr: 'Suite de commande intégrée pour tous les portails laboratoire & parfum', es: 'Suite de mando integrada para todos los portales de laboratorio y perfumes', it: 'Suite di comando integrata per tutti i portali laboratorio e profumi', de: 'Integrierte Master-Suite für alle Labor- und Parfümportale', ru: 'Единый командный центр всех разделов лаборатории и парфюмерии', zh: '覆盖全部实验室与香水门户的一体化指挥中心', tr: 'Tüm laboratuvar ve parfüm portalları için entegre komuta merkezi', fa: 'مرکز فرماندهی یکپارچه همه بخش‌های آزمایشگاه و پلتفرم عطر', is: 'Samþætt stjórnstöð fyrir allar rannsóknarstofu- og ilmvatnsgáttir', sq: 'Qendra e integruar për të gjitha portalet e laboratorit dhe parfumerisë', ps: 'د لابراتوار او عطرونو د ټولو پورټلونو یوځای شوی مرکز' },
   hero_title: { ar: 'صمم عطرك مع شام', en: 'Design Your Perfume with Sham', fr: 'Créez votre parfum avec Sham', es: 'Diseña tu perfume con Sham', it: 'Crea il tuo profumo con Sham', de: 'Gestalten Sie Ihr Parfüm mit Sham', ru: 'Создайте свой аромат с Sham', zh: '与 Sham 一同设计您的香水', tr: 'Parfümünüzü Sham ile tasarlayın', fa: 'عطر خود را با شام بسازید', is: 'Hannaðu ilmvatnið þitt með Sham', sq: 'Dizajnoni parfumin tuaj me Sham', ps: 'خپل عطر له شام سره ډیزاین کړئ' },
-  hero_sub: { ar: 'نوافذ احترافية حية تجمع كافة منافذ وأقسام الموقع', en: 'Live interactive windows connecting every laboratory portal', fr: 'Fenêtres interactives reliant tous les portails du laboratoire', es: 'Ventanas interactivas que conectan todos los portales del laboratorio', it: 'Finestre interattive che collegano tutti i portali del laboratorio', de: 'Interaktive Fenster, die alle Laborportale verbinden', ru: 'Живые интерактивные окна, объединяющие все порталы лаборатории', zh: '连接全部实验室门户的实时互动窗口', tr: 'Tüm laboratuvar portallarını birleştiren canlı etkileşimli pencereler', fa: 'پنجره‌های تعاملی زنده که همه درگاه‌های آزمایشگاه را به هم متصل می‌کنند', is: 'Gagnvirkir gluggar sem tengja allar rannsóknarstofugáttir', sq: 'Dritare ndërvepruese që lidhin të gjitha portalet e laboratorit', ps: 'متقابلې کړکۍ چې د لابراتوار ټول پورټلونه سره نښلوي' },
-  hero_p: { ar: 'مرحباً بك في المركز القيادي الموحد. استعرض أدناه نوافذ الأقسام التفاعلية؛ حيث تتغير الأيقونات والمحتويات تلقائياً داخل كل نافذة لتعرض لك آخر الأخبار، الحسابات اللحظية، وتحديثات المعمل كأنه خبر متجدد مباشر عن كل منفذ.', en: 'Welcome to your unified command lab. Explore the interactive portals below with continuous updates, real-time calculations, and industry insights.', fr: 'Bienvenue dans votre laboratoire de commandement unifié. Explorez les portails interactifs ci-dessous : mises à jour continues, calculs en temps réel et analyses du secteur.', es: 'Bienvenido a tu laboratorio de mando unificado. Explora los portales interactivos con actualizaciones continuas, cálculos en tiempo real y análisis del sector.', it: 'Benvenuto nel tuo laboratorio di comando unificato. Esplora i portali interattivi con aggiornamenti continui, calcoli in tempo reale e analisi di settore.', de: 'Willkommen in Ihrem vereinheitlichten Kommandolabor. Entdecken Sie die interaktiven Portale mit fortlaufenden Updates, Echtzeitberechnungen und Branchenanalysen.', ru: 'Добро пожаловать в единый командный центр. Изучите интерактивные порталы ниже: непрерывные обновления, расчёты в реальном времени и отраслевые обзоры.', zh: '欢迎来到统一指挥实验室。下方互动门户持续更新，提供实时计算与行业洞察。', tr: 'Birleşik komuta laboratuvarınıza hoş geldiniz. Aşağıdaki etkileşimli portallar; sürekli güncellemeler, gerçek zamanlı hesaplamalar ve sektör analizleri sunar.', fa: 'به مرکز فرماندهی یکپارچه خوش آمدید. درگاه‌های تعاملی زیر را کاوش کنید: به‌روزرسانی مداوم، محاسبات لحظه‌ای و تحلیل‌های صنعت.', is: 'Velkomin í sameinaða rannsóknarstofu. Skoðaðu gagnvirkar gáttir hér að neðan með stöðugum uppfærslum, rauntímaútreikningum og innsýn úr greininni.', sq: 'Mirë se vini në laboratorin e unifikuar. Eksploroni portalet ndërvepruese më poshtë me përditësime të vazhdueshme, llogaritje në kohë reale dhe analiza të industrisë.', ps: 'یوځای شوي لابراتوار ته ښه راغلاست. لاندې متقابل پورټلونه وګورئ چې پرله‌پسې تازه معلومات، د مالیکولي محاسبې په ژوندۍ بڼه او د صنعت شننې وړاندې کوي.' },
-  live_status_lbl: { ar: 'حالة التحديث:', en: 'Live Status:', fr: 'Statut :', es: 'Estado:', it: 'Stato:', de: 'Status:', ru: 'Статус:', zh: '实时状态：', tr: 'Durum:', fa: 'وضعیت به‌روزرسانی:', is: 'Staða í beinni:', sq: 'Gjendja në kohë reale:', ps: 'ژوندۍ وضع:' },
-  live_status_val: { ar: 'بث أخبار حي ومستمر', en: 'Continuous Live Feed', fr: 'Flux continu en direct', es: 'Transmisión continua en vivo', it: 'Flusso continuo in diretta', de: 'Kontinuierlicher Live-Feed', ru: 'Непрерывная живая лента', zh: '持续实时推送', tr: 'Kesintisiz canlı akış', fa: 'جریان زنده و مداوم اخبار', is: 'Stöðug bein útsending', sq: 'Transmetim i vazhdueshëm', ps: 'پرله‌پسې ژوندۍ خپرونه' },
+  hero_sub: { ar: 'كل أقسام شام في مكان واحد', en: 'Every Sham section in one place' },
+  hero_p: { ar: 'جولة مصوّرة في الأقسام: ماذا يفعل كل قسم، ثم افتح ما يناسبك.', en: 'An illustrated tour: what each section does, then open the one you need.' },
+  live_status_lbl: { ar: 'الأخبار:', en: 'News:' },
+  live_status_val: { ar: 'تُجمع من مواقع خارجية', en: 'Gathered from other sites' },
   climate_lbl: { ar: 'البلد والمناخ:', en: 'Country & Climate:', fr: 'Pays et climat :', es: 'País y clima:', it: 'Paese e clima:', de: 'Land & Klima:', ru: 'Страна и климат:', zh: '国家与气候：', tr: 'Ülke ve iklim:', fa: 'کشور و اقلیم:', is: 'Land og loftslag:', sq: 'Shteti dhe klima:', ps: 'هېواد او اقلیم:' },
   saved_lbl: { ar: 'الوصفات المحفوظة:', en: 'Saved Formulas:', fr: 'Formules enregistrées :', es: 'Fórmulas guardadas:', it: 'Formule salvate:', de: 'Gespeicherte Formeln:', ru: 'Сохранённые формулы:', zh: '已保存配方：', tr: 'Kaydedilen formüller:', fa: 'فرمول‌های ذخیره‌شده:', is: 'Vistaðar formúlur:', sq: 'Formulat e ruajtura:', ps: 'ساتل شوي فورمولونه:' },
   formulas_word: { ar: 'تركيبة', en: 'Formulas', fr: 'formules', es: 'fórmulas', it: 'formule', de: 'Formeln', ru: 'формул', zh: '个配方', tr: 'formül', fa: 'فرمول', is: 'formúlur', sq: 'formula', ps: 'فورمولونه' },
@@ -163,14 +164,14 @@ const S = {
   network_badge: { ar: 'شبكة منافذ منصة شام الحرفية', en: 'Sham Artisanal Portals Network', fr: 'Réseau des portails artisanaux Sham', es: 'Red de portales artesanales de Sham', it: 'Rete dei portali artigianali Sham', de: 'Sham-Portalnetzwerk für Handwerkskunst', ru: 'Сеть порталов ремесленной платформы Sham', zh: 'Sham 匠心门户网络', tr: 'Sham zanaat portal ağı', fa: 'شبکه درگاه‌های صنعتگری شام', is: 'Net gátta Sham fyrir handverksilm', sq: 'Rrjeti i portaleve artizanale Sham', ps: 'د شام د لاسي عطر جوړونې د پورټلونو شبکه' },
   hero_quote: { ar: '«منافذ تخصصية تجمع كل ما يحتاجه صانع العطور من الحسابات الرياضية الدقيقة إلى الأخبار العالمية وأسرار الصنعة»', en: '«Specialized portals uniting precision compounding mathematics, world industry reports, and artisan secrets»', fr: '« Des portails spécialisés réunissant mathématiques de précision, rapports mondiaux et secrets d’atelier »', es: '«Portales especializados que unen matemáticas de precisión, informes mundiales y secretos artesanales»', it: '«Portali specializzati che uniscono matematica di precisione, report mondiali e segreti artigianali»', de: '«Spezialisierte Portale — Präzisionsmathematik, Weltberichte und Handwerksgeheimnisse»', ru: '«Специализированные порталы: точные расчёты, мировые обзоры и секреты мастерства»', zh: '「专业门户：从精密计算到全球资讯与匠艺秘诀」', tr: '«Uzman portallar: hassas hesaplamalar, dünya raporları ve zanaat sırları»', fa: '«درگاه‌های تخصصی: از محاسبات دقیق تا اخبار جهانی و رازهای صنعتگری»', is: '„Sérhæfðar gáttir sameina nákvæma blöndunarútreikninga, fréttir úr alþjóðlegum iðnaði og leyndardóma handverksins.“', sq: '„Portale të specializuara bashkojnë llogaritjet e sakta të formulimit, lajmet botërore të industrisë dhe sekretet artizanale.“', ps: '«تخصصي پورټلونه دقیق فورمولونه، د نړیوال صنعت خبرونه او د عطر جوړونې رازونه سره یوځای کوي.»' },
   dispatch_lbl: { ar: 'نشرة منافذ المعمل', en: 'Lab Portals Dispatch', fr: 'Dépêche des portails', es: 'Boletín de portales', it: 'Bollettino dei portali', de: 'Portal-Depesche', ru: 'Бюллетень порталов', zh: '实验室门户快讯', tr: 'Portal bülteni', fa: 'نامه اطلاعاتی درگاه‌ها', is: 'Fréttir frá rannsóknarstofugáttum', sq: 'Buletini i portaleve të laboratorit', ps: 'د لابراتوار پورټلونو خبرپاڼه' },
-  updates_every: { ar: 'تحديث دوري كل 4 ثوانٍ:', en: 'Live updates every 4s:', fr: 'Mises à jour toutes les 4 s :', es: 'Actualización cada 4 s:', it: 'Aggiornamenti ogni 4 s:', de: 'Updates alle 4 Sek.:', ru: 'Обновление каждые 4 с:', zh: '每 4 秒刷新：', tr: 'Her 4 sn’de güncelleme:', fa: 'به‌روزرسانی هر ۴ ثانیه:', is: 'Beinar uppfærslur á 4 sekúndna fresti:', sq: 'Përditësime çdo 4 sekonda:', ps: 'ژوندۍ تازه‌کېدنه هر ۴ ثانیې:' },
+  updates_every: { ar: 'مقتطف من الأقسام:', en: 'From the sections:' },
   pause_cycle: { ar: 'إيقاف التدوير التلقائي', en: 'Pause Auto-Cycle', fr: 'Suspendre le cycle auto', es: 'Pausar ciclo automático', it: 'Pausa ciclo automatico', de: 'Auto-Rotation pausieren', ru: 'Остановить автопрокрутку', zh: '暂停自动轮播', tr: 'Otomatik döngüyü durdur', fa: 'توقف چرخش خودکار', is: 'Gera hlé á sjálfvirkri hringrás', sq: 'Ndalo ciklin automatik', ps: 'اتومات ګرځېدل ودروئ' },
   resume_cycle: { ar: 'تشغيل التدوير التلقائي', en: 'Resume Auto-Cycle', fr: 'Reprendre le cycle auto', es: 'Reanudar ciclo automático', it: 'Riprendi ciclo automatico', de: 'Auto-Rotation fortsetzen', ru: 'Возобновить автопрокрутку', zh: '恢复自动轮播', tr: 'Otomatik döngüyü sürdür', fa: 'ادامه چرخش خودکار', is: 'Halda sjálfvirkri hringrás áfram', sq: 'Vazhdo ciklin automatik', ps: 'اتومات ګرځېدل بېرته پیل کړئ' },
-  pause_feed: { ar: 'إيقاف البث', en: 'Pause Feed', fr: 'Suspendre le flux', es: 'Pausar transmisión', it: 'Pausa flusso', de: 'Feed pausieren', ru: 'Пауза', zh: '暂停推送', tr: 'Akışı durdur', fa: 'توقف پخش', is: 'Gera hlé á straumnum', sq: 'Ndalo transmetimin', ps: 'خپرونه ودروئ' },
-  resume_feed: { ar: 'تشغيل البث', en: 'Resume Feed', fr: 'Reprendre le flux', es: 'Reanudar transmisión', it: 'Riprendi flusso', de: 'Feed fortsetzen', ru: 'Продолжить', zh: '恢复推送', tr: 'Akışı sürdür', fa: 'ادامه پخش', is: 'Halda straumnum áfram', sq: 'Vazhdo transmetimin', ps: 'خپرونه بېرته پیل کړئ' },
+  pause_feed: { ar: 'إيقاف التبديل', en: 'Stop rotating' },
+  resume_feed: { ar: 'بدّل تلقائيًا', en: 'Rotate cards' },
   zone3_title: { ar: 'نوافذ أقسام المعمل ومنافذ المنصة', en: 'Laboratory & Platform Portals', fr: 'Portails laboratoire & plateforme', es: 'Portales de laboratorio y plataforma', it: 'Portali laboratorio e piattaforma', de: 'Labor- & Plattformportale', ru: 'Порталы лаборатории и платформы', zh: '实验室与平台门户', tr: 'Laboratuvar ve platform portalları', fa: 'درگاه‌های آزمایشگاه و پلتفرم', is: 'Rannsóknarstofu- og vefgáttir', sq: 'Portalet e laboratorit dhe platformës', ps: 'د لابراتوار او پلیټفارم پورټلونه' },
-  portals_badge: { ar: '12 نافذة متجددة', en: '12 Live Portals', fr: '12 portails en direct', es: '12 portales en vivo', it: '12 portali in diretta', de: '12 Live-Portale', ru: '12 живых порталов', zh: '12 个实时门户', tr: '12 canlı portal', fa: '۱۲ درگاه زنده', is: '12 gáttir í beinni', sq: '12 portale aktive', ps: '۱۲ ژوندۍ پورټلونه' },
-  zone3_p: { ar: 'كل نافذة تعرض أيقونات وأخباراً ومعلومات متغيرة آلياً تمثل النبض الحي لذلك القسم', en: 'Each portal dynamically displays icons, metrics, and real-time updates representing that department.', fr: 'Chaque portail affiche icônes, métriques et mises à jour en temps réel du département.', es: 'Cada portal muestra iconos, métricas y actualizaciones en tiempo real de ese departamento.', it: 'Ogni portale mostra icone, metriche e aggiornamenti in tempo reale del dipartimento.', de: 'Jedes Portal zeigt Symbole, Kennzahlen und Echtzeit-Updates der Abteilung.', ru: 'Каждый портал динамически показывает иконки, метрики и обновления своего отдела.', zh: '每个门户动态展示该部门的图标、指标与实时更新。', tr: 'Her portal; o departmanın simgelerini, ölçümlerini ve gerçek zamanlı güncellemelerini gösterir.', fa: 'هر درگاه به‌صورت پویا نمادها، شاخص‌ها و به‌روزرسانی‌های لحظه‌ای آن بخش را نمایش می‌دهد.', is: 'Hver gátt sýnir tákn, mælikvarða og rauntímauppfærslur frá viðkomandi deild.', sq: 'Çdo portal shfaq ikona, tregues dhe përditësime në kohë reale nga departamenti përkatës.', ps: 'هر پورټل د خپلې څانګې نښې، شمېرې او د وخت پر بنسټ تازه معلومات ښيي.' },
+  portals_badge: { ar: '12 نافذة', en: '12 windows' },
+  zone3_p: { ar: 'كل نافذة تشرح قسمًا وتفتحه. محتواها ثابت وليس بيانات لحظية.', en: 'Each window explains one section and opens it. The content is fixed, not real-time data.' },
   cat_all: { ar: 'كافة المنافذ (12)', en: 'All Portals (12)', fr: 'Tous les portails (12)', es: 'Todos los portales (12)', it: 'Tutti i portali (12)', de: 'Alle Portale (12)', ru: 'Все порталы (12)', zh: '全部门户（12）', tr: 'Tüm portallar (12)', fa: 'همه درگاه‌ها (۱۲)', is: 'Allar gáttir (12)', sq: 'Të gjitha portalet (12)', ps: 'ټول پورټلونه (12)' },
   cat_lab: { ar: 'المعمل والحسابات (4)', en: 'Lab & Compounding (4)', fr: 'Laboratoire & composition (4)', es: 'Laboratorio y composición (4)', it: 'Laboratorio e composizione (4)', de: 'Labor & Komposition (4)', ru: 'Лаборатория и расчёты (4)', zh: '实验室与配方（4）', tr: 'Laboratuvar ve formülasyon (4)', fa: 'آزمایشگاه و فرمولاسیون (۴)', is: 'Rannsóknarstofa og blöndun (4)', sq: 'Laboratori dhe formulimi (4)', ps: 'لابراتوار او فورمول جوړونه (4)' },
   cat_knowledge: { ar: 'المعرفة والوصفات (3)', en: 'Knowledge & Formulas (3)', fr: 'Savoir & formules (3)', es: 'Conocimiento y fórmulas (3)', it: 'Conoscenza e formule (3)', de: 'Wissen & Formeln (3)', ru: 'Знания и формулы (3)', zh: '知识与配方（3）', tr: 'Bilgi ve formüller (3)', fa: 'دانش و فرمول‌ها (۳)', is: 'Þekking og formúlur (3)', sq: 'Njohuri dhe formula (3)', ps: 'پوهه او فورمولونه (3)' },
@@ -213,8 +214,8 @@ const S = {
   reviews_headline_ph: { ar: 'عنوان مختصر للتجربة (مثال: ثبات مذهل بعد التعتيق)', en: 'Short headline (e.g., Remarkable longevity after aging)', fr: 'Titre court', es: 'Título breve', it: 'Titolo breve', de: 'Kurztitel', ru: 'Короткий заголовок', zh: '简短标题', tr: 'Kısa başlık', fa: 'عنوان کوتاه' },
   reviews_comment_ph: { ar: 'اكتب انطباعك عن الفوحان والتدرج العطري…', en: 'Share your notes on projection, trail, and drydown…', fr: 'Partagez votre avis sur le sillage et la tenue…', es: 'Comparte tu opinión sobre proyección y evolución…', it: 'Condividi le tue note su scia e persistenza…', de: 'Teilen Sie Ihre Eindrücke zu Sillage und Haltbarkeit…', ru: 'Поделитесь впечатлением о шлейфе и стойкости…', zh: '分享留香与扩散体验…', tr: 'Yayılım ve kalıcılık hakkındaki düşünceleriniz…', fa: 'تجربه خود از پخش بو و ماندگاری را بنویسید…' },
   cat_reviews: { ar: 'تقييمات العطور', en: 'Perfume Reviews', fr: 'Avis Parfums', es: 'Reseñas de Perfumes', it: 'Recensioni Profumi', de: 'Parfümbewertungen', ru: 'Отзывы об ароматах', zh: '香水评价', tr: 'Parfüm Yorumları', fa: 'نظرات عطرها' },
-  reviews_title: { ar: 'تقييمات العطور الإيجابية للتركيبات', en: 'Latest Positive Formula Reviews', fr: 'Derniers avis positifs sur les formules', es: 'Últimas reseñas positivas de fórmulas', it: 'Ultime recensioni positive delle formule', de: 'Neueste positive Formelbewertungen', ru: 'Последние положительные отзывы о формулах', zh: '最新香水配方好评', tr: 'En son olumlu formül yorumları', fa: 'آخرین ارزیابی‌های مثبت ترکیب‌ها' },
-  reviews_sub: { ar: 'آراء وتجارب صنّاع العطور والعملاء على أحدث التركيبات المختبرة في المعمل (4★ إلى 5★)', en: 'Verified evaluations from perfumers and collectors on tested atelier formulations (4★–5★)', fr: 'Évaluations vérifiées des parfumeurs et amateurs sur nos formules testées (4★–5★)', es: 'Evaluaciones verificadas de perfumistas y clientes en fórmulas probadas (4★–5★)', it: 'Valutazioni verificate di profumieri e clienti sulle formule testate (4★–5★)', de: 'Verifizierte Bewertungen von Parfümeuren und Kunden zu getesteten Formeln (4★–5★)', ru: 'Проверенные отзывы парфюмеров и ценителей об испытанных формулах (4★–5★)', zh: '调香师与收藏者对实验室测试配方的真实好评（4★–5★）', tr: 'Test edilen formüller hakkında parfümör ve kullanıcıların doğrulanmış olumlu yorumları (4★–5★)', fa: 'ارزیابی‌های واقعی عطرسازان و مشتریان درباره فرمول‌های آزمایش‌شده (۴★ تا ۵★)' },
+  reviews_title: { ar: 'تقييمات العطور', en: 'Perfume reviews' },
+  reviews_sub: { ar: 'البطاقات المكتوب عليها «مثال» نماذج توضيحية وليست آراء عملاء. تقييمك يُحفظ في متصفحك فقط.', en: 'Cards marked “Example” are samples, not customer reviews. Your own review is saved in your browser only.' },
   reviews_only_5: { ar: '5 نجوم فقط', en: '5 Stars Only', fr: '5 étoiles seulement', es: 'Solo 5 estrellas', it: 'Solo 5 stelle', de: 'Nur 5 Sterne', ru: 'Только 5 звёзд', zh: '仅限五星', tr: 'Sadece 5 Yıldız', fa: 'فقط ۵ ستاره' },
   reviews_helpful_btn: { ar: 'مفيد', en: 'Helpful', fr: 'Utile', es: 'Útil', it: 'Utile', de: 'Hilfreich', ru: 'Полезно', zh: '有用', tr: 'Faydalı', fa: 'مفید' },
   reviews_longevity_unit: { ar: 'ساعة ثبات', en: 'h longevity', fr: 'h de tenue', es: 'h de duración', it: 'h di durata', de: 'Std. Haltbarkeit', ru: 'ч стойкости', zh: '小时留香', tr: 'saat kalıcılık', fa: 'ساعت ماندگاری' },
@@ -265,7 +266,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     : '';
 
   const SUBTITLE_EN_MAP: Record<string, string> = {
-    portal_concentration: 'Gravimetric molecular weight calculation at 0.01g precision',
+    portal_concentration: 'Volume and weight of each ingredient from the density you enter',
     portal_formula_intel: 'Formula audit, true cost, and batch planning — free local analysis',
     portal_news: 'Master Shahin’s daily illustrated briefing from Milan, Paris & Dubai fairs',
     portal_world_perfumes: 'Inspired educational accords; illustrative proportions, not verified original formulas',
@@ -278,12 +279,12 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     portal_guide: 'Cold maceration protocol, filtration, and longevity science',
     portal_maceration_simulator: 'Forecasting exact perfume maturation completion date with Master Shahin advice',
     portal_environment: 'Worldwide coverage adapting formula to local temperature & humidity',
-    portal_privacy: 'Local formula storage, instant export, and GDPR compliance',
+    portal_privacy: 'Formulas stay in your browser; export or erase them any time',
   };
 
   // ===== Full 10-language base + extension language packs for the 13 portal cards & 52 news cards =====
-  const PORTAL_L10N = mergeHubL10n([PORTAL_L10N_BASE]) as unknown as Record<string, { title: LText; subtitle: LText; badge: LText }>;
-  const ALL_NEWS_L10N: Record<string, NewsL10N> = mergeHubL10n([NEWS_L10N_A, NEWS_L10N_B, NEWS_L10N_C]) as unknown as Record<string, NewsL10N>;
+  const PORTAL_L10N = withCorrections(mergeHubL10n([PORTAL_L10N_BASE]) as unknown as Record<string, { title: LText; subtitle: LText; badge: LText }>, PORTAL_CORRECTIONS);
+  const ALL_NEWS_L10N: Record<string, NewsL10N> = withCorrections(mergeHubL10n([NEWS_L10N_A, NEWS_L10N_B, NEWS_L10N_C]) as unknown as Record<string, NewsL10N>, NEWS_CORRECTIONS);
   const hubVars: Record<string, string | number> = {
     v: formulation.bottleVolumeMl,
     c: formulation.concentrationPercent,
@@ -317,7 +318,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     city: detailedAddress.city || (isRtl ? 'المدينة' : 'City'),
     street: detailedAddress.street || (isRtl ? 'العنوان التفصيلي' : 'Detailed address'),
     regstat: detailedAddress.city
-      ? loc(currentLang, { ar: 'مسجل ومعتمد', en: 'Registered & certified', fr: 'Enregistré et certifié', es: 'Registrado y certificado', it: 'Registrato e certificato', de: 'Registriert & zertifiziert', ru: 'Зарегистрировано и подтверждено', zh: '已登记认证', tr: 'Kayıtlı ve sertifikalı', fa: 'ثبت‌شده و تأییدشده' })
+      ? loc(currentLang, { ar: 'محفوظ', en: 'Saved' })
       : loc(currentLang, { ar: 'غير مكتمل', en: 'Incomplete', fr: 'Incomplet', es: 'Incompleto', it: 'Incompleto', de: 'Unvollständig', ru: 'Не заполнено', zh: '未完成', tr: 'Eksik', fa: 'ناقص' }),
     acctname: currentUser
       ? loc(currentLang, { ar: `مسجل باسم: ${currentUser.name} (${currentUser.craftLevel})`, en: `Signed in as: ${currentUser.name} (${currentUser.craftLevel})`, fr: `Connecté : ${currentUser.name} (${currentUser.craftLevel})`, es: `Sesión iniciada: ${currentUser.name} (${currentUser.craftLevel})`, it: `Connesso come: ${currentUser.name} (${currentUser.craftLevel})`, de: `Angemeldet als: ${currentUser.name} (${currentUser.craftLevel})`, ru: `Вы вошли как: ${currentUser.name} (${currentUser.craftLevel})`, zh: `已登录：${currentUser.name}（${currentUser.craftLevel}）`, tr: `Giriş yapıldı: ${currentUser.name} (${currentUser.craftLevel})`, fa: `وارد شده به‌عنوان: ${currentUser.name} (${currentUser.craftLevel})` })
@@ -387,8 +388,8 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     return fallback;
   };
 
-  // Global state for auto-rotation
-  const [isAutoCycling, setIsAutoCycling] = useState(true);
+  // Rotation is off until the visitor starts it: moving cards looked like live data, and they are fixed texts.
+  const [isAutoCycling, setIsAutoCycling] = useState(false);
   // «جديد من جوجل استوديو»: تبويب تقييمات العطور + معرض البطل + نافذة المعاينة.
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'lab' | 'knowledge' | 'business' | 'ai_news' | 'perfume_reviews'>('all');
   
@@ -492,7 +493,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       accentColor: 'from-amber-600 to-amber-700 text-amber-500 bg-amber-500/10',
       borderGlow: 'hover:border-amber-500/50 hover:shadow-amber-900/10',
       icons: [FlaskConical, Beaker, Scale, Sparkles],
-      statsBadge: `دقة 0.01g · ${formulation.bottleVolumeMl} مل`,
+      statsBadge: `زجاجة ${formulation.bottleVolumeMl} مل`,
       imageThumbnail: labImg,
       news: [
         {
@@ -509,7 +510,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           badge: 'توصية التعتيق المقترحة',
           title: '30 يوماً تعتيق في درجات حرارة باردة (18°C)',
           description: 'التعتيق يسمح بتكون الروابط الإستيرية العطرية بين جزيئات الزيت والكحول دون تعكر أو تبخر غير مرغوب.',
-          metric: 'معيار شام المعتمد',
+          metric: 'تقدير للتجربة',
           timestamp: 'نصيحة الخبير',
           actionHint: 'فتح حاسبة المعمل',
         },
@@ -518,7 +519,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           badge: 'المطابقة الكيميائية',
           title: 'حساب الكثافة النوعية (0.92 g/ml للزيت · 0.80 g/ml للكحول)',
           description: 'تفادي الخطأ الشائع بخلط الحجم بالوزن، تضمن الحاسبة دقة مطابقة لشهادات التحليل المخبري الصيدلاني.',
-          metric: 'دقة ±0.01g',
+          metric: 'كثافة تقديرية',
           timestamp: 'معايير IFRA',
           actionHint: 'معاينة الميزان المعملي',
         },
@@ -597,7 +598,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           badge: 'بيوتي وورلد دبي',
           title: 'العود الكمبودي المعتق يتصدر الطلب في الشرق الأوسط وأوروبا',
           description: 'زيادة الإقبال على تقنيات التقطير الهوائي التي تحافظ على نفحات العود العميقة مع خفض الحدة الحيوانية.',
-          metric: '+42% نمو سنوي',
+          metric: 'ليس خبرًا',
           timestamp: 'تقرير اقتصادي',
           actionHint: 'استعراض اتجاهات السوق',
         },
@@ -712,7 +713,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           badge: 'السلامة والاحتياط',
           title: 'البيرغاموت منزوع البرغابتين (Bergamot FCF) لتفادي التحسس الضوئي',
           description: 'استخدام تقنية التقطير الفراغي يزيل مادة الفوروكومارين المسببة لحروق الشمس مع الحفاظ على العبير الحمضي المنعش.',
-          metric: 'معتمد IFRA',
+          metric: 'راجع مستند المورّد',
           timestamp: 'إرشادات المعمل',
           actionHint: 'استعراض قواعد الأمان',
         },
@@ -844,7 +845,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       accentColor: 'from-cyan-600 to-blue-700 text-cyan-500 bg-cyan-500/10',
       borderGlow: 'hover:border-cyan-500/50 hover:shadow-cyan-900/10',
       icons: [Wine, Gauge, Thermometer, ShieldCheck],
-      statsBadge: 'نقاء 96% ➔ 80% معتمد',
+      statsBadge: 'مثال: 96% إلى 80%',
       news: [
         {
           id: 'a1',
@@ -1105,7 +1106,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       accentColor: 'from-amber-700 to-amber-950 text-amber-400 bg-amber-500/10',
       borderGlow: 'hover:border-amber-500/50 hover:shadow-amber-950/20',
       icons: [Hourglass, Calendar, Clock, Sparkles],
-      statsBadge: 'معتمد مع الخبير شاهين 🧙‍♂️',
+      statsBadge: 'موعد تخطيطي',
       news: [
         {
           id: 'm1',
@@ -1174,7 +1175,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
           badge: 'سجل المقر والعنوان التفصيلي',
           title: `مقر المعمل: ${detailedAddress.labOrFacilityName || 'معمل شام الحرفي'} · ${detailedAddress.city || 'المدينة'}`,
           description: `العنوان موثق (${detailedAddress.street || 'العنوان التفصيلي'}) وجاهز للاستخدام في الشحن واستمارات التصنيع.`,
-          metric: detailedAddress.city ? 'مسجل ومعتمد' : 'غير مكتمل',
+          metric: detailedAddress.city ? 'محفوظ' : 'غير مكتمل',
           timestamp: 'بطاقة المقر',
           actionHint: 'تعديل العنوان ومقر المعمل',
           onSpecialAction: onOpenEnvironmentModal,
@@ -1271,7 +1272,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
       accentColor: 'from-amber-500 to-orange-600 text-amber-600 bg-amber-500/10',
       borderGlow: 'hover:border-amber-500/80 hover:shadow-amber-900/20 hover:scale-[1.02] transition-transform',
       icons: [Store, Sparkles, Gift, Award],
-      statsBadge: '🛒 المتجر مفتوح الآن',
+      statsBadge: '🛒 متجر شام',
       // «نظافة من استوديو جوجل»: صورة محلية بدل رابط Unsplash الخارجي — أخف وأخصّ.
       imageThumbnail: storeCampaignImg,
       news: [
@@ -1439,9 +1440,8 @@ export const HomeHub: React.FC<HomeHubProps> = ({
     if (reviewFamilyFilter !== 'all' && r.olfactoryFamily !== reviewFamilyFilter) return false;
     return true;
   });
-  const avgReviewRating = formulaReviews.length
-    ? formulaReviews.reduce((sum, r) => sum + r.rating, 0) / formulaReviews.length
-    : 0;
+  const ownReviews = formulaReviews.filter((r) => !r.isExample);
+  const avgReviewRating = ownReviews.length ? ownReviews.reduce((sum, r) => sum + r.rating, 0) / ownReviews.length : 0;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -1671,7 +1671,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
         {/* «3D» من استوديو جوجل: نفس البوابات في غرفة ثلاثية الأبعاد — الشبكة الأصلية زي ما هي. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {([['grid', pickArEn(currentLang, 'نوافذ حية', 'Live Windows')], ['both', pickArEn(currentLang, 'الاتنين', 'Both')], ['ar', pickArEn(currentLang, 'غرفة 3D', '3D room')]] as const).map(([mode, label]) => (
+            {([['grid', pickArEn(currentLang, 'نوافذ الأقسام', 'Section windows')], ['both', pickArEn(currentLang, 'الاتنين', 'Both')], ['ar', pickArEn(currentLang, 'غرفة 3D', '3D room')]] as const).map(([mode, label]) => (
               <button
                 key={mode}
                 type="button"
@@ -1694,7 +1694,7 @@ export const HomeHub: React.FC<HomeHubProps> = ({
             <span>·</span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-4 h-px bg-amber-500/70" />
-              <span>{pickArEn(currentLang, 'إشارة مباشرة', 'LIVE SIGNAL')}</span>
+              <span>{pickArEn(currentLang, 'خط ربط', 'LINK')}</span>
             </span>
           </div>
         </div>
@@ -1847,10 +1847,11 @@ export const HomeHub: React.FC<HomeHubProps> = ({
               <p className="mt-0.5 text-xs text-[#a39787]">{L('reviews_sub')}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="flex items-center gap-1.5 rounded-full border border-[#3a2e25] bg-[#14100c] px-3 py-1.5 text-xs font-bold text-[#f4ece2]">
+              {/* No average until the visitor has a review of their own: the samples are not ratings. */}
+              {ownReviews.length > 0 && <span className="flex items-center gap-1.5 rounded-full border border-[#3a2e25] bg-[#14100c] px-3 py-1.5 text-xs font-bold text-[#f4ece2]">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 {L('reviews_avg_lbl')}: {avgReviewRating.toFixed(1)}★
-              </span>
+              </span>}
               <div className="flex items-center gap-1 rounded-full border border-[#2e241c] bg-[#140f0b] p-1">
                 <button
                   type="button"

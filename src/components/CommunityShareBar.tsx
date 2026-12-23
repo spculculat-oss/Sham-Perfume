@@ -43,7 +43,7 @@ export function CommunityShareBar({ tab, lang, navigate, fallback }: {
   const t = (ar: string, en: string) => pickArEn(lang, ar, en);
   return (
     <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#2a211b] bg-gradient-to-r from-[#16110d] via-[#120e0b] to-[#17110d] px-3.5 py-2.5 text-[#f4ece2] shadow-[0_14px_34px_-18px_rgba(0,0,0,0.75)] print:hidden" data-testid="community-share-bar">
-      <span className="flex min-w-0 flex-1 items-center gap-2 text-xs font-bold text-[#f4ece2]">
+      <span className="flex min-w-0 flex-1 basis-full sm:basis-0 items-center gap-2 text-xs font-bold text-[#f4ece2]">
         <Users className="h-4 w-4 shrink-0 text-amber-400" />
         <span>{t('شارك اللي عملته هنا مع مجتمع شام — منشور أو نقاش أو يومية', 'Share what you made here with the Sham community — a post, a discussion or a story')}</span>
       </span>

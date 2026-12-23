@@ -42,13 +42,15 @@ const SPLIT = [
   'UserProfilePage',
   'CommunityShareBar',
   'LocalizedNumberInput',
+  // «المزيد»: the older home showcase and its card texts (~3 MB) left the first download.
+  'HomeHub', 'SectionsGateway', 'MorePage', 'SourcesAndLimits',
 ];
 
 /**
- * The shell: the header, the hero, the home hub and the footer are on the first screen, so they must be imported
+ * The shell: the header, the hero, the home page and the footer are on the first screen, so they must be imported
  * directly — a lazy import here would add a network round-trip before the visitor sees anything.
  */
-const EAGER = ['Header', 'ToastNotification', 'Hero', 'HomeHub', 'VisitorLocalDashboard', 'SectionsGateway', 'Footer', 'TopPromoHub', 'CookieConsent'];
+const EAGER = ['Header', 'ToastNotification', 'Hero', 'HomeStart', 'VisitorLocalDashboard', 'Footer', 'TopPromoHub', 'CookieConsent'];
 
 const lazyLine = (name: string) => new RegExp(`const ${name} = lazyWithReload\\(\\(\\) => import\\('[^']+'\\)\\.then\\(\\(m\\) => \\(\\{ default: m\\.${name} \\}\\)\\)\\);`);
 

@@ -280,16 +280,8 @@ const S = {
     fa: 'شام · آزمایشگاه و ماشین‌حساب عطر',
   },
   doc_type: {
-    ar: 'وثيقة تصنيع وتشغيلة إنتاج عطرية معتمدة وفق معايير الجودة والتعتيق',
-    en: 'Certified Production Batch Specification & Quality Control Document',
-    fr: 'Document certifié de spécification de lot et contrôle qualité',
-    es: 'Documento certificado de especificación y control de calidad',
-    it: 'Documento certificato di specifica e controllo qualità',
-    de: 'Zertifizierte Chargenspezifikation & Qualitätskontrolle',
-    ru: 'Сертифицированная спецификация партии и контроль качества',
-    zh: '经认证的生产批次规格与质量控制文件',
-    tr: 'Sertifikalı parti spesifikasyonu ve kalite kontrol belgesi',
-    fa: 'سند تولید معتبر و مشخصات پارت مطابق استانداردهای کیفیت و کهنه‌سازی',
+    ar: 'بطاقة تصنيع داخلية. ليست شهادة أو موافقة رسمية.',
+    en: 'Internal production card. Not a certificate or official approval.',
   },
   batch_id: {
     ar: 'رقم التشغيلة: ',
