@@ -33,7 +33,7 @@ import {
   calculateEvaporationKinetics,
   EvaporationKinetics,
   enrichPyramidNote,
-  sortNotesByVolatilityOrder,
+  sortNotesByTierOrder,
   generateCustomSprayScenario,
 } from '../utils/volatilityHelper';
 
@@ -48,100 +48,78 @@ interface PerfumeSpraySimulatorProps {
 
 const S = {
   sim_badge: {
-    ar: 'محاكي رش العطر الفيزيائي وثباته على الجسم (Aerosol & Skin Kinetics)',
-    en: 'Physics-Based Perfume Spray & Skin Fixation Simulator',
-    fr: 'Simulateur physique de pulvérisation et fixation cutanée',
-    es: 'Simulador físico de pulverización y fijación en la piel',
-    it: 'Simulatore fisico di spruzzo e fissazione sulla pelle',
-    de: 'Physikalischer Parfümsprüh- & Hautfixierungssimulator',
-    ru: 'Физический симулятор распыления и фиксации на коже',
-    zh: '香水喷雾物理喷射与肌肤固着模拟器',
-    tr: 'Fiziksel parfüm püskürtme ve cilt sabitleme simülatörü',
-    fa: 'شبیه‌ساز فیزیکی اسپری عطر و ثبات آن روی پوست',
+    ar: 'محاكي بصري توضيحي لرش العطر',
+    en: 'Illustrative perfume-spray visualizer',
+    fr: 'Visualisation indicative de la pulvérisation du parfum',
+    es: 'Visualizador ilustrativo de pulverización de perfume',
+    it: 'Visualizzazione illustrativa dello spray del profumo',
+    de: 'Illustrative Parfüm-Sprühvisualisierung',
+    ru: 'Иллюстративная визуализация распыления парфюма',
+    zh: '香水喷雾示意可视化',
+    tr: 'Parfüm püskürtme gösterimi',
+    fa: 'نمایش بصریِ نمایشی اسپری عطر',
   },
   sim_title: {
-    ar: 'محاكاة خروج الرذاذ، استقراره على الجلد، وتبخره الزمني',
-    en: 'Atomization, Skin Adhesion & Evaporation Kinetics',
-    fr: 'Atomisation, adhésion cutanée et cinétique d’évaporation',
-    es: 'Atomización, adhesión en la piel y cinética de evaporación',
-    it: 'Atomizzazione, adesione cutanea e cinetica di evaporazione',
-    de: 'Zerstäubung, Hautanhaftung & Verdunstungskinetik',
-    ru: 'Распыление, адгезия к коже и кинетика испарения',
-    zh: '雾化喷出、肌肤附着与随时间递进的挥发动力学',
-    tr: 'Püskürtme, cilde tutunma ve zamana bağlı buharlaşma kinetiği',
-    fa: 'شبیه‌سازی خروج ذرات، نشستن بر پوست و تبخیر تدریجی در زمان',
+    ar: 'عرض الرذاذ ومؤشرات النموذج التوضيحية',
+    en: 'Spray animation and illustrative model indices',
+    fr: 'Animation du spray et indices indicatifs du modèle',
+    es: 'Animación del spray e índices ilustrativos del modelo',
+    it: 'Animazione spray e indici illustrativi del modello',
+    de: 'Sprühanimation und illustrative Modellindizes',
+    ru: 'Анимация распыления и иллюстративные индексы модели',
+    zh: '喷雾动画与模型示意指数',
+    tr: 'Püskürtme animasyonu ve gösterim amaçlı model indeksleri',
+    fa: 'انیمیشن اسپری و شاخص‌های نمایشی مدل',
   },
   sim_desc: {
-    ar: 'شاهد مسار جزيئات العطر من فوهة البخاخ حتى اصطدامها بمسام الجلد، تبخر الكحول الخاطف، رسو الزيوت الثقيلة، وانبعاث الهالة العطرية في الهواء مع مرور الدقائق والساعات.',
-    en: 'Witness the trajectory of perfume molecules from atomizer nozzle to skin lipid barrier, alcohol flash-off, base fixation, and gradual temporal evaporation over hours.',
-    fr: 'Observez la trajectoire des molécules du diffuseur à la peau, l’évaporation de l’alcool, la fixation des huiles et l’évolution dans le temps.',
-    es: 'Observe la trayectoria de las moléculas desde el atomizador hasta la piel, la evaporación del alcohol, la fijación y la evaporación temporal.',
-    it: 'Osserva la traiettoria delle molecole dal diffusore alla pelle, l’evaporazione dell’alcool, la fissazione delle essenze e l’evoluzione temporale.',
-    de: 'Verfolgen Sie die Moleküle von der Düse zur Haut, die Alkoholverdampfung, die Ölfixierung und die zeitliche Verdunstung.',
-    ru: 'Наблюдайте траекторию молекул от распылителя до кожи, испарение спирта, фиксацию масел и постепенное рассеивание во времени.',
-    zh: '观察香水分子从喷头喷出、撞击肌肤脂质屏障、乙醇瞬间闪蒸、定香底香锚定，以及随时间推移的完整挥发过程。',
-    tr: 'Parfüm moleküllerinin püskürtücüden cilde ulaşmasını, alkolün uçmasını, baz yağların sabitlenmesini ve saatler içindeki buharlaşmasını izleyin.',
-    fa: 'مسیر مولکول‌های عطر از نازل اسپری تا نشستن بر چربی پوست، تبخیر سریع الکل و تصاعد تدریجی نت‌ها در گذر زمان را تماشا کنید.',
+    ar: 'يعرض رسوماً زمنية مبسطة مبنية على تصنيفات ومدخلات عامة. القيم افتراضية وغير معايرة، ولا تمثل قياسات أو تنبؤات للتبخر أو الفوحان أو الثبات أو تفاعل الجلد.',
+    en: 'A simplified timeline driven by generic tiers and inputs. Values are uncalibrated illustrations, not measurements or predictions of evaporation, projection, longevity, or skin interactions.',
+    fr: 'Chronologie simplifiée fondée sur des catégories et des paramètres génériques. Les valeurs sont indicatives et non calibrées ; elles ne mesurent ni ne prédisent l’évaporation, le sillage, la tenue ou les interactions cutanées.',
+    es: 'Línea temporal simplificada basada en categorías y datos genéricos. Los valores son ilustrativos y no calibrados; no miden ni predicen evaporación, proyección, duración o interacciones con la piel.',
+    it: 'Sequenza semplificata basata su categorie e input generici. I valori sono illustrativi e non calibrati; non misurano né prevedono evaporazione, scia, durata o interazioni cutanee.',
+    de: 'Vereinfachte Zeitleiste mit allgemeinen Kategorien und Eingaben. Die Werte sind illustrative, nicht kalibrierte Annahmen – keine Messungen oder Vorhersagen zu Verdunstung, Projektion, Haltbarkeit oder Hautreaktionen.',
+    ru: 'Упрощённая шкала на основе общих категорий и входных данных. Значения иллюстративны и не откалиброваны; это не измерения и не прогнозы испарения, шлейфа, стойкости или взаимодействия с кожей.',
+    zh: '基于通用类别和输入的简化时间展示。数值为未校准示意值，并非挥发、扩散、持久度或皮肤相互作用的测量或预测。',
+    tr: 'Genel kategoriler ve girdilerle oluşturulan basitleştirilmiş zaman çizelgesi. Değerler kalibre edilmemiş gösterimlerdir; buharlaşma, yayılım, kalıcılık veya cilt etkileşimi ölçümü ya da tahmini değildir.',
+    fa: 'نمای زمانی ساده‌شده بر پایهٔ دسته‌ها و ورودی‌های عمومی است. مقادیر نمایشی و کالیبره‌نشده‌اند؛ اندازه‌گیری یا پیش‌بینی تبخیر، انتشار، ماندگاری یا واکنش پوست نیستند.',
   },
-  btn_spray: {
-    ar: 'بَخّة عطر الآن (Spray)',
-    en: 'Spray Now',
-    fr: 'Vaporiser maintenant',
-    es: 'Pulverizar ahora',
-    it: 'Spruzza ora',
-    de: 'Jetzt sprühen',
-    ru: 'Распылить сейчас',
-    zh: '立即喷洒',
-    tr: 'Şimdi püskürt',
-    fa: 'اکنون اسپری کنید',
-  },
-  btn_continuous: {
-    ar: 'رش مستمر',
-    en: 'Continuous Mist',
-    fr: 'Brume continue',
-    es: 'Rocío continuo',
-    it: 'Nebulizzazione continua',
-    de: 'Dauersprühen',
-    ru: 'Непрерывное распыление',
-    zh: '持续喷射',
-    tr: 'Sürekli püskürt',
-    fa: 'اسپری مداوم',
-  },
+  btn_spray: { ar: 'تشغيل رسوم الرش', en: 'Play spray animation', fr: 'Lire l’animation du spray', es: 'Reproducir animación del spray', it: 'Riproduci l’animazione spray', de: 'Sprühanimation abspielen', ru: 'Воспроизвести анимацию распыления', zh: '播放喷雾示意动画', tr: 'Püskürtme animasyonunu oynat', fa: 'پخش انیمیشن اسپری' },
+  btn_continuous: { ar: 'تكرار رسوم الرش', en: 'Loop spray animation', fr: 'Répéter l’animation du spray', es: 'Repetir la animación del spray', it: 'Ripeti l’animazione spray', de: 'Sprühanimation wiederholen', ru: 'Повторять анимацию распыления', zh: '循环播放喷雾示意动画', tr: 'Püskürtme animasyonunu döngüye al', fa: 'تکرار انیمیشن اسپری' },
   view_panoramic: {
-    ar: 'مسار الرش والجلد (Panorama)',
-    en: 'Atomizer & Skin Panorama',
-    fr: 'Vue d’ensemble spray & peau',
-    es: 'Panorama spray y piel',
-    it: 'Panoramica spruzzo e pelle',
-    de: 'Sprüh- & Hautpanorama',
-    ru: 'Панорама: распылитель и кожа',
-    zh: '全景：喷头至肌肤',
-    tr: 'Püskürtücü ve cilt panoraması',
-    fa: 'نمای سراسری اسپری تا پوست',
+    ar: 'عرض توضيحي لمسار الرذاذ والجلد',
+    en: 'Illustrative spray-to-skin view',
+    fr: 'Vue indicative du spray vers la peau',
+    es: 'Vista ilustrativa del spray hacia la piel',
+    it: 'Vista illustrativa dallo spray alla pelle',
+    de: 'Illustrative Sprüh-zu-Haut-Ansicht',
+    ru: 'Иллюстративный вид распыления на кожу',
+    zh: '喷雾至皮肤示意视图',
+    tr: 'Cilde püskürtme gösterimi',
+    fa: 'نمای نمایشی اسپری روی پوست',
   },
   view_micro: {
-    ar: 'مجهر مسام الجلد (Skin Lipid Layer)',
-    en: 'Skin Pores & Lipid Layer',
-    fr: 'Pores de la peau & couche lipidique',
-    es: 'Poros de la piel y capa lipídica',
-    it: 'Pori della pelle e strato lipidico',
-    de: 'Hautporen & Lipidschicht',
-    ru: 'Микроскоп: поры и липидный слой',
-    zh: '微观：肌肤毛孔与皮脂膜',
-    tr: 'Cilt gözenekleri ve lipit katmanı',
-    fa: 'میکروسکوپ: منافذ و چربی پوست',
+    ar: 'عرض جلدي توضيحي (غير مجهري)',
+    en: 'Illustrative skin view (not a microscope)',
+    fr: 'Vue indicative de la peau (pas une vue microscopique)',
+    es: 'Vista ilustrativa de la piel (no microscópica)',
+    it: 'Vista illustrativa della pelle (non microscopica)',
+    de: 'Illustrative Hautansicht (keine Mikroskopie)',
+    ru: 'Иллюстративный вид кожи (не микроскопия)',
+    zh: '皮肤示意图（非显微图像）',
+    tr: 'Gösterim amaçlı cilt görünümü (mikroskobik değildir)',
+    fa: 'نمای نمایشی پوست (میکروسکوپی نیست)',
   },
   view_aura: {
-    ar: 'هالة الفوحان المحيطية (Sillage Aura)',
-    en: 'Sillage Aura & Projection',
-    fr: 'Aura de sillage et projection',
-    es: 'Aura de estela y proyección',
-    it: 'Aura di scia e proiezione',
-    de: 'Sillage-Aura & Projektion',
-    ru: 'Аура шлейфа и проекция',
-    zh: '香气扩散光晕与投影',
-    tr: 'Koku yayılım aurası',
-    fa: 'هاله انتشار و پخش بو',
+    ar: 'عرض بصري نسبي للانتشار',
+    en: 'Relative projection illustration',
+    fr: 'Illustration relative de la projection',
+    es: 'Ilustración relativa de proyección',
+    it: 'Illustrazione relativa della proiezione',
+    de: 'Relative Projektionsdarstellung',
+    ru: 'Иллюстрация относительного шлейфа',
+    zh: '相对扩散示意图',
+    tr: 'Göreli yayılım gösterimi',
+    fa: 'نمایش نسبی انتشار',
   },
   target_wrist: {
     ar: 'معصم اليد (Pulse Wrist)',
@@ -179,33 +157,31 @@ const S = {
     tr: 'Dirsek içi',
     fa: 'گودی آرنج',
   },
+  timeline_start: { ar: '0د · البداية', en: '0m · start', fr: '0 min · départ', es: '0 min · inicio', it: '0 min · inizio', de: '0 Min. · Start', ru: '0 мин · начало', zh: '0分钟 · 起点', tr: '0 dk · başlangıç', fa: '۰ دقیقه · شروع' },
+  timeline_top: { ar: '15د · القمة', en: '15m · top', fr: '15 min · tête', es: '15 min · salida', it: '15 min · testa', de: '15 Min. · Kopf', ru: '15 мин · верх', zh: '15分钟 · 前调', tr: '15 dk · üst', fa: '۱۵ دقیقه · ابتدایی' },
+  timeline_heart: { ar: '1س · القلب', en: '1h · heart', fr: '1 h · cœur', es: '1 h · corazón', it: '1 h · cuore', de: '1 Std. · Herz', ru: '1 ч · сердце', zh: '1小时 · 中调', tr: '1 sa · kalp', fa: '۱ ساعت · میانی' },
+  timeline_heart_base: { ar: '3س · القلب والقاعدة', en: '3h · heart/base', fr: '3 h · cœur/fond', es: '3 h · corazón/fondo', it: '3 h · cuore/fondo', de: '3 Std. · Herz/Basis', ru: '3 ч · сердце/база', zh: '3小时 · 中调/后调', tr: '3 sa · kalp/dip', fa: '۳ ساعت · میانی/پایانی' },
+  timeline_base: { ar: '8س · القاعدة', en: '8h · base', fr: '8 h · fond', es: '8 h · fondo', it: '8 h · fondo', de: '8 Std. · Basis', ru: '8 ч · база', zh: '8小时 · 后调', tr: '8 sa · dip', fa: '۸ ساعت · پایانی' },
+  timeline_later: { ar: '12س · لاحقاً', en: '12h · later', fr: '12 h · plus tard', es: '12 h · posterior', it: '12 h · più tardi', de: '12 Std. · später', ru: '12 ч · позднее', zh: '12小时 · 后续', tr: '12 sa · daha sonra', fa: '۱۲ ساعت · بعدتر' },
+  timeline_note: { ar: 'الأوقات وتسميات الطبقات نقاط عرض افتراضية؛ لا تمثل انتقالات مرصودة أو تقديراً لثبات العطر.', en: 'Times and tier labels mark illustrative points only—not observed transitions or wear-time estimates.', fr: 'Les heures et catégories indiquent des points de présentation indicatifs, pas des transitions observées ni une durée de tenue.', es: 'Las horas y categorías son puntos ilustrativos; no indican transiciones observadas ni estimaciones de duración.', it: 'Orari e categorie indicano punti illustrativi, non transizioni osservate o stime di durata.', de: 'Zeiten und Kategorien markieren illustrative Punkte, keine beobachteten Übergänge oder Haltbarkeitswerte.', ru: 'Время и категории обозначают иллюстративные точки, а не наблюдаемые переходы или оценку стойкости.', zh: '时间和类别仅标示示意点，并非观测到的变化或持久度估计。', tr: 'Saatler ve kategoriler yalnızca gösterim noktalarıdır; gözlemlenmiş geçiş veya kalıcılık tahmini değildir.', fa: 'زمان‌ها و رده‌ها فقط نقاط نمایشی‌اند؛ گذار مشاهده‌شده یا برآورد ماندگاری نیستند.' },
   skin_temp_lbl: {
-    ar: 'حرارة الجلد والموضع:',
-    en: 'Skin Temperature & Pulse Point:',
-    fr: 'Température de la peau et point de pulsation :',
-    es: 'Temperatura de la piel y punto de pulso:',
-    it: 'Temperatura della pelle e punto di pulsazione:',
-    de: 'Hauttemperatur & Pulspunkt:',
-    ru: 'Температура кожи и пульсовая точка:',
-    zh: '肌肤温度与脉搏点：',
-    tr: 'Cilt sıcaklığı ve nabız noktası:',
-    fa: 'دمای پوست و موضع نبض:',
+    ar: 'مدخل حرارة الجلد الافتراضي:',
+    en: 'Illustrative skin-temperature input:',
+    fr: 'Température cutanée indicative :',
+    es: 'Temperatura cutánea ilustrativa:',
+    it: 'Temperatura cutanea illustrativa:',
+    de: 'Illustrative Hauttemperatur-Eingabe:',
+    ru: 'Иллюстративная температура кожи:',
+    zh: '示意皮肤温度输入：',
+    tr: 'Gösterim amaçlı cilt sıcaklığı girdisi:',
+    fa: 'دمای نمایشی پوست:',
   },
-  timeline_lbl: {
-    ar: 'المؤقت الزمني للتبخر:',
-    en: 'Evaporation Timeline Scrubber:',
-    fr: 'Ligne de temps d’évaporation :',
-    es: 'Línea de tiempo de evaporación:',
-    it: 'Linea temporale di evaporazione:',
-    de: 'Verdunstungs-Zeitachse:',
-    ru: 'Таймлайн испарения:',
-    zh: '挥发时间轴调控器：',
-    tr: 'Buharlaşma zaman çizelgesi:',
-    fa: 'خط زمانی تبخیر:',
-  },
+  timeline_lbl: { ar: 'الخط الزمني التوضيحي للنموذج:', en: 'Illustrative model timeline:', fr: 'Chronologie indicative du modèle :', es: 'Cronología ilustrativa del modelo:', it: 'Cronologia illustrativa del modello:', de: 'Illustrative Modell-Zeitleiste:', ru: 'Иллюстративная шкала модели:', zh: '模型示意时间线：', tr: 'Gösterim amaçlı model zaman çizelgesi:', fa: 'خط زمانی نمایشی مدل:' },
+  play: { ar: 'تشغيل العرض', en: 'Play display', fr: 'Lancer l’affichage', es: 'Reproducir vista', it: 'Avvia visualizzazione', de: 'Anzeige abspielen', ru: 'Запустить отображение', zh: '播放示意', tr: 'Gösterimi oynat', fa: 'پخش نمایش' },
+  pause: { ar: 'إيقاف العرض', en: 'Pause display', fr: 'Mettre en pause l’affichage', es: 'Pausar vista', it: 'Metti in pausa la visualizzazione', de: 'Anzeige pausieren', ru: 'Приостановить отображение', zh: '暂停示意', tr: 'Gösterimi duraklat', fa: 'مکث نمایش' },
   telemetry_spray_state: {
-    ar: 'حالة الرذاذ والانطلاق',
-    en: 'Spray Release Status',
+    ar: 'حالة رسوم الرش التوضيحية',
+    en: 'Illustrative spray animation status',
     fr: 'État de la pulvérisation',
     es: 'Estado de pulverización',
     it: 'Stato dello spruzzo',
@@ -215,101 +191,66 @@ const S = {
     tr: 'Püskürtme durumu',
     fa: 'وضعیت پرتاب اسپری',
   },
-  telemetry_alcohol_flash: {
-    ar: 'كحول إيثيلي متبقٍ',
-    en: 'Remaining Alcohol',
-    fr: 'Alcool restant',
-    es: 'Alcohol restante',
-    it: 'Alcol residuo',
-    de: 'Verbleibender Alkohol',
-    ru: 'Остаток спирта',
-    zh: '残留乙醇比例',
-    tr: 'Kalan alkol',
-    fa: 'الکل باقیمانده',
-  },
-  telemetry_skin_oil: {
-    ar: 'زيت مثبت على مسام الجلد',
-    en: 'Anchored Oil on Skin',
-    fr: 'Huile fixée sur la peau',
-    es: 'Aceite fijado en la piel',
-    it: 'Olio fissato sulla pelle',
-    de: 'Fixiertes Öl auf der Haut',
-    ru: 'Масло, закреплённое на коже',
-    zh: '附着于肌肤皮脂的香油',
-    tr: 'Cilde sabitlenen yağ',
-    fa: 'روغن تثبیت‌شده روی پوست',
-  },
-  telemetry_evap_rate: {
-    ar: 'معدل التبخر الآني',
-    en: 'Current Evaporation Rate',
-    fr: 'Taux d’évaporation instantané',
-    es: 'Tasa de evaporación instantánea',
-    it: 'Tasso di evaporazione istantaneo',
-    de: 'Aktuelle Verdunstungsrate',
-    ru: 'Скорость испарения',
-    zh: '实时挥发速率',
-    tr: 'Anlık buharlaşma hızı',
-    fa: 'نرخ تبخیر لحظه‌ای',
-  },
-  telemetry_sillage: {
-    ar: 'نصف قطر الفوحان (Sillage)',
-    en: 'Sillage Radius (Projection)',
-    fr: 'Rayon de sillage (projection)',
-    es: 'Radio de estela (proyección)',
-    it: 'Raggio della scia (proiezione)',
-    de: 'Sillage-Radius (Projektion)',
-    ru: 'Радиус шлейфа',
-    zh: '扩散半径（投影距离）',
-    tr: 'Koku yayılım yarıçapı',
-    fa: 'شعاع پخش بو (سیلاژ)',
-  },
+  telemetry_alcohol_flash: { ar: 'مؤشر طور الناقل التوضيحي', en: 'Illustrative carrier-phase index', fr: 'Indice indicatif de phase porteuse', es: 'Índice ilustrativo de fase portadora', it: 'Indice illustrativo della fase vettore', de: 'Illustrativer Trägerphasenindex', ru: 'Иллюстративный индекс фазы-носителя', zh: '载体阶段示意指数', tr: 'Gösterim amaçlı taşıyıcı faz indeksi', fa: 'شاخص نمایشی فاز حامل' },
+  telemetry_skin_oil: { ar: 'مؤشر الوجود النسبي للزيت', en: 'Relative oil-presence index', fr: 'Indice relatif de présence de l’huile', es: 'Índice relativo de presencia de aceite', it: 'Indice relativo della presenza di olio', de: 'Relativer Ölpräsenzindex', ru: 'Относительный индекс присутствия масла', zh: '油相相对存在指数', tr: 'Göreli yağ varlığı indeksi', fa: 'شاخص نسبی حضور روغن' },
+  telemetry_evap_rate: { ar: 'مؤشر نشاط التبخر النسبي', en: 'Relative evaporation-activity index', fr: 'Indice relatif d’activité d’évaporation', es: 'Índice relativo de actividad de evaporación', it: 'Indice relativo di attività evaporativa', de: 'Relativer Verdunstungsaktivitätsindex', ru: 'Относительный индекс активности испарения', zh: '相对挥发活跃指数', tr: 'Göreli buharlaşma etkinliği indeksi', fa: 'شاخص نسبی فعالیت تبخیر' },
+  telemetry_sillage: { ar: 'مؤشر العرض النسبي للانتشار', en: 'Relative projection display index', fr: 'Indice visuel relatif de projection', es: 'Índice visual relativo de proyección', it: 'Indice visivo relativo di proiezione', de: 'Relativer visueller Projektionsindex', ru: 'Относительный визуальный индекс шлейфа', zh: '相对扩散视觉指数', tr: 'Göreli yayılım görsel indeksi', fa: 'شاخص بصری نسبی انتشار' },
+  model_caveat: { ar: 'كل القيم مؤشرات توضيحية مبنية على افتراضات عامة غير معايرة؛ ليست قياسات أو تنبؤات فيزيائية.', en: 'All values are illustrative indices based on generic, uncalibrated assumptions—not physical measurements or predictions.', fr: 'Toutes les valeurs sont des indices indicatifs fondés sur des hypothèses génériques non calibrées ; ce ne sont ni des mesures ni des prédictions physiques.', es: 'Todos los valores son índices ilustrativos basados en supuestos genéricos no calibrados; no son mediciones ni predicciones físicas.', it: 'Tutti i valori sono indici illustrativi basati su ipotesi generiche non calibrate; non sono misure né previsioni fisiche.', de: 'Alle Werte sind illustrative Indizes aus allgemeinen, nicht kalibrierten Annahmen – keine physikalischen Messungen oder Vorhersagen.', ru: 'Все значения — иллюстративные индексы на основе общих некалиброванных допущений, а не физические измерения или прогнозы.', zh: '所有数值均为基于通用未校准假设的示意指数，并非物理测量或预测。', tr: 'Tüm değerler genel ve kalibre edilmemiş varsayımlara dayalı gösterim indeksleridir; fiziksel ölçüm veya tahmin değildir.', fa: 'همهٔ مقادیر شاخص\u200cهای نمایشی بر پایهٔ فرض\u200cهای کلی و کالیبره\u200cنشده\u200cاند؛ اندازه\u200cگیری یا پیش\u200cبینی فیزیکی نیستند.' },
+  relative_index_note: { ar: 'مؤشر نسبي من 100؛ لا يمثل كمية أو قياساً مادياً.', en: 'Relative index out of 100; not a physical quantity or measurement.', fr: 'Indice relatif sur 100 ; ce n’est pas une quantité ni une mesure physique.', es: 'Índice relativo sobre 100; no es una magnitud ni una medición física.', it: 'Indice relativo su 100; non è una quantità o misurazione fisica.', de: 'Relativer Index von 100; keine physikalische Größe oder Messung.', ru: 'Относительный индекс из 100; не физическая величина и не измерение.', zh: '相对指数满分为 100；不是物理量或实测值。', tr: '100 üzerinden göreli indeks; fiziksel bir miktar veya ölçüm değildir.', fa: 'شاخص نسبی از ۱۰۰؛ کمیت یا اندازه‌گیری فیزیکی نیست.' },
+  relative_level_high: { ar: 'مؤشر نسبي أعلى', en: 'Higher relative index', fr: 'Indice relatif élevé', es: 'Índice relativo alto', it: 'Indice relativo alto', de: 'Höherer relativer Index', ru: 'Высокий относительный индекс', zh: '较高相对指数', tr: 'Daha yüksek göreli indeks', fa: 'شاخص نسبی بالاتر' },
+  relative_level_medium: { ar: 'مؤشر نسبي متوسط', en: 'Moderate relative index', fr: 'Indice relatif modéré', es: 'Índice relativo moderado', it: 'Indice relativo moderato', de: 'Mittlerer relativer Index', ru: 'Умеренный относительный индекс', zh: '中等相对指数', tr: 'Orta göreli indeks', fa: 'شاخص نسبی متوسط' },
+  relative_level_low: { ar: 'مؤشر نسبي أقل', en: 'Lower relative index', fr: 'Indice relatif faible', es: 'Índice relativo bajo', it: 'Indice relativo basso', de: 'Niedrigerer relativer Index', ru: 'Низкий относительный индекс', zh: '较低相对指数', tr: 'Daha düşük göreli indeks', fa: 'شاخص نسبی پایین‌تر' },
+  relative_tier_mix: { ar: 'توزيع عرض نسبي توضيحي للفئات المدخلة — ليس تركيب بخار', en: 'Illustrative relative display allocation of entered tiers—not vapor composition', fr: 'Répartition visuelle relative indicative des catégories saisies — pas une composition de vapeur', es: 'Distribución visual relativa ilustrativa de las categorías ingresadas; no es composición de vapor', it: 'Ripartizione visiva relativa illustrativa delle categorie inserite — non è una composizione di vapore', de: 'Illustrative relative Anzeigeverteilung der eingegebenen Kategorien – keine Dampfzusammensetzung', ru: 'Иллюстративное относительное распределение введённых категорий — не состав пара', zh: '输入类别的相对示意分配 — 并非蒸气组成', tr: 'Girilen kategorilerin gösterim amaçlı göreli dağılımı — buhar bileşimi değildir', fa: 'توزیع نسبی نمایشیِ رده‌های واردشده — ترکیب بخار نیست' },
+  surface_index_canvas: { ar: 'مؤشر عرض سطحي نسبي (غير مقاس): {v}/100', en: 'Relative surface display index (not measured): {v}/100', fr: 'Indice visuel relatif de surface (non mesuré) : {v}/100', es: 'Índice visual relativo de superficie (no medido): {v}/100', it: 'Indice visivo relativo di superficie (non misurato): {v}/100', de: 'Relativer visueller Oberflächenindex (nicht gemessen): {v}/100', ru: 'Относительный визуальный индекс поверхности (не измерен): {v}/100', zh: '相对表面视觉指数（非实测）：{v}/100', tr: 'Göreli yüzey görsel indeksi (ölçülmemiştir): {v}/100', fa: 'شاخص بصری نسبی سطح (اندازه‌گیری‌نشده): {v}/100' },
+  tier_legend: { ar: 'تصنيفات الطبقات المدخلة (ليست قياسات تطاير):', en: 'Entered tier labels (not volatility measurements):', fr: 'Catégories saisies (pas des mesures de volatilité) :', es: 'Categorías ingresadas (no son mediciones de volatilidad):', it: 'Categorie inserite (non sono misurazioni della volatilità):', de: 'Eingegebene Kategorien (keine Flüchtigkeitsmessungen):', ru: 'Введённые категории (не измерения летучести):', zh: '输入的类别标签（非挥发性测量）：', tr: 'Girilen kategori etiketleri (uçuculuk ölçümü değildir):', fa: 'رده‌های واردشده (اندازه‌گیری فرّاریت نیستند):' },
+  fast: { ar: 'سريع', en: 'Fast', fr: 'Rapide', es: 'Rápido', it: 'Veloce', de: 'Schnell', ru: 'Быстро', zh: '快速', tr: 'Hızlı', fa: 'سریع' },
   legend_top: {
-    ar: 'نوتات القمة (حمضيات وفواكه - خفيفة سريعة التطاير)',
-    en: 'Top Notes (Volatile Citrus & Herbs - Fast Flash)',
-    fr: 'Notes de tête (agrumes & herbes - évaporation rapide)',
-    es: 'Notas de salida (cítricos y hierbas - rápida evaporación)',
-    it: 'Note di testa (agrumi ed erbe - rapida evaporazione)',
-    de: 'Kopfnoten (Zitrus & Kräuter - schnelle Verflüchtigung)',
-    ru: 'Верхние ноты (цитрусы и травы - быстрое испарение)',
-    zh: '前调分子（柑橘与草本 - 高挥发性急速释放）',
-    tr: 'Üst notalar (narenciye ve taze otlar - hızlı uçuş)',
-    fa: 'نت‌های اولیه (مرکبات و گیاهان معطر - تبخیر سریع)',
+    ar: 'طبقة القمة المدخلة — تصنيف، لا قياس تطاير',
+    en: 'Entered top tier — a label, not a volatility measurement',
+    fr: 'Catégorie de tête saisie — étiquette, pas une mesure de volatilité',
+    es: 'Categoría de salida ingresada; no es una medición de volatilidad',
+    it: 'Categoria di testa inserita; non è una misurazione della volatilità',
+    de: 'Eingegebene Kopfnoten-Kategorie – keine Flüchtigkeitsmessung',
+    ru: 'Введённая категория верхних нот — не измерение летучести',
+    zh: '输入的前调类别 — 标签而非挥发性测量',
+    tr: 'Girilen üst nota kategorisi; uçuculuk ölçümü değildir',
+    fa: 'ردهٔ آغازین واردشده — برچسب است، نه اندازه‌گیری فرّاریت',
   },
   legend_heart: {
-    ar: 'نوتات القلب (زهور وتوابل - انتشار معتدل دافئ)',
-    en: 'Heart Notes (Florals & Warm Spices - Balanced Bloom)',
-    fr: 'Notes de cœur (fleurs & épices - diffusion équilibrée)',
-    es: 'Notas de corazón (flores y especias - difusión equilibrada)',
-    it: 'Note di cuore (fiori e spezie - diffusione equilibrata)',
-    de: 'Herznoten (Blüten & Gewürze - ausgewogene Entfaltung)',
-    ru: 'Ноты сердца (цветы и пряности - умеренное раскрытие)',
-    zh: '中调分子（花香与暖香料 - 随体温温润绽放）',
-    tr: 'Kalp notalar (çiçekler ve baharatlar - dengeli yayılım)',
-    fa: 'نت‌های میانی (گل‌ها و ادویه‌ها - شکوفایی معتدل)',
+    ar: 'طبقة القلب المدخلة — تصنيف، لا قياس تطاير',
+    en: 'Entered heart tier — a label, not a volatility measurement',
+    fr: 'Catégorie de cœur saisie — étiquette, pas une mesure de volatilité',
+    es: 'Categoría de corazón ingresada; no es una medición de volatilidad',
+    it: 'Categoria di cuore inserita; non è una misurazione della volatilità',
+    de: 'Eingegebene Herznoten-Kategorie – keine Flüchtigkeitsmessung',
+    ru: 'Введённая категория нот сердца — не измерение летучести',
+    zh: '输入的中调类别 — 标签而非挥发性测量',
+    tr: 'Girilen kalp nota kategorisi; uçuculuk ölçümü değildir',
+    fa: 'ردهٔ میانی واردشده — برچسب است، نه اندازه‌گیری فرّاریت',
   },
   legend_base: {
-    ar: 'نوتات القاعدة والمثبتات (أخشاب وعنبر ومسك - ثبات عميق)',
-    en: 'Base & Fixatives (Woods, Amber, Musks - Deep Tenacity)',
-    fr: 'Notes de fond & fixateurs (bois, ambre, musc - haute ténacité)',
-    es: 'Notas de fondo y fijadores (maderas, ámbar, almizcle - gran tenacidad)',
-    it: 'Note di fondo e fissativi (legni, ambra, muschio - alta tenacità)',
-    de: 'Basisnoten & Fixateure (Hölzer, Bernstein, Moschus - tiefe Haftung)',
-    ru: 'Базовые ноты и фиксаторы (древесина, амбра, мускус - высокая стойкость)',
-    zh: '后调与定香剂（木质、龙涎香、大环麝香 - 深度锚定）',
-    tr: 'Dip notalar ve sabitleyiciler (odunsu, kehribar, misk - derin kalıcılık)',
-    fa: 'نت‌های پایه و تثبیت‌کننده‌ها (چوب، عنبر، مشک - ماندگاری عمیق)',
+    ar: 'طبقة القاعدة المدخلة — تصنيف، لا قياس ثبات',
+    en: 'Entered base tier — a label, not a longevity measurement',
+    fr: 'Catégorie de fond saisie — étiquette, pas une mesure de tenue',
+    es: 'Categoría de fondo ingresada; no es una medición de duración',
+    it: 'Categoria di fondo inserita; non è una misurazione della tenuta',
+    de: 'Eingegebene Basisnoten-Kategorie – keine Haltbarkeitsmessung',
+    ru: 'Введённая категория базовых нот — не измерение стойкости',
+    zh: '输入的后调类别 — 标签而非持久度测量',
+    tr: 'Girilen dip nota kategorisi; kalıcılık ölçümü değildir',
+    fa: 'ردهٔ پایانی واردشده — برچسب است، نه اندازه‌گیری ماندگاری',
   },
   sound_toggle: {
-    ar: 'مؤثرات صوتية للرذاذ',
-    en: 'Aerosol Sound Effects',
-    fr: 'Effets sonores de pulvérisation',
-    es: 'Efectos de sonido del spray',
-    it: 'Effetti sonori dello spruzzo',
-    de: 'Sprüh-Soundeffekte',
-    ru: 'Звуковые эффекты распыления',
-    zh: '喷雾气溶胶音效',
-    tr: 'Püskürtme ses efektleri',
-    fa: 'افکت صوتی پاشش اسپری',
+    ar: 'صوت مصاحب لرسوم الرش',
+    en: 'Spray animation sound',
+    fr: 'Son de l’animation du spray',
+    es: 'Sonido de la animación del spray',
+    it: 'Audio dell’animazione spray',
+    de: 'Ton für die Sprühanimation',
+    ru: 'Звук анимации распыления',
+    zh: '喷雾示意动画音效',
+    tr: 'Püskürtme animasyonu sesi',
+    fa: 'صدای انیمیشن اسپری'
   },
   reset: {
     ar: 'إعادة ضبط',
@@ -324,89 +265,78 @@ const S = {
     fa: 'بازنشانی',
   },
   stage_flash_title: {
-    ar: 'المرحلة 1: الانبثاق الذري وتبخر الكحول (0 - 5 دقائق)',
-    en: 'Phase 1: Atomization & Alcohol Flash-Off (0 - 5 min)',
-    fr: 'Phase 1 : Atomisation & flash d’alcool (0 - 5 min)',
-    es: 'Fase 1: Atomización y evaporación del alcohol (0 - 5 min)',
-    it: 'Fase 1: Atomizzazione e flash dell’alcol (0 - 5 min)',
-    de: 'Phase 1: Zerstäubung & Alkoholverdampfung (0 - 5 Min.)',
-    ru: 'Фаза 1: Распыление и мгновенное испарение спирта (0 - 5 мин)',
-    zh: '阶段一：雾化喷出与乙醇闪蒸（0 - 5分钟）',
-    tr: 'Aşama 1: Püskürtme ve alkolün uçması (0 - 5 dk)',
-    fa: 'مرحله ۱: پاشش ذرات و تبخیر برق‌آسای الکل (۰ - ۵ دقیقه)',
+    ar: 'المرحلة 1: عرض افتتاحي توضيحي',
+    en: 'Phase 1: Illustrative opening view',
+    fr: 'Phase 1 : Vue indicative de l’ouverture',
+    es: 'Fase 1: Vista ilustrativa de apertura',
+    it: 'Fase 1: Vista illustrativa di apertura',
+    de: 'Phase 1: Illustrative Eröffnungsansicht',
+    ru: 'Фаза 1: Иллюстративный начальный этап',
+    zh: '阶段一：开场示意',
+    tr: 'Aşama 1: Gösterim amaçlı açılış görünümü',
+    fa: 'مرحلهٔ ۱: نمای آغازینِ نمایشی',
   },
   stage_flash_desc: {
-    ar: 'يندفع المزيج بضغط هوائي عالٍ (~50 ميكرون للقطرة). يتبخر الكحول الحامل خلال 30 ثانية ساحباً حرارة طفيفة من الجلد، بينما تتألق جزيئات القمة في أعلى درجات الفوحان.',
-    en: 'Fine aerosol droplets (~50µm) strike the skin. Alcohol base evaporates within 30 seconds drawing slight latent heat, while volatile top notes explode into maximum projection.',
-    fr: 'Les gouttelettes heurtent la peau. L’alcool s’évapore en 30 secondes et les notes de tête explosent avec un sillage maximal.',
-    es: 'Las gotas impactan en la piel. El alcohol se evapora en 30 segundos y las notas de salida explotan con máxima proyección.',
-    it: 'Le goccioline colpiscono la pelle. L’alcol evapora in 30 secondi e le note di testa esplodono con la massima proiezione.',
-    de: 'Feine Aerosoltropfen treffen auf die Haut. Der Alkohol verdunstet in 30 Sekunden, während die Kopfnoten maximal strahlen.',
-    ru: 'Капли попадают на кожу. Спирт испаряется за 30 секунд, а верхние ноты раскрываются на пике шлейфа.',
-    zh: '约50微米的细腻微粒撞击皮肤。载体乙醇在30秒内迅速闪蒸带走微量体温，超高挥发度前调分子形成第一波强劲扩散光晕。',
-    tr: 'İnce damlacıklar cilde çarpar. Taşıyıcı alkol 30 saniyede uçar ve üst notalar maksimum yayılımla patlar.',
-    fa: 'قطرات ریز بر پوست می‌نشیند. الکل در ۳۰ ثانیه تبخیر شده و نت‌های اولیه با حداکثر پخش بو منفجر می‌شوند.',
+    ar: 'تعرض الرسوم طبقة القمة ومؤشراً نسبياً عاماً؛ لا تحاكي حجم القطرات أو تبخر الكحول أو الفوحان الفعلي.',
+    en: 'The animation highlights the entered top tier and a generic relative index; it does not model droplet size, alcohol evaporation, or actual projection.',
+    fr: 'L’animation met en avant la catégorie de tête saisie et un indice relatif générique ; elle ne modélise ni les gouttelettes, ni l’évaporation, ni la projection réelle.',
+    es: 'La animación destaca la categoría de salida y un índice relativo genérico; no modela gotas, evaporación del alcohol ni proyección real.',
+    it: 'L’animazione evidenzia la categoria di testa inserita e un indice relativo generico; non modella gocce, evaporazione dell’alcol o proiezione reale.',
+    de: 'Die Animation hebt die eingegebene Kopfnoten-Kategorie und einen allgemeinen relativen Index hervor; Tropfengröße, Alkoholverdunstung und tatsächliche Projektion werden nicht modelliert.',
+    ru: 'Анимация выделяет введённую категорию верхних нот и общий относительный индекс; размер капель, испарение спирта и реальный шлейф не моделируются.',
+    zh: '动画突出显示输入的前调类别和通用相对指数；不模拟液滴大小、酒精挥发或实际扩散。',
+    tr: 'Animasyon girilen üst nota kategorisini ve genel bir göreli indeksi vurgular; damla boyutunu, alkol buharlaşmasını veya gerçek yayılımı modellemez.',
+    fa: 'انیمیشن ردهٔ آغازین واردشده و شاخص نسبی کلی را نشان می‌دهد؛ اندازهٔ قطره، تبخیر الکل یا انتشار واقعی را مدل نمی‌کند.',
   },
   stage_bloom_title: {
-    ar: 'المرحلة 2: تفتح قلب العطر والاندماج مع حرارة الدم (15 - 120 دقيقة)',
-    en: 'Phase 2: Heart Bloom & Pulse Thermal Diffusion (15 - 120 min)',
-    fr: 'Phase 2 : Épanouissement du cœur & diffusion thermique (15 - 120 min)',
-    es: 'Fase 2: Expansión del corazón y difusión térmica (15 - 120 min)',
-    it: 'Phase 2: Fioritura del cuore e diffusione termica (15 - 120 min)',
-    de: 'Phase 2: Herzentfaltung & thermische Diffusion (15 - 120 Min.)',
-    ru: 'Фаза 2: Раскрытие сердца и тепловая диффузия (15 - 120 мин)',
-    zh: '阶段二：中调盛放与脉搏体温共振扩散（15 - 120分钟）',
-    tr: 'Aşama 2: Kalp notaların açılması ve termal difüzyon (15 - 120 dk)',
-    fa: 'مرحله ۲: شکوفایی نت‌های میانی و گرماگیری از نبض (۱۵ - ۱۲۰ دقیقه)',
+    ar: 'المرحلة 2: عرض توضيحي لطبقة القلب',
+    en: 'Phase 2: Illustrative heart-tier view',
+    fr: 'Phase 2 : Vue indicative de la catégorie de cœur',
+    es: 'Fase 2: Vista ilustrativa de la categoría de corazón',
+    it: 'Fase 2: Vista illustrativa della categoria di cuore',
+    de: 'Phase 2: Illustrative Herznoten-Ansicht',
+    ru: 'Фаза 2: Иллюстративный этап нот сердца',
+    zh: '阶段二：中调类别示意',
+    tr: 'Aşama 2: Gösterim amaçlı kalp nota görünümü',
+    fa: 'مرحلهٔ ۲: نمای نمایشی ردهٔ میانی',
   },
   stage_bloom_desc: {
-    ar: 'يهدأ الانفجار الأولي وتستقر طبقة الزيت العطري على إفرازات البشرة الدهنية. تُدفئ حرارة النبض جزيئات الزهور والتوابل لتتبخر بمعدل متوازن ومستقر.',
-    en: 'Initial blast softens into a cohesive oil film on the lipid barrier. Skin pulse warmth continuously volatilizes floral and spice molecules at a steady, elegant rate.',
-    fr: 'Le parfum s’installe sur le film lipidique. La chaleur du pouls libère progressivement fleurs et épices avec raffinement.',
-    es: 'El perfume se asienta en la capa lipídica. El calor del pulso libera flores y especias de forma constante.',
-    it: 'Il profumo si stabilizza sulla pelle. Il calore del polso diffonde fiori e spezie con eleganza uniforme.',
-    de: 'Das Parfümöl verbindet sich mit der Haut. Die Pulswärme lässt Herznoten stetig und harmonisch aufsteigen.',
-    ru: 'Парфюмерная плёнка взаимодействует с липидами кожи. Тепло пульса стабильно высвобождает ноты цветов и специй.',
-    zh: '初始酒精刺激消退，香油形成亲脂性薄膜附着于角质层。手腕和颈部的脉搏热量促使花香与辛香料分子均匀、饱满地持续散发。',
-    tr: 'İlk patlama yatışır ve parfüm yağı cilde oturur. Nabız sıcaklığı çiçek ve baharatları dengeli bir hızla buharlaştırır.',
-    fa: 'انفجار اولیه آرام گرفته و لایه روغنی روی چربی پوست می‌نشیند. گرمای نبض نت‌های گلی و ادویه‌ای را یکنواخت متصاعد می‌کند.',
+    ar: 'يضع النموذج طبقة القلب المدخلة عند نقطة زمنية افتراضية؛ لا يرصد انتقالاً فعلياً أو رائحة.',
+    en: 'The model places the entered heart tier at a generic timeline point; it does not observe an actual transition or scent.',
+    fr: 'Le modèle place la catégorie de cœur saisie sur une chronologie générique ; il n’observe ni transition réelle ni odeur.',
+    es: 'El modelo sitúa la categoría de corazón ingresada en un punto temporal genérico; no observa una transición ni un aroma reales.',
+    it: 'Il modello colloca la categoria di cuore inserita in un punto temporale generico; non osserva una transizione o un odore reali.',
+    de: 'Das Modell ordnet die eingegebene Herznoten-Kategorie einem allgemeinen Zeitpunkt zu; es beobachtet weder einen tatsächlichen Übergang noch einen Duft.',
+    ru: 'Модель помещает введённую категорию нот сердца в условную точку времени; она не наблюдает реальный переход или запах.',
+    zh: '模型将输入的中调类别放在通用时间点；不观测真实变化或气味。',
+    tr: 'Model, girilen kalp nota kategorisini genel bir zaman noktasına yerleştirir; gerçek geçişi veya kokuyu gözlemlemez.',
+    fa: 'مدل ردهٔ میانی واردشده را در نقطه‌ای زمانی و کلی قرار می‌دهد؛ گذار یا بوی واقعی را مشاهده نمی‌کند.',
   },
   stage_base_title: {
-    ar: 'المرحلة 3: رسو المثبتات العميقة والدراي داون (2 - 12+ ساعة)',
-    en: 'Phase 3: Deep Fixative Anchoring & Drydown (2 - 12+ hours)',
-    fr: 'Phase 3 : Ancrage profond des fixateurs & drydown (2 - 12+ h)',
-    es: 'Fase 3: Fijación profunda y secado final (2 - 12+ horas)',
-    it: 'Fase 3: Fissazione profonda e drydown (2 - 12+ ore)',
-    de: 'Phase 3: Tiefe Fixierung & Drydown (2 - 12+ Std.)',
-    ru: 'Фаза 3: Глубокая фиксация и шлейфовое угасание (2 - 12+ ч)',
-    zh: '阶段三：深层定香锚定与尾调余韵（2 - 12+小时）',
-    tr: 'Aşama 3: Derin sabitleyici tutunması ve kuruma fazı (2 - 12+ sa)',
-    fa: 'مرحله ۳: لنگراندازی مولکول‌های تثبیت‌کننده و فرود نهایی (۲ - ۱۲+ ساعت)',
+    ar: 'المرحلة 3: عرض توضيحي لطبقة القاعدة',
+    en: 'Phase 3: Illustrative base-tier view',
+    fr: 'Phase 3 : Vue indicative de la catégorie de fond',
+    es: 'Fase 3: Vista ilustrativa de la categoría de fondo',
+    it: 'Fase 3: Vista illustrativa della categoria di fondo',
+    de: 'Phase 3: Illustrative Basisnoten-Ansicht',
+    ru: 'Фаза 3: Иллюстративный этап базовых нот',
+    zh: '阶段三：后调类别示意',
+    tr: 'Aşama 3: Gösterim amaçlı dip nota görünümü',
+    fa: 'مرحلهٔ ۳: نمای نمایشی ردهٔ پایانی',
   },
   stage_base_desc: {
-    ar: 'تتغلغل الجزيئات الكبيرة الثقيلة (المسك والعنبر والأخشاب) في الطبقة القرنية للبشرة. معدل تبخرها بطيء جداً بفعل انخفاض ضغطها البخاري، مما يمنح العطر ثباتاً أسطورياً يدوم طوال اليوم.',
-    en: 'Heavy macrocyclic musks, amber resins, and woods intertwine with skin sebum. Ultra-low vapor pressure produces an intimate, all-day persistent aura.',
-    fr: 'Les molécules lourdes (muscs, ambre, bois) s’ancrent dans la kératine. Leur faible tension de vapeur assure une tenue exceptionnelle.',
-    es: 'Las moléculas pesadas se fijan en la queratina. Su bajísima presión de vapor garantiza una fijación duradera todo el día.',
-    it: 'Le molecole pesanti si legano alla pelle. La bassissima pressione di vapore assicura una tenuta straordinaria per l’intera giornata.',
-    de: 'Schwere Moleküle verbinden sich mit dem Keratin. Der extrem niedrige Dampfdruck sorgt für legendäre Ganztageshaftung.',
-    ru: 'Тяжёлые молекулы мускуса и амбры проникают в роговой слой. Низкое давление пара обеспечивает стойкость на целый день.',
-    zh: '大环麝香、龙涎香和木质树脂等重分子与皮脂蛋白深度交联。超低饱和蒸气压让其以极低速率缓慢释放，转化为亲肤而持久的贴身尾韵。',
-    tr: 'Ağır misk ve kehribar molekülleri cilt lipitlerine bağlanır. Çok düşük buhar basıncı gün boyu süren derin bir kalıcılık sağlar.',
-    fa: 'مولکول‌های سنگین مشک و عنبر و چوب با چربی پوست پیوند می‌خورند. فشار بخار بسیار پایین آن‌ها ماندگاری افسانه‌ای تمام روز را می‌آفریند.',
+    ar: 'يبرز النموذج طبقة القاعدة المدخلة؛ لا يقيس التثبيت أو مدة الثبات على الجلد أو القماش.',
+    en: 'The model emphasizes the entered base tier; it does not measure fixation or longevity on skin or fabric.',
+    fr: 'Le modèle met en avant la catégorie de fond saisie ; il ne mesure ni fixation ni tenue sur la peau ou le tissu.',
+    es: 'El modelo destaca la categoría de fondo ingresada; no mide fijación ni duración en piel o tela.',
+    it: 'Il modello evidenzia la categoria di fondo inserita; non misura fissaggio o durata su pelle o tessuto.',
+    de: 'Das Modell hebt die eingegebene Basisnoten-Kategorie hervor; Fixierung und Haltbarkeit auf Haut oder Stoff werden nicht gemessen.',
+    ru: 'Модель выделяет введённую категорию базовых нот; фиксация и стойкость на коже или ткани не измеряются.',
+    zh: '模型突出显示输入的后调类别；不测量定香或在皮肤、织物上的持久度。',
+    tr: 'Model, girilen dip nota kategorisini vurgular; ciltte veya kumaşta sabitleme ve kalıcılığı ölçmez.',
+    fa: 'مدل ردهٔ پایانی واردشده را برجسته می‌کند؛ تثبیت یا ماندگاری روی پوست و پارچه را اندازه‌گیری نمی‌کند.',
   },
-  sprays_applied_tpl: {
-    ar: 'عدد الرشات المطبقة: {n}',
-    en: 'Sprays applied: {n}',
-    fr: 'Pulvérisations appliquées : {n}',
-    es: 'Pulverizaciones aplicadas: {n}',
-    it: 'Spruzzi applicati: {n}',
-    de: 'Aufgetragene Sprühstöße: {n}',
-    ru: 'Нанесено распылений: {n}',
-    zh: '已喷洒次数：{n}',
-    tr: 'Uygulanan püskürtme: {n}',
-    fa: 'تعداد پاشش‌های اعمال‌شده: {n}',
-  },
+  sprays_applied_tpl: { ar: 'عدد رسوم الرش المعروضة: {n}', en: 'Spray animations shown: {n}', fr: 'Animations de spray affichées : {n}', es: 'Animaciones de spray mostradas: {n}', it: 'Animazioni spray mostrate: {n}', de: 'Angezeigte Sprühanimationen: {n}', ru: 'Показано анимаций распыления: {n}', zh: '已显示喷雾动画次数：{n}', tr: 'Gösterilen püskürtme animasyonları: {n}', fa: 'تعداد انیمیشن‌های اسپری نمایش‌داده‌شده: {n}' },
   mins_tpl: {
     ar: '{m} دقيقة',
     en: '{m} mins',
@@ -433,7 +363,7 @@ const S = {
   },
 } satisfies Record<string, LText>;
 
-// Physical particle in the simulation canvas
+// Display-only particle state for the illustrative canvas animation.
 interface SprayParticle {
   id: number;
   x: number;
@@ -481,7 +411,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
 
   // Categorize formulation notes
   const enrichedNotes = pyramidNotes.map((note) => enrichPyramidNote(note, effectiveLang));
-  const sortedNotes = sortNotesByVolatilityOrder(enrichedNotes);
+  const sortedNotes = sortNotesByTierOrder(enrichedNotes);
   const topNotes = sortedNotes.filter((n) => n.category === 'top');
   const heartNotes = sortedNotes.filter((n) => n.category === 'heart');
   const baseNotes = sortedNotes.filter((n) => n.category === 'base');
@@ -490,7 +420,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
   const heartRatio = heartNotes.reduce((acc, n) => acc + (n.percentageOfOil || 0), 0) || 50;
   const baseRatio = baseNotes.reduce((acc, n) => acc + (n.percentageOfOil || 0), 0) || 20;
 
-  // Real-time Thermodynamic Evaporation Kinetics
+  // Generic uncalibrated indices drive the animation only.
   const kinetics: EvaporationKinetics = calculateEvaporationKinetics(
     currentMinutes,
     concentrationPercent,
@@ -548,7 +478,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
     }
   }, [soundEnabled]);
 
-  // Emit a burst of particles from the atomizer nozzle
+  // Emit a visual burst from the illustrated nozzle.
   const triggerSprayBurst = useCallback(() => {
     setIsAtomizerPressed(true);
     setSprayCount((prev) => Math.min(5, prev + 1));
@@ -570,7 +500,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
     const originY = h * 0.48;
     const direction = isRTL ? -1 : 1;
 
-    // Create 70 aerosol particles per burst
+    // Create 70 display particles per illustrated spray action.
     const newParticles: SprayParticle[] = [];
     const burstCount = 65;
 
@@ -799,7 +729,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
         }
 
         // Wet Oil Film Glistening on Skin
-        const wetSheenAlpha = kinetics.oilRemainingOnSkinPct / 100;
+        const wetSheenAlpha = kinetics.relativeOilPresenceIndexPct / 100;
         if (wetSheenAlpha > 0.05) {
           ctx.fillStyle = `rgba(245, 158, 11, ${wetSheenAlpha * 0.35})`;
           ctx.beginPath();
@@ -823,7 +753,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
           const p = currentParticles[i];
           p.life++;
 
-          // Physics update
+          // Animation update
           if (!p.landed) {
             p.x += p.vx;
             p.y += p.vy;
@@ -841,12 +771,12 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
               p.y = skinY + (Math.random() - 0.5) * 65;
             }
           } else {
-            // Once landed, particles behave according to temporal evaporation rate
+            // Once landed, display particles fade according to the generic animation timeline.
             // Alcohol flashes off very fast
             if (p.tier === 'alcohol') {
               p.alpha -= 0.04;
             } else if (p.tier === 'top') {
-              // Top notes evaporate steadily, creating rising vapor
+              // Top-tier particles rise as a visual effect; no evaporation is simulated.
               p.y -= 0.4 * (skinTemp / 36.5);
               p.x += (Math.random() - 0.5) * 0.6;
               p.alpha -= 0.008;
@@ -892,15 +822,15 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
         }
         particlesRef.current = remainingParticles;
 
-        // 4. Rising Evaporation Vapor Plumes from Skin into Air
-        const plumeAlpha = (kinetics.evaporationRateMgPerHour / 3.0) * 0.45;
+        // 4. Relative-index plume visualization; not an evaporation measurement.
+        const plumeAlpha = (kinetics.relativeEvaporationActivityIndexPct / 100) * 0.45;
         if (plumeAlpha > 0.02) {
           ctx.save();
           const vaporGrad = ctx.createRadialGradient(skinX, skinY - 30, 5, skinX, skinY - 80, 75);
-          if (kinetics.dominantVaporTier === 'top') {
+          if (kinetics.dominantTier === 'top') {
             vaporGrad.addColorStop(0, `rgba(253, 224, 71, ${plumeAlpha})`);
             vaporGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-          } else if (kinetics.dominantVaporTier === 'heart') {
+          } else if (kinetics.dominantTier === 'heart') {
             vaporGrad.addColorStop(0, `rgba(244, 63, 94, ${plumeAlpha})`);
             vaporGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
           } else {
@@ -916,7 +846,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
       }
 
       // -----------------------------------------------------------------------
-      // VIEW MODE 2: MICROSCOPIC (SKIN LIPID LAYER & PORE FIXATION MATRIX)
+      // VIEW MODE 2: ILLUSTRATIVE CLOSE-UP (NOT MICROSCOPIC OR TO SCALE)
       // -----------------------------------------------------------------------
       else if (activeView === 'micro') {
         const centerX = w / 2;
@@ -947,12 +877,12 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
         });
 
         // Lipidic Sebum Layer (Natural oils on skin)
-        const lipidAlpha = Math.min(0.7, 0.25 + (kinetics.skinAdsorptionPercent / 100) * 0.45);
+        const lipidAlpha = Math.min(0.7, 0.25 + (kinetics.surfaceRetentionIndexPct / 100) * 0.45);
         ctx.fillStyle = `rgba(245, 158, 11, ${lipidAlpha})`;
         ctx.fillRect(0, centerY - 14, w, 14);
 
-        // Perfume Oil Molecules Anchored inside Lipids
-        const moleculeCount = Math.round(kinetics.oilRemainingOnSkinPct * 0.8);
+        // Decorative particles over a stylized surface; no molecular interaction is modeled.
+        const moleculeCount = Math.round(kinetics.relativeOilPresenceIndexPct * 0.8);
         for (let i = 0; i < moleculeCount; i++) {
           const mx = (i * 37 + (currentMinutes * 3)) % (w - 40) + 20;
           const my = centerY - 6 + Math.sin(i * 1.5) * 8;
@@ -980,12 +910,12 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
           }
         }
 
-        // Escaping Vapor Molecules ascending into atmosphere
-        const escapingRate = Math.min(45, Math.round(kinetics.evaporationRateMgPerHour * 18));
+        // Decorative particles rising through the illustrative scene.
+        const escapingRate = Math.min(45, Math.round(kinetics.relativeEvaporationActivityIndexPct * 0.54));
         for (let j = 0; j < escapingRate; j++) {
           const ex = (j * 53 + (Date.now() / 30)) % w;
           const ey = centerY - 25 - ((Date.now() / 25 + j * 45) % (centerY - 40));
-          ctx.fillStyle = kinetics.dominantVaporTier === 'top' ? '#fde047' : kinetics.dominantVaporTier === 'heart' ? '#f43f5e' : '#d97706';
+          ctx.fillStyle = kinetics.dominantTier === 'top' ? '#fde047' : kinetics.dominantTier === 'heart' ? '#f43f5e' : '#d97706';
           ctx.globalAlpha = 0.75;
           ctx.beginPath();
           ctx.arc(ex, ey, 2.2, 0, Math.PI * 2);
@@ -998,18 +928,14 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
         ctx.font = '12px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(
-          pickArEn(
-            effectiveLang,
-            `الطبقة الدهنية والمسامات · نسبة الامتصاص والرسو: ${kinetics.skinAdsorptionPercent}%`,
-            `Skin Lipid Barrier & Pores · Anchoring: ${kinetics.skinAdsorptionPercent}%`
-          ),
+          fmt(L('surface_index_canvas'), { v: kinetics.surfaceRetentionIndexPct }),
           centerX,
           centerY + 70
         );
       }
 
       // -----------------------------------------------------------------------
-      // VIEW MODE 3: SILLAGE AURA (SPATIAL 3D PROJECTION BUBBLE)
+      // VIEW MODE 3: RELATIVE PROJECTION-INDEX VISUALIZATION
       // -----------------------------------------------------------------------
       else if (activeView === 'aura') {
         const centerX = w / 2;
@@ -1026,18 +952,18 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
         ctx.roundRect(centerX - 18, centerY - 14, 36, 65, [14, 14, 6, 6]);
         ctx.fill();
 
-        // Radiating 3D Scent Bubbles scaled to sillageRadiusMeters
-        const radiusPixels = Math.min(w * 0.46, kinetics.sillageRadiusMeters * 55);
+        // Radiating 3D bubbles scaled to the relative projection index.
+        const radiusPixels = Math.min(w * 0.46, (kinetics.relativeProjectionIndexPct / 100) * w * 0.46);
 
         // Concentric Rings
         [0.35, 0.65, 1.0].forEach((ratio, idx) => {
           const r = radiusPixels * ratio;
           const auraGrad = ctx.createRadialGradient(centerX, centerY, r * 0.6, centerX, centerY, r);
 
-          if (kinetics.dominantVaporTier === 'top') {
+          if (kinetics.dominantTier === 'top') {
             auraGrad.addColorStop(0, `rgba(253, 224, 71, ${0.15 / (idx + 1)})`);
             auraGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-          } else if (kinetics.dominantVaporTier === 'heart') {
+          } else if (kinetics.dominantTier === 'heart') {
             auraGrad.addColorStop(0, `rgba(244, 63, 94, ${0.18 / (idx + 1)})`);
             auraGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
           } else {
@@ -1058,11 +984,11 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
           ctx.setLineDash([]);
         });
 
-        // Radius meter tag
+        // Relative display-index label
         ctx.fillStyle = '#fde047';
         ctx.font = 'bold 13px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`${kinetics.sillageRadiusMeters}m Radius`, centerX, centerY - radiusPixels - 8);
+        ctx.fillText(`${kinetics.relativeProjectionIndexPct}/100`, centerX, centerY - radiusPixels - 8);
       }
 
       animFrameRef.current = requestAnimationFrame(render);
@@ -1241,118 +1167,124 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
         </div>
       </div>
 
-      {/* 5-Column Live Telemetry Dashboard */}
+      {/* Generic model outputs are presented as indices, not measured physical values. */}
+      <p className="mb-3 rounded-xl border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-[11px] leading-relaxed text-amber-200" role="note">
+        {L('model_caveat')}
+      </p>
+
+      {/* Relative model-index dashboard */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         
-        {/* Metric 1: Remaining Alcohol */}
+        {/* Metric 1: Illustrative carrier-phase index */}
         <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-stone-400">
             <span>{L('telemetry_alcohol_flash')}</span>
             <Droplets className="w-3.5 h-3.5 text-cyan-400" />
           </div>
           <div className="font-mono-numbers text-xl font-bold text-cyan-300">
-            {kinetics.alcoholRemainingPct}%
+            {kinetics.carrierPhaseIndexPct}/100
           </div>
           <div className="w-full bg-stone-800 h-1.5 rounded-full overflow-hidden">
             <div
               className="bg-cyan-400 h-full transition-all duration-300"
-              style={{ width: `${kinetics.alcoholRemainingPct}%` }}
+              style={{ width: `${kinetics.carrierPhaseIndexPct}%` }}
             />
           </div>
           <span className="text-[10px] text-stone-500 block">
-            {kinetics.alcoholRemainingPct === 0 ? uiLabel('alcohol_evaporated', effectiveLang) : uiLabel('alcohol_flash', effectiveLang)}
+            {L('relative_index_note')}
           </span>
         </div>
 
-        {/* Metric 2: Anchored Oil on Skin */}
+        {/* Metric 2: Relative oil-presence index */}
         <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-stone-400">
             <span>{L('telemetry_skin_oil')}</span>
             <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
           </div>
           <div className="font-mono-numbers text-xl font-bold text-amber-300">
-            {kinetics.oilRemainingOnSkinPct}%
+            {kinetics.relativeOilPresenceIndexPct}/100
           </div>
           <div className="w-full bg-stone-800 h-1.5 rounded-full overflow-hidden">
             <div
               className="bg-amber-500 h-full transition-all duration-300"
-              style={{ width: `${kinetics.oilRemainingOnSkinPct}%` }}
+              style={{ width: `${kinetics.relativeOilPresenceIndexPct}%` }}
             />
           </div>
           <span className="text-[10px] text-stone-500 block">
-            {uiLabel('skin_residue', effectiveLang)}
+            {L('relative_index_note')}
           </span>
         </div>
 
-        {/* Metric 3: Evaporation Rate */}
+        {/* Metric 3: Relative evaporation-activity index */}
         <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-stone-400">
             <span>{L('telemetry_evap_rate')}</span>
             <Wind className="w-3.5 h-3.5 text-rose-400" />
           </div>
           <div className="font-mono-numbers text-xl font-bold text-rose-300">
-            {kinetics.evaporationRateMgPerHour} <span className="text-xs font-normal text-stone-400">mg/cm²/h</span>
+            {kinetics.relativeEvaporationActivityIndexPct}/100
           </div>
           <div className="w-full bg-stone-800 h-1.5 rounded-full overflow-hidden">
             <div
               className="bg-rose-500 h-full transition-all duration-300"
-              style={{ width: `${Math.min(100, kinetics.evaporationRateMgPerHour * 35)}%` }}
+              style={{ width: `${kinetics.relativeEvaporationActivityIndexPct}%` }}
             />
           </div>
           <span className="text-[10px] text-stone-500 block">
-            {kinetics.evaporationRateMgPerHour > 1.0 ? uiLabel('emissive_active', effectiveLang) : uiLabel('velvet_drift', effectiveLang)}
+            {kinetics.relativeEvaporationActivityIndexPct >= 60 ? L('relative_level_high') : kinetics.relativeEvaporationActivityIndexPct >= 30 ? L('relative_level_medium') : L('relative_level_low')}
           </span>
         </div>
 
-        {/* Metric 4: Sillage Projection */}
+        {/* Metric 4: Relative projection index */}
         <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-stone-400">
             <span>{L('telemetry_sillage')}</span>
             <Waves className="w-3.5 h-3.5 text-amber-400" />
           </div>
           <div className="font-mono-numbers text-xl font-bold text-amber-400">
-            {kinetics.sillageRadiusMeters} <span className="text-xs font-normal text-stone-400">m</span>
+            {kinetics.relativeProjectionIndexPct}/100
           </div>
           <div className="w-full bg-stone-800 h-1.5 rounded-full overflow-hidden">
             <div
               className="bg-gradient-to-r from-amber-500 to-amber-700 h-full transition-all duration-300"
-              style={{ width: `${Math.min(100, (kinetics.sillageRadiusMeters / 3.5) * 100)}%` }}
+              style={{ width: `${kinetics.relativeProjectionIndexPct}%` }}
             />
           </div>
           <span className="text-[10px] text-stone-500 block">
-            {kinetics.sillageRadiusMeters >= 2.0 ? uiLabel('sillage_huge', effectiveLang) : kinetics.sillageRadiusMeters >= 1.0 ? uiLabel('aura_elegant', effectiveLang) : uiLabel('skin_close', effectiveLang)}
+            {kinetics.relativeProjectionIndexPct >= 65 ? L('relative_level_high') : kinetics.relativeProjectionIndexPct >= 30 ? L('relative_level_medium') : L('relative_level_low')}
           </span>
         </div>
 
         {/* Metric 5: Active Vapor Dominance */}
         <div className="bg-stone-900/90 p-3.5 rounded-2xl border border-stone-800 space-y-1.5 col-span-2 sm:col-span-1">
           <div className="flex items-center justify-between text-[11px] text-stone-400">
-            <span>{uiLabel('air_aura', effectiveLang)}</span>
+            <span>{L('relative_tier_mix')}</span>
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
           </div>
           <div className="font-mono-numbers text-base font-bold text-white flex items-center gap-1.5">
             <span
               className={`w-3 h-3 rounded-full shrink-0 ${
-                kinetics.dominantVaporTier === 'top'
+                kinetics.dominantTier === 'top'
                   ? 'bg-yellow-400 shadow-md shadow-yellow-400/50'
-                  : kinetics.dominantVaporTier === 'heart'
+                  : kinetics.dominantTier === 'heart'
                   ? 'bg-rose-500 shadow-md shadow-rose-500/50'
                   : 'bg-amber-600 shadow-md shadow-amber-600/50'
               }`}
             />
             <span className="truncate">
-              {kinetics.dominantVaporTier === 'top'
+              {kinetics.dominantTier === 'top'
                 ? uiLabel('tier_top', effectiveLang)
-                : kinetics.dominantVaporTier === 'heart'
+                : kinetics.dominantTier === 'heart'
                 ? uiLabel('tier_heart', effectiveLang)
                 : uiLabel('tier_base', effectiveLang)}
             </span>
           </div>
           <div className="text-[10px] text-stone-400 font-mono-numbers pt-1 flex justify-between">
-            <span>T:{kinetics.vaporComposition.topPct}%</span>
-            <span>H:{kinetics.vaporComposition.heartPct}%</span>
-            <span>B:{kinetics.vaporComposition.basePct}%</span>
+            <span>T:{kinetics.relativeTierMix.topPct}/100</span>
+            <span>H:{kinetics.relativeTierMix.heartPct}/100</span>
+            <span>B:{kinetics.relativeTierMix.basePct}/100</span>
           </div>
+          <span className="text-[10px] text-stone-500 block">{L('relative_index_note')}</span>
         </div>
 
       </div>
@@ -1377,7 +1309,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
               className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold transition-all cursor-pointer flex items-center gap-1 text-xs"
             >
               {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              <span>{isPlaying ? 'إيقاف' : 'تشغيل المحاكاة'}</span>
+              <span>{isPlaying ? L('pause') : L('play')}</span>
             </button>
 
             <button
@@ -1400,7 +1332,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
               <option value={1}>1x</option>
               <option value={2}>2x</option>
               <option value={5}>5x</option>
-              <option value={15}>15x Fast</option>
+              <option value={15}>15x {L('fast')}</option>
             </select>
           </div>
         </div>
@@ -1409,6 +1341,7 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
         <div className="space-y-1">
           <input
             type="range"
+            aria-label={L('timeline_lbl')}
             min="0"
             max="720"
             step="5"
@@ -1420,24 +1353,25 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
             className="w-full accent-amber-500 cursor-pointer h-2 bg-stone-800 rounded-lg appearance-none"
           />
           <div className="flex justify-between text-[10px] text-stone-400 font-mono-numbers">
-            <span>0m ({uiLabel('tl_spray', effectiveLang)})</span>
-            <span>15m ({uiLabel('tl_top', effectiveLang)})</span>
-            <span>1h ({uiLabel('tl_heart', effectiveLang)})</span>
-            <span>4h ({uiLabel('tl_base', effectiveLang)})</span>
-            <span>8h ({uiLabel('tl_drydown', effectiveLang)})</span>
-            <span>12h+ ({uiLabel('tl_trail', effectiveLang)})</span>
+            <span>{L('timeline_start')}</span>
+            <span>{L('timeline_top')}</span>
+            <span>{L('timeline_heart')}</span>
+            <span>{L('timeline_heart_base')}</span>
+            <span>{L('timeline_base')}</span>
+            <span>{L('timeline_later')}</span>
           </div>
+          <p className="text-[9px] leading-relaxed text-stone-500">{L('timeline_note')}</p>
         </div>
 
         {/* Quick Jump Buttons */}
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-1">
           {[
-            { m: 0, label: '0m رذاذ أولي' },
-            { m: 15, label: '15m فوران القمة' },
-            { m: 60, label: '1h تفتح القلب' },
-            { m: 180, label: '3h رسو القاعدة' },
-            { m: 480, label: '8h دراي داون' },
-            { m: 720, label: '12h+ أثر جلدي' },
+            { m: 0, label: L('timeline_start') },
+            { m: 15, label: L('timeline_top') },
+            { m: 60, label: L('timeline_heart') },
+            { m: 180, label: L('timeline_heart_base') },
+            { m: 480, label: L('timeline_base') },
+            { m: 720, label: L('timeline_later') },
           ].map((preset) => (
             <button
               key={preset.m}
@@ -1471,11 +1405,11 @@ export const PerfumeSpraySimulator: React.FC<PerfumeSpraySimulatorProps> = ({
         </p>
       </div>
 
-      {/* Molecular Volatility Legend */}
+      {/* Entered tier labels, not measured volatility data */}
       <div className="p-3.5 bg-stone-900/60 rounded-xl border border-stone-800/80 text-[11px] space-y-1.5 text-stone-400">
         <div className="font-semibold text-stone-300 mb-1 flex items-center gap-1.5">
           <Info className="w-3.5 h-3.5 text-amber-400" />
-          <span>{uiLabel('evap_legend', effectiveLang)} (Molecular Evaporation Legend):</span>
+          <span>{L('tier_legend')}</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
           <div className="flex items-center gap-2">

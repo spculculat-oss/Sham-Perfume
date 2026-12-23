@@ -85,11 +85,14 @@ test('the drills run against his own brain in the server order and grade what a 
   assert.match(card?.route || '', /^quick:/, 'a card number is answered before anything else');
   const late = brainReply(products, 'الطلب اتأخر جداً', [], 'ar');
   assert.equal(late?.route, 'relations:late');
+  const social = brainReply(products, 'أخبارك إيه؟', [], 'ar');
+  assert.equal(social?.route, 'quick:smalltalk');
+  assert.match(social?.reply || '', /إنت أخبارك إيه/);
   const run = runBrainDrills(products);
   assert.ok(run.turns >= MANEUVER_DRILLS.length);
   assert.ok(run.findings.every((f) => f.section === CHAT_SECTION.id && f.id.startsWith(`${CHAT_SECTION.id}:`)));
   // The controls work today and must keep working.
-  for (const id of ['late-order', 'buy-close', 'english-buy']) assert.ok(!run.findings.some((f) => f.id.includes(`:${id}:`)), id);
+  for (const id of ['late-order', 'buy-close', 'english-buy', 'social-check-in']) assert.ok(!run.findings.some((f) => f.id.includes(`:${id}:`)), id);
   const ids = run.findings.map((f) => f.id);
   assert.equal(new Set(ids).size, ids.length, 'each finding once');
 });

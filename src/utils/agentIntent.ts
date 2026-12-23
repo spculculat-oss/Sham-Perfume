@@ -14,15 +14,29 @@ export function needsImageEdit(message: string): boolean {
   return text.length >= 4 && IMAGE_EDIT.test(text) && /(?:الصورة|الصوره|الصورة دي|الصورة المرفقة|الصورة دي|\b(?:this|attached|uploaded)\s+(?:image|photo|picture)\b)/iu.test(text);
 }
 
+const normalizedIntent = (message: string) => message.normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+  // The image-reading context contains instruction words like «تحللها»; only route on the visitor's own request.
+  .replace(/\n\s*\[صورة أرفقها الزائر[\s\S]*$/u, '').trim();
+
+/** Research requests must be searched in code before the model is allowed to draft an answer. */
+const WEB_RESEARCH = /(?:ابحث|بحث شامل|دور على|دوّر على|دورلي|دوّرلي|هات المصادر|هات المراجع|مصادر موثوقة|مراجع موثوقة|راجع(?:\s+الموضوع)?|مراجعة شاملة|افحص|فحص كامل|تحقق من|تأكد من|تحليل(?:\s+(?:شامل|عميق|معمق|متعمق))?|حلل|حلّل|قارن|مقارنة|دراسة|بحث|استكشف|استقصاء|fact.?check|research|search the web|search online|browse|compare|comparison|deep analysis|analysis|analy[sz]e|investigat|due diligence|sources|references|latest)/iu;
+
+/** Does this request explicitly expect web-backed research (not just any task handled by the agent)? */
+export function needsWebResearch(message: string): boolean {
+  const text = normalizedIntent(message);
+  return text.length >= 4 && WEB_RESEARCH.test(text);
+}
+
+const AUTONOMOUS_TASK = /(?:تقرير|خطة عمل|اعمل خطة|جهز تقرير|جهّز تقرير|ابني خطة|\breport\b|\baction plan\b)/iu;
+
 /**
  * Keep ordinary chat and simple current-fact questions on the normal chat route. `/api/chat` already
- * runs its bounded live-search gate for news and changing facts; the autonomous route is a strict
- * tool/JSON protocol, so reserve it for explicit research, multi-step tasks and image work.
+ * runs its bounded live-search gate for news and changing facts; the autonomous route is reserved for
+ * explicit research, multi-step tasks and image work.
  */
 export function shouldUseAutonomousAgent(message: string): boolean {
-  const text = message.normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').trim();
+  const text = normalizedIntent(message);
   if (text.length < 4) return false;
   if (needsImageGeneration(text)) return true;
-  const research = /(?:ابحث|بحث شامل|دور على|دوّر على|دورلي|دوّرلي|هات المصادر|هات المراجع|مصادر موثوقة|مراجع موثوقة|راجع|مراجعة شاملة|افحص|فحص كامل|تحقق من|تأكد من|تحليل شامل|حلل|حلّل|قارن|مقارنة|دراسة|بحث|تقرير|خطة عمل|اعمل خطة|جهز تقرير|جهّز تقرير|ابني خطة|استكشف|استقصاء|fact.?check|research|search the web|search online|browse|compare|comparison|deep analysis|analy[sz]e|investigat|due diligence|sources|references|latest)/iu;
-  return research.test(text);
+  return WEB_RESEARCH.test(text) || AUTONOMOUS_TASK.test(text);
 }

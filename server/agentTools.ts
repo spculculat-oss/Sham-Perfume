@@ -218,7 +218,7 @@ export async function runTool(name: string, value: unknown, context: {
       const gate = context.webGate || createNetGate({ env: context.env, fetch: context.fetch });
       const result = await gate.fetch({
         kind: 'search', bot: 'shaheen_workspace', q: query, lang: context.language || 'ar', live: needsLiveWeb(query),
-      });
+      }, { signal: context.signal });
       return {
         via: result.via,
         query,
@@ -276,7 +276,7 @@ export async function runTool(name: string, value: unknown, context: {
     case 'read_url': {
       const gate = context.webGate || createNetGate({ env: context.env, fetch: context.fetch });
       const url = text(args, 'url', 2000);
-      const result = await gate.fetch({ kind: 'read', bot: 'shaheen_workspace', url, lang: context.language || 'ar' });
+      const result = await gate.fetch({ kind: 'read', bot: 'shaheen_workspace', url, lang: context.language || 'ar' }, { signal: context.signal });
       if (!result.page) throw new ToolInputError('The Internet Gateway returned no readable page');
       return {
         title: result.page.title,

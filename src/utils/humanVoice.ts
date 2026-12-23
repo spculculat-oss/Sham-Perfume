@@ -118,7 +118,7 @@ export function unlockHumanVoice(): void {
 }
 
 export interface HumanSpeechOptions {
-  language: SupportedLanguage; dialect?: Dialect; gender: VoiceGender; mood?: 'calm' | 'quick' | 'warm'; rate?: number;
+  language: SupportedLanguage; dialect?: Dialect; gender: VoiceGender; mood?: 'calm' | 'quick' | 'warm' | 'bright'; rate?: number;
   /** A group starts playing (index into the groups returned by speechGroups). */
   onChunk?: (chunk: string, index: number, groups: string[]) => void;
   onEnd: () => void;

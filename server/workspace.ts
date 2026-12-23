@@ -23,12 +23,12 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import { SaxesParser } from 'saxes';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { issueMediaTicket, isMediaOperation, mediaWorkerConfig, MEDIA_MAX_UPLOAD_BYTES, MEDIA_TICKET_TTL_SECONDS } from '../media-worker/tickets.mjs';
-import { lookup as dnsLookup } from 'node:dns/promises';
+import { Resolver } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import type { EngineHealth } from './core/engineHealth';
 import { NATURAL_TALK_INSTRUCTION, PRECISE_ANSWER_INSTRUCTION, needInstruction, polishReply } from '../src/utils/naturalTalk';
 import {
-  DEEP_PLAN_INSTRUCTION, THINKING_CRAFT_INSTRUCTION, fixReply, needsRevision, profileQuestion, reviewReply, revisionRequest, thinkingHint, withPlan,
+  DEEP_PLAN_INSTRUCTION, THINKING_CRAFT_INSTRUCTION, fixReply, isSocialCheckIn, needsRevision, profileQuestion, reviewReply, revisionRequest, thinkingHint, withPlan,
 } from '../src/utils/thinkingCraft';
 import { ImageReadError, readImage } from './imageReader';
 import { callEngine, engineStatuses, failureDetail, fastGeminiModel, groundingSources, GEMINI_DEFAULT_MODEL, type EngineFailure, type EngineTurn } from './core/engines';
@@ -45,12 +45,14 @@ import { runPulse30 } from './workspace/last30days';
 import { drawWithNanoBanana3, hasNanoBanana3Credentials } from './nanoBanana3';
 
 type Env = Record<string, string | undefined>;
-type Lookup = (host: string) => Promise<string[]>;
+type Lookup = (host: string, signal?: AbortSignal) => Promise<string[]>;
+const requestSignal = (signal: AbortSignal | undefined, timeoutMs: number): AbortSignal =>
+  signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
 const DEFAULT_SEARXNG_URL = SEARXNG_INSTANCE.endpoint;
 const searxConfigured = (env: Env) => env.SHAM_SEARXNG_URL?.trim().toLowerCase() !== 'off'
   && Boolean(env.SHAM_SEARXNG_URL?.trim() || env.NODE_ENV === 'production');
 export interface WorkspaceWebGate {
-  fetch(body: unknown): Promise<{
+  fetch(body: unknown, options?: { signal?: AbortSignal }): Promise<{
     answer?: string;
     sources: SearchResult[];
     via: 'web' | 'encyclopedia' | 'page';
@@ -172,20 +174,42 @@ export function isPrivateAddress(address: string): boolean {
   }
   return true;
 }
-const defaultLookup: Lookup = async (host) => (await dnsLookup(host, { all: true })).map((r) => r.address);
+const defaultLookup: Lookup = async (host, signal) => {
+  signal?.throwIfAborted();
+  const resolver = new Resolver();
+  const cancel = () => resolver.cancel();
+  signal?.addEventListener('abort', cancel, { once: true });
+  try {
+    // `dns.lookup` cannot be cancelled. A per-request Resolver lets a timed-out visitor cancel both A and AAAA queries.
+    const answers = await Promise.allSettled([resolver.resolve4(host), resolver.resolve6(host)]);
+    signal?.throwIfAborted();
+    const addresses = answers.flatMap((answer) => answer.status === 'fulfilled' ? answer.value : []);
+    if (addresses.length) return addresses;
+    const failure = answers.find((answer): answer is PromiseRejectedResult => answer.status === 'rejected');
+    throw failure?.reason || new Error('DNS lookup returned no addresses');
+  } finally {
+    signal?.removeEventListener('abort', cancel);
+    resolver.cancel();
+  }
+};
 
 export class ReadError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
 /** Only http(s) on the usual ports, to public addresses — checked again on every redirect. */
-async function checkUrl(raw: string, lookup: Lookup): Promise<URL> {
+async function checkUrl(raw: string, lookup: Lookup, signal?: AbortSignal): Promise<URL> {
+  signal?.throwIfAborted();
   let url: URL;
   try { url = new URL(raw); } catch { throw new ReadError(400, 'BAD_URL', 'Not a valid link'); }
   if (!/^https?:$/.test(url.protocol) || url.username || url.password) throw new ReadError(400, 'BAD_URL', 'Only http(s) links');
   if (url.port && !['80', '443'].includes(url.port)) throw new ReadError(400, 'BAD_URL', 'Only the usual web ports');
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (/^(localhost|.*\.local|.*\.internal|metadata\.google\.internal)$/i.test(host)) throw new ReadError(400, 'PRIVATE_ADDRESS', 'Private address');
-  const addresses = isIP(host) ? [host] : await lookup(host).catch(() => { throw new ReadError(400, 'BAD_HOST', 'Unknown site'); });
+  const addresses = isIP(host) ? [host] : await lookup(host, signal).catch((error: unknown) => {
+    if (signal?.aborted) throw signal.reason || error;
+    throw new ReadError(400, 'BAD_HOST', 'Unknown site');
+  });
+  signal?.throwIfAborted();
   if (!addresses.length || addresses.some(isPrivateAddress)) throw new ReadError(400, 'PRIVATE_ADDRESS', 'Private address');
   return url;
 }
@@ -231,16 +255,19 @@ export function htmlToText(html: string): { title: string; text: string } {
   return { title, text };
 }
 
-export async function readPage(raw: string, { fetch: request = fetch, lookup = defaultLookup }: { fetch?: typeof fetch; lookup?: Lookup } = {}): Promise<{ url: string; title: string; text: string; kind: 'html' | 'pdf' | 'text'; truncated: boolean }> {
-  let url = await checkUrl(raw.trim(), lookup);
+export async function readPage(raw: string, { fetch: request = fetch, lookup = defaultLookup, signal }: { fetch?: typeof fetch; lookup?: Lookup; signal?: AbortSignal } = {}): Promise<{ url: string; title: string; text: string; kind: 'html' | 'pdf' | 'text'; truncated: boolean }> {
+  let url = await checkUrl(raw.trim(), lookup, signal);
   let response: Response | undefined;
   for (let hop = 0; hop < 5; hop += 1) {
     response = await request(url.href, {
-      redirect: 'manual', signal: AbortSignal.timeout(12_000),
+      redirect: 'manual', signal: requestSignal(signal, 12_000),
       headers: { 'User-Agent': 'ShamShaheenReader/1.0 (+https://spculculat-oss.github.io/Sham-Perfume/)', Accept: 'text/html,application/xhtml+xml,application/pdf,text/plain;q=0.9,*/*;q=0.5' },
-    }).catch((error: unknown) => { throw new ReadError(502, 'FETCH_FAILED', error instanceof Error ? error.message : 'The site did not answer'); });
+    }).catch((error: unknown) => {
+      if (signal?.aborted) throw signal.reason || error;
+      throw new ReadError(502, 'FETCH_FAILED', error instanceof Error ? error.message : 'The site did not answer');
+    });
     if (response.status >= 300 && response.status < 400 && response.headers.get('location')) {
-      url = await checkUrl(new URL(response.headers.get('location')!, url).href, lookup);
+      url = await checkUrl(new URL(response.headers.get('location')!, url).href, lookup, signal);
       continue;
     }
     break;
@@ -269,8 +296,8 @@ export async function readPage(raw: string, { fetch: request = fetch, lookup = d
 const SMALL_TALK = /^(?:(?:يا\s*)?(?:اهلا|أهلا|اهلين|هلا|مرحبا|السلام عليكم|سلام|صباح الخير|مساء الخير|صباح النور|مساء النور|ازيك|إزيك|ازيكم|عامل ايه|عامل إيه|اخبارك|أخبارك|شكرا|شكراً|متشكر|تسلم|تمام|ماشي|اوك|أوك|حلو|جميل|برافو|تمام كده|hi|hello|hey|thanks|thank you|ok|okay|good morning|good evening|great|cool)(?:\s*(?:يا\s*)?(?:شاهين|صاحبي|باشا|معلم|حبيبي|يا))?[\s.!?؟،,]*)+$/iu;
 export function googleHelps(text: string, profile = profileQuestion(text)): boolean {
   const t = text.normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').trim();
-  if (!t || SMALL_TALK.test(t)) return false;
-  return !(['code', 'creative', 'feelings'] as const).includes(profile.kind as 'code');
+  if (!t || isSocialCheckIn(t) || SMALL_TALK.test(t)) return false;
+  return !(['code', 'creative', 'social', 'feelings'] as const).includes(profile.kind as 'code' | 'creative' | 'social' | 'feelings');
 }
 
 // ── Web search ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -426,19 +453,23 @@ function duckDuckGoResults(html: string): SearchResult[] {
   return combineSearchResults([results]);
 }
 
-async function duckDuckGoLookup(searchQueries: string[], request: typeof fetch): Promise<SearchResult[]> {
+async function duckDuckGoLookup(searchQueries: string[], request: typeof fetch, signal?: AbortSignal): Promise<SearchResult[]> {
   const groups = await Promise.all(searchQueries.slice(0, 3).map(async (searchQuery) => {
     try {
+      signal?.throwIfAborted();
       const url = new URL('https://html.duckduckgo.com/html/');
       url.searchParams.set('q', searchQuery.slice(0, 300));
       const response = await request(url.href, {
         headers: { Accept: 'text/html,application/xhtml+xml', 'User-Agent': 'Mozilla/5.0 (compatible; ShamPerfumeSearch/1.0)' },
-        signal: AbortSignal.timeout(7_000),
+        signal: requestSignal(signal, 7_000),
       });
       if (!response.ok) return [];
       const html = await response.text();
       return html.length <= 350_000 ? duckDuckGoResults(html) : [];
-    } catch { return []; }
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason || error;
+      return [];
+    }
   }));
   return combineSearchResults(groups);
 }
@@ -511,7 +542,7 @@ function publicBingNewsRssUrl(query: string, language: SupportedLanguage): strin
 }
 
 /** Query the instance the owner selected (shrt.win by default); `off` disables SearXNG. */
-async function searxLookup(query: string, language: SupportedLanguage, options: { env: Env; fetch: typeof fetch; lookup: Lookup }): Promise<SearchResult[]> {
+async function searxLookup(query: string, language: SupportedLanguage, options: { env: Env; fetch: typeof fetch; lookup: Lookup; signal?: AbortSignal }): Promise<SearchResult[]> {
   const configured = options.env.SHAM_SEARXNG_URL?.trim();
   if (!searxConfigured(options.env)) return [];
   const instance = configured || DEFAULT_SEARXNG_URL;
@@ -523,9 +554,9 @@ async function searxLookup(query: string, language: SupportedLanguage, options: 
     endpoint.searchParams.set('q', query.slice(0, 300));
     endpoint.searchParams.set('format', 'json');
     endpoint.searchParams.set('language', language);
-    const safeUrl = await checkUrl(endpoint.href, options.lookup);
+    const safeUrl = await checkUrl(endpoint.href, options.lookup, options.signal);
     const response = await options.fetch(safeUrl.href, {
-      redirect: 'error', signal: AbortSignal.timeout(7_000),
+      redirect: 'error', signal: requestSignal(options.signal, 7_000),
       headers: { Accept: 'application/json', 'User-Agent': 'ShamShaheenSearch/1.0' },
     });
     if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
@@ -537,12 +568,16 @@ async function searxLookup(query: string, language: SupportedLanguage, options: 
       const cleaned = cleanSearchResult({ title: result.title, url: result.url, snippet: result.content || result.snippet });
       return cleaned ? [cleaned] : [];
     })]);
-  } catch { return []; }
+  } catch (error) {
+    if (options.signal?.aborted) throw options.signal.reason || error;
+    return [];
+  }
 }
 
-export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false, keylessOnly = false }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
+export async function webSearch(query: string, language: SupportedLanguage, { env, fetch: request = fetch, lookup = defaultLookup, live = false, googleOnly = false, keylessOnly = false, signal }: { env: Env; fetch?: typeof fetch; lookup?: Lookup;
   /** About today (news, prices): the encyclopedia is never offered as an answer — it has no today. */
-  live?: boolean; googleOnly?: boolean; keylessOnly?: boolean }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
+  live?: boolean; googleOnly?: boolean; keylessOnly?: boolean; signal?: AbortSignal }): Promise<{ answer?: string; results: SearchResult[]; kind: 'web' | 'encyclopedia' }> {
+  signal?.throwIfAborted();
   const q = query.trim().slice(0, 300);
   const searchQueries = multilingualSearchQueries(q, language);
   const searchDisabled = env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off';
@@ -551,21 +586,25 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     // The autonomous agent and live chat must not depend on model or paid-search credentials; use the selected
     // SearXNG instance first, with public HTML/RSS indexes as keyless fallbacks.
     const [searx, duck, feeds] = await Promise.all([
-      googleOnly ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup }))).then(combineSearchResults),
-      duckDuckGoLookup(searchQueries, request),
+      googleOnly ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup, signal }))).then(combineSearchResults),
+      duckDuckGoLookup(searchQueries, request, signal),
       live ? Promise.all(searchQueries.flatMap((searchQuery) => [
         publicNewsRssUrl(searchQuery, language), publicBingNewsRssUrl(searchQuery, language),
       ].map(async (feedUrl) => {
         try {
           const response = await request(feedUrl, {
-            redirect: 'error', signal: AbortSignal.timeout(6_000),
+            redirect: 'error', signal: requestSignal(signal, 6_000),
             headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
           });
           if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
           return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
-        } catch { return []; }
+        } catch (error) {
+          if (signal?.aborted) throw signal.reason || error;
+          return [];
+        }
       }))) : Promise.resolve([]),
     ]);
+    signal?.throwIfAborted();
     const results = filterFuelIncidentResults(q, combineSearchResults([searx, feeds.flat(), duck]));
     if (results.length) return { results, kind: 'web' };
     // Keyless public search can be unavailable for ordinary topics; retain the free encyclopedia
@@ -574,15 +613,19 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
       const encyclopediaResults: SearchResult[] = [];
       for (const wiki of [...new Set([language === 'ar' ? 'ar' : language, 'en'])].filter((item) => /^[a-z]{2}$/.test(item))) {
         try {
+          signal?.throwIfAborted();
           const url = `https://${wiki}.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=5&origin=*&srsearch=${encodeURIComponent(q)}`;
-          const response = await request(url, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'ShamShaheen/1.0 (+https://spculculat-oss.github.io/Sham-Perfume/)' } });
+          const response = await request(url, { signal: requestSignal(signal, 10_000), headers: { 'User-Agent': 'ShamShaheen/1.0 (+https://spculculat-oss.github.io/Sham-Perfume/)' } });
           if (!response.ok) continue;
           const data = await response.json() as { query?: { search?: Array<{ title: string; snippet: string }> } };
           for (const hit of data.query?.search || []) {
             encyclopediaResults.push({ title: hit.title, url: `https://${wiki}.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, snippet: decode(hit.snippet.replace(/<[^>]+>/g, '')).trim() });
           }
           if (encyclopediaResults.length >= 5) break;
-        } catch { /* try the next language */ }
+        } catch (error) {
+          if (signal?.aborted) throw signal.reason || error;
+          /* try the next language */
+        }
       }
       return { results: encyclopediaResults.slice(0, 8), kind: 'encyclopedia' };
     }
@@ -598,7 +641,7 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
       if (left < 3000) break;
       try {
         const response = await request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-          method: 'POST', signal: AbortSignal.timeout(Math.min(10_000, left)),
+          method: 'POST', signal: requestSignal(signal, Math.min(10_000, left)),
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim() },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: multilingualSearchPrompt(q, language) }] }], tools: [{ google_search: {} }] }),
         });
@@ -620,6 +663,7 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
         }
         googleHealth.fail(model, 200, 'NO_GROUNDING', 'search');
       } catch (error) {
+        if (signal?.aborted) throw signal.reason || error;
         const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
         googleHealth.fail(model, timedOut ? 408 : 0, timedOut ? 'TIMEOUT' : 'UNREACHABLE', 'search');
       }
@@ -634,7 +678,7 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
         const url = `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(searchQuery.slice(0, 300))}&count=8`;
         const response = await request(url, {
           headers: { Accept: 'application/json', 'X-Subscription-Token': key },
-          signal: AbortSignal.timeout(7_000),
+          signal: requestSignal(signal, 7_000),
         });
         if (!response.ok) return [];
         const body = await response.text();
@@ -646,7 +690,10 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
         });
       }));
       return combineSearchResults(groups).slice(0, 8);
-    } catch { return []; }
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason || error;
+      return [];
+    }
   };
   const perplexityLookup = async (): Promise<{ answer?: string; results: SearchResult[] } | undefined> => {
     if (googleOnly || searchDisabled || !engineStatuses(env).find((status) => status.id === 'perplexity')?.configured) return undefined;
@@ -655,14 +702,17 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
       const answer = await callEngine('perplexity',
         `Search the live web across languages. Translate or transliterate the query as useful, search the original-language terms, English, and relevant regional languages, and compare current sources. Answer in ${SUPPORTED_LANGUAGES.find((item) => item.code === language)?.nativeName || language}. Cite the sources you use.`,
         [{ role: 'user', text: q }], {
-          env, fetch: request, signal: AbortSignal.timeout(25_000), temperature: 0.2, maxTokens: 900,
+          env, fetch: request, signal: requestSignal(signal, 25_000), temperature: 0.2, maxTokens: 900,
           onSources: (found) => { results = found.flatMap((source) => {
             const cleaned = cleanSearchResult({ title: source.title || source.url, url: source.url });
             return cleaned ? [cleaned] : [];
           }); },
         });
       return answer && results.length ? { answer, results: results.slice(0, 8) } : undefined;
-    } catch { return undefined; }
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason || error;
+      return undefined;
+    }
   };
 
   // Use each provider the owner configured; a self-hosted SearXNG needs no per-request API key.
@@ -671,8 +721,9 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     googleLookup(),
     braveLookup(),
     perplexityLookup(),
-    googleOnly || searchDisabled ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup }))).then(combineSearchResults),
+    googleOnly || searchDisabled ? Promise.resolve([]) : Promise.all(searchQueries.map((searchQuery) => searxLookup(searchQuery, language, { env, fetch: request, lookup, signal }))).then(combineSearchResults),
   ]);
+  signal?.throwIfAborted();
   let results = filterFuelIncidentResults(q, combineSearchResults([google?.results || [], brave, perplexity?.results || [], searx]));
   const answer = google?.answer && perplexity?.answer
     ? language === 'ar'
@@ -687,12 +738,15 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
     ].map(async (feedUrl) => {
       try {
         const response = await request(feedUrl, {
-          redirect: 'error', signal: AbortSignal.timeout(6_000),
+          redirect: 'error', signal: requestSignal(signal, 6_000),
           headers: { Accept: 'application/rss+xml, application/xml, text/xml', 'User-Agent': 'ShamShaheenPublicNewsRss/1.0' },
         });
         if (!response.ok) { void response.body?.cancel().catch(() => {}); return []; }
         return parsePublicNewsRss(new TextDecoder().decode(await readBody(response, 256_000)));
-      } catch { return []; }
+      } catch (error) {
+        if (signal?.aborted) throw signal.reason || error;
+        return [];
+      }
     })));
     results = filterFuelIncidentResults(q, combineSearchResults(feeds));
   }
@@ -706,22 +760,27 @@ export async function webSearch(query: string, language: SupportedLanguage, { en
   const encyclopediaResults: SearchResult[] = [];
   for (const wiki of [...new Set([language === 'ar' ? 'ar' : language, 'en'])].filter((item) => /^[a-z]{2}$/.test(item))) {
     try {
+      signal?.throwIfAborted();
       const url = `https://${wiki}.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=5&origin=*&srsearch=${encodeURIComponent(q)}`;
-      const response = await request(url, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'ShamShaheen/1.0 (+https://spculculat-oss.github.io/Sham-Perfume/)' } });
+      const response = await request(url, { signal: requestSignal(signal, 10_000), headers: { 'User-Agent': 'ShamShaheen/1.0 (+https://spculculat-oss.github.io/Sham-Perfume/)' } });
       if (!response.ok) continue;
       const data = await response.json() as { query?: { search?: Array<{ title: string; snippet: string }> } };
       for (const hit of data.query?.search || []) {
         encyclopediaResults.push({ title: hit.title, url: `https://${wiki}.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`, snippet: decode(hit.snippet.replace(/<[^>]+>/g, '')).trim() });
       }
       if (encyclopediaResults.length >= 5) break;
-    } catch { /* next */ }
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason || error;
+      /* next */
+    }
   }
   return { results: encyclopediaResults.slice(0, 8), kind: 'encyclopedia' };
 }
 
 /** Send workspace lookups through the shared platform gateway when one is wired by the server. */
-async function workspaceGatewaySearch(gate: WorkspaceWebGate, query: string, language: SupportedLanguage, { live = false, googleOnly = false }: { live?: boolean; googleOnly?: boolean } = {}) {
-  const response = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: query, lang: language, ...(live ? { live: true } : {}), ...(googleOnly ? { googleOnly: true } : {}) });
+async function workspaceGatewaySearch(gate: WorkspaceWebGate, query: string, language: SupportedLanguage,
+  { live = false, googleOnly = false, signal }: { live?: boolean; googleOnly?: boolean; signal?: AbortSignal } = {}) {
+  const response = await gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: query, lang: language, ...(live ? { live: true } : {}), ...(googleOnly ? { googleOnly: true } : {}) }, { signal });
   const results = response.sources.flatMap((source) => {
     const cleaned = cleanSearchResult(source);
     return cleaned ? [cleaned] : [];
@@ -892,6 +951,7 @@ export function dateTimeSearchQuery(text: string, language: SupportedLanguage = 
 }
 
 export function wantsLiveInfo(text: string): boolean {
+  if (isSocialCheckIn(text)) return false;
   const q = normalizedQuery(text);
   if (q.length > 600) return false; // a long paste is a document to work on, not a question about today
   if (asksCurrentDateTime(q)) return true;
@@ -948,9 +1008,9 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     // Never search a contextless 'show me pictures' or a JSON context wrapper. Clock/date questions are Google-only.
     found = isContextFollowUp(latest) && !focus ? { results: [] as SearchResult[], answer: undefined }
       : await (async () => {
-        if (!webGate) return webSearch(searchQuery, language, { env, fetch: request, lookup, live: liveQuestion, googleOnly: liveClock });
+        if (!webGate) return webSearch(searchQuery, language, { env, fetch: request, lookup, live: liveQuestion, googleOnly: liveClock, signal });
         const queries = liveQuestion && !liveClock ? liveWebQueries(asked, language, now()) : [searchQuery];
-        const groups = await Promise.all(queries.map((q) => workspaceGatewaySearch(webGate, q, language, { live: liveQuestion, googleOnly: liveClock })));
+        const groups = await Promise.all(queries.map((q) => workspaceGatewaySearch(webGate, q, language, { live: liveQuestion, googleOnly: liveClock, signal })));
         const answers = groups.map((group) => group.answer?.trim()).filter((answer): answer is string => Boolean(answer));
         return {
           ...(answers.length ? { answer: answers.join('\n\n') } : {}),
@@ -981,8 +1041,8 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
           if (!/^https?:\/\//i.test(source.url)) return null;
           try {
             const page = webGate
-              ? (await webGate.fetch({ kind: 'read', bot: 'shaheen_workspace', url: source.url, lang: language })).page
-              : await readPage(source.url, { fetch: request, lookup });
+              ? (await webGate.fetch({ kind: 'read', bot: 'shaheen_workspace', url: source.url, lang: language }, { signal })).page
+              : await readPage(source.url, { fetch: request, lookup, signal });
             if (!page?.text) return null;
             const excerpt = page.text.replace(/\s+/g, ' ').trim().slice(0, 1800);
             return excerpt ? `[${idx + 1}] ${page.title || source.title} (${page.url}):\n${excerpt}` : null;
@@ -1020,7 +1080,7 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
       || signal?.aborted || !webGate || env.SHAM_WORKSPACE_WEB_SEARCH?.trim().toLowerCase() === 'off') return undefined;
     const query = contextualSearchText(lastQuestion, rawTurns.slice(0, -1)).slice(0, 1200);
     try {
-      const result = await workspaceGatewaySearch(webGate, query, language);
+      const result = await workspaceGatewaySearch(webGate, query, language, { signal });
       sources = combineSearchResults([sources, result.results]);
       found = { ...found, ...(result.answer ? { answer: result.answer } : {}), results: sources };
       if (sources.length) onEvent?.({ type: 'sources', sources });
@@ -1035,8 +1095,9 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   }
   const today = now().toISOString().slice(0, 10);
   // «عقل شاهين»: the habits of a careful expert, and the shape this kind of question needs (src/utils/thinkingCraft.ts).
-  const profile = profileQuestion(lastQuestion, rawTurns.length > 1);
-  const craft = task === 'chat' ? `\n${THINKING_CRAFT_INSTRUCTION}${thinkingHint(profile) ? `\n${thinkingHint(profile)}` : ''}` : '';
+  const profile = profileQuestion(lastQuestion, rawTurns.length > 1, language);
+  const questionShape = thinkingHint(profile);
+  const craft = task === 'chat' ? `\n${THINKING_CRAFT_INSTRUCTION}${questionShape ? `\n${questionShape}` : ''}` : '';
   const blenderContext = task === 'blender' || (task === 'chat' && asksAboutBlender(lastQuestion)) ? `\n${blenderDirectorContext(lastQuestion)}` : '';
   const sourceDirective = task === 'chat'
     ? wantsSources
@@ -1072,7 +1133,12 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
     const mended = fixReply(reply);
     if (!deep || !needsRevision(notes) || signal?.aborted || Date.now() - started > 40_000) return visibleReply(mended);
     onEvent?.({ type: 'stage', stage: 'reviewing' });
-    const rewritten = await quietCall(system, [{ role: 'user', text: revisionRequest(lastQuestion, reply, notes) }], 6000, 30_000, 0.4);
+    const revisionTurns: EngineTurn[] = [
+      ...turns.slice(-10),
+      { role: 'assistant', text: mended },
+      { role: 'user', text: revisionRequest(lastQuestion, mended, notes) },
+    ];
+    const rewritten = await quietCall(system, revisionTurns, 6000, 30_000, 0.4);
     if (!rewritten) return mended;
     const better = fixReply(polishReply(rewritten).trim() || rewritten);
     const left = reviewReply(lastQuestion, better, profile).filter((n) => n.severity === 'revise').length;

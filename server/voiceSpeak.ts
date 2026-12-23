@@ -34,9 +34,22 @@ import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '../src/types/i18n';
 type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 export type SpeechGender = 'male' | 'female';
-export type SpeechMood = 'calm' | 'quick' | 'warm';
+export type SpeechMood = 'calm' | 'quick' | 'warm' | 'bright';
 const MOOD_STYLE: Record<SpeechMood, string> = {
-  calm: 'calm, gentle and reassuring, a little slower', quick: 'brisk and to the point, slightly faster', warm: 'warm and friendly',
+  calm: 'a calm, gentle and reassuring delivery, slightly slower with a steady lower pitch',
+  quick: 'a brisk and clear delivery, slightly faster and to the point',
+  warm: 'a warm, friendly and relaxed delivery',
+  bright: 'a lightly upbeat delivery, slightly brighter in pitch, without exaggeration',
+};
+const ARABIC_MOOD_STYLE: Record<SpeechMood, string> = {
+  calm: 'هادئة ولطيفة ومطمئنة، أبطأ قليلًا وبنبرة منخفضة مستقرة',
+  quick: 'واضحة وحيوية وأسرع قليلًا من غير تسرّع',
+  warm: 'دافئة وودودة بإيقاع محادثة طبيعي',
+  bright: 'مبتهجة بخفة ونبرة أعلى قليلًا من غير مبالغة',
+};
+const ARABIC_DIALECT_STYLE: Record<string, string> = {
+  egyptian: 'باللهجة المصرية', gulf: 'باللهجة الخليجية', levantine: 'باللهجة الشامية', iraqi: 'باللهجة العراقية',
+  maghrebi: 'باللهجة المغربية', sudanese: 'باللهجة السودانية', yemeni: 'باللهجة اليمنية', msa: 'بالعربية الفصحى الواضحة',
 };
 
 // 2026-11-14 live probe: the Interactions endpoint answered 400 «invalid argument» to every TTS model while
@@ -91,7 +104,7 @@ const voiceName = (env: Env, gender: SpeechGender) => (gender === 'female' ? env
 
 /** One short, constant delivery note per accent (the engine's own advice: no long persona on every turn). */
 export function speechStyle(language: SupportedLanguage, dialect?: string, mood: SpeechMood = 'warm'): string {
-  const delivery = `${MOOD_STYLE[mood] || MOOD_STYLE.warm}, natural conversational pace`;
+  const delivery = `${MOOD_STYLE[mood] || MOOD_STYLE.warm}, at a natural conversational pace`;
   return language === 'ar' ? `${DIALECT_STYLE[dialect || 'egyptian'] || DIALECT_STYLE.egyptian}, ${delivery}` : delivery;
 }
 
@@ -102,25 +115,75 @@ export function speechText(raw: unknown): string {
 }
 
 export interface SpeechRequest { text: string; language: SupportedLanguage; dialect?: string; gender: SpeechGender; mood?: SpeechMood }
+
+/** Small, deterministic prosody features; this guides delivery without changing the words being spoken. */
+export interface SpeechFeatures {
+  sentenceCount: number;
+  clauseCount: number;
+  wordCount: number;
+  questionCount: number;
+  exclamationCount: number;
+  pauseCount: number;
+  longClause: boolean;
+}
+
+const speechTokens = (text: string) => text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]|[\p{L}\p{M}\p{N}]+/gu) || [];
+
+export function analyzeSpeechText(raw: unknown): SpeechFeatures {
+  const text = speechText(raw);
+  const sentences = text ? text.split(/(?<=[.!?؟。！？…])\s+/u).filter(Boolean) : [];
+  const clauses = text ? text.split(/[،,，;；؛:：、—–]+/u).map((part) => part.trim()).filter(Boolean) : [];
+  const wordCount = speechTokens(text).length;
+  const longestClause = clauses.reduce((longest, clause) => Math.max(longest, speechTokens(clause).length), 0);
+  return {
+    sentenceCount: sentences.length,
+    clauseCount: clauses.length,
+    wordCount,
+    questionCount: (text.match(/[?؟？]/gu) || []).length,
+    exclamationCount: (text.match(/[!！]/gu) || []).length,
+    pauseCount: (text.match(/[,،，;；؛:：、—–…]/gu) || []).length,
+    longClause: longestClause >= 14 || wordCount >= 28,
+  };
+}
+
 export function cleanSpeechRequest(body: unknown): SpeechRequest | undefined {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   const text = speechText(b.text);
   if (!text || !/\p{L}/u.test(text)) return undefined;
   const language = typeof b.language === 'string' && LANGS.has(b.language) ? b.language as SupportedLanguage : 'ar';
   const dialect = typeof b.dialect === 'string' && DIALECT_STYLE[b.dialect] ? b.dialect : undefined;
-  const mood = b.mood === 'calm' || b.mood === 'quick' ? b.mood : undefined;
+  const mood = b.mood === 'calm' || b.mood === 'quick' || b.mood === 'warm' || b.mood === 'bright' ? b.mood : undefined;
   return { text, language, ...(dialect ? { dialect } : {}), gender: b.gender === 'female' ? 'female' : 'male', ...(mood ? { mood } : {}) };
 }
 
-/** Arabic TTS receives only the words to say: no English instruction that could leak into playback. */
+function englishProsody(features: SpeechFeatures): string[] {
+  const cues = ['keep the wording exactly as supplied; do not add or omit words'];
+  if (features.questionCount) cues.push('use a gentle rising intonation for questions');
+  if (features.pauseCount || features.sentenceCount > 1) cues.push('leave brief natural pauses at the punctuation');
+  if (features.exclamationCount) cues.push('use restrained emphasis, never a shout');
+  if (features.longClause) cues.push('pace long phrases clearly instead of rushing');
+  return cues;
+}
+
+function arabicProsody(req: SpeechRequest, features: SpeechFeatures): string[] {
+  const dialect = ARABIC_DIALECT_STYLE[req.dialect || 'egyptian'] || ARABIC_DIALECT_STYLE.egyptian;
+  const mood = ARABIC_MOOD_STYLE[req.mood || 'warm'];
+  const cues = [`اقرأ النص المقتبس فقط ${dialect} وبنبرة ${mood}`, 'لا تضف كلمات ولا تحذفها'];
+  if (features.questionCount) cues.push('ارفع النبرة برفق في نهاية السؤال');
+  if (features.pauseCount || features.sentenceCount > 1) cues.push('اترك وقفات طبيعية قصيرة عند علامات الترقيم');
+  if (features.exclamationCount) cues.push('أظهر التأكيد باعتدال من غير صراخ');
+  if (features.longClause) cues.push('أدّ العبارات الطويلة بوضوح ومن غير استعجال');
+  return cues;
+}
+
+/** Prompt-based prosody cues guide the provider's acoustic model; Arabic instructions stay Arabic-only. */
 export function speechPrompt(req: SpeechRequest): string {
-  // The Arabic text is already normalized for speech; keep the prompt itself Arabic-only so the model cannot
-  // narrate or paraphrase an English delivery instruction before or between the visitor-facing words.
   const text = req.language === 'ar' ? arabicSpeechText(req.text, (req.dialect || 'egyptian') as Dialect) : req.text;
-  if (req.language === 'ar') return text;
+  const features = analyzeSpeechText(text);
+  if (req.language === 'ar') return `${arabicProsody(req, features).join('، ')}: «${text}»`;
   const style = speechStyle(req.language, req.dialect, req.mood);
   const languageName = SUPPORTED_LANGUAGES.find(({ code }) => code === req.language)?.name || req.language;
-  return `Say this in ${languageName} in a ${style}: ${text}`;
+  return `Speak this in ${languageName} with ${style}; ${englishProsody(features).join('; ')}. Read only the quoted text: “${text}”`;
 }
 
 export function speechBody(env: Env, req: SpeechRequest) {
@@ -134,16 +197,15 @@ export function speechBody(env: Env, req: SpeechRequest) {
 }
 
 /**
- * TTS engines sometimes return technically valid but extremely quiet PCM. Raise quiet speech toward a
- * predictable playback level, without clipping louder samples or boosting it more than 18 dB.
- * This changes amplitude only; sample rate, timing, language and voice remain untouched.
+ * TTS engines sometimes return quiet or overly hot PCM. Normalize toward a predictable peak, cap boosts at 18 dB,
+ * and attenuate hot input to leave headroom. Amplitude changes cannot repair distortion already present in the source.
  */
 function normalizePcm16(pcm: Buffer): Buffer {
   let peak = 0;
   for (let i = 0; i + 1 < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
   if (peak === 0) return pcm;
   const gain = Math.min(8, 28_000 / peak);
-  if (gain <= 1.01) return pcm;
+  if (gain >= 0.99 && gain <= 1.01) return pcm;
   const out = Buffer.from(pcm);
   for (let i = 0; i + 1 < out.length; i += 2) {
     const sample = Math.round(pcm.readInt16LE(i) * gain);
@@ -175,6 +237,57 @@ function normalizePcmWav(wav: Buffer): Buffer {
   const out = Buffer.from(wav);
   pcm.copy(out, dataOffset);
   return out;
+}
+
+export interface PcmWavMetrics {
+  sampleRate: number;
+  channels: number;
+  durationMs: number;
+  peak: number;
+  rms: number;
+  clippedRatio: number;
+  silenceRatio: number;
+  audible: boolean;
+}
+
+/** Objective signal checks for PCM16 WAV: useful for regression detection, not a score of human naturalness. */
+export function inspectPcm16Wav(wav: Buffer): PcmWavMetrics | undefined {
+  if (wav.length < 44 || wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') return undefined;
+  const riffEnd = Math.min(wav.length, wav.readUInt32LE(4) + 8);
+  let format = 0; let channels = 0; let sampleRate = 0; let bits = 0;
+  let dataOffset = -1; let dataLength = 0;
+  for (let offset = 12; offset + 8 <= riffEnd;) {
+    const id = wav.toString('ascii', offset, offset + 4);
+    const size = wav.readUInt32LE(offset + 4);
+    const start = offset + 8;
+    if (start + size > riffEnd) return undefined;
+    if (id === 'fmt ' && size >= 16) {
+      format = wav.readUInt16LE(start);
+      channels = wav.readUInt16LE(start + 2);
+      sampleRate = wav.readUInt32LE(start + 4);
+      bits = wav.readUInt16LE(start + 14);
+    }
+    if (id === 'data') { dataOffset = start; dataLength = size; break; }
+    offset = start + size + (size % 2);
+  }
+  if (format !== 1 || bits !== 16 || channels < 1 || channels > 8 || sampleRate < 8000 || sampleRate > 192000 || dataOffset < 0) return undefined;
+  const sampleCount = Math.floor(dataLength / 2);
+  let peak = 0; let squareSum = 0; let clipped = 0; let silent = 0;
+  for (let i = 0; i < sampleCount; i += 1) {
+    const value = Math.abs(wav.readInt16LE(dataOffset + i * 2));
+    peak = Math.max(peak, value);
+    squareSum += value * value;
+    if (value >= 32_760) clipped += 1;
+    if (value <= 64) silent += 1;
+  }
+  const rms = sampleCount ? Math.sqrt(squareSum / sampleCount) / 32_768 : 0;
+  const durationMs = (sampleCount / channels / sampleRate) * 1000;
+  return {
+    sampleRate, channels, durationMs, peak: peak / 32_768, rms,
+    clippedRatio: sampleCount ? clipped / sampleCount : 0,
+    silenceRatio: sampleCount ? silent / sampleCount : 1,
+    audible: durationMs >= 20 && peak > 64,
+  };
 }
 
 /** Raw 16-bit mono PCM («audio/L16; rate=24000») wrapped so every browser can play it at a useful level. */
@@ -286,7 +399,9 @@ export async function synthesize(env: Env, req: SpeechRequest, budget: VoiceBudg
     if (response.status === 429) { rest.rest(model, retryAfterMs(await response.json().catch(() => undefined))); continue; }
     if (!response.ok) continue;
     const audio = audioFromReply(await response.json().catch(() => undefined));
-    if (audio) return audio;
+    const metrics = audio ? inspectPcm16Wav(audio) : undefined;
+    // A structurally valid but silent PCM reply is a failed synthesis; give the next configured model a chance.
+    if (audio && metrics?.audible !== false) return audio;
   }
   const wait = rest.wait(models);
   if (wait > 0) throw new SpeechError(503, 'voice_busy', wait);

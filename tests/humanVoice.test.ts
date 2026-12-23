@@ -3,7 +3,7 @@ import test from 'node:test';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import {
-  audioFromReply, cleanSpeechRequest, createVoiceRouter, dailyVoiceLimit, speechBody, voiceModels, retryAfterMs, ModelRest, speechPrompt, speechStyle, speechText, VoiceBudget, voiceEnabled, voiceModel, speechAttemptTimeoutMs, VOICE_MODEL_TIMEOUT_MS, VOICE_TOTAL_BUDGET_MS,
+  analyzeSpeechText, audioFromReply, cleanSpeechRequest, createVoiceRouter, dailyVoiceLimit, inspectPcm16Wav, pcmToWav, speechBody, voiceModels, retryAfterMs, ModelRest, speechPrompt, speechStyle, speechText, VoiceBudget, voiceEnabled, voiceModel, speechAttemptTimeoutMs, VOICE_MODEL_TIMEOUT_MS, VOICE_TOTAL_BUDGET_MS,
 } from '../server/voiceSpeak';
 import { ShaheenMemory } from '../server/core/memory';
 import { MemoryStore } from '../server/core/store';
@@ -38,12 +38,14 @@ test('human voice: on with the server key, off on request; a conversational mode
   assert.match(speechStyle('ar', 'gulf'), /Gulf/);
   assert.match(speechStyle('ar', 'egyptian', 'calm'), /calm/);
   assert.match(speechStyle('en', undefined, 'quick'), /brisk/);
+  assert.match(speechStyle('en', undefined, 'bright'), /brighter in pitch/);
   const male = speechBody({}, { text: 'أهلاً بيك', language: 'ar', gender: 'male' });
   const female = speechBody({}, { text: 'أهلاً بيك', language: 'ar', gender: 'female' });
   const voice = (b: typeof male) => b.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName;
   assert.notEqual(voice(male), voice(female));
   assert.deepEqual(male.generationConfig.responseModalities, ['AUDIO']);
-  assert.equal(male.contents[0]!.parts[0]!.text, 'أهلاً بيك', 'Arabic speech sends only the visitor-facing words, with no delivery instruction');
+  assert.ok(male.contents[0]!.parts[0]!.text.endsWith('«أهلاً بيك»'), 'Arabic instructions are Arabic-only and the exact visitor-facing words are delimited');
+  assert.doesNotMatch(male.contents[0]!.parts[0]!.text, /[A-Za-z]/);
   assert.equal(voiceModels({})[0], voiceModel({}));
   assert.equal(voiceModels({ SHAM_VOICE_MODEL: 'x-tts' }).length, 4, 'the chosen model plus backups');
   assert.equal(voiceModels({}).length, 4, 'four free quotas used in turn');
@@ -65,6 +67,7 @@ test('human voice: only clean visitor text reaches the engine (no tags, bounded 
   assert.equal(cleanSpeechRequest({ text: '1234' }), undefined);
   assert.deepEqual(cleanSpeechRequest({ text: 'Hi', language: 'zz', gender: 'x', dialect: 'nope', mood: 'angry' }), { text: 'Hi', language: 'ar', gender: 'male' });
   assert.deepEqual(cleanSpeechRequest({ text: 'Hi', language: 'en', gender: 'female', mood: 'calm' }), { text: 'Hi', language: 'en', gender: 'female', mood: 'calm' });
+  assert.deepEqual(cleanSpeechRequest({ text: 'Hi', language: 'en', gender: 'female', mood: 'bright' }), { text: 'Hi', language: 'en', gender: 'female', mood: 'bright' });
   assert.equal(audioFromReply({ steps: [] }), undefined);
   assert.equal(audioFromReply(null), undefined);
   const pcm = Buffer.alloc(4800, 1);
@@ -93,6 +96,60 @@ test('human voice: quiet PCM and standard PCM16 WAV speech are boosted safely, w
   const silence = Buffer.alloc(480);
   const silentWav = audioFromReply({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: silence.toString('base64') } }] } }] })!;
   assert.equal(silentWav.readInt16LE(44), 0, 'digital silence is never amplified');
+});
+
+test('human voice: text analysis extracts question contours, pauses, emphasis and clause length', () => {
+  const features = analyzeSpeechText('هل يناسبك؟ مناسب جدًا، وخفيف!');
+  assert.equal(features.sentenceCount, 2);
+  assert.equal(features.clauseCount, 2);
+  assert.equal(features.questionCount, 1);
+  assert.equal(features.exclamationCount, 1);
+  assert.equal(features.pauseCount, 1);
+  assert.equal(features.longClause, false);
+  const long = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen';
+  assert.equal(analyzeSpeechText(long).longClause, true);
+  assert.match(speechPrompt({ text: long, language: 'en', gender: 'male' }), /pace long phrases clearly/);
+  const chinese = analyzeSpeechText('这是一段用于测试中文韵律的较长文本其中包括清晰的停顿节奏情绪表达和自然的语速变化。');
+  assert.equal(chinese.longClause, true, 'unspaced CJK text is measured by script units too');
+  assert.equal(analyzeSpeechText('这款香水适合你吗？').questionCount, 1, 'full-width question punctuation is recognized');
+  assert.equal(analyzeSpeechText(' ').wordCount, 0);
+});
+
+test('human voice: PCM waveform evaluation reports duration, level, clipping and silence objectively', () => {
+  const pcm = Buffer.alloc(4800);
+  for (let i = 0; i < pcm.length; i += 2) pcm.writeInt16LE(i % 4 === 0 ? 10_000 : -10_000, i);
+  const metrics = inspectPcm16Wav(pcmToWav(pcm))!;
+  assert.equal(metrics.sampleRate, 24_000);
+  assert.equal(metrics.channels, 1);
+  assert.equal(metrics.durationMs, 100);
+  assert.ok(metrics.peak > 0.8 && metrics.peak < 0.9, 'quiet input is normalized without clipping');
+  assert.ok(metrics.rms > 0.5);
+  assert.equal(metrics.clippedRatio, 0);
+  assert.equal(metrics.audible, true);
+  const silence = inspectPcm16Wav(pcmToWav(Buffer.alloc(960)))!;
+  assert.equal(silence.audible, false, 'digital silence is detected rather than counted as a successful utterance');
+  assert.equal(silence.silenceRatio, 1);
+  const hotPcm = Buffer.alloc(960);
+  for (let i = 0; i < hotPcm.length; i += 2) hotPcm.writeInt16LE(i % 4 === 0 ? 32_767 : -32_768, i);
+  const hot = inspectPcm16Wav(pcmToWav(hotPcm))!;
+  assert.ok(hot.peak > 0.8 && hot.peak < 0.9, 'overly hot output is attenuated to leave headroom');
+  assert.equal(hot.clippedRatio, 0);
+  assert.equal(inspectPcm16Wav(WAV), undefined, 'unrecognized WAV data is not falsely scored');
+});
+
+test('human voice: a silent but valid PCM result is rejected and the next synthesis model gets a chance', async () => {
+  const pcm = Buffer.alloc(4800);
+  for (let i = 0; i < pcm.length; i += 2) pcm.writeInt16LE(i % 4 === 0 ? 10_000 : -10_000, i);
+  const audio = (wav: Buffer) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } }] } }] }), { status: 200 });
+  let calls = 0;
+  const engine = (async () => audio(calls++ === 0 ? pcmToWav(Buffer.alloc(4800)) : pcmToWav(pcm))) as typeof fetch;
+  await withServer({ GEMINI_API_KEY: 'k' }, engine, async (base) => {
+    const response = await post(`${base}/speak`, { text: 'أهلاً بيك', language: 'ar' });
+    assert.equal(response.status, 200);
+    assert.equal(calls, 2, 'the silent result was skipped');
+    const metrics = inspectPcm16Wav(Buffer.from(await response.arrayBuffer()))!;
+    assert.equal(metrics.audible, true);
+  });
 });
 
 test('human voice: a model that refuses or is busy hands the line to the next one', async () => {
@@ -209,18 +266,29 @@ test('human voice: server speech accepts every site language and names its targe
     assert.equal(request?.language, code, `${name} request accepted`);
     const prompt = speechPrompt(request!);
     if (code === 'ar') assert.doesNotMatch(prompt, /[A-Za-z]/, 'Arabic prompt contains no English instruction or Latin text');
-    else assert.ok(prompt.startsWith(`Say this in ${name} in a `), `${name} is explicit in the prompt`);
+    else assert.ok(prompt.startsWith(`Speak this in ${name} with a `), `${name} is explicit in the prompt`);
   }
 });
 
-test('human voice: Arabic TTS sends only Arabic speech text, with no English instruction that can leak into audio', () => {
-  const prompt = speechPrompt({ text: 'الـ top notes فيها bergamot، جرب Ombre Nomade. SKU: LAT-095', language: 'ar', gender: 'male' });
+test('human voice: prompts retain clean speech text and condition voice style, rhythm, emotion and questions', () => {
+  const raw = 'الـ top notes فيها bergamot، جرب Ombre Nomade. SKU: LAT-095';
+  const prompt = speechPrompt({ text: raw, language: 'ar', gender: 'male', mood: 'calm' });
   assert.doesNotMatch(prompt, /[A-Za-z]/, prompt);
   assert.match(prompt, /النوتات العليا/);
   assert.match(prompt, /برغموت/);
+  assert.match(prompt, /باللهجة المصرية/);
+  assert.match(prompt, /هادئة ولطيفة ومطمئنة/);
   assert.doesNotMatch(prompt, /095/, 'a product code is for the screen');
-  assert.equal(prompt, arabicSpeechText('الـ top notes فيها bergamot، جرب Ombre Nomade. SKU: LAT-095', 'egyptian'));
-  assert.equal(speechPrompt({ text: 'Try Ombre Nomade', language: 'en', gender: 'male' }).startsWith('Say this in English in a '), true, 'other languages retain their explicit instruction');
+  assert.ok(prompt.endsWith(`«${arabicSpeechText(raw, 'egyptian')}»`), 'the exact normalized speech is clearly delimited');
+  const question = speechPrompt({ text: 'Would you like me to continue?', language: 'en', gender: 'male', mood: 'bright' });
+  assert.ok(question.startsWith('Speak this in English with a '), 'the target language stays explicit');
+  assert.match(question, /rising intonation for questions/);
+  assert.match(question, /brighter in pitch/);
+  assert.match(question, /Read only the quoted text/);
+  const arabicQuestion = speechPrompt({ text: 'تحب أكمّلك؟', language: 'ar', gender: 'female', mood: 'bright' });
+  assert.doesNotMatch(arabicQuestion, /[A-Za-z]/);
+  assert.match(arabicQuestion, /ارفع النبرة برفق/);
+  assert.match(arabicQuestion, /مبتهجة بخفة/);
 });
 
 test('human voice: a model that says «quota» rests until the time it gave; the next one speaks; all resting → busy with Retry-After', async () => {

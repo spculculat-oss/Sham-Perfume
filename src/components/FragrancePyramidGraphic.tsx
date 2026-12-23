@@ -26,10 +26,9 @@ import { SupportedLanguage } from '../types/i18n';
 import { formatNum } from '../utils/calculations';
 import { useLanguage } from '../context/LanguageContext';
 import { LText, makeT, fmt, pickArEn } from '../لغات/localize';
-import { uiLabel } from '../لغات/uiTextL10n';
 import {
   enrichPyramidNote,
-  sortNotesByVolatilityOrder,
+  sortNotesByTierOrder,
   generateCustomSprayScenario,
   getNoteActivityAtMinute,
   EvolutionScenarioStage,
@@ -39,146 +38,29 @@ import { PerfumeSpraySimulator } from './PerfumeSpraySimulator';
 
 const S = {
   clip_tpl: {
-    ar: `🧪 السيناريو التخيلي لعطر ({vol} مل - تركيز {conc}%):
-{story}
-
-المرحلة الحالية [{time}]:
-• الفوحان: {rating} ({sillage}%)
-• ما يحدث: {happens}
-• الانطباع الشمي: {perception}
-• نصيحة العطار: {advice}
-
-توزيع الهرم العطري:
-- القمة ({top}%): {top_notes}
-- القلب ({heart}%): {heart_notes}
-- القاعدة ({base}%): {base_notes}`,
-    en: `🧪 Fragrance Evolution Scenario ({vol}ml - {conc}% Conc):
-{story}
-
-Current Phase [{time}]:
-• Sillage: {rating} ({sillage}%)
-• What happens: {happens}
-• Olfactory perception: {perception}
-• Perfumer advice: {advice}
-
-Pyramid Distribution:
-- Top ({top}%): {top_notes}
-- Heart ({heart}%): {heart_notes}
-- Base ({base}%): {base_notes}`,
-    fr: `🧪 Scénario d’évolution ({vol} ml - {conc} %) :
-{story}
-
-Phase actuelle [{time}] :
-• Sillage : {rating} ({sillage} %)
-• Ce qui se passe : {happens}
-• Perception olfactive : {perception}
-• Conseil du parfumeur : {advice}
-
-Répartition de la pyramide :
-- Tête ({top} %) : {top_notes}
-- Cœur ({heart} %) : {heart_notes}
-- Fond ({base} %) : {base_notes}`,
-    es: `🧪 Escenario de evolución ({vol} ml - {conc} %):
-{story}
-
-Fase actual [{time}]:
-• Estela: {rating} ({sillage}%)
-• Qué ocurre: {happens}
-• Percepción olfativa: {perception}
-• Consejo del perfumista: {advice}
-
-Distribución de la pirámide:
-- Salida ({top}%): {top_notes}
-- Corazón ({heart}%): {heart_notes}
-- Fondo ({base}%): {base_notes}`,
-    it: `🧪 Scenario di evoluzione ({vol} ml - {conc}%):
-{story}
-
-Fase attuale [{time}]:
-• Scia: {rating} ({sillage}%)
-• Cosa accade: {happens}
-• Percezione olfattiva: {perception}
-• Consiglio del profumiere: {advice}
-
-Ripartizione della piramide:
-- Testa ({top}%): {top_notes}
-- Cuore ({heart}%): {heart_notes}
-- Fondo ({base}%): {base_notes}`,
-    de: `🧪 Duftentwicklungsszenario ({vol} ml - {conc} %):
-{story}
-
-Aktuelle Phase [{time}]:
-• Sillage: {rating} ({sillage} %)
-• Was geschieht: {happens}
-• Olfaktorische Wahrnehmung: {perception}
-• Parfümeurrat: {advice}
-
-Pyramidenverteilung:
-- Kopf ({top} %): {top_notes}
-- Herz ({heart} %): {heart_notes}
-- Basis ({base} %): {base_notes}`,
-    ru: `🧪 Сценарий развития аромата ({vol} мл — {conc}%):
-{story}
-
-Текущая фаза [{time}]:
-• Шлейф: {rating} ({sillage}%)
-• Что происходит: {happens}
-• Восприятие: {perception}
-• Совет парфюмера: {advice}
-
-Структура пирамиды:
-- Верх ({top}%): {top_notes}
-- Сердце ({heart}%): {heart_notes}
-- База ({base}%): {base_notes}`,
-    zh: `🧪 香水演变情景（{vol}ml - {conc}%）：
-{story}
-
-当前阶段【{time}】：
-• 扩散：{rating}（{sillage}%）
-• 正在发生：{happens}
-• 嗅觉印象：{perception}
-• 调香建议：{advice}
-
-金字塔分布：
-- 前调（{top}%）：{top_notes}
-- 中调（{heart}%）：{heart_notes}
-- 后调（{base}%）：{base_notes}`,
-    tr: `🧪 Koku gelişim senaryosu ({vol} ml - %{conc}):
-{story}
-
-Mevcut faz [{time}]:
-• İz: {rating} (%{sillage})
-• Ne oluyor: {happens}
-• Koku algısı: {perception}
-• Parfümör tavsiyesi: {advice}
-
-Piramit dağılımı:
-- Üst (%{top}): {top_notes}
-- Kalp (%{heart}): {heart_notes}
-- Dip (%{base}): {base_notes}`,
-    fa: `🧪 سناریوی تحول عطر ({vol} میلی‌لیتر - {conc}٪):
-{story}
-
-فاز فعلی [{time}]:
-• انتشار: {rating} ({sillage}٪)
-• چه می‌گذرد: {happens}
-• ادراک بویایی: {perception}
-• توصیه عطرساز: {advice}
-
-توزیع هرم:
-- ابتدایی ({top}٪): {top_notes}
-- میانی ({heart}٪): {heart_notes}
-- پایانی ({base}٪): {base_notes}`,
+    ar: `🧪 عرض توضيحي لطبقات العطر ({vol} مل - تركيز {conc}%):\n{story}\n\nنقطة العرض الحالية [{time}]:\n• مؤشر عرض نسبي (غير مقاس): {rating} ({projection}/100)\n• ما تعرضه الرسوم: {happens}\n• الرائحة الفعلية: لا يستنتجها النموذج ({perception})\n• ملاحظة للاختبار: {advice}\n\nنسب الطبقات المدخلة:\n- القمة ({top}%): {top_notes}\n- القلب ({heart}%): {heart_notes}\n- القاعدة ({base}%): {base_notes}`,
+    en: `🧪 Illustrative fragrance-tier scenario ({vol}ml — {conc}%):\n{story}\n\nCurrent display point [{time}]:\n• Relative display index (not measured): {rating} ({projection}/100)\n• What the animation shows: {happens}\n• Actual scent: not inferred by this model ({perception})\n• Testing note: {advice}\n\nEntered tier percentages:\n- Top ({top}%): {top_notes}\n- Heart ({heart}%): {heart_notes}\n- Base ({base}%): {base_notes}`,
+    fr: `🧪 Scénario indicatif des catégories olfactives ({vol} ml — {conc} %) :\n{story}\n\nPoint d’affichage [{time}] :\n• Indice visuel relatif (non mesuré) : {rating} ({projection}/100)\n• Ce que montre l’animation : {happens}\n• Odeur réelle : ce modèle ne la déduit pas ({perception})\n• Conseil de test : {advice}\n\nPourcentages des catégories saisies :\n- Tête ({top} %) : {top_notes}\n- Cœur ({heart} %) : {heart_notes}\n- Fond ({base} %) : {base_notes}`,
+    es: `🧪 Escenario ilustrativo de categorías olfativas ({vol} ml — {conc} %):\n{story}\n\nPunto de visualización [{time}]:\n• Índice visual relativo (no medido): {rating} ({projection}/100)\n• Lo que muestra la animación: {happens}\n• Aroma real: este modelo no lo deduce ({perception})\n• Nota de prueba: {advice}\n\nPorcentajes de las categorías ingresadas:\n- Salida ({top}%): {top_notes}\n- Corazón ({heart}%): {heart_notes}\n- Fondo ({base}%): {base_notes}`,
+    it: `🧪 Scenario illustrativo delle categorie olfattive ({vol} ml — {conc}%):\n{story}\n\nPunto di visualizzazione [{time}]:\n• Indice visivo relativo (non misurato): {rating} ({projection}/100)\n• Cosa mostra l’animazione: {happens}\n• Odore reale: il modello non lo deduce ({perception})\n• Nota per la prova: {advice}\n\nPercentuali delle categorie inserite:\n- Testa ({top}%): {top_notes}\n- Cuore ({heart}%): {heart_notes}\n- Fondo ({base}%): {base_notes}`,
+    de: `🧪 Illustratives Szenario der Duftkategorien ({vol} ml — {conc} %):\n{story}\n\nAktueller Anzeigepunkt [{time}]:\n• Relativer visueller Index (nicht gemessen): {rating} ({projection}/100)\n• Was die Animation zeigt: {happens}\n• Tatsächlicher Duft: wird von diesem Modell nicht abgeleitet ({perception})\n• Hinweis zum Testen: {advice}\n\nAnteile der eingegebenen Kategorien:\n- Kopf ({top} %): {top_notes}\n- Herz ({heart} %): {heart_notes}\n- Basis ({base} %): {base_notes}`,
+    ru: `🧪 Иллюстративный сценарий категорий нот ({vol} мл — {conc}%):\n{story}\n\nТекущая точка отображения [{time}]:\n• Относительный визуальный индекс (не измерен): {rating} ({projection}/100)\n• Что показывает анимация: {happens}\n• Реальный запах: модель его не выводит ({perception})\n• Примечание для тестирования: {advice}\n\nДоли введённых категорий:\n- Верх ({top}%): {top_notes}\n- Сердце ({heart}%): {heart_notes}\n- База ({base}%): {base_notes}`,
+    zh: `🧪 香调类别示意情景（{vol}ml — {conc}%）：\n{story}\n\n当前示意点【{time}】：\n• 相对视觉指数（非实测）：{rating}（{projection}/100）\n• 动画展示内容：{happens}\n• 实际气味：模型不会推断（{perception}）\n• 测试提示：{advice}\n\n输入的类别比例：\n- 前调（{top}%）：{top_notes}\n- 中调（{heart}%）：{heart_notes}\n- 后调（{base}%）：{base_notes}`,
+    tr: `🧪 Koku kategorileri için gösterim amaçlı senaryo ({vol} ml — %{conc}):\n{story}\n\nMevcut gösterim noktası [{time}]:\n• Göreli görsel indeks (ölçülmemiş): {rating} ({projection}/100)\n• Animasyonun gösterdiği: {happens}\n• Gerçek koku: model tarafından çıkarılamaz ({perception})\n• Test notu: {advice}\n\nGirilen kategori yüzdeleri:\n- Üst (%{top}): {top_notes}\n- Kalp (%{heart}): {heart_notes}\n- Dip (%{base}): {base_notes}`,
+    fa: `🧪 نمایش نمایشیِ رده‌های بویایی ({vol} میلی‌لیتر — {conc}٪):\n{story}\n\nنقطهٔ نمایشی کنونی [{time}]:\n• شاخص بصری نسبی (اندازه‌گیری‌نشده): {rating} ({projection}/100)\n• آنچه انیمیشن نشان می‌دهد: {happens}\n• بوی واقعی: از این مدل استنباط نمی‌شود ({perception})\n• یادداشت آزمون: {advice}\n\nدرصد رده‌های واردشده:\n- ابتدایی ({top}٪): {top_notes}\n- میانی ({heart}٪): {heart_notes}\n- پایانی ({base}٪): {base_notes}`
   },
-  badge_1: { ar: 'تطاير فوري (أول 15 دقيقة) 💨', en: 'Instant Flash (0-15m) 💨', fr: 'Éclat immédiat (0-15 min) 💨', es: 'Destello instantáneo (0-15m) 💨', it: 'Flash istantaneo (0-15m) 💨', de: 'Sofortblitz (0-15 Min.) 💨', ru: 'Мгновенный всплеск (0-15 мин) 💨', zh: '瞬间迸发（0-15分钟）💨', tr: 'Anında parlama (0-15 dk) 💨', fa: 'شعله‌ور لحظه‌ای (۰-۱۵ دقیقه) 💨' },
-  badge_2: { ar: 'تطاير سريع (15-45 دقيقة) ⚡', en: 'Fast Evaporation (15-45m) ⚡', fr: 'Évaporation rapide (15-45 min) ⚡', es: 'Evaporación rápida (15-45m) ⚡', it: 'Evaporazione rapida (15-45m) ⚡', de: 'Schnelle Verdunstung (15-45 Min.) ⚡', ru: 'Быстрое испарение (15-45 мин) ⚡', zh: '快速挥发（15-45分钟）⚡', tr: 'Hızlı buharlaşma (15-45 dk) ⚡', fa: 'تبخیر سریع (۱۵-۴۵ دقیقه) ⚡' },
-  badge_3: { ar: 'تبخر متزن (1-4 ساعات) 🌸', en: 'Balanced Mid Bloom (1-4h) 🌸', fr: 'Floraison équilibrée (1-4 h) 🌸', es: 'Floración equilibrada (1-4h) 🌸', it: 'Fioritura equilibrata (1-4h) 🌸', de: 'Ausgewogene Blüte (1-4 Std.) 🌸', ru: 'Сбалансированное цветение (1-4 ч) 🌸', zh: '均衡绽放（1-4小时）🌸', tr: 'Dengeli açılım (1-4 sa) 🌸', fa: 'شکوفایی متعادل (۱-۴ ساعت) 🌸' },
-  badge_4: { ar: 'تبخر بطيء (4-8 ساعات) ⏳', en: 'Slow Drydown (4-8h) ⏳', fr: 'Séchage lent (4-8 h) ⏳', es: 'Secado lento (4-8h) ⏳', it: 'Asciugatura lenta (4-8h) ⏳', de: 'Langsames Abtrocknen (4-8 Std.) ⏳', ru: 'Медленное высыхание (4-8 ч) ⏳', zh: '缓慢收干（4-8小时）⏳', tr: 'Yavaş kuruma (4-8 sa) ⏳', fa: 'خشک‌شدن آرام (۴-۸ ساعت) ⏳' },
-  badge_5: { ar: 'ثبات أقصى (12-24+ ساعة) ⚓', en: 'Maximum Tenacity (12-24h+) ⚓', fr: 'Tenacité maximale (12-24 h+) ⚓', es: 'Tenacidad máxima (12-24h+) ⚓', it: 'Tenacia massima (12-24h+) ⚓', de: 'Maximale Haftfestigkeit (12-24 Std.+) ⚓', ru: 'Максимальная стойкость (12-24 ч+) ⚓', zh: '极致持久（12-24小时+）⚓', tr: 'Maksimum kalıcılık (12-24 sa+) ⚓', fa: 'ماندگاری حداکثر (۱۲-۲۴+ ساعت) ⚓' },
-  atomized: { ar: 'تم ضغط رذاذ العطر! (Atomization Flash)', en: 'Perfume Atomized! (Atomization Flash)', fr: 'Parfum pulvérisé ! (Flash d’atomisation)', es: '¡Perfume atomizado! (Flash de atomización)', it: 'Profumo nebulizzato! (Flash di atomizzazione)', de: 'Parfüm zerstäubt! (Zerstäubungsblitz)', ru: 'Духи распылены! (Вспышка распыления)', zh: '香水已喷出！（雾化闪光）', tr: 'Parfüm püskürtüldü! (Atomizasyon flaşı)', fa: 'عطر اسپری شد! (پالس اتمیزاسیون)' },
-  atomized_desc_tpl: { ar: 'تفتت السائل إلى ملايين الجزيئات الدقيقة، انطلاق أسرع الجزيئات طيراناً «{n}» في محيط 3 أمتار، وبدء العداد الزمني لمسار التبخر...', en: 'The liquid shatters into millions of micro-droplets; fastest flyer «{n}» launches across a ~3-meter radius as the evaporation clock starts...', fr: 'Le liquide se fractionne en millions de gouttelettes ; « {n} », la plus volatile, s’élance sur ~3 mètres…', es: 'El líquido se fragmenta en millones de microgotas; «{n}», la más volátil, se lanza a ~3 metros…', it: 'Il liquido si frammenta in milioni di microgocce; «{n}», la più volatile, si diffonde per ~3 metri…', de: 'Die Flüssigkeit zerfällt in Millionen Mikrotröpfchen; «{n}», der flüchtigste Duft, strahlt ~3 Meter weit…', ru: 'Жидкость распадается на миллионы микрокапель; самый летучий «{n}» разлетается на ~3 метра…', zh: '液体碎裂为数百万微滴；最快挥发的「{n}」向约 3 米范围扩散……', tr: 'Sıvı milyonlarca mikro damlaya bölünür; en uçucu olan «{n}» ~3 metre yayılır…', fa: 'مایع به میلیون‌ها قطره ریز تبدیل می‌شود؛ فرّارترین یعنی «{n}» در شعاع ۳ متری پخش می‌شود…' },
-  badge_top: { ar: 'جرافيك الهرم العطري التفاعلي ومحاكي التطور الشمي', en: 'Interactive Fragrance Pyramid & Olfactory Evolution', fr: 'Pyramide interactive & évolution olfactive', es: 'Pirámide interactiva y evolución olfativa', it: 'Piramide interattiva ed evoluzione olfattiva', de: 'Interaktive Duftpyramide & olfaktorische Entwicklung', ru: 'Интерактивная пирамида и ольфакторная динамика', zh: '交互式香调金字塔与嗅觉演变', tr: 'Etkileşimli koku piramidi ve evrim', fa: 'هرم عطری تعاملی و تحول بویایی' },
-  page_desc_tpl: { ar: 'توزيع جزيئات الزيت العطري ({w} جم) مرتبة هندسياً حسب سرعة التطاير، مع إدراج نسب كل مكون وسيناريو تخيلي حي لما يحدث على مدار 24 ساعة.', en: 'Aromachemical distribution ({w}g concentrate) ordered by molecular volatility rates, featuring real-time 24-hour spray evolution scenario.', fr: 'Distribution des molécules ({w} g de concentré) selon leur volatilité, avec scénario d’évolution sur 24 heures.', es: 'Distribución de moléculas ({w} g de concentrado) según volatilidad, con escenario de evolución de 24 horas.', it: 'Distribuzione delle molecole ({w} g di concentrato) secondo la volatilità, con scenario di evoluzione di 24 ore.', de: 'Verteilung der Moleküle ({w} g Konzentrat) nach Flüchtigkeit, mit 24-Stunden-Evolutionsszenario.', ru: 'Распределение молекул ({w} г концентрата) по летучести, со сценарием 24-часовой эволюции.', zh: '按分子挥发性排列的成分分布（{w}g 浓缩物），并附 24 小时实时演变情景。', tr: 'Moleküllerin uçuculuğa göre dağılımı ({w} g konsantre), 24 saatlik evrim senaryosu ile.', fa: 'توزیع مولکول‌ها ({w} گرم کنسانتره) بر اساس فراریت، همراه با سناریوی ۲۴ ساعته تحول.' },
+  badge_1: { ar: 'تصنيف طبقة القمة (ليس زمناً مقاساً)', en: 'Top-tier label (not a measured time)', fr: 'Classement tête (durée non mesurée)', es: 'Categoría de salida (tiempo no medido)', it: 'Categoria di testa (tempo non misurato)', de: 'Kopfnoten-Kategorie (keine gemessene Zeit)', ru: 'Категория верхних нот (время не измерено)', zh: '前调类别（非实测时间）', tr: 'Üst nota kategorisi (ölçülmüş süre değildir)', fa: 'دستهٔ نت‌های آغازین (زمان اندازه‌گیری‌شده نیست)' },
+  badge_2: { ar: 'تصنيف نسبي أعلى (توضيحي)', en: 'Higher relative tier (illustrative)', fr: 'Catégorie relative supérieure (indicative)', es: 'Categoría relativa superior (ilustrativa)', it: 'Categoria relativa superiore (illustrativa)', de: 'Höhere relative Kategorie (illustrativ)', ru: 'Более высокая относительная категория (иллюстративно)', zh: '较高相对类别（示意）', tr: 'Daha yüksek göreli kategori (görsel)', fa: 'دسته‌بندی نسبی بالاتر (نمایشی)' },
+  badge_3: { ar: 'تصنيف طبقة القلب (ليس زمناً مقاساً)', en: 'Heart-tier label (not a measured time)', fr: 'Classement cœur (durée non mesurée)', es: 'Categoría de corazón (tiempo no medido)', it: 'Categoria di cuore (tempo non misurato)', de: 'Herznoten-Kategorie (keine gemessene Zeit)', ru: 'Категория нот сердца (время не измерено)', zh: '中调类别（非实测时间）', tr: 'Kalp nota kategorisi (ölçülmüş süre değildir)', fa: 'دستهٔ نت‌های میانی (زمان اندازه‌گیری‌شده نیست)' },
+  badge_4: { ar: 'تصنيف نسبي أقل (توضيحي)', en: 'Lower relative tier (illustrative)', fr: 'Catégorie relative inférieure (indicative)', es: 'Categoría relativa inferior (ilustrativa)', it: 'Categoria relativa inferiore (illustrativa)', de: 'Niedrigere relative Kategorie (illustrativ)', ru: 'Более низкая относительная категория (иллюстративно)', zh: '较低相对类别（示意）', tr: 'Daha düşük göreli kategori (görsel)', fa: 'دسته‌بندی نسبی پایین‌تر (نمایشی)' },
+  badge_5: { ar: 'تصنيف طبقة القاعدة (ليس زمناً مقاساً)', en: 'Base-tier label (not a measured time)', fr: 'Classement fond (durée non mesurée)', es: 'Categoría de fondo (tiempo no medido)', it: 'Categoria di fondo (tempo non misurato)', de: 'Basisnoten-Kategorie (keine gemessene Zeit)', ru: 'Категория базовых нот (время не измерено)', zh: '后调类别（非实测时间）', tr: 'Dip nota kategorisi (ölçülmüş süre değildir)', fa: 'دستهٔ نت‌های پایانی (زمان اندازه‌گیری‌شده نیست)' },
+  atomized: { ar: 'بدأ العرض البصري للرش', en: 'Spray visual begins', fr: 'Début de la visualisation du spray', es: 'Comienza la visualización del spray', it: 'Inizio della visualizzazione dello spray', de: 'Sprühvisualisierung beginnt', ru: 'Начало визуализации распыления', zh: '喷雾示意开始', tr: 'Püskürtme gösterimi başladı', fa: 'آغاز نمایش بصری اسپری' },
+  atomized_desc_tpl: { ar: 'بدأت رسوم الرش التوضيحية. «{n}» مثال من طبقة القمة المدخلة؛ لا تحاكي الرسوم القطرات أو مسافة الانتشار أو التبخر.', en: 'The illustrative spray animation has started. “{n}” is an example from the entered top tier; the animation does not model droplets, travel distance, or evaporation.', fr: 'L’animation indicative du spray a commencé. « {n} » est un exemple de la catégorie de tête saisie ; elle ne modélise ni les gouttelettes, ni la distance de diffusion, ni l’évaporation.', es: 'Comenzó la animación ilustrativa del spray. «{n}» es un ejemplo de la categoría de salida ingresada; no se modelan gotas, distancia de difusión ni evaporación.', it: 'È iniziata l’animazione illustrativa dello spray. «{n}» è un esempio della categoria di testa inserita; l’animazione non modella gocce, distanza di diffusione o evaporazione.', de: 'Die illustrative Sprühanimation hat begonnen. „{n}“ ist ein Beispiel aus der eingegebenen Kopfnoten-Kategorie; Tröpfchen, Ausbreitungsdistanz und Verdunstung werden nicht modelliert.', ru: 'Началась иллюстративная анимация распыления. «{n}» — пример из введённой категории верхних нот; размер капель, расстояние распространения и испарение не моделируются.', zh: '喷雾示意动画已开始。“{n}”是输入前调类别中的示例；动画不模拟液滴、传播距离或挥发。', tr: 'Gösterim amaçlı püskürtme animasyonu başladı. “{n}”, girilen üst nota kategorisinden bir örnektir; animasyon damlaları, yayılma mesafesini veya buharlaşmayı modellemez.', fa: 'انیمیشن نمایشی اسپری آغاز شد. «{n}» نمونه\u200cای از ردهٔ ابتداییِ واردشده است؛ انیمیشن قطره\u200cها، فاصلهٔ انتشار یا تبخیر را مدل نمی\u200cکند.' },
+  badge_top: { ar: 'هرم الفئات العطرية وجدول عرض توضيحي', en: 'Fragrance-tier chart and illustrative timeline', fr: 'Pyramide des catégories olfactives et chronologie indicative', es: 'Pirámide de categorías olfativas y cronología ilustrativa', it: 'Piramide delle categorie olfattive e sequenza illustrativa', de: 'Duftkategorien-Pyramide und illustrative Zeitleiste', ru: 'Пирамида категорий нот и иллюстративная шкала', zh: '香调类别金字塔与示意时间线', tr: 'Koku kategorisi piramidi ve gösterim amaçlı zaman çizelgesi', fa: 'هرم رده\u200cهای بویایی و خط زمانی نمایشی' },
+  page_desc_tpl: { ar: 'الكتلة المحسوبة للمركز ({w} جم) وفق المدخلات الحالية. تُعرض النسب حسب تصنيفات القمة والقلب والقاعدة؛ الجدول والمؤشرات توضيحية عامة غير معايرة، وليست قياسات أو تنبؤات للمواد.', en: 'Calculated concentrate mass ({w}g) from the current inputs. Ratios are grouped by entered top, heart, and base labels; the timeline and indices are generic, uncalibrated illustrations—not ingredient measurements or predictions.', fr: 'Masse calculée du concentré ({w} g) à partir des paramètres saisis. Les proportions sont regroupées selon les catégories tête, cœur et fond ; la chronologie et les indices sont indicatifs, génériques et non calibrés, pas des mesures ni des prédictions pour les ingrédients.', es: 'Masa calculada del concentrado ({w} g) según los datos actuales. Las proporciones se agrupan por las categorías ingresadas de salida, corazón y fondo; la cronología y los índices son ilustrativos, genéricos y no calibrados, no mediciones ni predicciones de los ingredientes.', it: 'Massa calcolata del concentrato ({w} g) in base agli input attuali. Le proporzioni sono raggruppate secondo le categorie inserite di testa, cuore e fondo; sequenza e indici sono indicativi, generici e non calibrati, non misure o previsioni degli ingredienti.', de: 'Berechnete Konzentratmasse ({w} g) anhand der aktuellen Eingaben. Die Anteile sind nach den eingegebenen Kategorien Kopf, Herz und Basis gruppiert; Zeitleiste und Indizes sind allgemeine, nicht kalibrierte Illustrationen – keine Messungen oder Vorhersagen zu den Inhaltsstoffen.', ru: 'Расчётная масса концентрата ({w} г) по текущим входным данным. Доли сгруппированы по введённым категориям верхних, сердечных и базовых нот; шкала и индексы — общие неоткалиброванные иллюстрации, а не измерения или прогнозы для ингредиентов.', zh: '根据当前输入计算的香精质量（{w}g）。比例按输入的前调、中调和后调类别分组；时间线和指数是通用、未校准的示意内容，并非原料测量值或预测。', tr: 'Mevcut girdilere göre hesaplanan konsantre kütlesi ({w} g). Oranlar girilen üst, kalp ve dip kategorilerine göre gruplanır; zaman çizelgesi ve indeksler genel, kalibre edilmemiş gösterimlerdir; malzeme ölçümü veya tahmini değildir.', fa: 'جرم محاسبه\u200cشدهٔ کنسانتره ({w} گرم) بر پایهٔ ورودی\u200cهای فعلی است. نسبت\u200cها بر اساس رده\u200cهای ابتدایی، میانی و پایانیِ واردشده گروه\u200cبندی می\u200cشوند؛ خط زمانی و شاخص\u200cها نمایشی، عمومی و کالیبره\u200cنشده\u200cاند و اندازه\u200cگیری یا پیش\u200cبینی مواد نیستند.' },
+  simulator_tagline: { ar: 'عرض رش توضيحي ومؤشرات نموذج عامة غير معايرة', en: 'Illustrative spray view and generic, uncalibrated model indices', fr: 'Vue indicative du spray et indices génériques non calibrés', es: 'Vista ilustrativa del spray e índices genéricos no calibrados', it: 'Vista illustrativa dello spray e indici generici non calibrati', de: 'Illustrative Sprühansicht und allgemeine, nicht kalibrierte Modellindizes', ru: 'Иллюстративный вид распыления и общие неоткалиброванные индексы', zh: '喷雾示意视图与通用未校准模型指数', tr: 'Gösterim amaçlı püskürtme görünümü ve genel, kalibre edilmemiş model indeksleri', fa: 'نمایش نمایشی اسپری و شاخص‌های عمومیِ کالیبره‌نشده' },
+  simulator_open: { ar: 'فتح العرض التوضيحي', en: 'Open illustrative view', fr: 'Ouvrir la vue indicative', es: 'Abrir vista ilustrativa', it: 'Apri la vista illustrativa', de: 'Illustrative Ansicht öffnen', ru: 'Открыть иллюстративный вид', zh: '打开示意视图', tr: 'Gösterim amaçlı görünümü aç', fa: 'بازکردن نمای نمایشی' },
+  simulator_close: { ar: 'إخفاء العرض التوضيحي', en: 'Hide illustrative view', fr: 'Masquer la vue indicative', es: 'Ocultar vista ilustrativa', it: 'Nascondi la vista illustrativa', de: 'Illustrative Ansicht ausblenden', ru: 'Скрыть иллюстративный вид', zh: '隐藏示意视图', tr: 'Gösterim amaçlı görünümü gizle', fa: 'پنهان‌کردن نمای نمایشی' },
   simulate_cta: { ar: 'محاكاة رش العطر الآن 💨', en: 'Simulate Perfume Spray 💨', fr: 'Simuler la pulvérisation 💨', es: 'Simular pulverización 💨', it: 'Simula lo spray 💨', de: 'Sprühvorgang simulieren 💨', ru: 'Смоделировать распыление 💨', zh: '立即模拟喷洒 💨', tr: 'Püskürtmeyi simüle et 💨', fa: 'شبیه‌سازی اسپری عطر 💨' },
   copy_scenario_tooltip: { ar: 'نسخ ملخص السيناريو التخيلي', en: 'Copy scenario summary', fr: 'Copier le résumé du scénario', es: 'Copiar resumen del escenario', it: 'Copia riepilogo scenario', de: 'Szenario-Zusammenfassung kopieren', ru: 'Скопировать сводку сценария', zh: '复制情景摘要', tr: 'Senaryo özetini kopyala', fa: 'کپی خلاصه سناریو' },
   copied_ok: { ar: 'تم النسخ بنجاح!', en: 'Copied Successfully!', fr: 'Copié !', es: '¡Copiado!', it: 'Copiato!', de: 'Kopiert!', ru: 'Скопировано!', zh: '已复制！', tr: 'Kopyalandı!', fa: 'با موفقیت کپی شد!' },
@@ -186,45 +68,45 @@ Piramit dağılımı:
   total_ratio: { ar: 'مجموع نسب الهرم:', en: 'Pyramid Total Ratio:', fr: 'Ratio total de la pyramide :', es: 'Proporción total:', it: 'Rapporto totale:', de: 'Gesamtverhältnis:', ru: 'Сумма долей:', zh: '金字塔总占比：', tr: 'Piramit toplam oranı:', fa: 'مجموع نسبت‌های هرم:' },
   balanced: { ar: '✓ موزون بالكامل 100%', en: '✓ Perfectly Balanced 100%', fr: '✓ Parfaitement équilibré 100 %', es: '✓ Perfectamente equilibrado 100%', it: '✓ Perfettamente bilanciato 100%', de: '✓ Perfekt ausbalanciert 100 %', ru: '✓ Идеальный баланс 100%', zh: '✓ 完美均衡 100%', tr: '✓ Mükemmel dengeli %100', fa: '✓ کاملاً متعادل ۱۰۰٪' },
   needs_adjust: { ar: '⚠ يحتاج ضبط للوصول لـ 100%', en: '⚠ Adjust to reach 100%', fr: '⚠ Ajustez pour atteindre 100 %', es: '⚠ Ajuste para llegar al 100%', it: '⚠ Regola per arrivare al 100%', de: '⚠ Auf 100 % anpassen', ru: '⚠ Отрегулируйте до 100%', zh: '⚠ 需调整至 100%', tr: '⚠ %100’e ulaşmak için ayarlayın', fa: '⚠ برای رسیدن به ۱۰۰٪ تنظیم کنید' },
-  fastest_lbl: { ar: 'أسرع مكون طيراناً:', en: 'Fastest Volatile Note:', fr: 'Note la plus volatile :', es: 'Nota más volátil:', it: 'Nota più volatile:', de: 'Flüchtigste Note:', ru: 'Самая летучая нота:', zh: '最易挥发香材：', tr: 'En uçucu nota:', fa: 'فرّارترین ماده:' },
-  fastest_desc: { ar: 'يتبخر خلال أول 15 دقيقة', en: 'Evaporates in first 15 mins', fr: 'S’évapore dans les 15 premières minutes', es: 'Se evapora en los primeros 15 minutos', it: 'Si evapora nei primi 15 minuti', de: 'Verdunstet in den ersten 15 Minuten', ru: 'Испаряется в первые 15 минут', zh: '前 15 分钟内挥发', tr: 'İlk 15 dakikada buharlaşır', fa: 'در ۱۵ دقیقه نخست تبخیر می‌شود' },
-  anchor_lbl: { ar: 'أثقل مكون ثباتاً:', en: 'Deepest Foundation Anchor:', fr: 'Ancrage le plus profond :', es: 'Anclaje más profundo:', it: 'Ancoraggio più profondo:', de: 'Tiefste Basis:', ru: 'Глубочайший якорь базы:', zh: '最深沉的锚定香材：', tr: 'En derin sabitleyici:', fa: 'پایدارترین ماده:' },
-  anchor_desc: { ar: 'يرسو ويدوم حتى 24+ ساعة', en: 'Anchors & lasts 24+ hours', fr: 'S’ancre et tient 24 h et plus', es: 'Ancla y dura 24+ horas', it: 'Ancora e dura 24+ ore', de: 'Verankert & hält 24+ Stunden', ru: 'Держится более 24 часов', zh: '锚定并持续 24+ 小时', tr: 'Sabitler ve 24+ saat kalır', fa: 'تا بیش از ۲۴ ساعت می‌ماند' },
+  fastest_lbl: { ar: 'مثال من طبقة القمة المدخلة:', en: 'Example from the entered top tier:', fr: 'Exemple de la catégorie de tête saisie :', es: 'Ejemplo de la categoría de salida ingresada:', it: 'Esempio dalla categoria di testa inserita:', de: 'Beispiel aus der eingegebenen Kopfnoten-Kategorie:', ru: 'Пример из введённой категории верхних нот:', zh: '输入前调类别中的示例：', tr: 'Girilen üst nota kategorisinden örnek:', fa: 'نمونه\u200cای از ردهٔ ابتداییِ واردشده:' },
+  fastest_desc: { ar: 'تصنيف فئة فقط؛ لا تتوفر بيانات تطاير أو مدة مقاسة للمادة.', en: 'Tier label only; no ingredient-specific volatility or time data is provided.', fr: 'Catégorie uniquement ; aucune donnée de volatilité ou de durée mesurée propre à la matière.', es: 'Solo es una categoría; no hay datos medidos de volatilidad ni de tiempo para el ingrediente.', it: 'Solo una categoria; non sono forniti dati misurati di volatilità o durata specifici per l’ingrediente.', de: 'Nur eine Kategorienangabe; es liegen keine materialspezifischen Messdaten zu Flüchtigkeit oder Zeit vor.', ru: 'Только категория; измеренных данных о летучести или времени для ингредиента нет.', zh: '仅为类别标签；未提供该原料的挥发性或时间测量数据。', tr: 'Yalnızca kategori etiketi; malzemeye özgü ölçülmüş uçuculuk veya süre verisi yoktur.', fa: 'فقط برچسب رده است؛ دادهٔ اندازه\u200cگیری\u200cشده\u200cای دربارهٔ فرّاریت یا زمان این ماده ارائه نشده است.' },
+  anchor_lbl: { ar: 'مثال من طبقة القاعدة المدخلة:', en: 'Example from the entered base tier:', fr: 'Exemple de la catégorie de fond saisie :', es: 'Ejemplo de la categoría de fondo ingresada:', it: 'Esempio dalla categoria di fondo inserita:', de: 'Beispiel aus der eingegebenen Basisnoten-Kategorie:', ru: 'Пример из введённой категории базовых нот:', zh: '输入后调类别中的示例：', tr: 'Girilen dip nota kategorisinden örnek:', fa: 'نمونه\u200cای از ردهٔ پایانیِ واردشده:' },
+  anchor_desc: { ar: 'تصنيف فئة فقط؛ لا تتوفر بيانات تثبيت أو مدة ثبات مقاسة للمادة.', en: 'Tier label only; no ingredient-specific fixation or wear-time data is provided.', fr: 'Catégorie uniquement ; aucune donnée mesurée de fixation ou de tenue propre à la matière.', es: 'Solo es una categoría; no hay datos medidos de fijación o duración para el ingrediente.', it: 'Solo una categoria; non sono forniti dati misurati di fissaggio o durata specifici per l’ingrediente.', de: 'Nur eine Kategorienangabe; es liegen keine materialspezifischen Messdaten zu Fixierung oder Haltbarkeit vor.', ru: 'Только категория; измеренных данных о фиксации или стойкости ингредиента нет.', zh: '仅为类别标签；未提供该原料定香或持久度的测量数据。', tr: 'Yalnızca kategori etiketi; malzemeye özgü ölçülmüş sabitleme veya kalıcılık verisi yoktur.', fa: 'فقط برچسب رده است؛ دادهٔ اندازه\u200cگیری\u200cشده\u200cای دربارهٔ تثبیت یا ماندگاری این ماده ارائه نشده است.' },
   count_lbl: { ar: 'عدد مكونات الزيت:', en: 'Oil Ingredients Count:', fr: 'Nombre d’ingrédients :', es: 'Número de ingredientes:', it: 'Numero di ingredienti:', de: 'Anzahl der Zutaten:', ru: 'Количество ингредиентов:', zh: '香材数量：', tr: 'Malzeme sayısı:', fa: 'تعداد مواد:' },
   notes_word: { ar: 'نوتة', en: 'notes', fr: 'notes', es: 'notas', it: 'note', de: 'Noten', ru: 'нот', zh: '个香材', tr: 'nota', fa: 'نت' },
   top_word: { ar: 'قمة', en: 'top', fr: 'tête', es: 'salida', it: 'testa', de: 'Kopf', ru: 'верх', zh: '前调', tr: 'üst', fa: 'ابتدایی' },
   heart_word: { ar: 'قلب', en: 'heart', fr: 'cœur', es: 'corazón', it: 'cuore', de: 'Herz', ru: 'сердце', zh: '中调', tr: 'kalp', fa: 'میانی' },
   base_word: { ar: 'قاعدة', en: 'base', fr: 'fond', es: 'fondo', it: 'fondo', de: 'Basis', ru: 'база', zh: '后调', tr: 'dip', fa: 'پایه' },
   pyramid_diagram_lbl: { ar: 'الرسم التخطيطي للهرم العطري (Fragrance Pyramid)', en: 'Fragrance Olfactory Pyramid Architecture', fr: 'Architecture de la pyramide olfactive', es: 'Arquitectura de la pirámide olfativa', it: 'Architettura della piramide olfattiva', de: 'Duftpyramiden-Architektur', ru: 'Структура ольфакторной пирамиды', zh: '香调金字塔结构图', tr: 'Koku piramidi mimarisi', fa: 'ساختار هرم بویایی' },
-  diagram_desc: { ar: 'مرتبة من قمة الهرم (الأسرع طيراناً أولاً) إلى القاعدة الراسخة', en: 'Ordered from apex (fastest flyers first) to the anchored base', fr: 'De l’apex (plus volatil) à la base ancrée', es: 'Del ápice (más volátil) a la base anclada', it: 'Dall’apice (più volatile) alla base ancorata', de: 'Von der Spitze (flüchtigste zuerst) zur verankerten Basis', ru: 'От вершины (самые летучие) к якорной базе', zh: '从顶端（最快挥发）到稳固基底', tr: 'Tepeden (en uçucu) sabit tabana', fa: 'از قله (فرّارترین) تا پایه مستحکم' },
+  diagram_desc: { ar: 'مرتّب حسب الطبقة التي اختارها المستخدم؛ ليس قياساً للتطاير', en: 'Ordered by the user-assigned tier; not a volatility measurement', fr: 'Classé selon la catégorie choisie par l’utilisateur ; pas une mesure de volatilité', es: 'Ordenado por la categoría elegida; no mide la volatilidad', it: 'Ordinato secondo la categoria scelta; non misura la volatilità', de: 'Nach der gewählten Kategorie geordnet; keine Flüchtigkeitsmessung', ru: 'Упорядочено по выбранной категории; не измерение летучести', zh: '按用户指定类别排序；并非挥发性测量', tr: 'Kullanıcının seçtiği kategoriye göre sıralanır; uçuculuk ölçümü değildir', fa: 'بر اساس ردهٔ انتخابی کاربر مرتب شده؛ اندازه‌گیری فرّاریت نیست' },
   full_pyramid: { ar: 'كامل الهرم', en: 'Full Pyramid', fr: 'Pyramide complète', es: 'Pirámide completa', it: 'Piramide completa', de: 'Ganze Pyramide', ru: 'Вся пирамида', zh: '完整金字塔', tr: 'Tüm piramit', fa: 'کل هرم' },
   layers_lbl: { ar: 'المخطط الهندسي لطبقات الهرم (انقر للتصفية)', en: 'Geometric Pyramid Architecture (Click to filter)', fr: 'Architecture géométrique (cliquer pour filtrer)', es: 'Arquitectura geométrica (clic para filtrar)', it: 'Architettura geometrica (clic per filtrare)', de: 'Geometrische Architektur (zum Filtern klicken)', ru: 'Геометрия пирамиды (клик для фильтра)', zh: '金字塔层结构（点击筛选）', tr: 'Geometrik mimari (filtrelemek için tıkla)', fa: 'ساختار لایه‌های هرم (کلیک برای فیلتر)' },
-  active_phase_tpl: { ar: 'الطبقة الفاعلة حالياً ({m}د): ', en: 'Active Phase at ({m}m): ', fr: 'Phase active ({m} min) : ', es: 'Fase activa ({m}m): ', it: 'Fase attuale ({m}m): ', de: 'Aktive Phase ({m} Min.): ', ru: 'Активная фаза ({m} мин): ', zh: '当前活跃层（{m}分）：', tr: 'Aktif faz ({m} dk): ', fa: 'لایه فعال ({m} دقیقه): ' },
+  active_phase_tpl: { ar: 'نقطة عرض النموذج عند ({m}د): ', en: 'Illustrative model point at ({m}m): ', fr: 'Point indicatif du modèle à ({m} min) : ', es: 'Punto ilustrativo del modelo a los ({m} min): ', it: 'Punto illustrativo del modello a ({m} min): ', de: 'Illustrativer Modellpunkt bei ({m} Min.): ', ru: 'Иллюстративная точка модели на отметке ({m} мин): ', zh: '模型示意点：第 {m} 分钟：', tr: 'Modelin gösterim noktası ({m} dk): ', fa: 'نقطهٔ نمایشی مدل در ({m} دقیقه): ' },
   apex_lbl: { ar: 'قمة الهرم (Apex) 💨', en: 'Apex (Top Notes) 💨', fr: 'Apex (notes de tête) 💨', es: 'Ápice (notas de salida) 💨', it: 'Apice (note di testa) 💨', de: 'Spitze (Kopfnoten) 💨', ru: 'Вершина (верхние ноты) 💨', zh: '顶端（前调）💨', tr: 'Tepe (üst notalar) 💨', fa: 'قله (نت‌های ابتدایی) 💨' },
   core_lbl: { ar: 'قلب العطر (Heart) 🌸', en: 'Core Bouquet (Heart) 🌸', fr: 'Bouquet central (cœur) 🌸', es: 'Ramo central (corazón) 🌸', it: 'Bouquet centrale (cuore) 🌸', de: 'Herzbouquet 🌸', ru: 'Ядро букета (сердце) 🌸', zh: '核心花束（中调）🌸', tr: 'Çekirdek buket (kalp) 🌸', fa: 'دسته‌گل مرکزی (قلب) 🌸' },
   deep_lbl: { ar: 'قاعدة العطر (Base) ⚓', en: 'Deep Base (Foundation) ⚓', fr: 'Fond profond ⚓', es: 'Fondo profundo ⚓', it: 'Fondo profondo ⚓', de: 'Tiefe Basis ⚓', ru: 'Глубокая база ⚓', zh: '深邃基底（后调）⚓', tr: 'Derin dip ⚓', fa: 'پایه عمیق ⚓' },
   top_notes_lbl: { ar: 'قمة العطر (Top)', en: 'Top Notes (Apex)', fr: 'Notes de tête', es: 'Notas de salida', it: 'Note di testa', de: 'Kopfnoten', ru: 'Верхние ноты', zh: '前调', tr: 'Üst notalar', fa: 'نت‌های ابتدایی' },
-  top_notes_desc: { ar: 'تطاير فوري', en: 'Instant Flash', fr: 'Éclat immédiat', es: 'Destello instantáneo', it: 'Flash istantaneo', de: 'Sofortblitz', ru: 'Мгновенный всплеск', zh: '瞬间迸发', tr: 'Anında parlama', fa: 'شعله‌ور لحظه‌ای' },
+  top_notes_desc: { ar: 'تصنيف القمة الذي أدخله المستخدم', en: 'User-assigned top tier', fr: 'Catégorie de tête saisie', es: 'Categoría de salida ingresada', it: 'Categoria di testa inserita', de: 'Eingegebene Kopfnoten-Kategorie', ru: 'Введённая категория верхних нот', zh: '用户指定的前调类别', tr: 'Girilen üst nota kategorisi', fa: 'ردهٔ آغازین واردشده' },
   heart_notes_lbl: { ar: 'قلب العطر (Heart)', en: 'Heart Notes (Bloom)', fr: 'Notes de cœur', es: 'Notas de corazón', it: 'Note di cuore', de: 'Herznoten', ru: 'Ноты сердца', zh: '中调', tr: 'Kalp notaları', fa: 'نت‌های میانی' },
-  heart_notes_desc: { ar: 'زهور وتوابل', en: 'Florals & Spices', fr: 'Floraux et épicés', es: 'Florales y especias', it: 'Floreali e speziate', de: 'Floral & Würzig', ru: 'Цветы и специи', zh: '花香与香料', tr: 'Çiçeksi ve baharat', fa: 'گل‌ها و ادویه‌ها' },
+  heart_notes_desc: { ar: 'تصنيف القلب الذي أدخله المستخدم', en: 'User-assigned heart tier', fr: 'Catégorie de cœur saisie', es: 'Categoría de corazón ingresada', it: 'Categoria di cuore inserita', de: 'Eingegebene Herznoten-Kategorie', ru: 'Введённая категория нот сердца', zh: '用户指定的中调类别', tr: 'Girilen kalp nota kategorisi', fa: 'ردهٔ میانی واردشده' },
   base_notes_lbl: { ar: 'قاعدة العطر (Base)', en: 'Base Notes (Anchorage)', fr: 'Notes de fond', es: 'Notas de fondo', it: 'Note di fondo', de: 'Basisnoten', ru: 'Базовые ноты', zh: '后调', tr: 'Dip notaları', fa: 'نت‌های پایه' },
-  base_notes_desc: { ar: 'أخشاب وعنبر ومسك', en: 'Woods, Amber & Musks', fr: 'Boisés, ambres et muscs', es: 'Maderas, ámbar y almizcles', it: 'Legnosi, ambre e muschi', de: 'Hölzer, Amber & Moschus', ru: 'Дерево, амбра и мускус', zh: '木质、琥珀与麝香', tr: 'Odunsu, amber ve misk', fa: 'چوب، عنبر و مشک' },
-  top_active_badge: { ar: 'في أوج النشاط 💨', en: 'Active Flash 💨', fr: 'Éclat actif 💨', es: 'Destello activo 💨', it: 'Flash attivo 💨', de: 'Aktiver Blitz 💨', ru: 'Активный всплеск 💨', zh: '活跃迸发 💨', tr: 'Aktif parlama 💨', fa: 'در اوج فعالیت 💨' },
-  top_section_desc: { ar: 'أسرع الجزيئات طيراناً (Monoterpenes) · أول ما يشم عند الرش (0 - 15 دقيقة)', en: 'Fastest volatilization (Monoterpenes) · First impression upon spraying (0 - 15m)', fr: 'Volatilisation la plus rapide (monoterpènes) · première impression (0-15 min)', es: 'Volatilización más rápida (monoterpenos) · primera impresión (0-15m)', it: 'Volatilizzazione più rapida (monoterpeni) · prima impressione (0-15m)', de: 'Schnellste Verdunstung (Monoterpene) · erster Eindruck (0-15 Min.)', ru: 'Самое быстрое испарение (монотерпены) · первое впечатление (0-15 мин)', zh: '最快挥发（单萜烯）· 喷洒后的第一印象（0-15分钟）', tr: 'En hızlı uçuculuk (monoterpenler) · ilk izlenim (0-15 dk)', fa: 'سریع‌ترین تبخیر (مونوترپن‌ها) · اولین برداشت (۰-۱۵ دقیقه)' },
-  heart_active_badge: { ar: 'في ذروة الفوحان 🌸', en: 'Peak Heart Bloom 🌸', fr: 'Pic du cœur 🌸', es: 'Plenitud del corazón 🌸', it: 'Apice del cuore 🌸', de: 'Höhepunkt des Herzens 🌸', ru: 'Пик сердечных нот 🌸', zh: '中调盛放 🌸', tr: 'Kalbin zirvesi 🌸', fa: 'اوج شکوفایی قلب 🌸' },
-  heart_section_desc: { ar: 'الزهور والتوابل والفواكه · الرائحة السائدة التي يلاحظها الجميع (2 - 6 ساعات)', en: 'Florals, spices, and aromatics · Signature heart perceived by everyone (2 - 6h)', fr: 'Fleurs, épices et fruits · cœur caractéristique perçu par tous (2-6 h)', es: 'Flores, especias y frutas · corazón característico que todos perciben (2-6h)', it: 'Fiori, spezie e frutti · cuore caratteristico percepito da tutti (2-6h)', de: 'Blüten, Gewürze und Früchte · markantes Herz, das alle wahrnehmen (2-6 Std.)', ru: 'Цветы, специи и фрукты · фирменное сердце, которое слышат все (2-6 ч)', zh: '花香、香料与果香 · 人人可感的标志性中调（2-6小时）', tr: 'Çiçek, baharat ve meyveler · herkesin algıladığı imza kalp (2-6 sa)', fa: 'گل، ادویه و میوه · قلب شاخصی که همه حس می‌کنند (۲-۶ ساعت)' },
-  base_active_badge: { ar: 'رسو وثبات أسطوري ⚓', en: 'Deep Anchorage ⚓', fr: 'Ancrage profond ⚓', es: 'Anclaje profundo ⚓', it: 'Ancoraggio profondo ⚓', de: 'Tiefe Verankerung ⚓', ru: 'Глубокая якорная стоянка ⚓', zh: '深沉锚定 ⚓', tr: 'Derin sabitlenme ⚓', fa: 'لنگراندازی عمیق ⚓' },
-  base_section_desc: { ar: 'أثقل الجزيئات (Macrocyclics) · أساس التثبيت والفوحان الحميم (6 - 24+ ساعة)', en: 'Heavy high-boiling macrocyclics · Deep foundation & intimate trail (6 - 24h+)', fr: 'Macrocycles lourds · fond profond et sillage intime (6-24 h+)', es: 'Macrociclos pesados · fondo profundo y estela íntima (6-24h+)', it: 'Macrocicli pesanti · fondo profondo e scia intima (6-24h+)', de: 'Schwere Makrozyklen · tiefe Basis & intime Spur (6-24 Std.+)', ru: 'Тяжёлые макроциклы · глубокая база и интимный шлейф (6-24 ч+)', zh: '大环分子 · 深邃基底与贴肤余韵（6-24+小时）', tr: 'Ağır makrosiklikler · derin taban ve ten yakını iz (6-24+ sa)', fa: 'ماکروسیکل‌های سنگین · پایه عمیق و رد صمیمی (۶-۲۴+ ساعت)' },
+  base_notes_desc: { ar: 'تصنيف القاعدة الذي أدخله المستخدم', en: 'User-assigned base tier', fr: 'Catégorie de fond saisie', es: 'Categoría de fondo ingresada', it: 'Categoria di fondo inserita', de: 'Eingegebene Basisnoten-Kategorie', ru: 'Введённая категория базовых нот', zh: '用户指定的后调类别', tr: 'Girilen dip nota kategorisi', fa: 'ردهٔ پایانی واردشده' },
+  top_active_badge: { ar: 'عرض توضيحي لطبقة القمة', en: 'Illustrative top-tier view', fr: 'Vue indicative de la catégorie de tête', es: 'Vista ilustrativa de la categoría de salida', it: 'Vista illustrativa della categoria di testa', de: 'Illustrative Kopfnoten-Ansicht', ru: 'Иллюстративное отображение верхних нот', zh: '前调类别示意', tr: 'Üst nota kategorisinin gösterimi', fa: 'نمای نمایشی ردهٔ آغازین' },
+  top_section_desc: { ar: 'تصنيف قمة مُدخل؛ لا تتوفر بيانات تطاير أو توقيت خاصة بالمادة', en: 'Entered top tier; ingredient-specific volatility and timing data are unavailable', fr: 'Catégorie de tête saisie ; aucune donnée de volatilité ou de durée propre à la matière', es: 'Categoría de salida ingresada; no hay datos de volatilidad ni tiempo del ingrediente', it: 'Categoria di testa inserita; mancano dati specifici su volatilità e tempi', de: 'Eingegebene Kopfnoten-Kategorie; keine materialspezifischen Flüchtigkeits- oder Zeitdaten', ru: 'Введённая категория верхних нот; данных о летучести и времени для материала нет', zh: '输入的前调类别；没有原料专属的挥发性或时间数据', tr: 'Girilen üst nota kategorisi; malzemeye özgü uçuculuk ve süre verisi yok', fa: 'ردهٔ آغازین واردشده؛ دادهٔ اختصاصیِ فرّاریت یا زمان در دسترس نیست' },
+  heart_active_badge: { ar: 'عرض توضيحي لطبقة القلب', en: 'Illustrative heart-tier view', fr: 'Vue indicative de la catégorie de cœur', es: 'Vista ilustrativa de la categoría de corazón', it: 'Vista illustrativa della categoria di cuore', de: 'Illustrative Herznoten-Ansicht', ru: 'Иллюстративное отображение нот сердца', zh: '中调类别示意', tr: 'Kalp nota kategorisinin gösterimi', fa: 'نمای نمایشی ردهٔ میانی' },
+  heart_section_desc: { ar: 'تصنيف قلب مُدخل؛ لا تتوفر بيانات تطاير أو توقيت خاصة بالمادة', en: 'Entered heart tier; ingredient-specific volatility and timing data are unavailable', fr: 'Catégorie de cœur saisie ; aucune donnée de volatilité ou de durée propre à la matière', es: 'Categoría de corazón ingresada; no hay datos de volatilidad ni tiempo del ingrediente', it: 'Categoria di cuore inserita; mancano dati specifici su volatilità e tempi', de: 'Eingegebene Herznoten-Kategorie; keine materialspezifischen Flüchtigkeits- oder Zeitdaten', ru: 'Введённая категория нот сердца; данных о летучести и времени для материала нет', zh: '输入的中调类别；没有原料专属的挥发性或时间数据', tr: 'Girilen kalp nota kategorisi; malzemeye özgü uçuculuk ve süre verisi yok', fa: 'ردهٔ میانی واردشده؛ دادهٔ اختصاصیِ فرّاریت یا زمان در دسترس نیست' },
+  base_active_badge: { ar: 'عرض توضيحي لطبقة القاعدة', en: 'Illustrative base-tier view', fr: 'Vue indicative de la catégorie de fond', es: 'Vista ilustrativa de la categoría de fondo', it: 'Vista illustrativa della categoria di fondo', de: 'Illustrative Basisnoten-Ansicht', ru: 'Иллюстративное отображение базовых нот', zh: '后调类别示意', tr: 'Dip nota kategorisinin gösterimi', fa: 'نمای نمایشی ردهٔ پایانی' },
+  base_section_desc: { ar: 'تصنيف قاعدة مُدخل؛ لا تتوفر بيانات ثبات خاصة بالمادة أو التركيبة', en: 'Entered base tier; ingredient- and formula-specific longevity data are unavailable', fr: 'Catégorie de fond saisie ; aucune donnée de tenue propre à la matière ou à la formule', es: 'Categoría de fondo ingresada; no hay datos de duración del ingrediente o fórmula', it: 'Categoria di fondo inserita; mancano dati di durata specifici per materiale e formula', de: 'Eingegebene Basisnoten-Kategorie; keine materialspezifischen Haltbarkeitsdaten', ru: 'Введённая категория базовых нот; данных о стойкости материала или формулы нет', zh: '输入的后调类别；没有原料或配方专属的持久度数据', tr: 'Girilen dip nota kategorisi; malzeme veya formüle özgü kalıcılık verisi yok', fa: 'ردهٔ پایانی واردشده؛ دادهٔ ماندگاری ویژهٔ ماده یا فرمول در دسترس نیست' },
   no_top: { ar: 'لم يتم إدراج نوتات قمة بعد.', en: 'No top notes added yet.', fr: 'Aucune note de tête ajoutée.', es: 'Aún no hay notas de salida.', it: 'Nessuna nota di testa aggiunta.', de: 'Noch keine Kopfnoten hinzugefügt.', ru: 'Верхние ноты ещё не добавлены.', zh: '尚未添加前调香材。', tr: 'Henüz üst nota eklenmedi.', fa: 'هنوز نت ابتدایی اضافه نشده است.' },
   no_heart: { ar: 'لم يتم إدراج نوتات قلب بعد.', en: 'No heart notes added yet.', fr: 'Aucune note de cœur ajoutée.', es: 'Aún no hay notas de corazón.', it: 'Nessuna nota di cuore aggiunta.', de: 'Noch keine Herznoten hinzugefügt.', ru: 'Ноты сердца ещё не добавлены.', zh: '尚未添加中调香材。', tr: 'Henüz kalp notası eklenmedi.', fa: 'هنوز نت میانی اضافه نشده است.' },
   no_base: { ar: 'لم يتم إدراج نوتات قاعدة بعد.', en: 'No base notes added yet.', fr: 'Aucune note de fond ajoutée.', es: 'Aún no hay notas de fondo.', it: 'Nessuna nota di fondo aggiunta.', de: 'Noch keine Basisnoten hinzugefügt.', ru: 'Базовые ноты ещё не добавлены.', zh: '尚未添加后调香材。', tr: 'Henüz dip notası eklenmedi.', fa: 'هنوز نت پایه اضافه نشده است.' },
-  lifespan_tpl: { ar: 'مدة التبخر: {v}', en: 'Lifespan: {v}', fr: 'Durée de vie : {v}', es: 'Duración: {v}', it: 'Durata: {v}', de: 'Lebensdauer: {v}', ru: 'Время жизни: {v}', zh: '存续时间：{v}', tr: 'Yaşam süresi: {v}', fa: 'مدت تبخیر: {v}' },
-  tenacity_tpl: { ar: 'مدة الثبات: {v}', en: 'Tenacity: {v}', fr: 'Tenacité : {v}', es: 'Tenacidad: {v}', it: 'Tenacia: {v}', de: 'Haftfestigkeit: {v}', ru: 'Стойкость: {v}', zh: '持久时间：{v}', tr: 'Kalıcılık: {v}', fa: 'مدت ماندگاری: {v}' },
-  presence_tpl: { ar: 'حالة النوتة عند ({m}د):', en: 'Presence at ({m}m):', fr: 'Présence à ({m} min) :', es: 'Presencia a los ({m}m):', it: 'Presenza a ({m}m):', de: 'Präsenz bei ({m} Min.):', ru: 'Присутствие на ({m} мин):', zh: '在 {m} 分钟时的状态：', tr: '({m} dk) durumundaki varlık:', fa: 'حالت نت در ({m} دقیقه):' },
-  active_tpl: { ar: 'النشاط الشمي: {v}%', en: 'Active: {v}%', fr: 'Actif : {v} %', es: 'Activo: {v}%', it: 'Attivo: {v}%', de: 'Aktiv: {v} %', ru: 'Активность: {v}%', zh: '活跃度：{v}%', tr: 'Aktif: %{v}', fa: 'فعالیت بویایی: {v}٪' },
-  evaporated_tpl: { ar: 'المتبخر: {v}%', en: 'Evaporated: {v}%', fr: 'Évaporé : {v} %', es: 'Evaporado: {v}%', it: 'Evaporato: {v}%', de: 'Verdunstet: {v} %', ru: 'Испарилось: {v}%', zh: '已挥发：{v}%', tr: 'Buharlaşan: %{v}', fa: 'تبخیرشده: {v}٪' },
-  scenario_lbl: { ar: 'السيناريو التخيلي: ماذا يحدث بعد رش العطر؟', en: 'Virtual Scenario: What happens after spraying?', fr: 'Scénario virtuel : que se passe-t-il après la pulvérisation ?', es: 'Escenario virtual: ¿qué ocurre tras pulverizar?', it: 'Scenario virtuale: cosa accade dopo lo spray?', de: 'Virtuelles Szenario: Was passiert nach dem Sprühen?', ru: 'Виртуальный сценарий: что происходит после распыления?', zh: '虚拟情景：喷洒后会发生什么？', tr: 'Sanal senaryo: püskürtmeden sonra ne olur?', fa: 'سناریوی مجازی: پس از اسپری چه می‌گذرد؟' },
-  scenario_desc: { ar: 'محاكاة حسية لرحلة تبخر الجزيئات وتناوب النوتات وتفاعلها مع كيمياء البشرة.', en: 'Sensory simulation of molecular evaporation, olfactory succession, and skin chemistry interaction.', fr: 'Simulation sensorielle de l’évaporation, de la succession des notes et de la chimie de la peau.', es: 'Simulación sensorial de la evaporación, la sucesión de notas y la química de la piel.', it: 'Simulazione sensoriale dell’evaporazione, della successione delle note e della chimica della pelle.', de: 'Sinnliche Simulation von Verdunstung, Notenwechsel und Hautchemie.', ru: 'Сенсорная симуляция испарения, смены нот и химии кожи.', zh: '分子挥发、香调更迭与肌肤化学反应的感官模拟。', tr: 'Buharlaşma, nota değişimi ve cilt kimyasının duyusal simülasyonu.', fa: 'شبیه‌سازی حسی تبخیر مولکول‌ها، جانشینی نت‌ها و برهم‌کنش شیمیایی پوست.' },
+  lifespan_tpl: { ar: 'تلميح تصنيفي توضيحي: {v}', en: 'Illustrative tier hint: {v}', fr: 'Repère indicatif par catégorie : {v}', es: 'Indicación ilustrativa por categoría: {v}', it: 'Indicazione illustrativa per categoria: {v}', de: 'Illustrativer Kategorienhinweis: {v}', ru: 'Иллюстративная подсказка категории: {v}', zh: '类别示意提示：{v}', tr: 'Kategoriye dayalı görsel ipucu: {v}', fa: 'راهنمای نمایشی دسته‌بندی: {v}' },
+  tenacity_tpl: { ar: 'تلميح تصنيفي توضيحي: {v}', en: 'Illustrative tier hint: {v}', fr: 'Repère indicatif par catégorie : {v}', es: 'Indicación ilustrativa por categoría: {v}', it: 'Indicazione illustrativa per categoria: {v}', de: 'Illustrativer Kategorienhinweis: {v}', ru: 'Иллюстративная подсказка категории: {v}', zh: '类别示意提示：{v}', tr: 'Kategoriye dayalı görsel ipucu: {v}', fa: 'راهنمای نمایشی دسته‌بندی: {v}' },
+  presence_tpl: { ar: 'مؤشر النموذج عند ({m}د):', en: 'Model index at ({m}m):', fr: 'Indice du modèle à ({m} min) :', es: 'Índice del modelo a los ({m} min):', it: 'Indice del modello a ({m} min):', de: 'Modellindex bei ({m} Min.):', ru: 'Индекс модели на отметке ({m} мин):', zh: '模型在第 {m} 分钟的指数：', tr: 'Model indeksi ({m} dk):', fa: 'شاخص مدل در ({m} دقیقه):' },
+  active_tpl: { ar: 'مؤشر النشاط النسبي: {v}/100', en: 'Relative activity index: {v}/100', fr: 'Indice d’activité relatif : {v}/100', es: 'Índice de actividad relativo: {v}/100', it: 'Indice di attività relativo: {v}/100', de: 'Relativer Aktivitätsindex: {v}/100', ru: 'Относительный индекс активности: {v}/100', zh: '相对活跃指数：{v}/100', tr: 'Göreli etkinlik indeksi: {v}/100', fa: 'شاخص فعالیت نسبی: {v}/100' },
+  evaporated_tpl: { ar: 'مؤشر النموذج المكمل: {v}/100', en: 'Complementary model index: {v}/100', fr: 'Indice complémentaire du modèle : {v}/100', es: 'Índice complementario del modelo: {v}/100', it: 'Indice complementare del modello: {v}/100', de: 'Ergänzender Modellindex: {v}/100', ru: 'Дополнительный индекс модели: {v}/100', zh: '模型补充指数：{v}/100', tr: 'Tamamlayıcı model indeksi: {v}/100', fa: 'شاخص مکمل مدل: {v}/100' },
+  scenario_lbl: { ar: 'عرض توضيحي للطبقات العطرية', en: 'Illustrative note-tier display', fr: 'Affichage indicatif des catégories de notes', es: 'Vista ilustrativa de las categorías olfativas', it: 'Visualizzazione illustrativa delle categorie di note', de: 'Illustrative Darstellung der Duftkategorien', ru: 'Иллюстративное отображение категорий нот', zh: '香调类别示意展示', tr: 'Nota kategorilerinin gösterim amaçlı sunumu', fa: 'نمایش نمایشی رده‌های نت' },
+  scenario_desc: { ar: 'عرض عام يعتمد على تصنيفات الطبقات المدخلة؛ لا يتنبأ بالسلوك الكيميائي أو الرائحة أو تفاعل الجلد.', en: 'Generic display based on entered tiers; it does not predict chemistry, scent, or skin interactions.', fr: 'Affichage générique fondé sur les catégories saisies ; il ne prédit ni la chimie, ni l’odeur, ni les interactions avec la peau.', es: 'Vista genérica basada en las categorías ingresadas; no predice química, aroma ni interacciones con la piel.', it: 'Visualizzazione generica basata sulle categorie inserite; non prevede chimica, odore o interazioni con la pelle.', de: 'Allgemeine Darstellung anhand der eingegebenen Kategorien; keine Vorhersage von Chemie, Duft oder Hautinteraktionen.', ru: 'Общее отображение по введённым категориям; не предсказывает химию, запах или взаимодействие с кожей.', zh: '基于输入类别的通用展示；不预测化学行为、气味或皮肤相互作用。', tr: 'Girilen kategorilere dayalı genel gösterimdir; kimyayı, kokuyu veya cilt etkileşimini tahmin etmez.', fa: 'نمایی کلی بر اساس رده‌های واردشده است؛ شیمی، بو یا واکنش پوست را پیش‌بینی نمی‌کند.' },
   mins_tpl: { ar: '{m} دقيقة', en: '{m} mins', fr: '{m} min', es: '{m} min', it: '{m} min', de: '{m} Min.', ru: '{m} мин', zh: '{m} 分钟', tr: '{m} dk', fa: '{m} دقیقه' },
   hours_mins_tpl: { ar: '{h} ساعة و {m} د', en: '{h}h {m}m', fr: '{h} h {m} min', es: '{h}h {m}m', it: '{h}h {m}m', de: '{h} Std. {m} Min.', ru: '{h} ч {m} мин', zh: '{h}小时{m}分', tr: '{h} sa {m} dk', fa: '{h} ساعت و {m} دقیقه' },
   timeline_lbl: { ar: 'المؤقت الزمني للمحاكاة:', en: 'Simulation Timeline:', fr: 'Chronologie de la simulation :', es: 'Línea de tiempo:', it: 'Sequenza temporale:', de: 'Simulationszeitleiste:', ru: 'Таймлайн симуляции:', zh: '模拟时间轴：', tr: 'Simülasyon zaman çizelgesi:', fa: 'خط زمانی شبیه‌سازی:' },
@@ -233,25 +115,27 @@ Piramit dağılımı:
   reset_tooltip: { ar: 'إعادة للبداية', en: 'Reset to start', fr: 'Recommencer', es: 'Reiniciar', it: 'Riavvia', de: 'Zum Start zurücksetzen', ru: 'Сброс к началу', zh: '重置到起点', tr: 'Başa dön', fa: 'بازگشت به شروع' },
   spray_word: { ar: 'الرش', en: 'Spray', fr: 'Pulvérisation', es: 'Pulverización', it: 'Spray', de: 'Sprühen', ru: 'Распыление', zh: '喷洒', tr: 'Püskürtme', fa: 'اسپری' },
   elapsed_tpl: { ar: 'الوقت الفعلي: {t}', en: 'Elapsed: {t}', fr: 'Écoulé : {t}', es: 'Transcurrido: {t}', it: 'Trascorso: {t}', de: 'Vergangen: {t}', ru: 'Прошло: {t}', zh: '已进行：{t}', tr: 'Geçen: {t}', fa: 'زمان سپری‌شده: {t}' },
-  phase_lbl: { ar: 'المرحلة: ', en: 'Phase: ', fr: 'Phase : ', es: 'Fase: ', it: 'Fase: ', de: 'Phase: ', ru: 'Фаза: ', zh: '阶段：', tr: 'Faz: ', fa: 'مرحله: ' },
-  phase_top: { ar: 'القمة', en: 'Top Notes', fr: 'Notes de tête', es: 'Notas de salida', it: 'Note di testa', de: 'Kopfnoten', ru: 'Верхние ноты', zh: '前调', tr: 'Üst notalar', fa: 'نت‌های ابتدایی' },
-  phase_heart: { ar: 'القلب', en: 'Heart Notes', fr: 'Notes de cœur', es: 'Notas de corazón', it: 'Note di cuore', de: 'Herznoten', ru: 'Ноты сердца', zh: '中调', tr: 'Kalp notaları', fa: 'نت‌های میانی' },
-  phase_base: { ar: 'القاعدة والجفاف', en: 'Base & Drydown', fr: 'Fond et séchage', es: 'Fondo y secado', it: 'Fondo e asciugatura', de: 'Basis & Abtrocknen', ru: 'База и высыхание', zh: '后调与收干', tr: 'Dip ve kuruma', fa: 'پایه و خشک‌شدن' },
-  sillage_metric_lbl: { ar: 'مؤشر الفوحان والانتشار (Sillage):', en: 'Sillage & Projection Metric:', fr: 'Indicateur de sillage :', es: 'Métrica de estela:', it: 'Metrica della scia:', de: 'Sillage-Kennzahl:', ru: 'Показатель шлейфа:', zh: '扩散力指标：', tr: 'İz ve yayılım göstergesi:', fa: 'شاخص انتشار:' },
-  skin_tpl: { ar: 'الأثر على الجلد: {v}% متبقٍ', en: 'Skin adhesion: {v}% remaining', fr: 'Adhésion cutanée : {v} % restant', es: 'Adhesión cutánea: {v}% restante', it: 'Adesione cutanea: {v}% rimanente', de: 'Haftung auf der Haut: {v} % verbleibend', ru: 'Сцепление с кожей: осталось {v}%', zh: '肌肤附着：剩余 {v}%', tr: 'Cilt tutunması: %{v} kaldı', fa: 'چسبندگی به پوست: {v}٪ باقی' },
-  radar_lbl: { ar: 'رادار ومحيط انتشار الرائحة (Scent Aura Radar)', en: 'Scent Sillage Aura Radar', fr: 'Radar d’aura du sillage', es: 'Radar del aura de estela', it: 'Radar dell’aura della scia', de: 'Duft-Aura-Radar', ru: 'Радар ауры шлейфа', zh: '香气光晕雷达', tr: 'Koku aurası radarı', fa: 'رادار هاله رایحه' },
-  radius_3: { ar: 'محيط الفوحان: ~3.0 أمتار', en: 'Projection Radius: ~3.0 meters', fr: 'Rayon de sillage : ~3,0 m', es: 'Radio de proyección: ~3,0 m', it: 'Raggio di proiezione: ~3,0 m', de: 'Projektionsradius: ~3,0 m', ru: 'Радиус шлейфа: ~3,0 м', zh: '扩散半径：约 3.0 米', tr: 'Yayılım yarıçapı: ~3,0 m', fa: 'شعاع انتشار: ~۳.۰ متر' },
-  radius_2: { ar: 'محيط الفوحان: ~2.0 أمتار', en: 'Projection Radius: ~2.0 meters', fr: 'Rayon de sillage : ~2,0 m', es: 'Radio de proyección: ~2,0 m', it: 'Raggio di proiezione: ~2,0 m', de: 'Projektionsradius: ~2,0 m', ru: 'Радиус шлейфа: ~2,0 м', zh: '扩散半径：约 2.0 米', tr: 'Yayılım yarıçapı: ~2,0 m', fa: 'شعاع انتشار: ~۲.۰ متر' },
-  radius_12: { ar: 'محيط الفوحان: ~1.2 أمتار', en: 'Projection Radius: ~1.2 meters', fr: 'Rayon de sillage : ~1,2 m', es: 'Radio de proyección: ~1,2 m', it: 'Raggio di proiezione: ~1,2 m', de: 'Projektionsradius: ~1,2 m', ru: 'Радиус шлейфа: ~1,2 м', zh: '扩散半径：约 1.2 米', tr: 'Yayılım yarıçapı: ~1,2 m', fa: 'شعاع انتشار: ~۱.۲ متر' },
-  radius_05: { ar: 'محيط الفوحان: ~0.5 متر', en: 'Projection Radius: ~0.5 meter', fr: 'Rayon de sillage : ~0,5 m', es: 'Radio de proyección: ~0,5 m', it: 'Raggio di proiezione: ~0,5 m', de: 'Projektionsradius: ~0,5 m', ru: 'Радиус шлейфа: ~0,5 м', zh: '扩散半径：约 0.5 米', tr: 'Yayılım yarıçapı: ~0,5 m', fa: 'شعاع انتشار: ~۰.۵ متر' },
-  skin_close: { ar: 'ملاصق للبشرة (~0.1 م)', en: 'Skin-Close (~0.1m)', fr: 'Près de la peau (~0,1 m)', es: 'Junto a la piel (~0,1 m)', it: 'Vicino alla pelle (~0,1 m)', de: 'Hautnah (~0,1 m)', ru: 'У самой кожи (~0,1 м)', zh: '贴肤（约 0.1 米）', tr: 'Cilt yakını (~0,1 m)', fa: 'چسبیده به پوست (~۰.۱ متر)' },
-  burst: { ar: 'انفجاري', en: 'Burst', fr: 'Explosif', es: 'Explosivo', it: 'Esplosivo', de: 'Explosiv', ru: 'Взрывной', zh: '爆发', tr: 'Patlayıcı', fa: 'انفجاری' },
-  wide: { ar: 'واسع', en: 'Wide', fr: 'Large', es: 'Amplio', it: 'Ampio', de: 'Weit', ru: 'Широкий', zh: '宽广', tr: 'Geniş', fa: 'گسترده' },
-  intimate: { ar: 'حميمي', en: 'Intimate', fr: 'Intime', es: 'Íntimo', it: 'Intimo', de: 'Intim', ru: 'Интимный', zh: '贴身', tr: 'Samimi', fa: 'صمیمی' },
-  skin: { ar: 'ملاصق', en: 'Skin', fr: 'Peau', es: 'Piel', it: 'Pelle', de: 'Haut', ru: 'Кожа', zh: '贴肤', tr: 'Cilt', fa: 'چسبیده' },
-  chemistry_lbl: { ar: 'ماذا يحدث كيميائياً وفي الأجواء؟', en: 'What happens chemically & in the air?', fr: 'Que se passe-t-il chimiquement ?', es: '¿Qué ocurre químicamente?', it: 'Cosa accade chimicamente?', de: 'Was geschieht chemisch?', ru: 'Что происходит химически?', zh: '化学层面发生了什么？', tr: 'Kimyasal olarak ne oluyor?', fa: 'از نظر شیمیایی چه می‌گذرد؟' },
-  perception_lbl: { ar: 'الانطباع الشمي للمحيطين بك (ما يشمه الأنف الآن):', en: 'Olfactory Perception (What observers perceive):', fr: 'Perception olfactive (ce que les autres sentent) :', es: 'Percepción olfativa (lo que otros perciben):', it: 'Percezione olfattiva (ciò che gli altri avvertono):', de: 'Olfaktorische Wahrnehmung (was andere riechen):', ru: 'Восприятие окружающих (что чувствуют носы):', zh: '嗅觉印象（旁人此刻所闻）：', tr: 'Koku algısı (etrafındakilerin duyduğu):', fa: 'ادراک بویایی اطرافیان (آنچه بینی‌ها اکنون می‌بوید):' },
-  advice_lbl: { ar: 'نصيحة العطار لهذه المرحلة:', en: 'Master Perfumer Advice for this phase:', fr: 'Conseil du parfumeur pour cette phase :', es: 'Consejo del perfumista para esta fase:', it: 'Consiglio del profumiere per questa fase:', de: 'Parfümeurrat für diese Phase:', ru: 'Совет парфюмера для этой фазы:', zh: '此阶段的调香师建议：', tr: 'Bu faz için usta parfümör tavsiyesi:', fa: 'توصیه عطرساز برای این مرحله:' },
+  phase_lbl: { ar: 'الفئة المعروضة: ', en: 'Displayed tier: ', fr: 'Catégorie affichée : ', es: 'Categoría mostrada: ', it: 'Categoria visualizzata: ', de: 'Angezeigte Kategorie: ', ru: 'Показанная категория: ', zh: '显示类别：', tr: 'Gösterilen kategori: ', fa: 'ردهٔ نمایشی: ' },
+  phase_top: { ar: 'طبقة القمة', en: 'Top tier', fr: 'Catégorie de tête', es: 'Categoría de salida', it: 'Categoria di testa', de: 'Kopfnoten-Kategorie', ru: 'Категория верхних нот', zh: '前调类别', tr: 'Üst nota kategorisi', fa: 'ردهٔ آغازین' },
+  phase_heart: { ar: 'طبقة القلب', en: 'Heart tier', fr: 'Catégorie de cœur', es: 'Categoría de corazón', it: 'Categoria di cuore', de: 'Herznoten-Kategorie', ru: 'Категория нот сердца', zh: '中调类别', tr: 'Kalp nota kategorisi', fa: 'ردهٔ میانی' },
+  phase_heart_base: { ar: 'طبقتا القلب والقاعدة', en: 'Heart and base tiers', fr: 'Catégories de cœur et de fond', es: 'Categorías de corazón y fondo', it: 'Categorie di cuore e fondo', de: 'Herz- und Basisnoten-Kategorien', ru: 'Категории нот сердца и базы', zh: '中调与后调类别', tr: 'Kalp ve dip nota kategorileri', fa: 'رده‌های میانی و پایانی' },
+  phase_base: { ar: 'طبقة القاعدة', en: 'Base tier', fr: 'Catégorie de fond', es: 'Categoría de fondo', it: 'Categoria di fondo', de: 'Basisnoten-Kategorie', ru: 'Категория базовых нот', zh: '后调类别', tr: 'Dip nota kategorisi', fa: 'ردهٔ پایانی' },
+  projection_metric_lbl: { ar: 'مؤشر عرض نسبي عام للانتشار؛ توضيحي وغير مقاس:', en: 'Generic relative projection display index; illustrative, not measured:', fr: 'Indice visuel relatif générique de projection ; indicatif et non mesuré :', es: 'Índice visual relativo genérico de proyección; ilustrativo, no medido:', it: 'Indice visivo relativo generico di proiezione; illustrativo, non misurato:', de: 'Allgemeiner relativer Projektionsindex; illustrativ, nicht gemessen:', ru: 'Общий относительный визуальный индекс шлейфа; иллюстративный, не измерен:', zh: '通用相对扩散视觉指数；仅为示意，非实测：', tr: 'Genel göreli yayılım görsel indeksi; gösterim amaçlıdır, ölçülmemiştir:', fa: 'شاخص بصری نسبیِ عمومی برای انتشار؛ نمایشی و اندازه\u200cگیری\u200cنشده:' },
+  model_disclaimer: { ar: 'هذا عرض توضيحي بافتراضات عامة غير معايرة؛ لا يتنبأ بأداء مادي ولا يمثل قياسات مخبرية.', en: 'Illustrative display based on generic, uncalibrated assumptions; it is not a physical-performance prediction or laboratory measurement.', fr: 'Affichage indicatif fondé sur des hypothèses génériques non calibrées ; il ne prédit pas une performance physique et ne constitue pas une mesure de laboratoire.', es: 'Vista ilustrativa basada en supuestos genéricos no calibrados; no predice el rendimiento físico ni constituye una medición de laboratorio.', it: 'Visualizzazione indicativa basata su ipotesi generiche non calibrate; non prevede prestazioni fisiche né costituisce una misurazione di laboratorio.', de: 'Illustrative Darstellung auf Basis allgemeiner, nicht kalibrierter Annahmen; keine Vorhersage physischer Leistung und keine Labormessung.', ru: 'Иллюстративное отображение на основе общих некалиброванных допущений; не прогноз физического действия и не лабораторное измерение.', zh: '基于通用未校准假设的示意展示；不预测实际物理表现，也不是实验室测量。', tr: 'Genel ve kalibre edilmemiş varsayımlara dayalı gösterimdir; fiziksel performans tahmini veya laboratuvar ölçümü değildir.', fa: 'نمایشی بر پایهٔ فرض\u200cهای عمومی و کالیبره\u200cنشده است؛ پیش\u200cبینی عملکرد فیزیکی یا اندازه\u200cگیری آزمایشگاهی نیست.' },
+  skin_tpl: { ar: 'مؤشر عرض سطحي توضيحي: {v}/100 (غير مقاس)', en: 'Illustrative surface index: {v}/100 (not measured)', fr: 'Indice de surface indicatif : {v}/100 (non mesuré)', es: 'Índice superficial ilustrativo: {v}/100 (no medido)', it: 'Indice superficiale illustrativo: {v}/100 (non misurato)', de: 'Illustrativer Oberflächenindex: {v}/100 (nicht gemessen)', ru: 'Иллюстративный индекс поверхности: {v}/100 (не измерен)', zh: '表面示意指数：{v}/100（非实测）', tr: 'Gösterim amaçlı yüzey indeksi: {v}/100 (ölçülmemiştir)', fa: 'شاخص نمایشی سطح: {v}/100 (اندازه‌گیری‌نشده)' },
+  radar_lbl: { ar: 'تصور بصري نسبي للانتشار — ليس نصف قطر مقاساً', en: 'Relative projection visualization — not a measured radius', fr: 'Visualisation relative de la projection — aucun rayon mesuré', es: 'Visualización relativa de proyección — no es un radio medido', it: 'Visualizzazione relativa della proiezione — non è un raggio misurato', de: 'Relative Projektionsdarstellung — kein gemessener Radius', ru: 'Относительная визуализация шлейфа — радиус не измерен', zh: '相对扩散示意图 — 非实测半径', tr: 'Göreli yayılım görselleştirmesi — ölçülmüş yarıçap değildir', fa: 'نمایش نسبی انتشار — شعاع اندازه‌گیری‌شده نیست' },
+  radius_3: { ar: 'مستوى عرض نسبي أعلى', en: 'Higher relative display level', fr: 'Niveau visuel relatif élevé', es: 'Nivel visual relativo alto', it: 'Livello visivo relativo alto', de: 'Hoher relativer Anzeigewert', ru: 'Высокий относительный уровень отображения', zh: '较高的相对显示级别', tr: 'Daha yüksek göreli gösterim düzeyi', fa: 'سطح نمایشی نسبی بالاتر' },
+  radius_2: { ar: 'مستوى عرض نسبي متوسط', en: 'Moderate relative display level', fr: 'Niveau visuel relatif modéré', es: 'Nivel visual relativo moderado', it: 'Livello visivo relativo moderato', de: 'Mittlerer relativer Anzeigewert', ru: 'Умеренный относительный уровень отображения', zh: '中等相对显示级别', tr: 'Orta göreli gösterim düzeyi', fa: 'سطح نمایشی نسبی متوسط' },
+  radius_12: { ar: 'مستوى عرض نسبي أقل', en: 'Lower relative display level', fr: 'Niveau visuel relatif plus faible', es: 'Nivel visual relativo más bajo', it: 'Livello visivo relativo inferiore', de: 'Niedrigerer relativer Anzeigewert', ru: 'Более низкий относительный уровень отображения', zh: '较低的相对显示级别', tr: 'Daha düşük göreli gösterim düzeyi', fa: 'سطح نمایشی نسبی پایین‌تر' },
+  radius_05: { ar: 'مستوى عرض نسبي منخفض', en: 'Low relative display level', fr: 'Niveau visuel relatif faible', es: 'Nivel visual relativo bajo', it: 'Livello visivo relativo basso', de: 'Niedriger relativer Anzeigewert', ru: 'Низкий относительный уровень отображения', zh: '较低相对显示级别', tr: 'Düşük göreli gösterim düzeyi', fa: 'سطح نمایشی نسبی پایین' },
+  skin_close: { ar: 'مستوى عرض نسبي منخفض جداً', en: 'Very low relative display level', fr: 'Niveau visuel relatif très faible', es: 'Nivel visual relativo muy bajo', it: 'Livello visivo relativo molto basso', de: 'Sehr niedriger relativer Anzeigewert', ru: 'Очень низкий относительный уровень отображения', zh: '很低的相对显示级别', tr: 'Çok düşük göreli gösterim düzeyi', fa: 'سطح نمایشی نسبی بسیار پایین' },
+  burst: { ar: 'مؤشر بصري أعلى', en: 'Higher visual index', fr: 'Indice visuel plus élevé', es: 'Índice visual más alto', it: 'Indice visivo più alto', de: 'Höherer visueller Index', ru: 'Более высокий визуальный индекс', zh: '较高视觉指数', tr: 'Daha yüksek görsel indeks', fa: 'شاخص بصری بالاتر' },
+  wide: { ar: 'مؤشر بصري متوسط', en: 'Moderate visual index', fr: 'Indice visuel modéré', es: 'Índice visual moderado', it: 'Indice visivo moderato', de: 'Mittlerer visueller Index', ru: 'Умеренный визуальный индекс', zh: '中等视觉指数', tr: 'Orta görsel indeks', fa: 'شاخص بصری متوسط' },
+  intimate: { ar: 'مؤشر بصري أقل', en: 'Lower visual index', fr: 'Indice visuel plus faible', es: 'Índice visual más bajo', it: 'Indice visivo inferiore', de: 'Niedrigerer visueller Index', ru: 'Более низкий визуальный индекс', zh: '较低视觉指数', tr: 'Daha düşük görsel indeks', fa: 'شاخص بصری پایین‌تر' },
+  skin: { ar: 'مؤشر بصري منخفض جداً', en: 'Very low visual index', fr: 'Indice visuel très faible', es: 'Índice visual muy bajo', it: 'Indice visivo molto basso', de: 'Sehr niedriger visueller Index', ru: 'Очень низкий визуальный индекс', zh: '很低视觉指数', tr: 'Çok düşük görsel indeks', fa: 'شاخص بصری بسیار پایین' },
+  chemistry_lbl: { ar: 'ما الذي يعرضه النموذج (ليس قياساً كيميائياً)', en: 'What the model displays (not a chemical measurement)', fr: 'Ce que montre le modèle (pas une mesure chimique)', es: 'Lo que muestra el modelo (no es una medición química)', it: 'Cosa mostra il modello (non è una misura chimica)', de: 'Was das Modell darstellt (keine chemische Messung)', ru: 'Что показывает модель (не химическое измерение)', zh: '模型展示内容（非化学测量）', tr: 'Modelin gösterimi (kimyasal ölçüm değildir)', fa: 'آنچه مدل نمایش می‌دهد (اندازه‌گیری شیمیایی نیست)' },
+  perception_lbl: { ar: 'الانطباع الشمي الفعلي يتطلب اختباراً واقعياً:', en: 'Actual olfactory perception requires real-world testing:', fr: 'La perception olfactive réelle nécessite un test en conditions réelles :', es: 'La percepción olfativa real requiere pruebas reales:', it: 'La percezione olfattiva reale richiede prove pratiche:', de: 'Der tatsächliche Geruchseindruck muss real getestet werden:', ru: 'Реальное восприятие запаха требует проверки на практике:', zh: '实际嗅觉感受需要真实测试：', tr: 'Gerçek koku algısı gerçek test gerektirir:', fa: 'ادراک بویایی واقعی به آزمون عملی نیاز دارد:' },
+  advice_lbl: { ar: 'ملاحظة للاختبار العملي:', en: 'Practical testing note:', fr: 'Conseil de test pratique :', es: 'Nota para pruebas prácticas:', it: 'Nota per la prova pratica:', de: 'Hinweis zum Praxistest:', ru: 'Рекомендация по практической проверке:', zh: '实际测试提示：', tr: 'Pratik test notu:', fa: 'یادداشت برای آزمون عملی:' },
 } satisfies Record<string, LText>;
 
 interface FragrancePyramidGraphicProps {
@@ -278,7 +162,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
 
   // Enriched and volatility-sorted notes
   const enrichedNotes = pyramidNotes.map((note) => enrichPyramidNote(note, effectiveLang));
-  const sortedNotes = sortNotesByVolatilityOrder(enrichedNotes);
+  const sortedNotes = sortNotesByTierOrder(enrichedNotes);
 
   const topNotes = sortedNotes.filter((n) => n.category === 'top');
   const heartNotes = sortedNotes.filter((n) => n.category === 'heart');
@@ -363,8 +247,8 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
       conc: concentrationPercent,
       story: pickArEn(effectiveLang, scenario.summaryStory, scenario.summaryStoryEn || scenario.summaryStory),
       time: pickArEn(effectiveLang, activeStage.timeLabelAr, activeStage.timeLabelEn || activeStage.timeLabelAr),
-      rating: pickArEn(effectiveLang, activeStage.sillageRating, activeStage.sillageRatingEn || activeStage.sillageRating),
-      sillage: activeStage.sillagePercent,
+      rating: pickArEn(effectiveLang, activeStage.projectionDisplayLabel, activeStage.projectionDisplayLabelEn || activeStage.projectionDisplayLabel),
+      projection: activeStage.projectionDisplayIndexPct,
       happens: pickArEn(effectiveLang, activeStage.whatHappensTextAr, activeStage.whatHappensTextEn || activeStage.whatHappensTextAr),
       perception: pickArEn(effectiveLang, activeStage.olfactoryPerceptionTextAr, activeStage.olfactoryPerceptionTextEn || activeStage.olfactoryPerceptionTextAr),
       advice: pickArEn(effectiveLang, activeStage.adviceForWearerAr, activeStage.adviceForWearerEn || activeStage.adviceForWearerAr),
@@ -389,8 +273,8 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
     return (result.oilVolumeMl * pct) / 100;
   };
 
-  // Volatility color badge
-  const getVolatilityBadge = (rank: number) => {
+  // Relative tier-display color badge
+  const getTierDisplayBadge = (rank: number) => {
     if (rank <= 2) {
       return {
         bg: 'bg-amber-100 text-amber-900 border-amber-300',
@@ -449,7 +333,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                 {L('atomized')}
               </div>
               <p className="text-xs text-stone-200 leading-relaxed font-sans">
-                {fmt(L('atomized_desc_tpl'), { n: pickArEn(effectiveLang, scenario.fastestFlyerName, scenario.fastestFlyerNameEn || scenario.fastestFlyerName) })}
+                {fmt(L('atomized_desc_tpl'), { n: pickArEn(effectiveLang, scenario.topTierExampleName, scenario.topTierExampleNameEn || scenario.topTierExampleName) })}
               </p>
               <div className="flex justify-center gap-1.5 pt-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
@@ -523,7 +407,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
           <div className="bg-black/30 p-3 rounded-xl border border-white/5">
             <span className="text-stone-400 block text-[11px]">{L('fastest_lbl')}</span>
             <span className="text-amber-300 font-semibold truncate block">
-              {pickArEn(effectiveLang, scenario.fastestFlyerName, scenario.fastestFlyerNameEn || scenario.fastestFlyerName)}
+              {pickArEn(effectiveLang, scenario.topTierExampleName, scenario.topTierExampleNameEn || scenario.topTierExampleName)}
             </span>
             <span className="text-[10px] text-stone-400 block mt-0.5">
               {L('fastest_desc')}
@@ -533,7 +417,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
           <div className="bg-black/30 p-3 rounded-xl border border-white/5">
             <span className="text-stone-400 block text-[11px]">{L('anchor_lbl')}</span>
             <span className="text-amber-300 font-semibold truncate block">
-              {pickArEn(effectiveLang, scenario.deepestAnchorName, scenario.deepestAnchorNameEn || scenario.deepestAnchorName)}
+              {pickArEn(effectiveLang, scenario.baseTierExampleName, scenario.baseTierExampleNameEn || scenario.baseTierExampleName)}
             </span>
             <span className="text-[10px] text-stone-400 block mt-0.5">
               {L('anchor_desc')}
@@ -553,20 +437,20 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
       </div>
 
       {/* ========================================================================= */}
-      {/* FULL PHYSICAL SPRAY, SKIN ADHESION & EVAPORATION KINETICS SIMULATOR        */}
+      {/* ILLUSTRATIVE SPRAY ANIMATION & RELATIVE MODEL-INDEX VIEW                       */}
       {/* ========================================================================= */}
       <div id="perfume-spray-simulator-section" className="scroll-mt-6 space-y-3">
         <div className="flex items-center justify-between px-2">
           <div className="flex items-center gap-2 text-xs font-bold text-stone-800">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-            <span>{uiLabel('sim_tagline', effectiveLang)}</span>
+            <span>{L('simulator_tagline')}</span>
           </div>
           <button
             type="button"
             onClick={() => setShowSpraySimulator(!showSpraySimulator)}
             className="text-xs font-semibold text-amber-700 hover:text-amber-900 cursor-pointer flex items-center gap-1 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-300/40 transition-colors"
           >
-            <span>{showSpraySimulator ? 'تصغير شاشة المحاكاة' : 'فتح شاشة محاكاة الرش المباشرة'}</span>
+            <span>{showSpraySimulator ? L('simulator_close') : L('simulator_open')}</span>
             {showSpraySimulator ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
@@ -800,7 +684,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                   ) : (
                     <div className="space-y-2.5">
                       {topNotes.map((note, idx) => {
-                        const badge = getVolatilityBadge(note.volatilityRank || 2);
+                        const badge = getTierDisplayBadge(note.tierDisplayRank || 2);
                         const weight = getNoteWeightGrams(note.percentageOfOil);
                         const volume = getNoteVolumeMl(note.percentageOfOil);
                         const displayName = pickArEn(effectiveLang, note.nameAr, note.nameEn || note.nameAr);
@@ -829,7 +713,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                                       {note.scentFamily}
                                     </span>
                                     <span className="text-[9px] text-amber-800 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200">
-                                      {note.qualityGrade}
+                                      {note.labQualityDataStatus}
                                     </span>
                                   </div>
                                 </div>
@@ -864,16 +748,16 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                                 <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badge.bg}`}>
                                   {badge.text}
                                 </span>
-                                <span>{fmt(L('lifespan_tpl'), { v: note.evaporationTime })}</span>
+                                <span>{fmt(L('lifespan_tpl'), { v: note.tierTimeHint })}</span>
                               </span>
                               <span className="text-stone-400">
-                                {note.diffusionRadius}
+                                {note.relativeProjectionHint}
                               </span>
                             </div>
 
                             {/* Dynamic Note Activity */}
                             {(() => {
-                              const activity = getNoteActivityAtMinute(note.volatilityRank || 2, currentMinutes);
+                              const activity = getNoteActivityAtMinute(note.tierDisplayRank || 2, currentMinutes);
                               return (
                                 <div className="p-2 rounded-lg bg-stone-50 border border-stone-100 text-[10px] space-y-1">
                                   <div className="flex items-center justify-between">
@@ -882,18 +766,18 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                                       <span>{fmt(L('presence_tpl'), { m: currentMinutes })}</span>
                                     </span>
                                     <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${activity.statusBadgeClass}`}>
-                                      {activity.statusTextAr}
+                                      {pickArEn(effectiveLang, activity.statusTextAr, activity.statusTextEn)}
                                     </span>
                                   </div>
                                   <div className="w-full bg-stone-200 h-1.5 rounded-full overflow-hidden">
                                     <div
                                       className="bg-amber-500 h-full rounded-full transition-all duration-300"
-                                      style={{ width: `${activity.activePercent}%` }}
+                                      style={{ width: `${activity.relativeActivityIndexPct}%` }}
                                     />
                                   </div>
                                   <div className="flex justify-between text-stone-400 text-[9px] font-mono-numbers">
-                                    <span>{fmt(L('active_tpl'), { v: activity.activePercent })}</span>
-                                    <span>{fmt(L('evaporated_tpl'), { v: activity.evaporatedPercent })}</span>
+                                    <span>{fmt(L('active_tpl'), { v: activity.relativeActivityIndexPct })}</span>
+                                    <span>{fmt(L('evaporated_tpl'), { v: activity.complementaryIndexPct })}</span>
                                   </div>
                                 </div>
                               );
@@ -955,7 +839,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                   ) : (
                     <div className="space-y-2.5">
                       {heartNotes.map((note, idx) => {
-                        const badge = getVolatilityBadge(note.volatilityRank || 5);
+                        const badge = getTierDisplayBadge(note.tierDisplayRank || 5);
                         const weight = getNoteWeightGrams(note.percentageOfOil);
                         const volume = getNoteVolumeMl(note.percentageOfOil);
                         const displayName = pickArEn(effectiveLang, note.nameAr, note.nameEn || note.nameAr);
@@ -984,7 +868,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                                       {note.scentFamily}
                                     </span>
                                     <span className="text-[9px] text-stone-700 bg-stone-100 px-1.5 py-0.2 rounded border border-stone-200">
-                                      {note.qualityGrade}
+                                      {note.labQualityDataStatus}
                                     </span>
                                   </div>
                                 </div>
@@ -1019,16 +903,16 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                                 <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badge.bg}`}>
                                   {badge.text}
                                 </span>
-                                <span>{fmt(L('lifespan_tpl'), { v: note.evaporationTime })}</span>
+                                <span>{fmt(L('lifespan_tpl'), { v: note.tierTimeHint })}</span>
                               </span>
                               <span className="text-stone-400">
-                                {note.diffusionRadius}
+                                {note.relativeProjectionHint}
                               </span>
                             </div>
 
                             {/* Dynamic Activity */}
                             {(() => {
-                              const activity = getNoteActivityAtMinute(note.volatilityRank || 5, currentMinutes);
+                              const activity = getNoteActivityAtMinute(note.tierDisplayRank || 5, currentMinutes);
                               return (
                                 <div className="p-2 rounded-lg bg-stone-50 border border-stone-100 text-[10px] space-y-1">
                                   <div className="flex items-center justify-between">
@@ -1037,18 +921,18 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                                       <span>{fmt(L('presence_tpl'), { m: currentMinutes })}</span>
                                     </span>
                                     <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${activity.statusBadgeClass}`}>
-                                      {activity.statusTextAr}
+                                      {pickArEn(effectiveLang, activity.statusTextAr, activity.statusTextEn)}
                                     </span>
                                   </div>
                                   <div className="w-full bg-stone-200 h-1.5 rounded-full overflow-hidden">
                                     <div
                                       className="bg-rose-500 h-full rounded-full transition-all duration-300"
-                                      style={{ width: `${activity.activePercent}%` }}
+                                      style={{ width: `${activity.relativeActivityIndexPct}%` }}
                                     />
                                   </div>
                                   <div className="flex justify-between text-stone-400 text-[9px] font-mono-numbers">
-                                    <span>{fmt(L('active_tpl'), { v: activity.activePercent })}</span>
-                                    <span>{fmt(L('evaporated_tpl'), { v: activity.evaporatedPercent })}</span>
+                                    <span>{fmt(L('active_tpl'), { v: activity.relativeActivityIndexPct })}</span>
+                                    <span>{fmt(L('evaporated_tpl'), { v: activity.complementaryIndexPct })}</span>
                                   </div>
                                 </div>
                               );
@@ -1110,7 +994,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                   ) : (
                     <div className="space-y-2.5">
                       {baseNotes.map((note, idx) => {
-                        const badge = getVolatilityBadge(note.volatilityRank || 9);
+                        const badge = getTierDisplayBadge(note.tierDisplayRank || 9);
                         const weight = getNoteWeightGrams(note.percentageOfOil);
                         const volume = getNoteVolumeMl(note.percentageOfOil);
                         const displayName = pickArEn(effectiveLang, note.nameAr, note.nameEn || note.nameAr);
@@ -1139,7 +1023,7 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                                       {note.scentFamily}
                                     </span>
                                     <span className="text-[9px] text-amber-400 bg-amber-950/80 px-1.5 py-0.2 rounded border border-amber-800/60">
-                                      {note.qualityGrade}
+                                      {note.labQualityDataStatus}
                                     </span>
                                   </div>
                                 </div>
@@ -1174,16 +1058,16 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                                 <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badge.bg}`}>
                                   {badge.text}
                                 </span>
-                                <span>{fmt(L('tenacity_tpl'), { v: note.evaporationTime })}</span>
+                                <span>{fmt(L('tenacity_tpl'), { v: note.tierTimeHint })}</span>
                               </span>
                               <span className="text-stone-400">
-                                {note.diffusionRadius}
+                                {note.relativeProjectionHint}
                               </span>
                             </div>
 
                             {/* Dynamic Activity */}
                             {(() => {
-                              const activity = getNoteActivityAtMinute(note.volatilityRank || 9, currentMinutes);
+                              const activity = getNoteActivityAtMinute(note.tierDisplayRank || 9, currentMinutes);
                               return (
                                 <div className="p-2 rounded-lg bg-stone-900 border border-stone-800 text-[10px] space-y-1">
                                   <div className="flex items-center justify-between">
@@ -1192,18 +1076,18 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                                       <span>{fmt(L('presence_tpl'), { m: currentMinutes })}</span>
                                     </span>
                                     <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${activity.statusBadgeClass}`}>
-                                      {activity.statusTextAr}
+                                      {pickArEn(effectiveLang, activity.statusTextAr, activity.statusTextEn)}
                                     </span>
                                   </div>
                                   <div className="w-full bg-stone-800 h-1.5 rounded-full overflow-hidden">
                                     <div
                                       className="bg-amber-400 h-full rounded-full transition-all duration-300"
-                                      style={{ width: `${activity.activePercent}%` }}
+                                      style={{ width: `${activity.relativeActivityIndexPct}%` }}
                                     />
                                   </div>
                                   <div className="flex justify-between text-stone-500 text-[9px] font-mono-numbers">
-                                    <span>{fmt(L('active_tpl'), { v: activity.activePercent })}</span>
-                                    <span>{fmt(L('evaporated_tpl'), { v: activity.evaporatedPercent })}</span>
+                                    <span>{fmt(L('active_tpl'), { v: activity.relativeActivityIndexPct })}</span>
+                                    <span>{fmt(L('evaporated_tpl'), { v: activity.complementaryIndexPct })}</span>
                                   </div>
                                 </div>
                               );
@@ -1370,9 +1254,13 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
               </div>
             </div>
 
-            {/* DYNAMIC SCENARIO STAGE DISPLAY CARD */}
+            {/* DYNAMIC ILLUSTRATIVE STAGE DISPLAY CARD */}
             <div className="space-y-4">
               
+              <p className="text-[10px] leading-relaxed text-amber-800" role="note">
+                {L('model_disclaimer')}
+              </p>
+
               {/* Stage Badge & Title */}
               <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2">
                 <div className="flex items-center justify-between">
@@ -1381,10 +1269,12 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                   </span>
                   <span className="text-[10px] text-stone-500 font-semibold">
                     {L('phase_lbl')}
-                    {activeStage.dominantPhase === 'top'
+                    {activeStage.displayedTier === 'top'
                       ? L('phase_top')
-                      : activeStage.dominantPhase === 'heart'
+                      : activeStage.displayedTier === 'heart'
                       ? L('phase_heart')
+                      : activeStage.displayedTier === 'heart_base'
+                      ? L('phase_heart_base')
                       : L('phase_base')}
                   </span>
                 </div>
@@ -1397,15 +1287,15 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                 </p>
               </div>
 
-              {/* Live Sillage & Projection Meter */}
+              {/* Relative projection display index */}
               <div className="space-y-2 p-3.5 rounded-xl bg-stone-50 border border-stone-200">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-stone-800 flex items-center gap-1.5">
                     <Activity className="w-3.5 h-3.5 text-amber-700" />
-                    <span>{L('sillage_metric_lbl')}</span>
+                    <span>{L('projection_metric_lbl')}</span>
                   </span>
                   <span className="font-bold text-amber-900 text-[11px]">
-                    {pickArEn(effectiveLang, activeStage.sillageRating, activeStage.sillageRatingEn || activeStage.sillageRating)} ({activeStage.sillagePercent}%)
+                    {pickArEn(effectiveLang, activeStage.projectionDisplayLabel, activeStage.projectionDisplayLabelEn || activeStage.projectionDisplayLabel)} ({activeStage.projectionDisplayIndexPct}/100)
                   </span>
                 </div>
 
@@ -1413,21 +1303,21 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                 <div className="w-full bg-stone-200 h-2.5 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-amber-500 to-amber-700 transition-all duration-300"
-                    style={{ width: `${activeStage.sillagePercent}%` }}
+                    style={{ width: `${activeStage.projectionDisplayIndexPct}%` }}
                   />
                 </div>
 
                 <div className="flex justify-between items-center text-[10px] text-stone-500 pt-0.5">
                   <span>
-                    {fmt(L('skin_tpl'), { v: activeStage.skinAdhesionPercent ?? 0 })}
+                    {fmt(L('skin_tpl'), { v: activeStage.surfaceDisplayIndexPct ?? 0 })}
                   </span>
                   <span>
-                    {pickArEn(effectiveLang, activeStage.evaporationStateAr, activeStage.evaporationStateEn || activeStage.evaporationStateAr)}
+                    {pickArEn(effectiveLang, activeStage.displayStateAr, activeStage.displayStateEn || activeStage.displayStateAr)}
                   </span>
                 </div>
               </div>
 
-              {/* Visual Scent Radius Radar Aura Graphic */}
+              {/* Relative projection visualization */}
               <div className="bg-gradient-to-b from-stone-950 via-stone-900 to-stone-950 rounded-2xl p-4 border border-stone-800 text-white space-y-3 relative overflow-hidden shadow-inner">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-amber-300 flex items-center gap-1.5">
@@ -1449,37 +1339,37 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
 
                 {/* Animated Radar concentric circles */}
                 <div className="relative w-40 h-40 mx-auto flex items-center justify-center my-1 select-none">
-                  {/* Outer Ring 3m */}
+                  {/* Higher-index ring */}
                   <div
                     className={`absolute w-40 h-40 rounded-full border border-dashed transition-all duration-700 flex items-center justify-center ${
-                      activeStage.sillagePercent >= 85
+                      activeStage.projectionDisplayIndexPct >= 85
                         ? 'border-amber-400/60 bg-amber-500/10 shadow-lg shadow-amber-500/20'
                         : 'border-stone-800/50'
                     }`}
                   >
-                    <span className="absolute top-1 text-[8px] text-stone-500 font-mono">3.0m</span>
+                    <span className="absolute top-1 text-[8px] text-stone-500 font-mono">{L('burst')}</span>
                   </div>
 
-                  {/* Middle Ring 1.5m */}
+                  {/* Middle-index ring */}
                   <div
                     className={`absolute w-28 h-28 rounded-full border border-dashed transition-all duration-700 flex items-center justify-center ${
-                      activeStage.sillagePercent >= 60
+                      activeStage.projectionDisplayIndexPct >= 60
                         ? 'border-amber-400/80 bg-amber-400/15 shadow-md shadow-amber-400/20'
                         : 'border-stone-800/60'
                     }`}
                   >
-                    <span className="absolute top-1 text-[8px] text-stone-400 font-mono">1.5m</span>
+                    <span className="absolute top-1 text-[8px] text-stone-400 font-mono">{L('wide')}</span>
                   </div>
 
-                  {/* Inner Intimate Ring 0.5m */}
+                  {/* Lower-index ring */}
                   <div
                     className={`absolute w-16 h-16 rounded-full border border-dashed transition-all duration-700 flex items-center justify-center ${
-                      activeStage.sillagePercent >= 35
+                      activeStage.projectionDisplayIndexPct >= 35
                         ? 'border-amber-300 bg-amber-300/20'
                         : 'border-stone-800'
                     }`}
                   >
-                    <span className="absolute top-0.5 text-[8px] text-stone-400 font-mono">0.5m</span>
+                    <span className="absolute top-0.5 text-[8px] text-stone-400 font-mono">{L('intimate')}</span>
                   </div>
 
                   {/* Center Silhouette */}
@@ -1489,10 +1379,10 @@ export const FragrancePyramidGraphic: React.FC<FragrancePyramidGraphicProps> = (
                 </div>
 
                 <div className="flex items-center justify-between text-[9px] text-stone-400 pt-1 border-t border-stone-800 font-mono">
-                  <span>3m ({L('burst')})</span>
-                  <span>1.5m ({L('wide')})</span>
-                  <span>0.5m ({L('intimate')})</span>
-                  <span>0.1m ({L('skin')})</span>
+                  <span>{L('burst')}</span>
+                  <span>{L('wide')}</span>
+                  <span>{L('intimate')}</span>
+                  <span>{L('skin')}</span>
                 </div>
               </div>
 

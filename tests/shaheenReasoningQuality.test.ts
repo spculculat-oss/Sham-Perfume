@@ -41,6 +41,17 @@ test('Shaheen recognizes fresh perfume-news requests in Arabic and English', () 
   assert.equal(asksForNews('ايه أحدث أخبار العطور والإطلاقات؟'), true);
   assert.equal(asksForNews('What are the latest perfume launches?'), true);
   assert.equal(asksForNews('How do I blend oud with rose?'), false);
+  assert.equal(asksForNews('أخبارك إيه؟'), false, 'the possessive is a social check-in, not a news request');
+});
+
+test('a social check-in never pulls perfume headlines into Shaheen’s prompt', async () => {
+  let networkCalled = false;
+  const answer = await newsContext('أخبارك إيه يا شاهين؟', 'ar', { NODE_ENV: 'production' }, (async () => {
+    networkCalled = true;
+    throw new Error('a check-in must not trigger a news refresh');
+  }) as typeof fetch);
+  assert.equal(answer, '');
+  assert.equal(networkCalled, false);
 });
 
 test('Shaheen fails closed on current-news requests when live data is disabled', async () => {

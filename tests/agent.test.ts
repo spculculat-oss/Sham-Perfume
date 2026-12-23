@@ -2,6 +2,7 @@ import type { AgentModelCall } from '../server/agentModel';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { executeAgent } from '../server/agent';
+import type { NetGate } from '../server/core/netGate';
 import { agentCapabilities, runTool, validateDocuments } from '../server/agentTools';
 import { validateChatRequest, type Provider } from '../server/shaheen';
 import { validAgentImage, validAgentReport } from '../src/types/agent';
@@ -31,6 +32,7 @@ test('agent observes actual tool output then produces a report with user-control
   assert.equal(result.agent.steps.length, 2);
   assert.ok(result.agent.steps.every((step) => step.status === 'completed'));
   assert.equal(result.agent.artifacts[0].name, 'report.md');
+  assert.ok(result.engine);
   assert.equal(result.engine.provider, 'gemini');
   assert.ok(validAgentReport(result.agent));
   assert.deepEqual(result.agent.images, []);
@@ -51,6 +53,7 @@ for (const provider of ['gemini', 'deepseek', 'openai', 'claude'] as Provider[])
       }) as typeof fetch,
     });
     assert.equal(calls, 2);
+    assert.ok(result.engine);
     assert.equal(result.engine.provider, provider);
     assert.deepEqual(result.agent.steps, [{ tool: 'calculate', status: 'completed' }]);
   });
@@ -175,6 +178,60 @@ test('autonomous web search is available without API keys and returns safe sourc
   assert.equal(modelCalls, 2);
   assert.equal(result.agent.steps[0].status, 'completed');
   assert.deepEqual(result.sources, [{ title: 'Oud guide', url: 'https://perfume.example/oud' }]);
+});
+
+test('research intents are searched before the model can answer and their sources are returned', async () => {
+  const researchInput = validateChatRequest({ message: 'حلل أحدث لوائح العطور وقارن بين المصادر', model: 'gemini' });
+  const searches: string[] = [];
+  const webGate = {
+    fetch: async (body: unknown) => {
+      searches.push(String((body as { q?: unknown }).q || ''));
+      return { kind: 'search', sources: [{ title: 'Official fragrance guidance', url: 'https://authority.example/guidance', snippet: 'The authority publishes the current guidance.' }], via: 'web', cached: false, at: '2026-10-14T00:00:00.000Z' };
+    },
+    stats: () => undefined,
+  } as unknown as NetGate;
+  let modelCalls = 0;
+  const result = await executeAgent(researchInput, [], {
+    env: {}, webGate,
+    callModel: (async (request) => {
+      modelCalls++;
+      assert.match(request.message, /Official fragrance guidance/);
+      assert.match(request.message, /https:\/\/authority\.example\/guidance/);
+      return { reply: JSON.stringify(final), engine };
+    }) as AgentModelCall,
+  });
+  assert.equal(searches.length, 1);
+  assert.match(searches[0]!, /لوائح العطور/);
+  assert.equal(modelCalls, 1);
+  assert.deepEqual(result.agent.steps, [{ tool: 'web_search', status: 'completed' }]);
+  assert.deepEqual(result.sources, [{ title: 'Official fragrance guidance', url: 'https://authority.example/guidance' }]);
+});
+
+test('research fails closed with a clear no-evidence reply when search is empty or stalls', async () => {
+  const researchInput = validateChatRequest({ message: 'Analyze this topic and cite sources', model: 'gemini' });
+  const emptyGate = {
+    fetch: async () => ({ kind: 'search', sources: [], via: 'web', cached: false, at: 'now' }),
+    stats: () => undefined,
+  } as unknown as NetGate;
+  let stalledRequestAborted = false;
+  const stalledGate = {
+    fetch: async (_body: unknown, { signal }: { signal?: AbortSignal } = {}) => new Promise<never>((_resolve, reject) => {
+      if (signal?.aborted) { stalledRequestAborted = true; reject(signal.reason); return; }
+      signal?.addEventListener('abort', () => { stalledRequestAborted = true; reject(signal.reason); }, { once: true });
+    }),
+    stats: () => undefined,
+  } as unknown as NetGate;
+  for (const [webGate, expectedStatus] of [[emptyGate, 'completed'], [stalledGate, 'failed']] as const) {
+    let modelCalls = 0;
+    const result = await executeAgent(researchInput, [], {
+      env: {}, webGate, webTimeoutMs: 10,
+      callModel: (async () => { modelCalls++; return { reply: JSON.stringify(final), engine }; }) as AgentModelCall,
+    });
+    assert.match(result.reply, /won’t guess/);
+    assert.equal(modelCalls, 0);
+    assert.deepEqual(result.agent.steps, [{ tool: 'web_search', status: expectedStatus }]);
+  }
+  assert.equal(stalledRequestAborted, true, 'the 16-second web deadline also cancels its active gateway request');
 });
 
 test('agent image generation uses the configured Sham image engine and returns a validated session image', async () => {

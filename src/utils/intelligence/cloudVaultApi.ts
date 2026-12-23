@@ -239,3 +239,27 @@ export const deleteCloudFormulaApi = (id: string) =>
 
 export const fetchSharedFormulaByToken = (token: string) =>
   callIntel<{ ok: true; shared: SharedFormulaView }>(`/shared/${encodeURIComponent(token)}`, { auth: false });
+
+const CLOUD_SHARE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,64}$/;
+
+/** Build a public deep link that opens the app's read-only cloud-share preview. */
+export function buildCloudFormulaShareUrl(token: string, baseUrl?: string): string {
+  const clean = typeof token === 'string' ? token.trim() : '';
+  if (!CLOUD_SHARE_TOKEN_PATTERN.test(clean)) return '';
+
+  const currentUrl = baseUrl || (typeof window !== 'undefined' ? window.location.href : '');
+  if (!currentUrl) return '';
+
+  const url = new URL(currentUrl);
+  url.search = '';
+  url.hash = `formula_intelligence?cloudShare=${encodeURIComponent(clean)}`;
+  return url.toString();
+}
+
+/** Read a validated cloud-share token from the app hash route. */
+export function cloudFormulaShareTokenFromHash(hash: string): string {
+  const [route, query = ''] = String(hash || '').replace(/^#/, '').split('?');
+  if (route !== 'formula_intelligence') return '';
+  const token = new URLSearchParams(query).get('cloudShare')?.trim() || '';
+  return CLOUD_SHARE_TOKEN_PATTERN.test(token) ? token : '';
+}

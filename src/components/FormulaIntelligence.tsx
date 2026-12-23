@@ -21,6 +21,7 @@ import {
 import { LegalDisclaimer } from './LegalDisclaimer';
 import { FormulaCloudVaultTab, FormulaWorldFirstTab } from './FormulaCloudAndWorldFirst';
 import { runOptimize, type OptimizeResult } from '../utils/intelligence/optimizeApi';
+import { cloudFormulaShareTokenFromHash } from '../utils/intelligence/cloudVaultApi';
 
 /**
  * SHAM FORMULA INTELLIGENCE — واجهة المرحلة4: إدخال التركيبة (يدوي/موسوعة/CSV)،
@@ -247,7 +248,10 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
 
   const [lines, setLines] = useState<FormulaLine[]>(() => [newLine()]);
   const [goal, setGoal] = useState<Goal>('cost');
-  const [view, setView] = useState<View>('entry');
+  const [sharedCloudToken] = useState(() =>
+    typeof window === 'undefined' ? '' : cloudFormulaShareTokenFromHash(window.location.hash)
+  );
+  const [view, setView] = useState<View>(sharedCloudToken ? 'vault' : 'entry');
   const [materialQuery, setMaterialQuery] = useState('');
   const [csvText, setCsvText] = useState('');
   const [csvMessage, setCsvMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -1146,6 +1150,7 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
           <FormulaCloudVaultTab
             lang={lang}
             activeLines={active}
+            initialShareToken={sharedCloudToken}
             onLoadLines={(loaded) => {
               setLines(loaded.map((l) => ({
                 id: `vault-${Date.now().toString(36)}-${seq++}`,

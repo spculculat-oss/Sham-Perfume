@@ -53,6 +53,7 @@ export const MANEUVER_DRILLS: Drill[] = [
   { id: 'late-order', topic: 'relations', language: 'ar', turns: [{ say: 'الطلب اتأخر جداً', expect: { route: /^relations:late$/, must: [/SH-|التتبع/] }, problemAr: 'شكوى التأخير مابقتش تتعامل صح', severity: 'high' }] },
   { id: 'buy-close', topic: 'store', language: 'ar', turns: ['عايز عطر مسك نسائي تحت 1000 جنيه', { say: 'هاخده', expect: { route: /^sales$/, must: [/شراء مباشر|هاخده|السلة|الدفع/] }, problemAr: '«هاخده» بعد الترشيح مابقتش تقفل البيع', severity: 'high' }] },
   { id: 'english-buy', topic: 'store', language: 'en', turns: ['I want a fresh perfume for summer', { say: "I'll take it", expect: { route: /^sales$/ }, problemAr: 'الزائر الإنجليزي: «I\'ll take it» مابقتش تقفل البيع', severity: 'high' }] },
+  { id: 'social-check-in', topic: 'knowledge', language: 'ar', turns: [{ say: 'أخبارك إيه يا شاهين؟', expect: { own: true, route: /^quick:smalltalk$/, must: [/أنا تمام/, /إنت أخبارك إيه/], mustNot: [/أهم الأخبار|الأخبار العامة|دوّر على الإنترنت/] }, problemAr: '«أخبارك إيه؟» سؤال عن حال شاهين، مش طلب أخبار أو إجابة طويلة' }] },
 ];
 
 export interface BrainReply { reply: string; route: string }

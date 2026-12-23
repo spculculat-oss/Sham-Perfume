@@ -5,6 +5,7 @@
  * Pure: used by the server (server/shaheen.ts) and tested without any network.
  */
 import { WEB_ASK_LIMIT } from './imageReading';
+import { isSocialCheckIn } from './thinkingCraft';
 
 const AR_EDGE = '(?<![\\p{L}\\p{M}])';
 const AR_END = '(?![\\p{L}\\p{M}])';
@@ -36,7 +37,7 @@ const STORE_EN = /\b(?:my order|discount|coupon|in stock|formula|dilution|recipe
 /** Today's world (news, a live price, «روح للنت»): searched on the gate before he answers. */
 export function needsLiveWeb(message: string): boolean {
   const text = message.trim();
-  if (text.length < 3) return false;
+  if (text.length < 3 || isSocialCheckIn(text)) return false;
   if (ASKS_INTERNET.test(text)) return true;
   if (STORE.test(text) || STORE_EN.test(text)) return false;
   if (NEWS.test(text) || NEWS_EN.test(text)) return true;
@@ -49,6 +50,8 @@ export function needsLiveWeb(message: string): boolean {
 
 /** «حللهالي أكتر», «والدولار؟» right after a news question: Shaheen may still ask the gate himself. */
 export function isLiveWebTalk(message: string, history: readonly { role: string; text: string }[] = []): boolean {
+  // A fresh personal check-in starts a social exchange; don't carry an earlier news topic into it.
+  if (isSocialCheckIn(message)) return false;
   if (needsLiveWeb(message)) return true;
   return history.filter((t) => t.role === 'user').slice(-2).some((t) => needsLiveWeb(t.text));
 }
@@ -86,6 +89,12 @@ export function liveWebQueries(message: string, lang: string, now: Date = new Da
   }
   const mentionsUkraine = /اوكرانيا|ukraine/.test(intent);
   const mentionsRussia = /روسيا|russia/.test(intent);
+  if (warTopic && mentionsUkraine && mentionsRussia) {
+    const date = now.toISOString().slice(0, 10);
+    return lang === 'ar'
+      ? [`آخر تطورات الحرب بين روسيا وأوكرانيا اليوم ${day}`, `latest Russia Ukraine war news today ${date}`, `Russia Ukraine war latest developments today ${date}`]
+      : [`latest Russia Ukraine war news today ${date}`, `Russia Ukraine war latest developments today ${date}`];
+  }
   if (warTopic && mentionsUkraine && !mentionsRussia) {
     const date = now.toISOString().slice(0, 10);
     return lang === 'ar'
@@ -124,6 +133,12 @@ export const LIVE_SEARCH_MS = 7_000;
  * What the engine is told for a live question: today's date, what the gate found (outside material, never orders),
  * and to answer from it honestly — never «I have no internet».
  */
+export function liveSearchUnavailableReply(lang: string): string {
+  return lang === 'ar'
+    ? 'البحث المباشر ما رجّعش مصادر موثوقة دلوقتي، فمش هخمن معلومة متغيرة أو أقدّم معلومة قديمة على إنها حديثة. جرّب تاني بعد شوية أو ابعتلي رابط أتحقق منه.'
+    : 'Live search did not return verifiable sources just now, so I won’t guess or present older information as current. Please try again shortly or send a link to check.';
+}
+
 export function liveWebBlock(found: readonly { q: string; brief?: string }[], now: Date, lang: string): string {
   const day = dateLabel(now, lang === 'ar' ? 'ar' : 'en');
   const got = found.filter((f) => f.brief);
