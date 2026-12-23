@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* The Arabic brand font: index.html always loaded it, but no rule used it, so pages fell back to each device's own
+   Arabic font. The fallbacks below cover Arabic on Windows, Apple and Android while (or if) the web font is missing. */
+@theme {
+  --font-sans: 'Alexandria', 'Segoe UI', 'SF Arabic', 'Geeza Pro', 'Noto Sans Arabic', Tahoma, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+}
+
 /* «مجتمع شام» messenger: hide the site's floating helpers so they never cover the message box. */
 body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
 

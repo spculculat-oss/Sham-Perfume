@@ -17,7 +17,7 @@ import { normalize } from './text';
 export type PageId =
   | 'home' | 'store' | 'productDetail' | 'concentration' | 'pyramid' | 'alcohol' | 'costing'
   | 'molecule_studio' | 'maceration_simulator' | 'raw_materials' | 'world_perfumes' | 'perfume_news'
-  | 'workspace' | 'master_ai' | 'library' | 'community' | 'community/merchant' | 'community/me' | 'guide' | 'perfumes' | 'cosmetics'
+  | 'workspace' | 'master_ai' | 'library' | 'community' | 'community/merchant' | 'community/me' | 'guide' | 'more' | 'sources' | 'perfumes' | 'cosmetics'
   | 'perfume_designers' | 'cosmetic_designers' | 'islamic_library' | 'academy';
 
 /** What an answer must contain to count as a sensible answer *on that page*. */
@@ -56,7 +56,7 @@ export const PAGES: PageGuide[] = [
   },
   {
     id: 'home', label: { ar: 'الرئيسية', en: 'Home' },
-    what: { ar: 'الزائر في الرئيسية بيشوف أقسام الموقع والساعة والبوصلة المرقمة باتجاه القبلة وأداة أوقات الصلاة والأذكار الاختيارية والحاسبة الهندسية بتبدأ بالحساب العادي بالترتيب، وفيها حساب علمي ورسم الدوال وشاهين للمذاكرة، والمنبّهات والعداد التنازلي وساعة الإيقاف. فوق الساعة «نشرة شام»: شريط بيقلّب بين عناوين الأخبار المحلية والعالمية.', en: 'On Home the visitor sees the site sections, clock, numbered compass with Qibla, optional prayer times and adhkar, engineering calculator with default Standard mode, Scientific, graphing and Shaheen Study, alarms, timer and stopwatch. Sham News Briefing rotates local and world headlines above the clock.' },
+    what: { ar: 'الزائر في الرئيسية: فوق زرّين «صمّم عطرك» و«طوّر مستحضر تجميل»، وتحتهم مسار سريع من ٣ خطوات وكل الأدوات بشرح سطر واحد، وبعدها الساعة والبوصلة المرقمة باتجاه القبلة وأداة أوقات الصلاة والأذكار الاختيارية والحاسبة الهندسية بتبدأ بالحساب العادي بالترتيب، وفيها حساب علمي ورسم الدوال وشاهين للمذاكرة، والمنبّهات والعداد التنازلي وساعة الإيقاف. فوق الساعة «نشرة شام»: شريط بيقلّب بين عناوين الأخبار المحلية والعالمية.', en: 'On Home the visitor first sees two buttons, “Design your perfume” and “Develop a cosmetic”, then a quick 3-step path and every tool with a one-line explanation, then the clock, numbered compass with Qibla, optional prayer times and adhkar, engineering calculator with default Standard mode, Scientific, graphing and Shaheen Study, alarms, timer and stopwatch. Sham News Briefing rotates local and world headlines above the clock.' },
     offer: { ar: 'وجّهه للبوصلة جنب الساعة؛ «حدّد القبلة بموقعي» أو «اختار مدينة»، وبعدها «فعّل البوصلة» على جهاز مدعوم. «أوقات الصلاة» جنب البوصلة، ولو مخفية اضغط «استرجاع المواقيت والأذكار». روابط أذان الحرمين وآيا صوفيا والقرّاء في «الأذان والتنبيه» للاستماع عند الناشر. في نفس التبويب الزائر يقدر يحفظ تسجيل من جهازه للفجر أو باقي الصلوات في نفس المتصفح من غير رفع. يشغّل التنبيه بشكل منفصل بعد تأكيد المدينة. وللأخبار، الشريط فوق الساعة بيعرض العناوين بتواريخها وفيه زر إيقاف وزر للعنوان التالي. وجّهه لـ«افتح النشرة» وبعدها «محلي» أو «عالمي». هيشوف الخبر الرئيسي وأحدث العناوين بروابط للناشرين. «دليل الصحف» فيه أغلفة توضيحية وروابط للصحف حسب البلد، حتى لو مفيش عناوين مباشرة. لباقي الأسئلة وجّهه للمتجر أو المعمل أو المكتبة أو متابعة الطلب.', en: 'Point to the compass by the clock: use location or choose a city for Qibla, then Enable compass on supported phones. Prayer times is beside it; if hidden, choose Restore prayer times & adhkar. The Adhan & reminders tab has links for listening to the holy mosques, Hagia Sophia and reciters on the publisher’s site. Visitors can save a device recording for Fajr or other prayers locally in this browser, without an upload. Confirm the city and turn reminders on separately. For news, the roll above the clock has dates and Pause and Next controls. Choose Open briefing, then Local or World. The lead and latest headlines link to their publishers. Press directory has illustrated covers and publisher links by country even without live headlines. For other questions guide them to the store, lab, library, or order tracking.' },
     questions: [
       { ar: 'أبدأ منين؟', en: 'Where do I start?', expect: 'any' },
@@ -159,7 +159,7 @@ export const PAGES: PageGuide[] = [
   },
   {
     id: 'perfumes', label: { ar: 'قسم العطور', en: 'Perfume section' },
-    what: { ar: 'الزائر في قسم العطور: أدوات التصميم والحاسبات والموسوعة والمتجر.', en: 'The visitor is in the perfume section: design tools, calculators, the encyclopedia and the store.' },
+    what: { ar: 'الزائر في مسار العطور: حساب أول زجاجة في ٣ خطوات (المنتج، الحجم والتركيز، النتيجة والتنبيهات)، وبعده الأدوات بترتيب الشغل.', en: 'The visitor is on the perfume path: a first bottle in 3 steps (product, size and strength, result and notices), then the tools in working order.' },
     offer: { ar: 'وجّهه للأداة المناسبة لسؤاله أو لعطور المتجر الحقيقية.', en: 'Point them to the right tool for their question or to the real store perfumes.' },
     questions: [
       { ar: 'أبدأ منين لو عايز أصمم عطر؟', en: 'Where do I start if I want to design a perfume?', expect: 'any' },
@@ -277,6 +277,24 @@ export const PAGES: PageGuide[] = [
     ],
   },
   {
+    id: 'more', label: { ar: 'المزيد', en: 'More' },
+    what: { ar: 'الزائر في صفحة «المزيد»: المكتبة الإسلامية ومستودعات المطوّرين والأخبار والأدوات الإضافية، وتحتها جولة مصوّرة في الأقسام.', en: 'The visitor is on the More page: the Islamic library, developer repositories, news and extra tools, then an illustrated tour of the sections.' },
+    offer: { ar: 'اسأله بيدوّر على إيه وافتحله القسم بالزر.', en: 'Ask what they are looking for and open the section with the button.' },
+    questions: [
+      { ar: 'فين المكتبة الإسلامية؟', en: 'Where is the Islamic library?', expect: 'any' },
+      { ar: 'إيه الأدوات اللي في الموقع؟', en: 'Which tools does the site have?', expect: 'tool' },
+    ],
+  },
+  {
+    id: 'sources', label: { ar: 'المصادر وحدود الأدوات', en: 'Sources and limits' },
+    what: { ar: 'الزائر بيقرأ النتائج بتتحسب إزاي، مصادر المعلومات، حدود الأدوات، وقائمة المراجعة قبل التصنيع.', en: 'The visitor is reading how results are calculated, the information sources, the tool limits and the checklist before production.' },
+    offer: { ar: 'وضّح إن النتائج للاسترشاد وإن الأدوات مش شهادة مطابقة. ماتخترعش مصدر أو شهادة.', en: 'Make clear that results are guidance and the tools are not a compliance certificate. Never invent a source or a certificate.' },
+    questions: [
+      { ar: 'أراجع إيه قبل ما أصنّع العطر؟', en: 'What should I check before making the perfume?', expect: 'any' },
+      { ar: 'إيه الأدوات اللي في الموقع؟', en: 'Which tools does the site have?', expect: 'tool' },
+    ],
+  },
+  {
     id: 'guide', label: { ar: 'دليل المنصة', en: 'Platform guide' },
     what: { ar: 'الزائر في دليل المنصة: بيقرأ شرح كل أداة وميزة.', en: 'The visitor is in the platform guide: how each tool and feature works.' },
     offer: { ar: 'اشرحله الأداة وافتحها له بالزر.', en: 'Explain the tool and open it with the button.' },
@@ -307,7 +325,7 @@ const PAGE_FEATURE: Partial<Record<PageId, string>> = {
   home: 'guide', store: 'store', productDetail: 'store', concentration: 'concentration', pyramid: 'pyramid',
   alcohol: 'alcohol', costing: 'costing', molecule_studio: 'molecule_studio', maceration_simulator: 'maceration',
   raw_materials: 'raw_materials', world_perfumes: 'world_perfumes', islamic_library: 'islamic_library', perfume_news: 'news', master_ai: 'shaheen',
-  library: 'library', community: 'community', 'community/merchant': 'merchant', 'community/me': 'account', guide: 'guide',
+  library: 'library', community: 'community', 'community/merchant': 'merchant', 'community/me': 'account', guide: 'guide', more: 'more', sources: 'sources',
   perfumes: 'guide', cosmetics: 'guide', perfume_designers: 'designers', cosmetic_designers: 'designers',
   academy: 'academy',
 };

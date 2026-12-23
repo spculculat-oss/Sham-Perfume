@@ -168,7 +168,7 @@ function Formulator({ lang, onNavigate }: { lang: SupportedLanguage; onNavigate:
   };
 
   return (
-    <div className="grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-6" data-testid="cosmetics-formulator">
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-6" data-testid="cosmetics-formulator">
       <section className="bg-white rounded-3xl border border-stone-200/80 p-5 shadow-xs space-y-5 h-fit print:hidden">
         <div>
           <h2 className="text-lg font-black text-stone-900">{ct('formTitle')}</h2>
@@ -246,7 +246,7 @@ function Formulator({ lang, onNavigate }: { lang: SupportedLanguage; onNavigate:
             <p className="text-[11px] font-bold uppercase tracking-wide text-rose-700">{ct('sheetTitle')}</p>
             <h3 className="text-lg sm:text-xl font-black text-stone-900">{cosmeticTitle(formula, lang)}</h3>
           </div>
-          <div className="flex gap-2 print:hidden">
+          <div className="flex flex-wrap gap-2 print:hidden">
             <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-stone-200 text-xs font-bold hover:bg-stone-50 cursor-pointer" aria-label="Print">
               <Printer className="w-3.5 h-3.5" />
             </button>

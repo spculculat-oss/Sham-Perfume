@@ -583,6 +583,34 @@ export const PLATFORM_FEATURES: PlatformFeature[] = [
     tags: ['شروط', 'قانوني', 'legal', 'terms', 'refund'],
   },
   {
+    id: 'more', group: 'help', tab: 'more', docId: 'kb-platform-more',
+    name: { ar: 'المزيد في شام', en: 'More in Sham' },
+    summary: {
+      ar: 'صفحة «المزيد» فيها الأقسام اللي مش تركيب ولا حساب: المكتبة الإسلامية، مستودعات المطوّرين، والأدوات الإضافية.',
+      en: 'The “More” page holds the sections that are not formulation: the Islamic library, developer repositories and extra tools.',
+    },
+    details: {
+      ar: 'افتح «المزيد» من شريط التنقل أو من آخر الرئيسية. كل قسم مكتوب جنبه لمين وبيعمل إيه. تحته جولة مصوّرة في أقسام الموقع. مفيش قسم اتحذف: اللي اتنقل من الرئيسية موجود هنا.',
+      en: 'Open “More” from the navigation bar or the end of the home page. Each section says who it is for and what it does, followed by an illustrated tour. Nothing was removed: what left the home page is here.',
+    },
+    keywords: ['صفحة المزيد', 'باقي الأقسام', 'الأقسام الأخرى', 'more sections', 'other sections'],
+    tags: ['المزيد', 'أقسام', 'more'],
+  },
+  {
+    id: 'sources', group: 'help', tab: 'sources', docId: 'kb-platform-sources',
+    name: { ar: 'مصادر المعلومات وحدود الأدوات', en: 'Information sources and tool limits' },
+    summary: {
+      ar: 'صفحة بتشرح النتائج بتتحسب إزاي، المعلومات جاية منين، وإيه اللي لازم تراجعه بنفسك قبل التصنيع.',
+      en: 'Explains how results are calculated, where the information comes from, and what to check yourself before making anything.',
+    },
+    details: {
+      ar: 'افتح «المصادر وحدود الأدوات» من قائمة «المزيد» أو من التنبيه فوق أي أداة تركيب. النتائج للاسترشاد: راجع بيانات المورّد وصحيفة بيانات السلامة وحدود الاستخدام. الكثافات الافتراضية تقديرات، وحدود الموسوعة بلا مصدر مسجّل لكل قيمة، والأدوات لا تصدر شهادة مطابقة ولا تقييم سلامة.',
+      en: 'Open “Sources and limits” from the More menu or from the notice above any formulation tool. Results are guidance: check the supplier’s data, the safety data sheet and usage limits. Default densities are estimates, library limits have no source recorded per value, and no tool issues a compliance certificate or a safety assessment.',
+    },
+    keywords: ['مصادر المعلومات', 'حدود الأدوات', 'دقة الحاسبة', 'صحيفة بيانات السلامة', 'information sources', 'tool limits', 'how accurate'],
+    tags: ['مصادر', 'سلامة', 'حدود', 'sources', 'limits'],
+  },
+  {
     id: 'guide', group: 'help', tab: 'guide', docId: 'kb-platform-guide',
     name: { ar: 'دليل المنصة', en: 'Platform guide' },
     summary: {

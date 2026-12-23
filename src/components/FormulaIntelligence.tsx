@@ -128,7 +128,7 @@ const S = {
   scenarioCopied: { ar: 'سُلِّح إلى المحرر كنسخة جديدة.', en: 'Loaded into the editor as a fresh copy.' },
 
   honesty: {
-    ar: 'أمانة النتائج: التكلفة وحدها لا تعني تكافؤًا شمسيًا، وتحذير السلامة لا يعني مطابقة IFRA — التحقق من المصادر واجب.',
+    ar: 'أمانة النتائج: التكلفة وحدها لا تعني تكافؤًا شميًا، وتحذير السلامة لا يعني مطابقة IFRA — التحقق من المصادر واجب.',
     en: 'Result honesty: cost math alone never means olfactory equivalence, and a safety warning is not IFRA compliance — verify sources.',
   },
 
@@ -855,7 +855,7 @@ export const FormulaIntelligence: React.FC<{ currentLang: SupportedLanguage }> =
               </button>
             </div>
 
-            <LegalDisclaimer type="chemical" />
+            <LegalDisclaimer type="chemical" lang={currentLang} />
           </div>
         )}
 

@@ -113,6 +113,8 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
     library: { label: t('nav_library', currentLang), icon: BookMarked },
     guide: { label: t('nav_guide', currentLang), icon: BookOpen },
     perfumes: { label: cosmeticsText(currentLang, 'navPerfumes'), icon: Sparkles },
+    more: { label: pickArEn(currentLang, 'المزيد', 'More'), icon: Layers },
+    sources: { label: pickArEn(currentLang, 'المصادر وحدود الأدوات', 'Sources and limits'), icon: BookOpen },
     cosmetics: { label: cosmeticsText(currentLang, 'sectionCosmetics'), icon: Sparkles },
     perfume_designers: { label: designersText(currentLang, 'navPerfume'), icon: PenLine },
     cosmetic_designers: { label: designersText(currentLang, 'navCosmetic'), icon: PenLine },
@@ -151,13 +153,14 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
 
   if (activeTab === 'home') return null;
 
-  if (activeTab === 'perfume_news') return (
+  // One quiet line where the page has its own heading; the long shortcut row stays on the tool pages.
+  if (['perfume_news', 'perfumes', 'more', 'sources'].includes(activeTab)) return (
     <nav className="mb-3 flex min-w-0 flex-wrap items-center gap-x-2 rounded-xl border border-[#2a211b] bg-[#120e0b] px-3 py-1.5 text-xs text-[#cfc2b2]" aria-label={L('jump_to')}>
       <button type="button" onClick={() => onNavigate('home')} className="inline-flex min-h-9 items-center gap-1.5 font-semibold text-[#f4ece2] hover:text-amber-400 cursor-pointer" title={L('home_tooltip')}>
         <Home className="h-3.5 w-3.5 shrink-0 text-[#ff5a1f]" aria-hidden="true" />{L('home_trail')}
       </button>
       <Separator className="h-3.5 w-3.5 shrink-0 text-[#6b6158]" aria-hidden="true" />
-      <span aria-current="page" className="font-bold text-amber-300">{L('ql_news')}</span>
+      <span aria-current="page" className="font-bold text-amber-300">{activeTab === 'perfume_news' ? L('ql_news') : currentConfig.label}</span>
       {canGoBack && <button type="button" onClick={onGoBack} className="ms-auto inline-flex min-h-9 items-center gap-1.5 font-semibold text-[#e7ddd1] hover:text-amber-400 cursor-pointer" title={L('back_tooltip')}>
         <BackIcon className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />{L('back_btn')}
       </button>}
@@ -229,7 +232,7 @@ export const NavigationBreadcrumbs: React.FC<NavigationBreadcrumbsProps> = ({
 
       {/* Jump To Bar */}
       {!compact && <div className="mt-3 pt-2.5 border-t border-[#2a211b] flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
-        <span className="text-[11px] font-bold font-mono text-[#a39787] shrink-0 ml-1">
+        <span className="text-xs font-bold text-[#a39787] shrink-0 ms-1">
           {L('jump_to')}
         </span>
         {quickLinks.map((link) => {

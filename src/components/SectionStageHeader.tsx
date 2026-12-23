@@ -62,12 +62,12 @@ const SECTION_META: Record<string, SectionMeta> = {
   },
   alcohol: {
     code: '04',
-    badgeAr: 'معيار النقاء الدوائي · C₁V₁',
-    badgeEn: 'PHARMA DILUTION · C₁V₁',
+    badgeAr: 'معادلة التخفيف · C₁V₁',
+    badgeEn: 'DILUTION EQUATION · C₁V₁',
     titleAr: 'حاسبة تخفيف الكحول الطبي والمذيبات',
     titleEn: 'Pharmaceutical Alcohol & Solvent Dilution Lab',
-    descAr: 'حساب دقيق لتخفيف الإيثانول التجميلي بالماء المقطر لمنع التعكّر وضمان صفاء الدفعة العطرية قبل المزج.',
-    descEn: 'Exact C₁V₁ distilled-water dilution math for cosmetic ethanol to prevent cloudiness and preserve batch clarity.',
+    descAr: 'احسب كمية الماء المقطر اللازمة لتخفيف الإيثانول قبل المزج. النتيجة لا تشمل انكماش الحجم.',
+    descEn: 'Work out the distilled water needed to dilute ethanol before mixing. Volume contraction is not included.',
     links: [
       { tab: 'concentration', ar: 'حاسبة التراكيز', en: 'Concentration Lab' },
       { tab: 'maceration_simulator', ar: 'محاكي التعتيق', en: 'Maceration Simulator' },
@@ -146,8 +146,8 @@ const SECTION_META: Record<string, SectionMeta> = {
   },
   perfume_news: {
     code: '10',
-    badgeAr: 'مرصد المعارض والحصاد · تحديث حي',
-    badgeEn: 'GLOBAL OBSERVATORY · LIVE BRIEFING',
+    badgeAr: 'أخبار مجمّعة بمصادرها',
+    badgeEn: 'SOURCED NEWS',
     titleAr: 'مرصد أخبار العطور والمعارض العالمية',
     titleEn: 'World Perfume News, Harvests & Trade Observatory',
     descAr: 'تغطية متجددة لمعارض ميلانو ودبي وباريس ومواسم حصاد غراس وتحديثات صناعة العطور العالمية.',
@@ -202,8 +202,8 @@ const SECTION_META: Record<string, SectionMeta> = {
   },
   library: {
     code: '14',
-    badgeAr: 'خزنة المعمل المشفرة · تصدير واستيراد',
-    badgeEn: 'ENCRYPTED LAB VAULT · EXPORT & PRINT',
+    badgeAr: 'محفوظ على جهازك · تصدير واستيراد',
+    badgeEn: 'SAVED ON YOUR DEVICE · EXPORT & PRINT',
     titleAr: 'دفتر وأرشيف التركيبات العطرية المحفوظة',
     titleEn: 'Saved Formulas Notebook & Batch Archive',
     descAr: 'إدارة جميع وصفاتك المحفوظة محليًا مع التصدير والاستيراد والنسخ الاحتياطي وطباعة بطاقات التصنيع.',
@@ -370,8 +370,8 @@ const SECTION_META: Record<string, SectionMeta> = {
   },
   productDetail: {
     code: '26',
-    badgeAr: 'بطاقة المنتج الموثقة · النوتات والسعر',
-    badgeEn: 'VERIFIED PRODUCT DOSSIER · NOTES & PRICE',
+    badgeAr: 'بطاقة المنتج · النوتات والسعر',
+    badgeEn: 'PRODUCT CARD · NOTES & PRICE',
     titleAr: 'تفاصيل العطر والهرم العطري والطلب',
     titleEn: 'Fragrance Dossier, Note Pyramid & Order Desk',
     descAr: 'مراجعة النوتات العطرية الكاملة والتركيز والحجم والسعر المحلي مع إمكانية الإضافة للسلة أو سؤال الخبير شاهين.',
@@ -384,8 +384,8 @@ const SECTION_META: Record<string, SectionMeta> = {
   },
   community: {
     code: '27',
-    badgeAr: 'مجتمع العطارين والتجار · تفاعل حي',
-    badgeEn: 'PERFUMERS & MERCHANTS NETWORK · LIVE',
+    badgeAr: 'مجتمع العطارين والتجار',
+    badgeEn: 'PERFUMERS & MERCHANTS',
     titleAr: 'مجتمع شام لصنّاع العطور والخبراء والتجار',
     titleEn: 'Sham Community Network, Discussions & Market',
     descAr: 'شارك تجاربك وتركيباتك ونقاشات الخامات ويوميات المعمل وتواصل مع العطارين والمتاجر المعتمدة.',
@@ -422,6 +422,8 @@ export interface SectionStageHeaderProps {
   onNavigate: (tab: string) => void;
 }
 
+const NO_OWN_H1 = new Set(['library', 'alcohol', 'costing', 'maceration_simulator', 'perfume_atlas', 'perfumer_game', 'studio_voice', 'studio_3d', 'world_perfumes', 'pyramid', 'raw_materials', 'guide', 'master_ai', 'community']);
+
 export const SectionStageHeader: React.FC<SectionStageHeaderProps> = ({
   activeTab,
   currentLang,
@@ -432,6 +434,8 @@ export const SectionStageHeader: React.FC<SectionStageHeaderProps> = ({
   activeProjectName,
   onNavigate,
 }) => {
+  // One <h1> per page: these tabs have none of their own below this header.
+  const Title = NO_OWN_H1.has(activeTab) ? 'h1' : 'h2';
   const key = activeTab.startsWith('community/') ? 'community' : activeTab;
   const meta = SECTION_META[key];
   if (!meta) return null;
@@ -475,9 +479,9 @@ export const SectionStageHeader: React.FC<SectionStageHeaderProps> = ({
             )}
           </div>
 
-          <h2 className="text-lg sm:text-2xl font-black tracking-tight text-[#f4ece2]">
+          <Title className="text-lg sm:text-2xl font-black tracking-tight text-[#f4ece2]">
             {t(meta.titleAr, meta.titleEn)}
-          </h2>
+          </Title>
           <p className="text-xs sm:text-sm leading-relaxed text-[#bcae9c]">
             {t(meta.descAr, meta.descEn)}
           </p>

@@ -13,6 +13,16 @@ const S: Record<string, LText> = {
     es: 'Respetamos tu privacidad 🍪',
     de: 'Wir respektieren Ihre Privatsphäre 🍪',
   },
+  // The short text names both choices; the full text is one tap away and always open under «تخصيص».
+  banner_short: {
+    ar: 'الضروري شغّال دايمًا. «قبول الكل» يسمح لنا كمان نسجّل تفاعلك ونحلّله عشان نرشّحلك عطور على ذوقك.',
+    en: 'Essentials are always on. “Accept All” also lets us record and analyse how you use Sham, to suggest perfumes for your taste.',
+    fr: 'L’essentiel est toujours actif. « Tout accepter » nous permet aussi d’enregistrer et d’analyser votre utilisation pour vous suggérer des parfums.',
+    es: 'Lo esencial siempre está activo. «Aceptar todo» también nos permite registrar y analizar tu uso para sugerirte perfumes.',
+    de: 'Notwendiges ist immer aktiv. „Alle akzeptieren“ erlaubt uns auch, Ihre Nutzung zu erfassen und zu analysieren, um Düfte vorzuschlagen.',
+  },
+  details: { ar: 'اقرأ التفاصيل', en: 'Read the details', fr: 'Lire les détails', es: 'Leer los detalles', de: 'Details lesen' },
+  close: { ar: 'إغلاق', en: 'Close', fr: 'Fermer', es: 'Cerrar', de: 'Schließen' },
   banner_msg: {
     ar: 'نستخدم الضروري بس لتشغيل المنصة. ولو وافقت على «التحليل»، بنسجّل تفاعلك مع المنصة (الأقسام والمنتجات اللي بتشوفها، بحثك، أسئلتك لشاهين، السلة والطلب) ونحلّله عشان نفهم ذوقك وذوق كل بلد — وفي المقابل بنرشّحلك عطور على ذوقك من اللي شفته. البيانات دي ملك إدارة شام وحدها: مابنبيعهاش ولا بنشاركها، ومافيهاش مفاتيح ولا كلمات سر ولا أرقام بطاقات، وتقدر تسحب موافقتك وتتمسح في أي وقت.',
     en: 'We use only what is essential to run the platform. If you accept “Analytics”, we record how you use the platform (sections and products you view, your searches, your questions to Shaheen, cart and orders) and analyse it to understand your taste and each country’s — and in return we suggest perfumes for your taste from what you viewed. This data belongs to Sham’s administration alone: never sold or shared, never containing keys, passwords or card numbers, and you can withdraw and have it erased at any time.',
@@ -23,7 +33,7 @@ const S: Record<string, LText> = {
   accept_all: { ar: 'قبول الكل', en: 'Accept All', fr: 'Tout accepter', es: 'Aceptar todo', de: 'Alle akzeptieren' },
   reject_all: { ar: 'رفض غير الضروري', en: 'Reject Non-Essential', fr: 'Refuser', es: 'Rechazar', de: 'Ablehnen' },
   // #410: the footer used to mix Arabic and English in every language.
-  record_note: { ar: 'موافقتك محفوظة بتاريخها ووقتها (اللائحة الأوروبية للخصوصية GDPR، المادة 6)', en: 'Your choice is recorded with its date and time (ePrivacy + GDPR Art. 6)', fr: 'Votre choix est enregistré avec sa date et son heure (ePrivacy + RGPD art. 6)', es: 'Tu elección se registra con fecha y hora (ePrivacy + RGPD art. 6)', de: 'Ihre Wahl wird mit Datum und Uhrzeit gespeichert (ePrivacy + DSGVO Art. 6)' },
+  record_note: { ar: 'اختيارك محفوظ في متصفحك بتاريخه ووقته', en: 'Your choice is saved in your browser with its date and time', fr: 'Votre choix est enregistré dans votre navigateur avec sa date et son heure', es: 'Tu elección se guarda en tu navegador con fecha y hora', de: 'Ihre Wahl wird mit Datum und Uhrzeit in Ihrem Browser gespeichert' },
   no_trackers: { ar: 'بدون أي تتبع خارجي', en: 'Zero third-party trackers', fr: 'Aucun traceur tiers', es: 'Sin rastreadores de terceros', de: 'Keine Tracker von Dritten' },
   customize: { ar: 'تخصيص', en: 'Customize', fr: 'Personnaliser', es: 'Personalizar', de: 'Anpassen' },
   save: { ar: 'حفظ اختياري', en: 'Save Preferences', fr: 'Enregistrer', es: 'Guardar', de: 'Speichern' },
@@ -67,6 +77,7 @@ export const CookieConsent: React.FC<{ currentLang?: SupportedLanguage; onOpenPo
   const L = makeT(currentLang, S);
   const [visible, setVisible] = useState(false);
   const [showCustomize, setShowCustomize] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
 
@@ -103,14 +114,14 @@ export const CookieConsent: React.FC<{ currentLang?: SupportedLanguage; onOpenPo
               <h3 className="font-bold text-[#f4ece2] text-xs sm:text-sm flex items-center gap-2">
                 <Cookie className="w-4 h-4 sm:hidden text-amber-400" />
                 {L('banner_title')}
-                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-normal bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                  <ShieldCheck className="w-3 h-3" /> GDPR/ePrivacy
-                </span>
               </h3>
-              <button onClick={() => setVisible(false)} className="p-1 text-[#a39787] hover:text-[#f4ece2] cursor-pointer"><X className="w-4 h-4" /></button>
+              <button onClick={() => setVisible(false)} aria-label={L('close')} className="-m-2 flex h-10 w-10 items-center justify-center text-[#a39787] hover:text-[#f4ece2] cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
-            <p className="text-[11px] sm:text-xs text-[#c8bcb0] leading-relaxed">
-              {L('banner_msg')}{' '}
+            <p className="text-xs text-[#c8bcb0] leading-relaxed">
+              {showDetails || showCustomize ? L('banner_msg') : L('banner_short')}{' '}
+              {!showDetails && !showCustomize && (
+                <button type="button" onClick={() => setShowDetails(true)} className="me-2 text-amber-400 hover:text-amber-300 underline font-semibold cursor-pointer">{L('details')}</button>
+              )}
               {onOpenPolicy && (
                 <button onClick={onOpenPolicy} className="text-amber-400 hover:text-amber-300 underline font-semibold cursor-pointer">{L('policy_link')}</button>
               )}
@@ -134,27 +145,27 @@ export const CookieConsent: React.FC<{ currentLang?: SupportedLanguage; onOpenPo
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button onClick={handleAcceptAll} className="sham-bone-pill px-4 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer">
+              <button onClick={handleAcceptAll} className="sham-bone-pill min-h-10 px-4 rounded-full text-xs font-extrabold transition cursor-pointer">
                 {L('accept_all')}
               </button>
-              <button onClick={handleRejectAll} className="px-4 py-1.5 bg-[#1b1510] hover:bg-[#241c15] text-[#e7ddd1] border border-[#3a2e25] rounded-full text-xs font-semibold transition cursor-pointer">
+              <button onClick={handleRejectAll} className="min-h-10 px-4 bg-[#1b1510] hover:bg-[#241c15] text-[#e7ddd1] border border-[#3a2e25] rounded-full text-xs font-semibold transition cursor-pointer">
                 {L('reject_all')}
               </button>
               {!showCustomize ? (
-                <button onClick={() => setShowCustomize(true)} className="px-3 py-1.5 text-xs text-[#a39787] hover:text-[#f4ece2] flex items-center gap-1 cursor-pointer">
+                <button onClick={() => setShowCustomize(true)} className="min-h-10 px-3 text-xs text-[#c8bcb0] hover:text-[#f4ece2] flex items-center gap-1 cursor-pointer">
                   <Settings className="w-3.5 h-3.5" /> {L('customize')}
                 </button>
               ) : (
-                <button onClick={handleSaveCustom} className="px-4 py-1.5 bg-[#ff5a1f] hover:bg-amber-500 text-[#0b0907] rounded-full text-xs font-extrabold transition cursor-pointer">
+                <button onClick={handleSaveCustom} className="min-h-10 px-4 bg-[#ff5a1f] hover:bg-amber-500 text-[#0b0907] rounded-full text-xs font-extrabold transition cursor-pointer">
                   {L('save')}
                 </button>
               )}
             </div>
           </div>
         </div>
-        <div className="px-4 py-1.5 bg-[#0b0907]/90 border-t border-[#2a211b] text-[10px] text-[#8a7d70] flex items-center justify-between">
+        <div className="hidden sm:flex px-4 py-1.5 bg-[#0b0907]/90 border-t border-[#2a211b] text-[10px] text-[#a39787] items-center justify-between">
           <span>{L('record_note')}</span>
-          <span className="hidden sm:inline text-[10px] text-emerald-400/90">{L('no_trackers')}</span>
+          <span className="text-emerald-400/90">{L('no_trackers')}</span>
         </div>
       </div>
     </div>

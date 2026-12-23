@@ -350,8 +350,8 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                   </h3>
                   <p className="text-xs text-stone-500">
                     {currentLang === 'ar'
-                      ? 'تُحفظ البطاقات والمحافظ برمز أمان مشفر (Token) وفق معايير الحماية المصرفية.'
-                      : 'Cards and wallets are safely tokenized following banking PCI standards.'}
+                      ? 'تُحفظ وسيلة الدفع كرمز بديل، ولا نحفظ رمز التحقق (CVV).'
+                      : 'Your payment method is kept as a substitute token. We never store the CVV.'}
                   </p>
                 </div>
                 <button
@@ -478,8 +478,8 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                 </h3>
                 <p className="text-xs text-stone-500">
                   {currentLang === 'ar'
-                    ? 'اختر الخدمة المالية التي تفضلها ليتم حفظها في ملفك برمز أمان مصرفي مشفر.'
-                    : 'Select your preferred payment gateway service to tokenize securely.'}
+                    ? 'اختر وسيلة الدفع التي تفضلها لحفظها في ملفك. من البطاقة نحفظ آخر ٤ أرقام فقط.'
+                    : 'Choose the payment method to keep in your profile. For a card we keep only the last 4 digits.'}
                 </p>
               </div>
 
@@ -781,7 +781,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-6 h-6 text-emerald-400" />
                   <h3 className="font-extrabold text-base">
-                    {currentLang === 'ar' ? 'بروتوكولات الأمان والحماية المالية المتقدمة' : 'Advanced Financial Security & Vault Compliance'}
+                    {currentLang === 'ar' ? 'حماية الدفع' : 'Payment protection'}
                   </h3>
                 </div>
                 <p className="text-xs text-stone-300 leading-relaxed">
@@ -794,28 +794,28 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   {
-                    titleAr: 'تشفير 256-Bit SSL/TLS',
-                    titleEn: '256-Bit SSL/TLS',
-                    descAr: 'اتصال مشفر بين متصفح العميل وبوابات الدفع الرسمية لمنع أي اعتراض للبيانات.',
-                    descEn: 'End-to-end encryption between client browser and gateway nodes.',
+                    titleAr: 'اتصال HTTPS',
+                    titleEn: 'HTTPS connection',
+                    descAr: 'الاتصال بين متصفحك والموقع مؤمّن ببروتوكول HTTPS.',
+                    descEn: 'The connection between your browser and the site uses HTTPS.',
                   },
                   {
-                    titleAr: 'التحقق الثنائي 3D Secure 2.0',
-                    titleEn: '3D Secure 2.0 OTP',
-                    descAr: 'تأكيد العمليات المصرفية عبر رمز OTP لضمان أن صاحب البطاقة هو من يقوم بالشراء.',
-                    descEn: 'Biometric and OTP authentication by issuing card banks.',
+                    titleAr: 'تأكيد البنك',
+                    titleEn: 'Bank confirmation',
+                    descAr: 'قد يطلب بنكك رمزًا لمرة واحدة (OTP) لتأكيد العملية.',
+                    descEn: 'Your bank may ask for a one-time code (OTP) to confirm.',
                   },
                   {
-                    titleAr: 'الترميز المالي (Tokenization)',
-                    titleEn: 'Zero-Knowledge Tokenization',
-                    descAr: 'استبدال رقم البطاقة برمز فريد معتمد لا يمكن استخدامه خارج المنصة.',
-                    descEn: 'Raw numbers replaced with masked cryptographic tokens.',
+                    titleAr: 'رمز بدل رقم البطاقة',
+                    titleEn: 'A token instead of the card number',
+                    descAr: 'يُستبدل رقم البطاقة برمز لا يُستخدم خارج المنصة.',
+                    descEn: 'The card number is replaced with a token that is not usable elsewhere.',
                   },
                   {
-                    titleAr: 'الامتثال للمعايير المصرفية',
-                    titleEn: 'Central Bank Verified',
-                    descAr: 'معتمد للمحافظ المصرية والخليجية وشبكة إنستاباي ومدى وفق الأطر التنظيمية.',
-                    descEn: 'Fully compliant with national electronic transaction directives.',
+                    titleAr: 'الوسائل حسب البلد',
+                    titleEn: 'Methods by country',
+                    descAr: 'تختلف وسائل الدفع المتاحة حسب بلدك، وتظهر لك قبل التأكيد.',
+                    descEn: 'Available methods depend on your country and are shown before you confirm.',
                   },
                 ].map((item, i) => (
                   <div key={i} className="p-3.5 rounded-xl border border-stone-200 bg-stone-50 space-y-1">

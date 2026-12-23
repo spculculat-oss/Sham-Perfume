@@ -356,7 +356,7 @@ function PerfumeStudio({ lang, dt, num, onNavigate }: Inner) {
   };
 
   return (
-    <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-start">
       <section className="rounded-3xl border border-stone-200 bg-white p-4 sm:p-6 space-y-4 shadow-2xs" data-testid="designer-editor">
         <h2 className="text-lg font-black text-stone-900 flex items-center gap-2"><PenLine className="w-5 h-5 text-amber-700" /> {dt('editorTitle')}</h2>
         <label className="block"><span className="block text-[11px] font-bold text-stone-500 mb-1">{dt('formulaName')}</span>
@@ -620,7 +620,7 @@ function CosmeticStudio({ lang, dt, num, onNavigate }: Inner) {
   } : null);
 
   return (
-    <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-start">
       <section className="rounded-3xl border border-stone-200 bg-white p-4 sm:p-6 space-y-4 shadow-2xs" data-testid="designer-editor">
         <h2 className="text-lg font-black text-stone-900 flex items-center gap-2"><PenLine className="w-5 h-5 text-rose-700" /> {dt('editorTitle')}</h2>
         <label className="block"><span className="block text-[11px] font-bold text-stone-500 mb-1">{dt('formulaName')}</span>

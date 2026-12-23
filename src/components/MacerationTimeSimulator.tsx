@@ -261,16 +261,8 @@ const MACERATION_PRESETS: MacerationPreset[] = [
 
 const S = {
   official_tool: {
-    ar: 'أداة معملية معتمدة',
-    en: 'Official Laboratory Tool',
-    fr: 'Outil de laboratoire certifié',
-    es: 'Herramienta de laboratorio certificada',
-    it: 'Strumento di laboratorio certificato',
-    de: 'Zertifiziertes Laborwerkzeug',
-    ru: 'Сертифицированный лабораторный инструмент',
-    zh: '认证实验室工具',
-    tr: 'Sertifikalı Laboratuvar Aracı',
-    fa: 'ابزار آزمایشگاهی مورد تأیید',
+    ar: 'أداة تخطيط',
+    en: 'Planning tool',
   },
   page_title: {
     ar: 'محاكي التعتيق الزمني وحساب تاريخ نضوج العطر',
