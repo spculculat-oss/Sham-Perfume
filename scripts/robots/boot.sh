@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# «سيرفر الروبوتات» — the start of the server on Render (render.yaml / the root Dockerfile).
+# «سيرفر الروبوتات» — the start of the server (Render render.yaml / Dockerfile, a Hugging Face Space, or Ubuntu
+# under systemd via scripts/robots/ubuntu/setup.sh).
 # Takes a copy of the site from GitHub (public: no key needed to read it), installs its libraries, then keeps the
 # robots' server running (scripts/robots/server.mts). Exit 75 = the server updated its own code: start again.
-# While the libraries install, a tiny page answers /health so Render knows the server is coming up.
+# While the libraries install, a tiny page answers /health so the host knows the server is coming up.
 set -u
 REPO="${ROBOTS_REPO:-spculculat-oss/Sham-Perfume}"
 WORK="${ROBOTS_WORK_DIR:-/work}"
 PORT="${PORT:-10000}"
 
 placeholder() {
-  node -e "require('http').createServer((q,s)=>{s.writeHead(q.url==='/status'?503:200,{'Content-Type':'text/plain; charset=utf-8','Access-Control-Allow-Origin':'*'});s.end('سيرفر الروبوتات بيتجهز…')}).listen(${PORT},'0.0.0.0')" &
+  node -e "require('http').createServer((q,s)=>{s.writeHead(q.url==='/status'?503:200,{'Content-Type':'text/plain; charset=utf-8','Access-Control-Allow-Origin':'*'});s.end('سيرفر الروبوتات بيتجهز…')}).listen(${PORT},process.env.ROBOTS_BIND||'0.0.0.0')" &
   echo $!
 }
 

@@ -1,0 +1,23 @@
+# «سيرفر روبوتات شام» على أوبونتو — يشتغل كخدمة نظام من systemd (docs/UBUNTU_ROBOTS.md).
+# المفاتيح بتتقرأ من /etc/sham-robots/env بس، وماتتكتبش في الملف ده ولا في Git.
+[Unit]
+Description=Sham Perfume robots server (Ubuntu)
+Documentation=https://github.com/spculculat-oss/Sham-Perfume/blob/main/docs/UBUNTU_ROBOTS.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sham-robots
+Group=sham-robots
+WorkingDirectory=/var/lib/sham-robots
+Environment=HOME=/var/lib/sham-robots
+ExecStart=/opt/sham-robots/start.sh
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=40
+KillSignal=SIGTERM
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

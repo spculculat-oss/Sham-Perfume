@@ -31,7 +31,7 @@ export interface OpsLiveState {
   everyMs: number;
   error?: boolean;
   loading: boolean;
-  /** The robots' server (Render) answered on the last refresh: its runs are in `runs` too. */
+  /** The robots' server answered on the last refresh: its runs are in `runs` too. */
   robotServer?: RobotServerStatus;
   /** The external light-check runner (Cloudflare or Northflank) answered; its checks are also merged into `runs`. */
   robotJobs?: RobotServerStatus;

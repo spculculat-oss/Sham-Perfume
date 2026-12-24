@@ -21,13 +21,23 @@ hand in an emergency. Do not run the data-collecting ones from GitHub.
 
 ## Where the robots go
 
-**Since 2026-11-19 the robots run on the robots' server on Render** (the owner's choice: a Render account signed
-in with GitHub). One small web service, defined in `render.yaml`, runs every robot of `SCHEDULES` on its timetable,
-one at a time:
+**Since 2026-12-24 the owner's own Ubuntu machine is the primary home of the robots** (his choice: all 33 robots
+on his local Ubuntu box, with Render and Hugging Face kept as fallbacks). The same server code runs there natively
+under `systemd` — no Docker — through `scripts/robots/ubuntu/setup.sh` and `sham-robotsctl.sh`, with Arabic owner
+steps in [`docs/UBUNTU_ROBOTS.md`](UBUNTU_ROBOTS.md). Keys live only in `/etc/sham-robots/env` (0640,
+root:`sham-robots`), never in the repository. The status page binds to `127.0.0.1:10000` by default (`ROBOTS_BIND`);
+the day's results reach `main` in the one daily snapshot commit, which is how the admin's ops map sees them on a
+local machine. `ROBOTS_HEAVY=1` is on by default on Ubuntu (more RAM, `TEACHER_MODEL_CACHE` for the local model,
+`ROBOTS_NODE_OPTIONS` for Node), and `ROBOTS_PUBLIC_URL` / `VITE_ROBOTS_SERVER_URL` are optional if the owner later
+exposes the box through a domain or tunnel.
+
+**Since 2026-11-19 the robots' server also runs on Render** (a Render account signed in with GitHub), and since
+2026-11-20 on a free Hugging Face Space. One small web service, defined in `render.yaml` (or the Space's
+`Dockerfile`), runs every robot of `SCHEDULES` on its timetable, one at a time:
 
 - **Code:** `scripts/robots/` — `registry.ts` (each robot's steps, settings and allowed keys, copied from its
   workflow), `runner.ts` (the rules, tested in `tests/robotsServer.test.ts`), `server.mts` (the loop, the daily
-  snapshot and a read-only status page), `boot.sh` + the root `Dockerfile` (Node 22, the pinned Bun, git, gh, Python; `.dockerignore` sends only `boot.sh`).
+  snapshot and a read-only status page), `boot.sh` + the root `Dockerfile` (Node 22, the pinned Bun, git, gh, Python; `.dockerignore` sends only `boot.sh`). `scripts/robots/ubuntu/` adds the native Ubuntu installer, systemd unit, control command and key template.
 - **The owner's switches** (`controls.json`) and **the State's pauses** (`state-orders.json`) are read fresh from
   `main` before every run, with the same rule as every workflow's gate (`scripts/owner/gateRule.mjs`). The old host-level
   `ROBOTS_ENABLED=0` switch no longer disables the timetables; use the owner's `freeze` / `unfreeze` or per-robot
@@ -36,34 +46,39 @@ one at a time:
   `ROBOTS_SNAPSHOT_HOUR`:30 UTC (default 02:30), with the robots' data files only — never code, never the owner's
   switches. `scripts/ci/publish.mjs` does nothing per robot there (`SHAM_PUBLISH_MODE=batch`). The push starts
   `pages.yml`, which runs the full test suite before deploying.
-- **Collecting data** (importer, discover, carriers, trade, news, senses) happens on Render, not on GitHub
-  (commitment 3). The importer still obeys L-03: `SHAM_ALLOW_SCRAPE` is the owner's setting only.
-- **Keys:** entered by the owner on Render (the Blueprint asks for them). Each robot sees only the keys its
-  workflow gave it. `ROBOTS_GITHUB_TOKEN` (the owner's fine-grained token for this repository) pushes the daily
-  snapshot and lets the patrol, the meeting and the State open issues and review pull requests.
-- **Free plan limits:** 512 MB and a small CPU share. Steps that need more are skipped and say so on the status page
-  until `ROBOTS_HEAVY=1` on a bigger plan: the local AI teacher (llama.cpp), the photo cleaner, phone-browser checks
-  (`product-pages-check`, the maneuver's browser pass) and the AI Studio bridge (it builds the whole site). A free
-  service sleeps after 15 minutes without visits; the server visits its own `/health` every 10 minutes and the
-  admin's live map wakes it too. A free instance can restart: the server publishes the day's results when Render
-  stops it.
+- **Collecting data** (importer, discover, carriers, trade, news, senses) happens on the robots' server — Ubuntu
+  primarily, Render/HF as fallbacks — never on GitHub (commitment 3). The importer still obeys L-03:
+  `SHAM_ALLOW_SCRAPE` is the owner's setting only.
+- **Keys:** entered by the owner himself: `sudo sham-robots keys` → `/etc/sham-robots/env` on Ubuntu, or the
+  Blueprint / Space secrets on the hosted fallbacks. Each robot sees only the keys its workflow gave it.
+  `ROBOTS_GITHUB_TOKEN` (the owner's fine-grained token for this repository) pushes the daily snapshot and lets the
+  patrol, the meeting and the State open issues and review pull requests.
+- **Hosted free plan limits (Render/HF):** 512 MB (Render) and a small CPU share. Steps that need more are skipped
+  and say so on the status page until `ROBOTS_HEAVY=1`: the local AI teacher (llama.cpp), the photo cleaner,
+  phone-browser checks (`product-pages-check`, the maneuver's browser pass) and the AI Studio bridge (it builds the
+  whole site). On Ubuntu `ROBOTS_HEAVY=1` is on by default (Chrome and ~8 GB RAM recommended). A free service
+  sleeps after 15 minutes (Render) or 48 hours (Space) without visits; the server visits its own `/health` every
+  10 minutes and the admin's live map wakes it too. A host can restart: the server publishes the day's results
+  before it stops.
 - **Where it runs (no card):** the owner's free Hugging Face Space `sham3331/sham-robots` (Docker, CPU basic 2 vCPU /
   16 GB) — `scripts/robots/huggingface/Dockerfile` runs `scripts/robots/space-setup.sh` (the same tools as the root
   Dockerfile) and the same `boot.sh`; the keys are the Space's secrets. A free Space sleeps after 48 hours without
   visits; `SPACE_HOST` gives the server its own address to visit. Steps: `docs/HUGGINGFACE_ROBOTS.md`. Render stays
   the other home (`render.yaml`).
-- **The ops map** reads `https://sham3331-sham-robots.hf.space/status`, then `https://sham-robots.onrender.com/status`
+- **The ops map** reads an optional `VITE_ROBOTS_SERVER_URL` (when the Ubuntu box is exposed), then
+  `https://sham3331-sham-robots.hf.space/status`, then `https://sham-robots.onrender.com/status`
   (`ROBOTS_SERVER_URLS` in `src/utils/opsLive.ts`)
-  next to GitHub's runs. The pre-meeting check and the patrol judge the robots by their runs on the server.
+  next to GitHub's runs. On a local Ubuntu box with no public address, the map sees the daily snapshot commit on
+  `main` from GitHub. The pre-meeting check and the patrol judge the robots by their runs on the server.
 
 | Group | Robots | Main place | Fallback |
 |---|---|---|---|
-| A. Browser & checks | patrol, Manus tours, expert checker, inspection rotation | Render robots' server (browser passes need `ROBOTS_HEAVY`) | manual run on GitHub |
-| B. Import & prices | importer + images, trade (FX, shipping), carriers, news, discover | Render robots' server (respecting L-03 and contracts) | PythonAnywhere (FX only) |
-| C. Learning | academy, brain/mind lab, council, languages, localization | Render robots' server (+ Hugging Face for storage) | — |
-| D. Heavy experiments | model training, local teacher | Kaggle / Colab, by hand, or Render with `ROBOTS_HEAVY=1` | — |
-| E. Governance | Platform State, ops map, escalation | Render robots' server (own copy of the site) + GitHub on the owner's issues | — |
-| F. Watchdog | is the site/backend/server up | daily `live-smoke.yml` + the doctor every 10 min on Render | GitLab, once a day |
+| A. Browser & checks | patrol, Manus tours, expert checker, inspection rotation | Ubuntu robots' server (`ROBOTS_HEAVY=1`, Chrome) | Render / HF; manual run on GitHub |
+| B. Import & prices | importer + images, trade (FX, shipping), carriers, news, discover | Ubuntu robots' server (respecting L-03 and contracts) | Render / HF; PythonAnywhere (FX only) |
+| C. Learning | academy, brain/mind lab, council, languages, localization | Ubuntu robots' server (+ Hugging Face for storage) | Render / HF |
+| D. Heavy experiments | model training, local teacher | Ubuntu with `ROBOTS_HEAVY=1` (local llama.cpp + cached model) | Kaggle / Colab, by hand, or Render |
+| E. Governance | Platform State, ops map, escalation | Ubuntu robots' server (own copy of the site) + GitHub on the owner's issues | Render / HF |
+| F. Watchdog | is the site/backend/server up | daily `live-smoke.yml` + the doctor every 10 min on Ubuntu | Render / HF; GitLab, once a day |
 | G. Backups | code mirror, encrypted DB dump, restore test | GitLab mirror (`pages.yml`) | Google Drive |
 | H. Build & deploy | tests, build, deploy | GitHub Actions (on push / PR only) | GitLab |
 
