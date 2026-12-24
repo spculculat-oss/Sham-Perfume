@@ -25,8 +25,9 @@ const AUTO = { [AI_PLATFORMS_VAR]: 'auto' };
 const ANSWER = 'لتثبيت العطر رشه على جلد مرطب وعلى نقاط النبض، واختار تركيز او دو بارفان، وخزن الزجاجة بعيد عن الحرارة والشمس.';
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
 
-test('the owner chose self-reliance as the default, while manual modes remain explicit', () => {
-  assert.equal(readControls(controls).aiPlatforms, 'off');
+test('the owner chose «تلقائي» (2026-12-23), and a missing or unreadable switch still means closed', () => {
+  assert.equal(readControls(controls).aiPlatforms, 'auto');
+  assert.equal(readControls(controls).log.find((e) => /^(self_reliant|platforms_)/.test(e.action))?.action, 'platforms_auto', 'his latest order about the platforms');
   assert.ok(readControls(controls).log.some((e) => e.action === 'self_reliant'), 'the self-reliance order is recorded');
   assert.equal(readControls({}).aiPlatforms, 'off');
   assert.equal(readControls({ aiPlatforms: 'auto' }).aiPlatforms, 'auto');
@@ -35,7 +36,7 @@ test('the owner chose self-reliance as the default, while manual modes remain ex
   assert.ok(platformsAuto(AUTO) && !platformsOff(AUTO));
   assert.equal(platformsMode({ [AI_PLATFORMS_VAR]: 'off' }), 'off');
   assert.equal(platformsMode({}), 'on');
-  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /يعتمد على نفسه/.test(r.textAr) && /ممنوع استدعاء منصات الذكاء/.test(r.textAr)));
+  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /يعتمد على نفسه/.test(r.textAr) && /«تلقائي»/.test(r.textAr) && /صاحب الموقع وحده يقدر يقفلها/.test(r.textAr)));
 });
 
 test('«تلقائي»: the provider-first wait is capped at 15 seconds per platform and 20 seconds overall', () => {

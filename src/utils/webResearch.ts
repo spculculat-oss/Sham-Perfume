@@ -12,7 +12,7 @@
  * findings are not fed into the school.
  */
 import { greetingKind } from './shaheenGreeting';
-import { topicWords } from './shaheenLibrary';
+import { mentionsPerfume, namingWords } from './shaheenReasoning';
 import { isPersonal, isTimeBound, meaningWords, normalizeQuestion } from './shaheenMemory';
 
 export interface WebSource { title: string; url: string; site: 'wikipedia'; lang: string }
@@ -36,8 +36,8 @@ export const articleUrl = (lang: string, title: string) => `https://${wikiLang(l
 
 /** Egyptian present-tense verbs («بيتعمل», «وبتتحط») say nothing about the topic. */
 const DIALECT_VERB = /^و?(بي|بت)(ت|ن)?\p{L}{3,}$/u;
-/** The words that say what the question is about. */
-export const researchWords = (question: string) => topicWords(question).filter((w) => w.length >= 2 && !DIALECT_VERB.test(w));
+/** The words that name what the question is about («أشهر … على مر العصور» names nothing: any page would match it). */
+export const researchWords = (question: string) => namingWords(question).filter((w) => w.length >= 2 && !DIALECT_VERB.test(w));
 
 /** The searches to try, most precise first; undefined when the question cannot or must not be looked up. */
 export function researchQueries(question: string, lang: string): string[] | undefined {
@@ -112,8 +112,10 @@ const overlap = (a: string, b: string) => {
 export function analyse(texts: { source: WebSource; text: string }[], question: string, max = 4, topic?: string[]): WebPassage[] {
   const words = topic?.length ? topic : researchWords(question);
   if (!words.length) return [];
-  const needed = Math.max(1, Math.ceil(Math.min(words.length, 4) / 2));
-  const all = texts.flatMap((t) => findPassages(t.text, words, t.source)).filter((p) => p.matched >= needed);
+  const half = Math.max(1, Math.ceil(Math.min(words.length, 4) / 2));
+  // An article named after the topic is about it; any other page must carry at least two of the topic's words together.
+  const needed = (source: WebSource) => (meaningWords(source.title).some((w) => words.includes(w)) ? half : Math.max(half, Math.min(2, words.length)));
+  const all = texts.flatMap((t) => findPassages(t.text, words, t.source)).filter((p) => p.matched >= needed(p.source));
   // Confirmed = another source says much the same thing (shares most of the passage's words).
   for (const p of all) {
     const others = new Set(all.filter((q) => q.source.url !== p.source.url && overlap(p.text, q.text) >= 0.45).map((q) => q.source.url));
@@ -166,9 +168,11 @@ export async function research(fetchFn: Fetch, question: string, lang: string, o
     const text = await wikiText(fetchFn, title, lang, signal, options.userAgent).catch(() => '');
     return text ? { source: { title, url: articleUrl(lang, title), site: 'wikipedia' as const, lang: wikiLang(lang) }, text } : undefined;
   }))).filter((t): t is { source: WebSource; text: string } => Boolean(t));
-  // Shaheen's field is perfume: an article that never mentions scent («عود» the instrument) is left out — unless none does.
+  // Shaheen's field is perfume: an article that never mentions scent («عود» the instrument) is left out. When none does,
+  // only an article named after the topic may answer, and never a question about perfume: he says he does not know.
   const scented = texts.filter((t) => SCENT.test(t.text));
-  const passages = analyse(scented.length ? scented : texts, question, 4, query === suggestion ? researchWords(suggestion!) : undefined);
+  const about = scented.length ? scented : mentionsPerfume(question) ? [] : texts.filter((t) => named(t.source.title));
+  const passages = analyse(about, question, 4, query === suggestion ? researchWords(suggestion!) : undefined);
   if (!passages.length) return undefined;
   const used = new Set(passages.map((p) => p.source.url));
   return { question, lang, query, sources: texts.map((t) => t.source).filter((s) => used.has(s.url)), passages };

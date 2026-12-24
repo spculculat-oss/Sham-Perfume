@@ -22,22 +22,22 @@ import controls from '../src/data/owner/controls.json';
 const OFF = { [AI_PLATFORMS_VAR]: 'off' };
 const KEYS = { GEMINI_API_KEY: 'g', OPENAI_API_KEY: 'o', ANTHROPIC_API_KEY: 'a', DEEPSEEK_API_KEY: 'd', OPENROUTER_API_KEY: 'r', PERPLEXITY_API_KEY: 'p', MANUS_API_KEY: 'm' };
 
-test('the owner\'s self-reliance switch is the default and closes outside AI platforms', () => {
-  assert.equal(readControls(controls).aiPlatforms, 'off');
+test('the owner\'s self-reliance switch closes outside AI platforms, and is what a missing switch means', () => {
+  // His order of 2026-12-23 is «تلقائي»: the process reads his file, not the deployment's variable.
+  assert.equal(process.env[AI_PLATFORMS_VAR], readControls(controls).aiPlatforms);
   assert.equal(readControls({ aiPlatforms: 'off' }).aiPlatforms, 'off');
   assert.equal(readControls({}).aiPlatforms, 'off');
   assert.ok(platformsOff(OFF));
   assert.ok(!platformsOff({}));
-  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /منصات الذكاء الاصطناعي/.test(r.textAr) && /لا تُطلب مفاتيح API/.test(r.textAr)));
+  assert.ok(OWNER_RULES.some((r) => r.id === 'O-10' && /منصات الذكاء الاصطناعي/.test(r.textAr) && /يعتمد على نفسه/.test(r.textAr)));
 });
 
 test('0.0.0.0 is not accepted as an owned local model address', () => {
   assert.equal(isOwnMachine('http://0.0.0.0:11434/v1'), false);
 });
 
-test('the owner default blocks hosted providers even if deployment keys still exist', async () => {
-  const env: Record<string, string | undefined> = { ...process.env, ...KEYS };
-  assert.equal(env[AI_PLATFORMS_VAR], 'off');
+test('off: hosted providers are blocked even if deployment keys still exist', async () => {
+  const env: Record<string, string | undefined> = { ...process.env, ...KEYS, ...OFF };
   assert.ok(engineStatuses(env).filter((s) => s.kind === 'hosted').every((s) => !s.configured));
   let calls = 0;
   const fetch = (async () => { calls++; return new Response('{}'); }) as unknown as typeof globalThis.fetch;

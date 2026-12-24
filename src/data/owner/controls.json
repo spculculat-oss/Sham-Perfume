@@ -1,11 +1,16 @@
 {
  "version": 1,
- "updatedAt": "2026-12-18T00:00:00.000Z",
+ "updatedAt": "2026-12-23T19:01:27.343Z",
  "frozen": false,
  "paused": [],
  "selfDevelopment": "state",
- "aiPlatforms": "off",
+ "aiPlatforms": "auto",
  "log": [
+  {
+   "at": "2026-12-23T19:01:27.343Z",
+   "action": "platforms_auto",
+   "by": "spculculat-oss (قراره في شات وكيل البرمجة 2026-12-23: صلّح شاهين وافتح الذكاء على «تلقائي»)"
+  },
   {
    "at": "2026-12-18T00:00:00.000Z",
    "action": "self_reliant",

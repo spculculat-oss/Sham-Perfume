@@ -953,7 +953,7 @@ function groundedOfflineNewsAnalysis(sources: SearchResult[], searchAnswer?: str
   return `**تحليل أولي من نتائج البحث الحالية**\n${searchAnswer?.trim() ? `ملخص البوابة: ${searchAnswer.trim().slice(0, 1400)}\n\n` : ''}${bullets ? `**ما وجدته البوابة:**\n${bullets}\n\n` : ''}**القراءة:** ${observation}\n\n**حدود الاستنتاج:** من العناوين والمقتطفات وحدها لا يصح استنتاج تقدّم ميداني، تغيّر السيطرة، أو قرب هدنة. يلزم لذلك التحقق من نصوص المقالات وتواريخها ومقارنة تقارير ميدانية مستقلة. هذا تحليل محدود للمصادر الظاهرة، وليس تأكيداً مستقلاً لكل ادعاء.`;
 }
 
-async function selfReliantWorkspaceReply(question: string, history: ConversationTurn[], language: SupportedLanguage, env: Env, request: typeof fetch): Promise<{ reply: string; sources: SearchResult[] } | undefined> {
+async function selfReliantWorkspaceReply(question: string, history: ConversationTurn[], language: SupportedLanguage, env: Env, request: typeof fetch, onlySolid = false): Promise<{ reply: string; sources: SearchResult[] } | undefined> {
   // The reviewed local curriculum and material cards are Arabic-first. Never return that text as though it were
   // translated when the visitor is writing in another language.
   if (language !== 'ar') return undefined;
@@ -965,6 +965,9 @@ async function selfReliantWorkspaceReply(question: string, history: Conversation
   const result = await runAgent(localQuestion, language, {
     sources: { lessons: lessons.map(({ id, title, content, tags }) => ({ id, title, content, tags })), materials: RAW_MATERIALS_DATABASE },
   });
+  // `onlySolid`: the platforms were expected to answer and did not — his reviewed knowledge stands in for them only when
+  // it really covers the question; otherwise the visitor is told to try again rather than handed a weak answer.
+  if (onlySolid && (!result.answer || result.clarify || result.confidence === 'low')) return undefined;
   return { reply: result.answer || referralAnswer(language, result.expert, false), sources: [] };
 }
 
@@ -1211,6 +1214,11 @@ export async function askWorkspace(body: AskBody, { env, fetch: request = fetch,
   const answered = fromSearch() || (transientOnly ? await searchFallback() : undefined);
   if (answered) return answered;
   if (failures.length) console.warn(`[workspace] ask: every platform failed — ${failures.map((f) => `${f.id}=${f.kind}${f.status ? `(${f.status})` : ''}`).join(' ')}`);
+  // «تلقائي»: no platform answered (a key, the balance, an outage) — Shaheen answers from his own reviewed knowledge.
+  if (task === 'chat' && !liveQuestion && !signal?.aborted) {
+    const own = await selfReliantWorkspaceReply(lastQuestion, priorTurns, language, env, request, true);
+    if (own) return own;
+  }
   if (invalidTool) throw new ReadError(422, 'INVALID_TOOL_DEFINITION', 'No valid executable block definition was produced');
   const { status, code } = askFailureCode(failures);
   throw new ReadError(status, code, 'The AI platforms could not answer, try again in a minute');

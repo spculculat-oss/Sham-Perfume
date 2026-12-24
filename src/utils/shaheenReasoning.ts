@@ -18,6 +18,7 @@
  */
 import { meaningWords, normalizeQuestion } from './shaheenMemory';
 import { topicWords } from './shaheenLibrary';
+import { PASSIVE_VERB } from './shaheenSpelling';
 
 // ── 1. Analyse the question ──────────────────────────────────────────────────────────────────────────────────
 export type Intent = 'who' | 'when' | 'count' | 'yesno' | 'why' | 'problem' | 'howto' | 'compare' | 'define' | 'explain';
@@ -43,6 +44,32 @@ const FRAME = new Set(['حد', 'طريقه', 'بطريقه', 'حاجه', 'حاج
   'اعرف', 'عرفني', 'قولي', 'قولّي', 'لي', 'ليا', 'بس', 'بالظبط', 'ولا', 'لا', 'صح', 'غلط', 'يبقى', 'يبقي', 'اذن', 'اقدر', 'نقدر', 'بيحصل', 'بتحصل',
   'حصل', 'بيعمل', 'بتعمل', 'اشرحلي', 'وضحلي', 'ممكن', 'يعني', 'معناه', 'هل', 'بجد', 'فعلا', 'عامه', 'عموما', 'الي', 'اللي', 'ده', 'دي', 'who',
   'how', 'many', 'much', 'difference', 'between', 'importance', 'why', 'reason', 'many', 'tell', 'know']);
+/**
+ * Words that rank or date a thing («أشهر»، «أول»، «على مر العصور»، «في العالم»، «مين اخترع») without naming it. Alone they
+ * match any page or lesson, so an answer found only through them is about something else.
+ */
+const RANKING = new Set(['اشهر', 'مشهور', 'مشهوره', 'اول', 'اقدم', 'اكبر', 'اغلي', 'اقوي', 'اهم', 'اكتر', 'اكثر', 'مبيع', 'مبيعا', 'مر', 'عصور', 'عصر', 'زمن', 'زمان',
+  'تاريخ', 'عالم', 'عالمي', 'دنيا', 'مين', 'اخترع', 'اختراع', 'ابتكر', 'اكتشف', 'صنع', 'صنعه', 'اصنع', 'عمله', 'قصه', 'حكايه', 'اصل', 'بدايه',
+  'most', 'famous', 'popular', 'first', 'oldest', 'greatest', 'top', 'all', 'time', 'ever', 'world', 'history', 'invented', 'made', 'created', 'who', 'was', 'were']);
+/** The words of a question that name what it is about: no ranking or dating words, no verbs. */
+export const namingWords = (question: string) => topicWords(question).filter((w) => !RANKING.has(w) && !PASSIVE_VERB.test(w));
+const PERFUME = /عطر|عطور|برفان|بارفان|برفيوم|perfume|fragrance/i;
+export const mentionsPerfume = (text: string) => PERFUME.test(text);
+/** «ايه أشهر عطر؟»: a question about perfume in general — only something about perfume may answer it. */
+export const perfumeInGeneral = (question: string) => mentionsPerfume(question) && !namingWords(question).length;
+
+const HISTORY_SCOPE = /تاريخ|عالم|عصور|زمان|زمن|دنيا/;
+/**
+ * The question in the words the lessons are written in: «أحسن عطر في التاريخ» asks for the famous ones, and «ازاي أثبت
+ * العطر؟» asks about ثبات. Only for perfume questions, and only for looking an answer up — never shown.
+ */
+export function perfumeWording(question: string): string {
+  if (!mentionsPerfume(question)) return question;
+  const lasting = question.replace(/(?<!\p{L})(?:[أا]ثبت|[بهح]?[يتن]ثبت|تثبيت)(?!\p{L})/gu, 'ثبات');
+  return HISTORY_SCOPE.test(lasting) && perfumeInGeneral(lasting)
+    ? lasting.replace(/(?<!\p{L})(?:[أا]حسن|[أا]فضل|[أا]جمل|[أا]عظم|[أا]روع)(?!\p{L})/gu, 'أشهر') : lasting;
+}
+
 /** The question's core subjects (what it is about), without the frame words. */
 export function coreSubjects(question: string): string[] {
   return topicWords(question).filter((w) => !FRAME.has(w));

@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import express from 'express';
 import { emptyMemory } from '../src/utils/shaheenMemory';
-import { analyse, articleUrl, RESEARCH_ARTICLES, RESEARCH_TIMEOUT_MS, research, researchAnswer, researchQueries } from '../src/utils/webResearch';
+import { analyse, articleUrl, RESEARCH_ARTICLES, RESEARCH_TIMEOUT_MS, research, researchAnswer, researchQueries, researchWords } from '../src/utils/webResearch';
 import { ShaheenMemory } from '../server/core/memory';
 import { Repository } from '../server/core/repository';
 import { MemoryStore } from '../server/core/store';
@@ -125,4 +125,16 @@ test('in the browser with no server: library first, then the research, then the 
   const answer = store.getSnapshot().messages.at(-1)!;
   assert.doesNotMatch(answer.text, /ويكيبيديا|https:\/\//i);
   assert.deepEqual(answer.sources?.map((source) => source.title).sort(), ['بخور', 'عود (بخور)'].sort());
+});
+
+test('«أشهر عطر على مر العصور»: ranking words name no topic, and an article that is not about perfume never answers', async () => {
+  const q = 'ايه أشهر عطر اتصنع على مر العصور';
+  assert.deepEqual(researchWords(q).filter((w: string) => ['علي', 'مر', 'عصور', 'اشهر', 'اتصنع'].includes(w)), []);
+  const aybak = 'بحلول عام 1257 كان سوء العلاقات بين أيبك وزوجته شجر الدر قد وصل إلى ذروته بسبب تسلط شجر الدر على الحكم بل وعلى حياته الشخصية.\nأيبك الذي كان يبحث عن استقلالية تساعده على التصدي للأيوبيين قرر الزواج من ابنة صاحب الموصل بدر الدين لؤلؤ على مر السنين.';
+  const fetch = (async (url: string) => {
+    const p = new URL(url).searchParams;
+    return new Response(JSON.stringify(p.get('list') === 'search'
+      ? { query: { search: [{ title: 'عز الدين أيبك' }], searchinfo: { suggestion: 'على' } } } : { query: { pages: [{ extract: aybak }] } }));
+  }) as never;
+  for (const question of [q, 'ايه أشهر عطر في العالم', 'مين اخترع العطر', 'ازاي اثبت العطر على الجلد']) assert.equal(await research(fetch, question, 'ar'), undefined, question);
 });
