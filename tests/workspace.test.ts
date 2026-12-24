@@ -126,6 +126,7 @@ test('workspace chat uses the same per-request question shape and does not disca
   assert.ok(systemPrompts[3].includes('نوع السؤال: اطمئنان أو مجاملة اجتماعية') && systemPrompts[3].includes('ليست طلباً لأخبار عامة'));
   assert.equal(googleHelps('أخبارك إيه؟'), false, 'a social check-in does not trigger workspace Google search');
   assert.equal(wantsLiveInfo('أخبارك إيه؟'), false, 'a social check-in is not live news');
+  assert.equal(googleHelps('Analyze this paragraph for tone.'), false, 'a local content task does not trigger a secondary web lookup');
   assert.equal(googleHelps('ايه آخر أخبار مصر النهارده؟'), true, 'an actual news question still triggers web search');
   assert.match(JSON.stringify(bodies[2].messages), /I am choosing between two plants/);
   assert.doesNotMatch(systemPrompts[2], /مفيش كلام قبلها/, 'a contextual help request is not treated as context-free');

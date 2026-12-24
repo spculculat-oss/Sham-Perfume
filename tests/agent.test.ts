@@ -180,6 +180,20 @@ test('autonomous web search is available without API keys and returns safe sourc
   assert.deepEqual(result.sources, [{ title: 'Oud guide', url: 'https://perfume.example/oud' }]);
 });
 
+test('analysis of supplied content does not require an unrelated web search', async () => {
+  const localInput = validateChatRequest({ message: 'Analyze this paragraph for tone: The room was quiet, and the jasmine scent slowly unfolded.', model: 'gemini' });
+  let searches = 0;
+  let modelCalls = 0;
+  const result = await executeAgent(localInput, [], {
+    env: {},
+    webGate: { fetch: async () => { searches++; return { kind: 'search', sources: [], via: 'web', cached: false, at: 'now' }; }, stats: () => undefined } as unknown as NetGate,
+    callModel: (async () => { modelCalls++; return { reply: JSON.stringify(final), engine }; }) as AgentModelCall,
+  });
+  assert.equal(searches, 0);
+  assert.equal(modelCalls, 1);
+  assert.deepEqual(result.agent.steps, []);
+});
+
 test('research intents are searched before the model can answer and their sources are returned', async () => {
   const researchInput = validateChatRequest({ message: 'حلل أحدث لوائح العطور وقارن بين المصادر', model: 'gemini' });
   const searches: string[] = [];

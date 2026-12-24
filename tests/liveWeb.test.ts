@@ -305,6 +305,41 @@ test('when hosted AI is off and the live gate has no sources, the route says so 
   } finally { server.close(); }
 });
 
+test('auto mode preserves the live-search unavailable reply when a platform fails and the backup gate is empty', async () => {
+  const asked: any[] = [];
+  let modelCalls = 0;
+  const webGate = { fetch: async (body: any) => {
+    asked.push(body);
+    return { kind: 'search', sources: [], via: 'encyclopedia', cached: false, at: 'now' } as GateAnswer;
+  } };
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createShaheenRouter({
+    repo: new Repository(new MemoryStore(), {}),
+    env: { ...env, SHAM_ANSWER_CACHE_MINUTES: '0' },
+    fetch: (async () => { modelCalls++; throw new Error('synthetic provider outage'); }) as typeof fetch,
+    library: async () => ({ lessons: [], materials: [] }),
+    research: async () => undefined,
+    webGate,
+  }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((done) => server.once('listening', done));
+  try {
+    const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/chat`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: 'سعر الدولار النهارده كام؟', model: 'auto', language: 'ar', conversationHistory: [], visitorId: 'v-live-usd-empty' }),
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources?: unknown[]; memory: string };
+    assert.ok(modelCalls > 0, 'the configured platform was tried before auto fell back');
+    assert.equal(result.memory, 'live-unavailable');
+    assert.equal(result.sources, undefined);
+    assert.match(result.reply, /البحث المباشر ما رجّعش مصادر موثوقة/);
+    assert.doesNotMatch(result.reply, /لسه معنديش عنه معلومة أكيدة/);
+    assert.ok(asked.length >= 2, 'the normal live search and outage fallback search were both attempted');
+  } finally { server.close(); }
+});
+
 test('no AI platform answers: a live question gets what the gate found, dated and with its links — never his old memory', async () => {
   const asked: any[] = [];
   const webGate = { fetch: async (body: any) => { asked.push(body); return news; } };

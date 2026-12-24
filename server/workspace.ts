@@ -35,6 +35,7 @@ import { callEngine, engineStatuses, failureDetail, fastGeminiModel, groundingSo
 import { googleHealth } from './core/googleHealth';
 import { platformsOff } from './core/selfReliance';
 import { liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
+import { isLocalContentTask } from '../src/utils/agentIntent';
 import { asksForSources, hideUnrequestedSources } from '../src/utils/chatSources';
 import { RateLimiter, clientKey } from './core/rateLimit';
 import { cleanVideoRequest, dailyLimit, DailyBudget, readJob, signJob, startVideo, videoAccess, videoBytes, VideoError, videoStatus } from './videoEngine';
@@ -296,7 +297,7 @@ export async function readPage(raw: string, { fetch: request = fetch, lookup = d
 const SMALL_TALK = /^(?:(?:يا\s*)?(?:اهلا|أهلا|اهلين|هلا|مرحبا|السلام عليكم|سلام|صباح الخير|مساء الخير|صباح النور|مساء النور|ازيك|إزيك|ازيكم|عامل ايه|عامل إيه|اخبارك|أخبارك|شكرا|شكراً|متشكر|تسلم|تمام|ماشي|اوك|أوك|حلو|جميل|برافو|تمام كده|hi|hello|hey|thanks|thank you|ok|okay|good morning|good evening|great|cool)(?:\s*(?:يا\s*)?(?:شاهين|صاحبي|باشا|معلم|حبيبي|يا))?[\s.!?؟،,]*)+$/iu;
 export function googleHelps(text: string, profile = profileQuestion(text)): boolean {
   const t = text.normalize('NFC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').trim();
-  if (!t || isSocialCheckIn(t) || SMALL_TALK.test(t)) return false;
+  if (!t || isSocialCheckIn(t) || isLocalContentTask(t) || SMALL_TALK.test(t)) return false;
   return !(['code', 'creative', 'social', 'feelings'] as const).includes(profile.kind as 'code' | 'creative' | 'social' | 'feelings');
 }
 

@@ -10,7 +10,7 @@ import { createResearchSpider } from '../src/utils/researchSpider';
 import { IMAGE_WEB_INSTRUCTION, chatWebAsks, isPictureTalk, stripWebAsks, webFindings } from '../src/utils/imageReading';
 import { replyLanguageFor } from '../src/utils/talkLanguage';
 import { GENERAL_WEB_ASK_INSTRUCTION, LIVE_CACHE_WINDOW_MS, LIVE_SEARCH_MS, LIVE_WEB_ASK_INSTRUCTION, dateLabel, isLiveWebTalk, liveSearchUnavailableReply, liveWebBlock, liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
-import { needsWebResearch } from '../src/utils/agentIntent';
+import { isLocalContentTask, needsWebResearch } from '../src/utils/agentIntent';
 import { gateBrief, type GateAnswer } from '../src/utils/netGate';
 import { createNetGate, sharedNetGate } from './core/netGate';
 /**
@@ -484,8 +484,9 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
   const questionShape = thinkingHint(profile);
   const style = requested === 'fast' || requested === 'deep' ? requested : input.voice ? 'fast' : undefined;
   const shopping = isShoppingTurn(input.message, input.conversationHistory);
+  const localContentTask = isLocalContentTask(input.message);
   const shouldSearch = (requested === 'auto' || requested === 'fast' || requested === 'deep')
-    && !shopping && !socialCheckIn && Boolean(researchQueries(input.message, input.language));
+    && !shopping && !socialCheckIn && !localContentTask && Boolean(researchQueries(input.message, input.language));
   let wanted = requested === 'auto' && input.voice ? SHAHEEN_MODE_ORDER.fast.filter((id) => available.includes(id))
     : requested === 'auto' ? available
       : style ? SHAHEEN_MODE_ORDER[style].filter((id) => available.includes(id))
@@ -534,7 +535,7 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
   // A live conversation («حللهالي أكتر» after the news) may ask the gate for more itself, like the picture chat.
   const liveWeb = Boolean(options.webGate) && !pictureWeb && !shopping && isLiveWebTalk(input.message, input.conversationHistory);
   // «بحث جوجل عند الحاجة»: in every other conversation too — Gemini searches Google itself; another engine asks the gate.
-  const generalAsk = Boolean(options.webGate) && !pictureWeb && !liveWeb && !shopping && !socialCheckIn && !explicitResearch;
+  const generalAsk = Boolean(options.webGate) && !pictureWeb && !liveWeb && !shopping && !socialCheckIn && !localContentTask && !explicitResearch;
   const webTalkFor = (provider: Provider) => pictureWeb || liveWeb || (generalAsk && provider !== 'gemini');
   const baseInstruction = social ? `${instruction}\n${social}` : instruction;
   const instructionFor = (provider: Provider) => baseInstruction + (pictureWeb ? IMAGE_WEB_INSTRUCTION : liveWeb ? LIVE_WEB_ASK_INSTRUCTION
@@ -568,7 +569,7 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
     const webTalk = webTalkFor(provider);
     // «بحث جوجل»: for a regular question Gemini may search itself. A live question was already searched
     // on «بوابة الإنترنت» above; asking Gemini to launch a second Google search here spends the same deadline twice.
-    const googleSearch = provider === 'gemini' && Boolean(options.webGate) && !shopping && !socialCheckIn && !liveAsk && !explicitResearch;
+    const googleSearch = provider === 'gemini' && Boolean(options.webGate) && !shopping && !socialCheckIn && !localContentTask && !liveAsk && !explicitResearch;
     let searched = liveAsk || (explicitResearch && Boolean(options.webGate));
     let answerTurns = turns;
     try {
@@ -1158,8 +1159,21 @@ export function createShaheenRouter(options: { repo: Repository; env?: Environme
         }
       }
       // No platform answered a live question: what «بوابة الإنترنت» found is answered as it is, with its links.
-      if (error instanceof ChatError && OFFLINE_CODES.has(error.code) && chatInput && isLiveWebTalk(chatInput.input.message, chatInput.input.conversationHistory)
-        && await answerFromGate(chatInput.input, chatInput.mode, res)) { runtime?.record({ ms: Date.now() - started, status: 200, code: `${error.code}+LIVE_GATE` }); return; }
+      // Even when the backup search is empty, never fall through to the generic library «I don't know» answer for a
+      // time-sensitive question: that hides whether we searched and can make an ordinary outage look like stale knowledge.
+      if (error instanceof ChatError && OFFLINE_CODES.has(error.code) && chatInput
+        && isLiveWebTalk(chatInput.input.message, chatInput.input.conversationHistory)) {
+        if (await answerFromGate(chatInput.input, chatInput.mode, res)) {
+          runtime?.record({ ms: Date.now() - started, status: 200, code: `${error.code}+LIVE_GATE` });
+          return;
+        }
+        if (res.destroyed) return;
+        const { input, mode } = chatInput;
+        const reply = liveSearchUnavailableReply(input.language);
+        res.json({ ...publicChatResult({ reply, mode }, input.message), memory: 'live-unavailable' });
+        runtime?.record({ ms: Date.now() - started, status: 200, code: `${error.code}+LIVE_SEARCH_EMPTY` });
+        return;
+      }
       // «تلقائي»: the platforms were expected to answer and did not (a key, a balance, a limit, an outage) — Shaheen
       // answers on his own right away, exactly as when they are closed; the engine health parks the failing ones.
       if (error instanceof ChatError && OFFLINE_CODES.has(error.code) && chatInput && switchMode === 'auto' && !chatInput.ownTried) {

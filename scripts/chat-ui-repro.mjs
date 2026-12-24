@@ -11,8 +11,28 @@ const QUESTION_INPUT = (process.env.CHAT_UI_QUESTION || 'اخبار حرب رو�
 const QUESTIONS = QUESTION_INPUT.split(/\r?\n[ \t]*---[ \t]*\r?\n/).map((question) => question.trim()).filter(Boolean);
 const rawModes = (process.env.CHAT_UI_MODE || 'all').trim().toLowerCase();
 const rawSites = (process.env.CHAT_UI_SITE || 'both').trim().toLowerCase();
-const GATE_QUERY = (process.env.CHAT_UI_GATE_QUERY || [...QUESTIONS].reverse()
-  .find((question) => /اخبار|أخبار|تطورات|حرب|اليوم|الآن|ابحث|مصادر|\b(?:news|war|latest|today|search)\b/iu.test(question)) || '').trim();
+const CHAT_ROOT = '[data-testid="floating-chat-root"]';
+const foldCheckIn = (text) => text.normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/gu, '')
+  .replace(/[إأآٱ]/gu, 'ا').replace(/ى/gu, 'ي').replace(/ة/gu, 'ه').replace(/[’]/gu, "'")
+  .replace(/[؟?!.,،؛:…]/gu, ' ').replace(/\s+/gu, ' ').trim();
+const SOCIAL_CHECK_IN_AR = /^(?:(?:طب|طيب|قولي|قوللي|قول لي|بقولك) )*(?:(?:يا )?شاهين )?(?:اخبارك(?:م)?(?: (?:ايه|اي))?(?: (?:النهارده|النهاردة|اليوم))?|(?:ايه|اي) اخبارك(?:م)?(?: (?:النهارده|النهاردة|اليوم))?|ازيك(?:م|وا)?|عامل(?:ه|ين)? (?:ايه|ازاي)|كيف(?:ك(?:م)?| حال(?:ك|كم))|شو اخبارك(?:م)?|شلون(?:ك|كم)|كيف امورك|احوالك(?:م)?(?: ايه)?|طمني(?: عليك)?|طمنيني(?: عليكي)?)(?: (?:النهارده|النهاردة|اليوم))?(?: (?:يا )?شاهين)?$/u;
+const SOCIAL_CHECK_IN_EN = /^(?:(?:hey|so|and) )*(?:how are you(?: doing)?|how(?:'s| is) it going|how have you been|how are things(?: going)?|what(?:'s| is) up|how(?:'s| is) your day|how do you do|how are you feeling)(?: (?:today|these days))?$/i;
+function isSocialCheckIn(text) {
+  const normalized = foldCheckIn(text);
+  return normalized.length > 0 && normalized.length <= 120 && (SOCIAL_CHECK_IN_AR.test(normalized) || SOCIAL_CHECK_IN_EN.test(normalized));
+}
+function isExpectedLocalSocialReply(question, answer) {
+  if (!isSocialCheckIn(question)) return false;
+  const normalized = foldCheckIn(answer);
+  return /انا تمام.*(?:جاهز|اساعدك)/u.test(normalized) || /i(?:'m| am) doing well.*ready to help/i.test(normalized);
+}
+const isLiveGateCandidate = (question) => !isSocialCheckIn(question) && (
+  /اخبار|أخبار|تطورات|حرب|اليوم|النهارده|النهاردة|دلوقتي|الآن|ابحث|مصادر|\b(?:news|war|latest|today|search|weather|exchange\s+rate|dollar\s+rate|gold\s+price)\b/iu.test(question)
+  || /(?:سعر|price|rate).{0,36}(?:الدولار|الذهب|الدهب|اليورو|الريال|البورصة|بيتكوين|dollar|gold|bitcoin)/iu.test(question)
+  || /(?:الدولار|الذهب|الدهب|اليورو|الريال|البورصة|بيتكوين|dollar|gold|bitcoin).{0,36}(?:كام|بكام|سعر|how\s+much|price|rate)/iu.test(question)
+);
+const proposedGateQuery = (process.env.CHAT_UI_GATE_QUERY || [...QUESTIONS].reverse().find(isLiveGateCandidate) || '').trim();
+const GATE_QUERY = isSocialCheckIn(proposedGateQuery) ? '' : proposedGateQuery;
 const API_SITE = 'https://sham-perfume-49bf.vercel.app';
 const MAX_WAIT_MS = 90_000;
 const SITES = {
@@ -38,6 +58,7 @@ const sites = rawSites === 'both' ? Object.values(SITES).filter((site) => site.l
 const modes = rawModes === 'all' ? MODES : [rawModes];
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage', '--lang=ar'] });
 let failures = 0;
+const allTurnResults = [];
 
 async function probeLiveSearch(query) {
   if (!query) return;
@@ -73,6 +94,7 @@ async function probeLiveSearch(query) {
   const text = JSON.stringify(detail);
   console.log(text);
   console.log(`::${detail.liveResults ? 'notice' : 'warning'} title=Internet gate direct search · Vercel::${esc(text.slice(0, 6000))}`);
+  return detail;
 }
 
 try {
@@ -105,7 +127,8 @@ try {
           startedAt: Date.now(),
           model: typeof body.model === 'string' ? body.model : undefined,
           language: typeof body.language === 'string' ? body.language : undefined,
-          webSearch: body.webSearch === true,
+          webSearch: typeof body.webSearch === 'boolean' ? body.webSearch : undefined,
+          webSearchMeaning: url.pathname === '/api/chat' ? 'server-managed chat search' : 'explicit agent-tool search consent',
           historyTurns,
           requestText: typeof requestMessage === 'string' ? requestMessage.slice(0, 600) : undefined,
           matchedTurn: activeTurn ?? (exactMatchIndex >= 0 ? exactMatchIndex + 1 : undefined),
@@ -128,6 +151,7 @@ try {
         call.apiMs = call.finishedAt - call.startedAt;
         call.code = typeof data.code === 'string' ? data.code : undefined;
         call.error = typeof data.error === 'string' ? data.error.slice(0, 400) : undefined;
+        call.memory = typeof data.memory === 'string' ? data.memory : undefined;
         call.reply = typeof data.reply === 'string' ? data.reply : '';
         call.sources = Array.isArray(data.sources) ? data.sources.length : 0;
         call.toolSteps = Array.isArray(data.toolReport?.steps) ? data.toolReport.steps.map((step) => `${step.tool}:${step.status}`).slice(0, 8) : [];
@@ -167,35 +191,62 @@ try {
             .find((candidate) => /شاهين|Shahin|Perfumer/i.test(`${candidate.title} ${candidate.getAttribute('aria-label') || ''}`));
           button?.click();
         });
-        const textareaSelector = 'form textarea[maxlength="4000"]';
+        const textareaSelector = `${CHAT_ROOT} form textarea[maxlength="4000"]`;
         await page.waitForSelector(textareaSelector, { visible: true, timeout: 20_000 });
-        await page.waitForFunction(() => document.querySelectorAll('button[aria-pressed]').length > 0, { timeout: 15_000 });
+        await page.waitForFunction(() => document.querySelectorAll('[data-testid="floating-chat-root"] button[aria-pressed]').length > 0, { timeout: 15_000 });
         modeControl = await page.evaluate((selectedMode) => {
           const match = {
             auto: /\bauto\b|تلقائي/i,
             fast: /رد\s*سريع|quick\s*reply/i,
             deep: /تحليل.*معم|in.?depth/i,
           }[selectedMode];
-          const candidates = [...document.querySelectorAll('button[aria-pressed]')];
+          const root = document.querySelector('[data-testid="floating-chat-root"]');
+          const candidates = [...(root?.querySelectorAll('button[aria-pressed]') || [])];
+          const modes = {
+            auto: /\bauto\b|تلقائي/i,
+            fast: /رد\s*سريع|quick\s*reply/i,
+            deep: /تحليل.*معم|in.?depth/i,
+          };
+          const availableModes = Object.entries(modes).filter(([, pattern]) => candidates.some((candidate) => pattern.test(`${candidate.innerText} ${candidate.title}`))).map(([id]) => id);
           const button = candidates.find((candidate) => match.test(`${candidate.innerText} ${candidate.title}`));
-          if (!button) return { found: false, labels: candidates.map((candidate) => candidate.innerText.trim()).slice(0, 12) };
+          if (!button) return { found: false, availableModes, labels: candidates.map((candidate) => candidate.innerText.trim()).slice(0, 12) };
           const label = button.innerText.trim();
           if (button.disabled) return { found: true, disabled: true, label };
           button.click();
           return { found: true, disabled: false, label };
         }, mode);
-        if (!modeControl.found) throw new Error(`Mode chip not found: ${JSON.stringify(modeControl.labels || [])}`);
+        if (!modeControl.found) {
+          if (mode !== 'auto' && modeControl.availableModes?.length && !modeControl.availableModes.includes(mode)) {
+            const skipped = {
+              site: site.label,
+              url: site.url,
+              pageHttp: pageStatus,
+              mode,
+              modeChip: { ...modeControl, skipped: true },
+              skipped: `This mode is not exposed by the site's configured modes (${modeControl.availableModes.join(', ')}).`,
+              ok: true,
+            };
+            const detail = JSON.stringify(skipped);
+            console.log(detail);
+            console.log(`::notice title=Live chat mode skipped · ${esc(site.label)} · ${mode}::${esc(detail)}`);
+            await page.close().catch(() => undefined);
+            await wait(2_000);
+            continue;
+          }
+          throw new Error(`Mode chip not found: ${JSON.stringify(modeControl.labels || [])}`);
+        }
         if (modeControl.disabled) throw new Error(`Mode ${mode} is disabled on ${site.label}: ${modeControl.label}`);
         await page.waitForFunction((selectedMode) => {
           const match = { auto: /\bauto\b|تلقائي/i, fast: /رد\s*سريع|quick\s*reply/i, deep: /تحليل.*معم|in.?depth/i }[selectedMode];
-          return [...document.querySelectorAll('button[aria-pressed]')]
+          const root = document.querySelector('[data-testid="floating-chat-root"]');
+          return [...(root?.querySelectorAll('button[aria-pressed]') || [])]
             .some((button) => match.test(`${button.innerText} ${button.title}`) && button.getAttribute('aria-pressed') === 'true');
         }, { timeout: 5_000 }, mode);
         for (const [turnIndex, question] of QUESTIONS.entries()) {
           let turnFailure;
           activeTurn = turnIndex + 1;
           const callStart = apiCalls.length;
-          const before = await page.$$eval('.font-sans[dir="auto"]', (nodes) => nodes.length);
+          const beforeTexts = await page.$$eval(`${CHAT_ROOT} .font-sans[dir="auto"]`, (nodes) => nodes.map((node) => node.innerText.trim()));
           await page.type(textareaSelector, question, { delay: 0 });
           const submit = await page.$eval(textareaSelector, (textarea) => {
             const button = textarea.closest('form')?.querySelector('button[type="submit"]');
@@ -207,28 +258,36 @@ try {
           await page.$eval(textareaSelector, (textarea) => textarea.closest('form')?.querySelector('button[type="submit"]')?.click());
           let firstVisibleAt = 0;
           try {
-            await page.waitForFunction((count) => {
-              const nodes = [...document.querySelectorAll('.font-sans[dir="auto"]')];
-              return nodes.length >= count + 2 && Boolean(nodes.at(-1)?.innerText.trim());
-            }, { timeout: MAX_WAIT_MS }, before);
+            await page.waitForFunction(({ text, previousCount }) => {
+              const root = document.querySelector('[data-testid="floating-chat-root"]');
+              const nodes = [...(root?.querySelectorAll('.font-sans[dir="auto"]') || [])];
+              const userIndex = nodes.findIndex((node, index) => index >= previousCount && node.innerText.includes(text));
+              return userIndex >= 0 && nodes.slice(userIndex + 1).some((node) => Boolean(node.innerText.trim()));
+            }, { timeout: MAX_WAIT_MS }, { text: question, previousCount: beforeTexts.length });
             firstVisibleAt = Date.now();
           } catch (error) {
-            turnFailure = `No finished chat bubble within ${MAX_WAIT_MS / 1000}s: ${String(error).slice(0, 180)}`;
+            turnFailure = `No new answer bubble after the submitted question within ${MAX_WAIT_MS / 1000}s: ${String(error).slice(0, 180)}`;
           }
           await wait(1_800);
-          const visible = await page.evaluate(() => {
-            const nodes = [...document.querySelectorAll('.font-sans[dir="auto"]')];
-            const last = nodes.at(-1);
+          const visible = await page.evaluate(({ text, previousCount }) => {
+            const root = document.querySelector('[data-testid="floating-chat-root"]');
+            const nodes = [...(root?.querySelectorAll('.font-sans[dir="auto"]') || [])];
+            const userIndex = nodes.findIndex((node, index) => index >= previousCount && node.innerText.includes(text));
+            const user = userIndex >= 0 ? nodes[userIndex] : undefined;
+            const answer = userIndex >= 0 ? nodes.slice(userIndex + 1).find((node) => Boolean(node.innerText.trim())) : undefined;
             return {
-              text: (last?.innerText || '').trim().slice(0, 2200),
-              errorBubble: Boolean(last?.closest('[class*="bg-rose-50"]')),
+              userSeen: Boolean(user),
+              text: (answer?.innerText || '').trim().slice(0, 2200),
+              errorBubble: Boolean(answer?.closest('[class*="bg-rose-50"]')),
               messageCount: nodes.length,
             };
-          });
+          }, { text: question, previousCount: beforeTexts.length });
           const turnCalls = apiCalls.slice(callStart);
           const lastCall = turnCalls.at(-1);
           const answerText = String(lastCall?.reply || visible.text || '').trim();
-          const turnOk = !turnFailure && Boolean(answerText && !visible.errorBubble && (!lastCall || lastCall.status === 200));
+          const localAnswer = !lastCall && isExpectedLocalSocialReply(question, visible.text);
+          const turnOk = !turnFailure && visible.userSeen && Boolean(answerText && !visible.errorBubble)
+            && (lastCall ? lastCall.status === 200 : localAnswer);
           turnResults.push({
             turn: turnIndex + 1,
             question,
@@ -245,6 +304,7 @@ try {
         failure ||= String(error).slice(0, 500);
       }
 
+      allTurnResults.push(...turnResults.map((turn) => ({ site: site.label, mode, ...turn })));
       await wait(350);
       const completedCalls = summarizeCalls(apiCalls);
       const ok = !failure && turnResults.length === QUESTIONS.length && turnResults.every((turn) => turn.ok);
@@ -302,7 +362,21 @@ try {
       await wait(2_000);
     }
   }
-  await probeLiveSearch(GATE_QUERY);
+  const gateProbe = await probeLiveSearch(GATE_QUERY);
+  if (gateProbe?.liveResults) {
+    const matchedTurns = allTurnResults.filter((turn) => turn.question === gateProbe.query && turn.responseKind === 'chat-api');
+    const missingEvidence = matchedTurns.filter((turn) => !turn.apiCalls.some((call) => call.status === 200 && call.sources > 0));
+    if (missingEvidence.length) {
+      failures++;
+      const detail = JSON.stringify({
+        query: gateProbe.query,
+        directSearchResults: gateProbe.resultCount,
+        affectedTurns: missingEvidence.map((turn) => ({ site: turn.site, mode: turn.mode, route: turn.apiCalls.map((call) => call.route), apiSources: turn.apiCalls.map((call) => call.sources), answer: turn.answerExcerpt })),
+        finding: 'The public search endpoint returned live web results, but the visitor chat API did not attach any sources for the same current-fact question.',
+      });
+      console.log(`::warning title=Live search source handoff mismatch · Shaheen::${esc(detail.slice(0, 6000))}`);
+    }
+  }
 } finally {
   await browser.close().catch(() => undefined);
 }

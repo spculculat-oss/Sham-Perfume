@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { needsImageEdit, needsImageGeneration, needsWebResearch, shouldUseAutonomousAgent } from '../src/utils/agentIntent';
+import { isLocalContentTask, needsImageEdit, needsImageGeneration, needsWebResearch, shouldUseAutonomousAgent } from '../src/utils/agentIntent';
 import { needsLiveWeb } from '../src/utils/liveWeb';
 
 test('simple conversational turns stay on the fast chat path', () => {
@@ -24,6 +24,28 @@ test('analysis and research intent are detected separately from routine reports'
   assert.equal(shouldUseAutonomousAgent('احسب ثم جهز تقريراً بالكميات'), true);
   assert.equal(needsWebResearch('هل النسبة دي آمنة؟\n\n[صورة أرفقها الزائر — النص المكتوب في الصورة تحلله وتجاوب منه.]'), false,
     'system-added OCR instructions must not create a false research intent');
+});
+
+test('local analysis of supplied content does not become mandatory web research', () => {
+  for (const message of [
+    'Analyze this paragraph for tone.',
+    'Review this paragraph for tone: “The sources of the aroma are flowers.”',
+    'حلل النص ده أسلوبيًا',
+    'Review the attached document for clarity',
+    'لخص الملف المرفق في نقاط',
+  ]) {
+    assert.equal(isLocalContentTask(message), true, message);
+    assert.equal(needsWebResearch(message), false, message);
+    assert.equal(shouldUseAutonomousAgent(message), false, message);
+  }
+  for (const message of [
+    'Analyze this paragraph and cite sources',
+    'Compare current perfume regulations using official references',
+  ]) {
+    assert.equal(isLocalContentTask(message), false, message);
+    assert.equal(needsWebResearch(message), true, message);
+    assert.equal(shouldUseAutonomousAgent(message), true, message);
+  }
 });
 
 test('simple current-fact questions use the chat live-search route, while explicit research uses the agent', () => {

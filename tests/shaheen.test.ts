@@ -133,6 +133,24 @@ test('explicit research is searched by the gateway before chat models answer and
   assert.deepEqual(result.sources, [{ title: 'Official rule', url: 'https://regulator.example/rules' }]);
 });
 
+test('local analysis stays with the supplied text and does not trigger opportunistic web search', async () => {
+  let searches = 0;
+  let modelBody: Record<string, unknown> | undefined;
+  const result = await executeChat(validateChatRequest({
+    message: 'Analyze this paragraph for tone: The room was quiet, and the jasmine scent slowly unfolded.', model: 'gemini',
+  }), {
+    env: { GEMINI_API_KEY: 'test-gemini' },
+    webGate: { fetch: async () => { searches++; return { kind: 'search', sources: [], via: 'web', cached: false, at: 'now' }; } } as any,
+    fetch: (async (_url, init) => {
+      modelBody = JSON.parse(String(init?.body || '{}'));
+      return json({ candidates: [{ content: { parts: [{ text: 'The paragraph has a calm, gradual tone.' }] } }] });
+    }) as typeof fetch,
+  });
+  assert.equal(result.reply, 'The paragraph has a calm, gradual tone.');
+  assert.equal(searches, 0);
+  assert.doesNotMatch(JSON.stringify(modelBody), /google_search/);
+});
+
 test('explicit research fails closed when no web gateway is wired', async () => {
   let modelCalls = 0;
   await assert.rejects(

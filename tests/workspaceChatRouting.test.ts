@@ -18,6 +18,17 @@ test('the workspace web toggle keeps ordinary and single live lookups on the str
   }, 'recognized live questions already have a direct streaming-search route');
 });
 
+test('local analysis of supplied content stays on the ordinary chat path', () => {
+  assert.deepEqual(workspaceChatRoute('Analyze this paragraph for tone.'), {
+    useWeb: false,
+    useAgent: false,
+  });
+  assert.deepEqual(workspaceChatRoute('حلل النص ده أسلوبيًا'), {
+    useWeb: false,
+    useAgent: false,
+  });
+});
+
 test('explicit topic analysis uses the bounded research agent unless the visitor selected direct web search', () => {
   assert.deepEqual(workspaceChatRoute('Analyze the history of perfume extraction and compare the methods'), {
     useWeb: true,
