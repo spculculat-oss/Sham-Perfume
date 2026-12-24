@@ -23,7 +23,7 @@ import { buildScienceIndex, scienceExact, scienceHits, type ScienceFieldWords, t
 import { buildLexicon, understandQuestion, understoodNote, type Lexicon } from './shaheenSpelling';
 import { researchAnswer, type Research, type WebSource } from './webResearch';
 import { greetingKind, greetingReply } from './shaheenGreeting';
-import { coreSubjects, coverage, fitsIntent, intentOf, keySentence, near, reason, stem, STRICT_INTENT, type Intent } from './shaheenReasoning';
+import { coreSubjects, coverage, fitsIntent, intentOf, keySentence, mentionsPerfume, namingWords, near, perfumeInGeneral, perfumeWording, reason, stem, STRICT_INTENT, type Intent } from './shaheenReasoning';
 import type { SupportedLanguage } from '../types/i18n';
 
 // ── The school's experts ─────────────────────────────────────────────────────────────────────────────────────
@@ -188,8 +188,9 @@ export function scienceDesk(question: string, lang: string, options: { bar?: num
   const field = options.field ?? fieldsOf(asked)[0]?.field;
   const exact = scienceExact(index, asked);
   // One lookup: the taught wordings are a map hit, everything else is scored once and kept for the next time.
-  const hits = scienceHits(index, asked, { field, limit: 4 });
-  const best: ScienceHitLike | undefined = exact ? { lesson: exact, relevance: 1 } : hits[0];
+  const hits = scienceHits(index, perfumeWording(asked), { field, limit: 4 });
+  const best: ScienceHitLike | undefined = exact ? { lesson: exact, relevance: 1 }
+    : hits.find((h) => speaksOf(h.lesson, asked));
   if (!best || best.relevance < bar) return undefined;
   // «الرد المنطقي»: the desk only answers the kind of question that was asked, about what was asked — otherwise it
   // stays silent and the agent weighs every source with the same check (a «مين» needs a person, a «كام» a number).
@@ -283,13 +284,25 @@ export function scoreLessonNaive(lesson: ScienceLesson, question: string, field?
   return Math.min(1, score);
 }
 
-export function gather(u: AgentUnderstanding, src: AgentSources, lang: string, question = u.asked): Evidence[] {
+/** The lesson itself is about perfume (not a cosmetics lesson that shares «أشهر» or «العالم» with the question). */
+const aboutPerfume = (l: ScienceLesson) => mentionsPerfume(l.titleAr) || mentionsPerfume(l.questionAr);
+/** The lesson speaks of what the question names («مين اخترع الكهربا؟» is not answered by who invented perfume). */
+function speaksOf(l: ScienceLesson, question: string): boolean {
+  if (perfumeInGeneral(question)) return aboutPerfume(l);
+  const named = namingWords(question);
+  return !named.length || coverage(named, `${l.titleAr} ${l.questionAr} ${l.keywords.join(' ')} ${l.answerAr}`) > 0;
+}
+
+export function gather(u: AgentUnderstanding, src: AgentSources, lang: string, question = perfumeWording(u.asked)): Evidence[] {
   const out: Evidence[] = [];
   const field = u.fields[0]?.field;
+  const general = perfumeInGeneral(question);
   // The experts' reviewed lessons (Arabic curriculum): from the index, only the lessons that share a word with it.
   if (lang === 'ar') {
     for (const hit of scienceHits(scienceIndexFor(src.science), question, { field })) {
-      if (hit.relevance <= 0.2) continue;
+      if (hit.relevance <= 0.2 || !speaksOf(hit.lesson, question)) continue;
+      // «ازاي أثبت العطر على الجلد؟» is not answered by a skin lesson that never speaks of perfume.
+      if (field === 'perfume' && hit.lesson.track === 'cosmetics' && !aboutPerfume(hit.lesson) && !mentionsPerfume(hit.lesson.answerAr)) continue;
       const l = hit.lesson;
       out.push({ kind: 'expert', id: l.id, title: l.titleAr, text: l.answerAr, relevance: hit.relevance, trust: TRUST.expert, field: l.track, about: `${l.questionAr} ${l.keywords.join(' ')}` });
     }
@@ -297,7 +310,7 @@ export function gather(u: AgentUnderstanding, src: AgentSources, lang: string, q
   // His library: lessons, materials, and the closest old answers (searchLibrary weighs them on its own scale).
   const core = coreSubjects(question);
   for (const r of searchLibrary({ lessons: src.lessons, materials: src.materials, memory: src.memory }, question, lang)) {
-    if (r.kind === 'memory') continue;
+    if (r.kind === 'memory' || (general && !mentionsPerfume(r.title))) continue;
     // A lesson whose title names everything asked («المسك والعنبر…» for «ايه هو المسك؟») is about it, however short the question.
     const named = r.kind === 'lesson' && core.length > 0 && core.length <= 2 && coverage(core, r.title) === 1;
     const relevance = r.kind === 'lesson' ? Math.max(Math.min(1, r.score / 6), named ? 0.7 : 0) : r.score;
