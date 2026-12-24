@@ -36,6 +36,15 @@ curl -fsSL https://raw.githubusercontent.com/spculculat-oss/Sham-Perfume/main/sc
 
 ## ٢) حط مفاتيحك بنفسك
 
+**الطريقة الأسهل (مفتاح GitHub بس، من غير محرر):**
+
+```bash
+sudo sham-robots token
+```
+الصق مفتاح `ROBOTS_GITHUB_TOKEN` (من Render أو Hugging Face أو GitHub) واضغط Enter — المفتاح مش هيظهر على الشاشة، والسيرفر هيحفظه ويعيد تشغيل نفسه تلقائياً.
+
+**لو عايز تضيف باقي المفاتيح أو تعدّل أي إعداد:**
+
 ```bash
 sudo sham-robots keys
 ```
@@ -71,6 +80,7 @@ sham-robots health     # يرد "ok"
 
 | الأمر | بيعمل إيه |
 |---|---|
+| `sudo sham-robots token` | حط مفتاح GitHub بس بسرعة (من غير محرر) |
 | `sudo sham-robots keys` | تعديل المفاتيح والإعدادات وإعادة التشغيل |
 | `sham-robots status` | حالة الخدمة ورابط الصفحة |
 | `sham-robots logs` | متابعة السجل المباشر |

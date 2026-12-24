@@ -26,6 +26,7 @@ help() {
 
   sudo sham-robots status     حالة الخدمة وصفحة الروبوتات
   sudo sham-robots logs       سجل الشغل الحي (Ctrl+C للخروج)
+  sudo sham-robots token      حط مفتاح GitHub بس (أسهل حاجة — من غير محرر)
   sudo sham-robots keys       تعديل المفاتيح والإعدادات (/etc/sham-robots/env) وإعادة التشغيل
   sudo sham-robots restart    إعادة تشغيل السيرفر
   sudo sham-robots start      تشغيل السيرفر
@@ -47,6 +48,26 @@ case "${1:-help}" in
   start|stop|restart) need_root; systemctl "$1" "$UNIT" ;;
   on) need_root; systemctl enable --now "$UNIT" ;;
   off) need_root; systemctl disable --now "$UNIT" ;;
+  token)
+    need_root
+    echo 'الصق مفتاح GitHub (ROBOTS_GITHUB_TOKEN) واضغط Enter — المفتاح مش هيظهر على الشاشة:' >&2
+    IFS= read -r -s token_value || true
+    echo >&2
+    token_value="$(printf '%s' "$token_value" | tr -d '\r\n')"
+    if ! printf '%s' "$token_value" | grep -qE '^[A-Za-z0-9_.-]{20,}$'; then
+      echo 'المفتاح مش صحيح (المفروض يبدأ بـ github_pat_ أو ghp_ وبطول أكتر من 20 حرف) — ماتغيرش حاجة.' >&2
+      exit 1
+    fi
+    if grep -q '^ROBOTS_GITHUB_TOKEN=' "$ENV_FILE"; then
+      sed -i "s|^ROBOTS_GITHUB_TOKEN=.*|ROBOTS_GITHUB_TOKEN='${token_value}'|" "$ENV_FILE"
+    else
+      printf "ROBOTS_GITHUB_TOKEN='%s'\n" "$token_value" >> "$ENV_FILE"
+    fi
+    chown "root:sham-robots" "$ENV_FILE"
+    chmod 0640 "$ENV_FILE"
+    systemctl restart "$UNIT"
+    echo '✅ اتسجل المفتاح واتعاد تشغيل الروبوتات. النتايج هتتنزل على الموقع في اللقطة اليومية.'
+    ;;
   keys)
     need_root
     "${EDITOR:-nano}" "$ENV_FILE"
