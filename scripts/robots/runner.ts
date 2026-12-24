@@ -26,7 +26,7 @@ export function gate(robot: Robot, controls: unknown, stateOrders: unknown) {
 }
 
 export interface ServerSettings {
-  /** The owner's GitHub token for the robots (Render: ROBOTS_GITHUB_TOKEN). */
+  /** The owner's GitHub token for the robots (Ubuntu: /etc/sham-robots/env, Render/HF: their secrets). */
   token?: string;
   repo: string;
   runnerTemp: string;
@@ -162,10 +162,13 @@ export function nextSnapshotAt(now: number, hour: number): number {
 }
 
 /**
- * The server's own public address: Render gives RENDER_EXTERNAL_URL, a Hugging Face Space gives SPACE_HOST
- * (sham3331-sham-robots.hf.space). Empty when neither (a local run): then it never visits itself.
+ * The server's own public address: ROBOTS_PUBLIC_URL when set (a domain or tunnel on Ubuntu), Render gives
+ * RENDER_EXTERNAL_URL, a Hugging Face Space gives SPACE_HOST (sham3331-sham-robots.hf.space).
+ * Empty when neither (a local Ubuntu machine): then it never visits itself.
  */
 export function selfUrl(e: Record<string, string | undefined>): string {
+  const own = e.ROBOTS_PUBLIC_URL?.trim().replace(/\/+$/, '');
+  if (own) return /^https?:\/\//.test(own) ? own : `https://${own}`;
   if (e.RENDER_EXTERNAL_URL?.trim()) return e.RENDER_EXTERNAL_URL.trim().replace(/\/$/, '');
   const host = e.SPACE_HOST?.trim().replace(/^https?:\/\//, '').replace(/\/$/, '');
   return host ? `https://${host}` : '';
