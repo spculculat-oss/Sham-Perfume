@@ -48,10 +48,17 @@ test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus syste
   assert.match(unit, /^TimeoutStopSec=40$/m);
 
   const ctl = read('scripts/robots/ubuntu/sham-robotsctl.sh');
-  for (const cmd of ['status', 'logs', 'keys', 'start', 'stop', 'restart', 'update', 'on', 'off', 'health']) {
+  for (const cmd of ['status', 'logs', 'token', 'keys', 'start', 'stop', 'restart', 'update', 'on', 'off', 'health']) {
     assert.match(ctl, new RegExp(`(?:^\\s*|\\|)${cmd}(?:\\||\\))`, 'm'), `sham-robots ${cmd}`);
   }
   assert.match(ctl, /"https:\/\/raw\.githubusercontent\.com\/\$\{REPO\}\/\$\{BRANCH\}\/scripts\/robots\/\$\{rel\}"/);
+  assert.match(ctl, /read -r -s token_value/, 'the GitHub token is entered silently, never echoed');
+  assert.match(ctl, /\^\[A-Za-z0-9_.-\]\{20,\}\$/, 'only a real token shape is accepted');
+});
+
+test('the Arabic guide offers the one-command token step first', () => {
+  const guide = read('docs/UBUNTU_ROBOTS.md');
+  assert.ok(guide.indexOf('sudo sham-robots token') < guide.indexOf('sudo sham-robots keys'));
 });
 
 test('Ubuntu: no keys in the repository; the key template lists every secret and the local settings', () => {
