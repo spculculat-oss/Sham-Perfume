@@ -2,6 +2,7 @@ import { blockBuilderReply } from './shaheenToolBuilder';
 import { cardOfferReply, hasSensitiveNumber, isOwnerClaim, offersCardDetails, ownerClaimReply, sensitiveNumberReply } from './ownerAuthority';
 import type { SupportedLanguage } from '../types/i18n';
 import { reflexAnswer } from './shaheenReflex';
+import { isSocialCheckIn } from './thinkingCraft';
 
 /**
  * «تطبيقات شاهين السريعة» — small, exact apps for the simple tasks visitors ask most, answered in the
@@ -11,13 +12,13 @@ import { reflexAnswer } from './shaheenReflex';
  *   alcohol        «اخفف كحول 96 ل 70 لتر»            → exact amounts + the alcohol calculator button
  *   concentration  «كام مل زيت في 50 مل تركيز 20%»   → oil / alcohol amounts + the concentration calculator
  *   units          «كام مل في 3.4 أونصة» / «100 ml to oz»
- *   thanks, identity                                  → short replies without spending a model call
+ *   small talk, thanks, identity                      → short replies without spending a model call
  *
  * Deliberately conservative: an app answers only when the request is clear and complete; anything else
  * (designing a perfume, comparing, a missing number) goes to Shaheen's AI engines as before. The answers
  * are calculations, not imitations of the AI, and say so («⚡ حاسبة شاهين الفورية»).
  */
-export type QuickAppId = 'alcohol' | 'concentration' | 'units' | 'thanks' | 'identity' | 'owner' | 'privacy' | 'reflex' | 'blocks';
+export type QuickAppId = 'alcohol' | 'concentration' | 'units' | 'thanks' | 'identity' | 'smalltalk' | 'owner' | 'privacy' | 'reflex' | 'blocks';
 export interface QuickAnswer { app: QuickAppId; reply: string }
 
 type Lang = 'ar' | 'en';
@@ -154,6 +155,11 @@ const AI_IDENTITY = new RegExp([
 const UNDISCLOSED = { ar: '\n\nالنظام اللي شغّال بيه من تطوير شام، وتفاصيله التقنية مش متاحة للعرض.', en: '\n\nThe system behind me is developed by Sham; its technical details are not shared.' };
 
 function chatApp(text: string, lang: Lang): QuickAnswer | undefined {
+  if (isSocialCheckIn(text)) {
+    return { app: 'smalltalk', reply: lang === 'ar'
+      ? 'أنا تمام وجاهز أساعدك، وإنت أخبارك إيه؟'
+      : "I'm doing well and ready to help. How are you?" };
+  }
   if (THANKS.test(text)) {
     return { app: 'thanks', reply: lang === 'ar' ? 'العفو، ده واجبي! 🌹 لو عندك أي سؤال تاني عن العطور أو التركيبات أو الحسابات أنا موجود.' : "You're welcome! 🌹 Ask me anything else about perfumes, formulas or calculations." };
   }
@@ -201,6 +207,7 @@ export const QUICK_APPS: Record<QuickAppId, { ar: string; en: string }> = {
   reflex: { ar: 'إجابة فورية من شبكة العقل', en: 'Instant answer from the mind' },
   units: { ar: 'تحويل الأونصة والمل', en: 'Ounce ↔ ml' },
   thanks: { ar: 'الرد على الشكر', en: 'Thanks' },
+  smalltalk: { ar: 'الاطمئنان والسؤال الاجتماعي', en: 'Social check-in' },
   identity: { ar: 'التعريف بشاهين', en: 'Who is Shaheen' },
   owner: { ar: 'حد بيقول إنه صاحب الموقع', en: 'Someone claiming to be the owner' },
   privacy: { ar: 'حماية رقم بطاقة أو حساب', en: 'Card/ID number protection' },

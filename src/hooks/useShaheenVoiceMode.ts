@@ -670,7 +670,7 @@ export function useShaheenVoiceMode({ language, messages, isLoading, disabled = 
     };
     const handle = playHumanSpeech(talk, {
       language: said.language, ...(said.dialect ? { dialect: said.dialect } : {}), gender,
-      mood: tune.mood === 'upset' || tune.mood === 'low' ? 'calm' : tune.mood === 'hurried' ? 'quick' : 'warm',
+      mood: tune.mood === 'upset' || tune.mood === 'low' ? 'calm' : tune.mood === 'hurried' ? 'quick' : tune.mood === 'happy' ? 'bright' : 'warm',
       rate: choice.rate / 0.96, clipFor: clipFinder(gender),
       onChunk: (chunk, index, groups) => {
         if (sequence !== speechSequenceRef.current) return;

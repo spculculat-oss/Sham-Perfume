@@ -354,7 +354,7 @@ export function createChatStore(request: typeof requestApi = requestApi, pause: 
       const autonomousTask = !attached && !options.plain && shouldUseAutonomousAgent(text);
       const imageEditTask = Boolean(picture?.dataUrl && needsImageEdit(text));
       const agentMode = options.agent || ((options.model !== 'council' && autonomousTask) || needsImageGeneration(text) || imageEditTask);
-      // «تطبيقات شاهين السريعة»: a simple, complete task (alcohol dilution, oil amounts, oz↔ml, thanks…) is
+      // «تطبيقات شاهين السريعة»: a simple task or social check-in (alcohol dilution, oil amounts, thanks…) is
       // calculated right here — instant, no queue, no AI quota — so the engines stay free for real questions.
       const quick = agentMode || attached ? undefined : quickAnswer(text, options.language);
       if (quick) {

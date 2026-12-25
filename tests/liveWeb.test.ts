@@ -17,8 +17,9 @@ test('a question about today (news, a live price, «روح للنت») is recogn
     'دور على النت عن عطر سوفاج', 'ابحث في جوجل عن ديور', 'الجو عامل ايه النهارده', 'حصل ايه انهارده', 'قولي اخر اخبار العطور',
     'what is the news today', 'search the web for oud prices', 'gold price today', 'قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية', 'على التابلت اخبارك حرب أوكرانيا أنهاردة ايه', 'هو ايه المشكلة إلى بين مصر وليبيا فى الاخبار الاخيره', 'latest Egypt Libya maritime issue', 'كانت من أسبوع تقريباً، عربية البنزين اللي عملت حادثة على الدائري وانفجرت', 'كان إيه ملابسات الحادث؟', 'حادثة الوراق على الطريق الدائري']) assert.equal(needsLiveWeb(q), true, q);
   for (const q of ['ايه احسن عطر للجو الحار', 'طلبي وصل فين', 'فيه خصم النهارده؟', 'احسبلي تركيبة عود', 'العطر بيثبت ازاي', 'عايز عطر للشغل اليوم',
-    'شوف لنتيجة التركيبة', 'مرحبا', 'نسبة الزيت للكحول كام', 'best perfume for summer']) assert.equal(needsLiveWeb(q), false, q);
+    'شوف لنتيجة التركيبة', 'مرحبا', 'أخبارك إيه؟', 'نسبة الزيت للكحول كام', 'best perfume for summer']) assert.equal(needsLiveWeb(q), false, q);
   assert.equal(isLiveWebTalk('حللها اكتر', [{ role: 'user', text: 'اخبار النهارده' }, { role: 'assistant', text: '…' }]), true, 'a follow-up of the news');
+  assert.equal(isLiveWebTalk('أخبارك إيه؟', [{ role: 'user', text: 'اخبار النهارده' }, { role: 'assistant', text: '…' }]), false, 'a personal check-in does not inherit a previous news request');
   assert.equal(isLiveWebTalk('حللها اكتر', [{ role: 'user', text: 'عايز عطر للشتا' }]), false);
 });
 
@@ -28,7 +29,11 @@ test('the searches: today\'s top news when no topic is named, the topic (dated t
   assert.match(general[0]!, /أهم الأخبار اليوم .*16 نوفمبر 2026.*مصر/);
   assert.match(general[1]!, /العالمية/);
   assert.deepEqual(liveWebQueries('اخبار غزة ايه', 'ar', TODAY), ['أخبار غزة (الاثنين، 16 نوفمبر 2026)']);
-  assert.deepEqual(liveWebQueries('اخبار حرب روسيا واوكرانيا اية', 'ar', TODAY), ['أخبار حرب روسيا واوكرانيا اية (الاثنين، 16 نوفمبر 2026)']);
+  assert.deepEqual(liveWebQueries('اخبار حرب روسيا واوكرانيا اية', 'ar', TODAY), [
+    'آخر تطورات الحرب بين روسيا وأوكرانيا اليوم الاثنين، 16 نوفمبر 2026',
+    'latest Russia Ukraine war news today 2026-11-16',
+    'Russia Ukraine war latest developments today 2026-11-16',
+  ]);
   const chinaTaiwan = liveWebQueries('اخبار حرب الصين وتايوان', 'ar', TODAY);
   assert.equal(chinaTaiwan.length, 3);
   assert.match(chinaTaiwan[0]!, /التوتر العسكري بين الصين وتايوان/);
@@ -147,8 +152,8 @@ test('the reported short Russia/Ukraine question takes the live-search path befo
   const question = 'اخبار حرب روسيا واوكرانيا اية';
   const result = await executeChat(ask(question), { env, fetch: engine.request, webGate, now: () => TODAY });
 
-  assert.equal(asked.length, 1);
-  assert.match(asked[0].q, /أخبار حرب روسيا واوكرانيا اية/);
+  assert.deepEqual(asked.map((entry) => entry.q), liveWebQueries(question, 'ar', TODAY));
+  assert.equal(asked.length, 3, 'the slang question expands to Arabic and English searches for both countries');
   assert.equal(engine.bodies.length, 1);
   assert.match(JSON.stringify(engine.bodies[0]), /بوابة الإنترنت/);
   assert.match(JSON.stringify(engine.bodies[0]), /Russia Ukraine war updates/);
@@ -169,7 +174,8 @@ test('a live fast-mode question uses the gate results instead of launching a sec
     env: { GEMINI_API_KEY: 'test', SHAM_LIVE_DATA: 'off' }, fetch, webGate, now: () => TODAY,
   });
 
-  assert.equal(asked.length, 1, 'the Internet Gate searches the live question once');
+  assert.deepEqual(asked.map((entry) => entry.q), liveWebQueries(question, 'ar', TODAY));
+  assert.equal(asked.length, 3, 'the Internet Gate runs the three targeted queries before Gemini answers');
   assert.equal(bodies.length, 1, 'Gemini answers once from the gate results');
   assert.equal(bodies[0].tools, undefined, 'do not spend the same live deadline on a second Google Search');
   assert.match(JSON.stringify(bodies[0]), /Russia Ukraine war updates/);
@@ -276,6 +282,109 @@ test('the visitor sees the links of a live answer (other answers keep theirs hid
   assert.match(publicChatResult({ reply, sources: news.sources }, 'ايه اخبار النهارده').reply, /rte\.ie/);
   assert.equal(publicChatResult({ reply, sources: [...news.sources, ...news.sources.map((s, i) => ({ ...s, url: `${s.url}x${i}` })), ...news.sources.map((s, i) => ({ ...s, url: `${s.url}y${i}` }))] }, 'ايه اخبار النهارده').sources?.length, 5,
     'more than five links are trimmed, not all dropped');
+});
+
+test('with hosted AI explicitly off, the exact Russia/Ukraine question uses all targeted queries and returns cited gate results', async () => {
+  const { AI_PLATFORMS_VAR } = await import('../server/core/selfReliance');
+  const asked: any[] = [];
+  const webGate = { fetch: async (body: any) => {
+    asked.push(body);
+    return { ...news, answer: 'Recent reporting describes continued fighting between Russia and Ukraine.', sources: [
+      { title: 'Russia and Ukraine exchange strikes as fighting continues', url: 'https://example.org/war-1', snippet: 'The war between Russia and Ukraine continued this week.' },
+      { title: 'Ukraine war developments as Russia advances', url: 'https://example.org/war-2', snippet: 'Military developments in the Russia-Ukraine conflict.' },
+    ] };
+  } };
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createShaheenRouter({
+    repo: new Repository(new MemoryStore(), {}),
+    env: { [AI_PLATFORMS_VAR]: 'off', SHAM_ANSWER_CACHE_MINUTES: '0' },
+    fetch: (async () => { throw new Error('hosted AI must stay off'); }) as typeof fetch,
+    webGate,
+  }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((done) => server.once('listening', done));
+  try {
+    const question = 'اخبار حرب روسيا واوكرانيا اية';
+    const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/chat`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: question, model: 'fast', language: 'ar', conversationHistory: [], visitorId: 'v-live-ru-0001' }),
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources?: { url: string }[]; mode: string };
+    assert.equal(result.mode, 'fast');
+    assert.deepEqual(asked.map((entry) => entry.q), liveWebQueries(question, 'ar', new Date()));
+    assert.equal(asked.length, 3);
+    assert.ok(result.sources?.length);
+    assert.match(result.reply, /المصادر:/);
+  } finally { server.close(); }
+});
+
+test('when hosted AI is off and the live gate has no sources, the route says so instead of giving an old generic answer', async () => {
+  const { AI_PLATFORMS_VAR } = await import('../server/core/selfReliance');
+  const asked: any[] = [];
+  const webGate = { fetch: async (body: any) => {
+    asked.push(body);
+    return { kind: 'search', sources: [], via: 'encyclopedia', cached: false, at: 'now' } as GateAnswer;
+  } };
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createShaheenRouter({
+    repo: new Repository(new MemoryStore(), {}),
+    env: { [AI_PLATFORMS_VAR]: 'off', SHAM_ANSWER_CACHE_MINUTES: '0' },
+    fetch: (async () => { throw new Error('hosted AI must stay off'); }) as typeof fetch,
+    webGate,
+  }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((done) => server.once('listening', done));
+  try {
+    const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/chat`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: 'اخبار حرب روسيا واوكرانيا اية', model: 'auto', language: 'ar', conversationHistory: [], visitorId: 'v-live-ru-empty' }),
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources?: unknown[]; memory: string };
+    assert.equal(result.memory, 'live-unavailable');
+    assert.equal(result.sources, undefined);
+    assert.match(result.reply, /البحث المباشر ما رجّعش مصادر موثوقة/);
+    assert.doesNotMatch(result.reply, /لسه معنديش عنه معلومة أكيدة/);
+    assert.equal(asked.length, 3, 'all Arabic and English searches were attempted before reporting no evidence');
+  } finally { server.close(); }
+});
+
+test('auto mode preserves the live-search unavailable reply when a platform fails and the backup gate is empty', async () => {
+  const asked: any[] = [];
+  let modelCalls = 0;
+  const webGate = { fetch: async (body: any) => {
+    asked.push(body);
+    return { kind: 'search', sources: [], via: 'encyclopedia', cached: false, at: 'now' } as GateAnswer;
+  } };
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createShaheenRouter({
+    repo: new Repository(new MemoryStore(), {}),
+    env: { ...env, SHAM_ANSWER_CACHE_MINUTES: '0' },
+    fetch: (async () => { modelCalls++; throw new Error('synthetic provider outage'); }) as typeof fetch,
+    library: async () => ({ lessons: [], materials: [] }),
+    research: async () => undefined,
+    webGate,
+  }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((done) => server.once('listening', done));
+  try {
+    const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/chat`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: 'سعر الدولار النهارده كام؟', model: 'auto', language: 'ar', conversationHistory: [], visitorId: 'v-live-usd-empty' }),
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources?: unknown[]; memory: string };
+    assert.ok(modelCalls > 0, 'the configured platform was tried before auto fell back');
+    assert.equal(result.memory, 'live-unavailable');
+    assert.equal(result.sources, undefined);
+    assert.match(result.reply, /البحث المباشر ما رجّعش مصادر موثوقة/);
+    assert.doesNotMatch(result.reply, /لسه معنديش عنه معلومة أكيدة/);
+    assert.ok(asked.length >= 2, 'the normal live search and outage fallback search were both attempted');
+  } finally { server.close(); }
 });
 
 test('no AI platform answers: a live question gets what the gate found, dated and with its links — never his old memory', async () => {

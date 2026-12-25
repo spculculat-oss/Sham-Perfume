@@ -1,4 +1,5 @@
 import { popBelongsToCheckout } from './utils/checkoutHistory';
+import { appHashRoute } from './utils/appHashRoute';
 import { setInsightsContext, trackInsight } from './utils/insightsTracker';
 import { isVerifiedCustomer } from './utils/paymentAccess';
 import { BookLibrary } from './library/BookLibrary';
@@ -230,8 +231,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<string>(() => {
     try {
       if (new URLSearchParams(window.location.search).has('checkout')) return 'store';
-      const hash = window.location.hash.replace('#', '');
-      const clean = hash.split('?')[0];
+      const clean = appHashRoute(window.location.hash);
       if (clean === 'formula' || clean === 'spec') return 'concentration';
       // Check for product detail page
       const productMatch = clean.match(/^product=(\d+)$/);
@@ -252,7 +252,7 @@ export default function App() {
   // product at once — not an empty detail page until the hash changes.
   const [productId, setProductId] = useState<number | null>(() => {
     try {
-      const m = window.location.hash.replace('#', '').split('?')[0].match(/^product=(\d+)$/);
+      const m = appHashRoute(window.location.hash).match(/^product=(\d+)$/);
       return m ? parseInt(m[1], 10) : null;
     } catch {
       return null;
@@ -274,8 +274,7 @@ export default function App() {
   }, []);
   const [historyStack, setHistoryStack] = useState<string[]>(() => {
     try {
-      const hash = window.location.hash.replace('#', '');
-      const clean = hash.split('?')[0];
+      const clean = appHashRoute(window.location.hash);
       if (clean.match(/^product=(\d+)$/)) {
         return ['productDetail'];
       }
@@ -476,7 +475,7 @@ export default function App() {
 
   // Sync with browser popstate (back/forward button)
   useEffect(() => {
-    const initialHash = window.location.hash.replace('#', '') || 'home';
+    const initialHash = appHashRoute(window.location.hash) || 'home';
 
     // Ensure initial entry has registered history state
     try {
@@ -505,7 +504,7 @@ export default function App() {
       }
 
       // 2. Identify target tab
-      const hash = window.location.hash.replace('#', '').split('?')[0];
+      const hash = appHashRoute(window.location.hash);
       const rawTarget = event.state?.tab || hash || 'home';
       const cleanRaw = rawTarget.split('?')[0];
       const targetTab = cleanRaw === 'formula' || cleanRaw === 'spec' ? 'concentration' : 
@@ -541,7 +540,7 @@ export default function App() {
     };
 
     const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '').split('?')[0];
+      const hash = appHashRoute(window.location.hash);
       // Check for product detail page
       const productMatch = hash.match(/^product=(\d+)$/);
       if (productMatch) {

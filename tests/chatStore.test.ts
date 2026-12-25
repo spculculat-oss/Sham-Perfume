@@ -361,6 +361,38 @@ test('simple current-news questions use the selected normal chat mode, not the a
   }
 });
 
+test('each multi-turn chat request carries the complete preceding user-and-assistant turns to the API', async () => {
+  const requests: { endpoint: string; body: any }[] = [];
+  const store = createChatStore((async (endpoint, init) => {
+    const body = JSON.parse(String(init?.body));
+    requests.push({ endpoint, body });
+    return { reply: `Answer ${requests.length}`, mode: body.model };
+  }) as typeof requestApi);
+  const questions = [
+    'What causes perfume to turn cloudy?',
+    'How can I fix that?',
+    'Does the fix change for alcohol-based perfume?',
+  ];
+
+  for (const text of questions) await store.send({ ...options, text, model: 'fast' });
+
+  assert.equal(requests.length, 3);
+  assert.ok(requests.every(({ endpoint }) => endpoint === '/api/chat'));
+  assert.deepEqual(requests.map(({ body }) => body.message), questions);
+  assert.deepEqual(requests.map(({ body }) => body.model), ['fast', 'fast', 'fast']);
+  assert.deepEqual(requests[0]!.body.conversationHistory, [], 'the opening turn has no prior context');
+  assert.deepEqual(requests[1]!.body.conversationHistory, [
+    { role: 'user', text: questions[0] },
+    { role: 'assistant', text: 'Answer 1' },
+  ]);
+  assert.deepEqual(requests[2]!.body.conversationHistory, [
+    { role: 'user', text: questions[0] },
+    { role: 'assistant', text: 'Answer 1' },
+    { role: 'user', text: questions[1] },
+    { role: 'assistant', text: 'Answer 2' },
+  ], 'the latest question is sent once as message and only earlier turns become history');
+});
+
 test('explicit current research questions automatically use the agent without the opt-in panel', async () => {
   let endpoint = ''; let body: any;
   const store = createChatStore((async (url, init) => {

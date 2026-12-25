@@ -31,7 +31,7 @@ test('Shaheen receives a question-specific analysis rubric and deep mode revises
   const calls: { system: string; messages: { role: string; content: string }[] }[] = [];
   const weak = 'العود والورد يختلفان في الثبات والسعر، ولكل واحد منهما استخدامات مختلفة. '.repeat(8);
   const strong = 'العود أثبت وأدفأ، والورد أخف وأنسب للصيف.\n\n| المعيار | العود | الورد |\n|---|---|---|\n| الطابع | دافئ | زهري |\n| الأنسب | الشتاء | الصيف |\n\nللصيف أرشح الورد.';
-  const result = await executeChat(validateChatRequest({ message: 'قارن بين العود والورد من حيث الثبات والسعر، وأيهما أنسب للصيف؟', model: 'deep', language: 'ar' }), {
+  const result = await executeChat(validateChatRequest({ message: 'قارن بين النصوص التالية عن العود والورد: «العود أثبت وأغلى» و«الورد أخف وأنسب للصيف». وأيهما أنسب للصيف من حيث الثبات والسعر؟', model: 'deep', language: 'ar' }), {
     env: { OPENAI_API_KEY: 'test-openai' },
     settings: { ...SHAHEEN_SITE_SETTINGS, engines: ['openai'] },
     fetch: (async (_url, init) => {
@@ -43,7 +43,7 @@ test('Shaheen receives a question-specific analysis rubric and deep mode revises
   assert.equal(calls.length, 2, 'deep mode makes one bounded quality rewrite after the first draft');
   assert.match(calls[0]!.system, /منهج شاهين للحوار والتحليل/);
   assert.match(calls[0]!.system, /نوع السؤال: مقارنة/);
-  assert.match(calls[1]!.messages.find((message) => message.role === 'user')!.content, /المراجعة لقت الملاحظات/);
+  assert.match(calls[1]!.messages.filter((message) => message.role === 'user').at(-1)!.content, /المراجعة لقت الملاحظات/);
   assert.equal(result.reply, strong);
   assert.doesNotMatch(result.reply, /سلسلة التفكير|ملاحظات تفكيرك الداخلي|المراجعة لقت/);
 });
@@ -131,6 +131,79 @@ test('eligible knowledge questions put external web search first, then retain co
   assert.ok(requested.reply.includes('مش اعتماداً من متخصص'));
 });
 
+test('explicit research is searched by the gateway before chat models answer and carries source links', async () => {
+  const events: string[] = [];
+  let modelBody: Record<string, unknown> | undefined;
+  const webGate = {
+    fetch: async (body: unknown) => {
+      events.push(`search:${String((body as { q?: unknown }).q || '')}`);
+      return { kind: 'search', sources: [{ title: 'Official rule', url: 'https://regulator.example/rules', snippet: 'The published rule and its effective date.' }], via: 'web', cached: false, at: 'now' };
+    },
+  };
+  const result = await executeChat(validateChatRequest({ message: 'Analyze fragrance regulations and compare their sources', model: 'gemini' }), {
+    env: { GEMINI_API_KEY: 'test-gemini' }, webGate: webGate as any,
+    fetch: (async (_url, init) => {
+      events.push('model');
+      modelBody = JSON.parse(String(init?.body || '{}'));
+      return json({ candidates: [{ content: { parts: [{ text: 'A source-backed answer.' }] } }] });
+    }) as typeof fetch,
+  });
+  assert.match(events[0]!, /^search:/);
+  assert.equal(events[1], 'model');
+  assert.match(JSON.stringify(modelBody), /Official rule/);
+  assert.deepEqual(result.sources, [{ title: 'Official rule', url: 'https://regulator.example/rules' }]);
+});
+
+test('local analysis stays with the supplied text and does not trigger opportunistic web search', async () => {
+  let searches = 0;
+  let modelBody: Record<string, unknown> | undefined;
+  const result = await executeChat(validateChatRequest({
+    message: 'Analyze this paragraph for tone: The room was quiet, and the jasmine scent slowly unfolded.', model: 'gemini',
+  }), {
+    env: { GEMINI_API_KEY: 'test-gemini' },
+    webGate: { fetch: async () => { searches++; return { kind: 'search', sources: [], via: 'web', cached: false, at: 'now' }; } } as any,
+    fetch: (async (_url, init) => {
+      modelBody = JSON.parse(String(init?.body || '{}'));
+      return json({ candidates: [{ content: { parts: [{ text: 'The paragraph has a calm, gradual tone.' }] } }] });
+    }) as typeof fetch,
+  });
+  assert.equal(result.reply, 'The paragraph has a calm, gradual tone.');
+  assert.equal(searches, 0);
+  assert.doesNotMatch(JSON.stringify(modelBody), /google_search/);
+});
+
+test('explicit research fails closed when no web gateway is wired', async () => {
+  let modelCalls = 0;
+  await assert.rejects(
+    executeChat(validateChatRequest({ message: 'Analyze this topic and cite sources', model: 'gemini' }), {
+      env: { GEMINI_API_KEY: 'test-gemini' },
+      fetch: (async () => { modelCalls++; return json({ candidates: [{ content: { parts: [{ text: 'Unsupported answer' }] } }] }); }) as typeof fetch,
+    }),
+    { code: 'WEB_RESEARCH_EMPTY' },
+  );
+  assert.equal(modelCalls, 0);
+});
+
+test('explicit research fails closed on empty evidence, while live-search failure is disclosed to the answer engine', async () => {
+  let modelCalls = 0;
+  let modelBody: unknown;
+  const emptyGate = { fetch: async () => ({ kind: 'search', sources: [], via: 'web', cached: false, at: 'now' }) };
+  const options = {
+    env: { GEMINI_API_KEY: 'test-gemini' }, webGate: emptyGate as any,
+    fetch: (async (_url, init) => {
+      modelCalls++;
+      modelBody = JSON.parse(String(init?.body || '{}'));
+      return json({ candidates: [{ content: { parts: [{ text: 'Unsupported answer' }] } }] });
+    }) as typeof fetch,
+  };
+  await assert.rejects(executeChat(validateChatRequest({ message: 'Analyze this topic and cite sources', model: 'gemini' }), options), { code: 'WEB_RESEARCH_EMPTY' });
+  assert.equal(modelCalls, 0, 'an explicit research answer is never drafted without evidence');
+  const live = await executeChat(validateChatRequest({ message: 'سعر الذهب النهارده كام؟', model: 'gemini' }), options);
+  assert.equal(modelCalls, 1);
+  assert.match(JSON.stringify(modelBody), /مارجعش نتايج/);
+  assert.equal(live.sources, undefined);
+});
+
 test('failed external search falls back to the configured internal model', async () => {
   const calls: string[] = [];
   const fetch = (async (url: string | URL | Request) => {
@@ -181,6 +254,64 @@ test('requests have a real abort deadline', async () => {
       })) as typeof fetch,
     }), { status: 504, code: 'PROVIDER_TIMEOUT' });
   } finally { clearInterval(keepAlive); }
+});
+
+test('main chat classifies each request for answer shape and respects context before asking a clarification', async () => {
+  const bodies: any[] = [];
+  const fetcher = (async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body || '{}')));
+    return json({ choices: [{ message: { content: 'A concise answer.' } }] });
+  }) as typeof fetch;
+  const send = async (message: string, language: 'ar' | 'en', conversationHistory: { role: 'user' | 'assistant'; text: string }[] = []) =>
+    executeChat({ message, model: 'openai', language, conversationHistory }, { env: { OPENAI_API_KEY: 'test-openai' }, fetch: fetcher });
+
+  await send('إيه الفرق بين EDP و EDT؟', 'ar');
+  await send('How do I grow basil in a pot?', 'en');
+  await send('Can you help me?', 'en', [
+    { role: 'user', text: 'I am choosing between two plants for my balcony.' },
+    { role: 'assistant', text: 'Basil and mint both grow in pots.' },
+  ]);
+  const socialSearches: unknown[] = [];
+  await executeChat({
+    message: 'أخبارك إيه؟', model: 'openai', language: 'ar',
+    conversationHistory: [{ role: 'user', text: 'اخبار النهارده' }, { role: 'assistant', text: 'ملخص الأخبار.' }],
+  }, {
+    env: { OPENAI_API_KEY: 'test-openai' }, fetch: fetcher,
+    webGate: { fetch: async (body) => { socialSearches.push(body); return { kind: 'search', sources: [], via: 'web', cached: false, at: 'now' }; } },
+  });
+
+  const systemPrompts = bodies.map((body) => body.messages.find((message: { role: string }) => message.role === 'system')?.content || '');
+  assert.ok(systemPrompts[0].includes('نوع السؤال: مقارنة') && systemPrompts[0].includes('جدول Markdown'));
+  assert.ok(systemPrompts[1].includes('نوع السؤال: طريقة عمل') && systemPrompts[1].includes('خطوات مرقّمة'));
+  assert.ok(systemPrompts[3].includes('نوع السؤال: اطمئنان أو مجاملة اجتماعية') && systemPrompts[3].includes('ليست طلباً لأخبار عامة'));
+  assert.equal(socialSearches.length, 0, 'a social check-in does not continue the previous live-news request');
+  assert.match(JSON.stringify(bodies[2].messages), /I am choosing between two plants/);
+  assert.doesNotMatch(systemPrompts[2], /مفيش كلام قبلها/, 'a contextual help request is not treated as context-free');
+});
+
+test('deep chat repairs a concrete answer-shape defect once and carries the conversation into that pass', async () => {
+  const draft = 'Use warm water and add the leaves, wait a little, then taste and adjust. '.repeat(10);
+  const repaired = 'Use this simple method:\n\n1. Heat fresh water until it is hot but not boiling.\n2. Add one teaspoon of green tea per cup.\n3. Steep for two to three minutes, then strain and taste.';
+  const bodies: any[] = [];
+  const fetcher = (async (_url, init) => {
+    const body = JSON.parse(String(init?.body || '{}'));
+    bodies.push(body);
+    const text = bodies.length === 1 ? draft : repaired;
+    return json({ choices: [{ message: { content: text } }] });
+  }) as typeof fetch;
+  const answer = await executeChat({
+    message: 'How do I brew green tea?', model: 'deep', language: 'en',
+    conversationHistory: [
+      { role: 'user', text: 'I only have a small teapot.' },
+      { role: 'assistant', text: 'That is fine; one cup is enough.' },
+    ],
+  }, { env: { OPENAI_API_KEY: 'test-openai' }, fetch: fetcher });
+
+  assert.equal(bodies.length, 2, 'the review pass is bounded to one repair');
+  assert.match(JSON.stringify(bodies[0].messages), /نوع السؤال: طريقة عمل/);
+  assert.match(JSON.stringify(bodies[1].messages), /I only have a small teapot/);
+  assert.match(bodies[1].messages.at(-1).content, /من غير خطوات مرتبة/);
+  assert.equal(answer.reply, repaired);
 });
 
 test('server-side model IDs are configurable and the prompt includes safety and formula rules', async () => {

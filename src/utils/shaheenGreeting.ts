@@ -1,5 +1,6 @@
 import type { SupportedLanguage } from '../types/i18n';
 import { loc, type LText } from '../لغات/localize';
+import { isSocialCheckIn } from './thinkingCraft';
 
 /**
  * A message that is only a greeting («هاي», «السلام عليكم», «ازيك يا شاهين», "hi") is answered right in
@@ -26,7 +27,7 @@ const ADDRESS = new RegExp('(?:^| )(?:يا )?(?:شاهين|الخبير شاهي
 /** 'salam' for «السلام عليكم» (answered «وعليكم السلام»), 'hello' for other greetings, undefined for real questions. */
 export function greetingKind(text: string): 'salam' | 'hello' | undefined {
   const t = strip(text);
-  if (!t || t.length > 60) return undefined;
+  if (!t || t.length > 60 || isSocialCheckIn(text)) return undefined;
   const core = t.replace(ADDRESS, ' ').replace(/\s+/g, ' ').trim();
   // A greeting followed by a real question («السلام عليكم، عايز تركيبة…») goes to the AI as usual.
   const parts = core.split(/ (?=(?:و ?)?(?:ازيك|عامل|كيف|اخبار|صباح|مساء|how|good))/).map((p) => p.replace(/^و ?/, '').trim()).filter(Boolean);

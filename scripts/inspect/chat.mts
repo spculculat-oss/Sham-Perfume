@@ -1,10 +1,10 @@
 /**
  * Intensive inspection of the Shaheen chat: every question in the bank is put through the real `askWorkspace`
- * under each kind of trouble a platform can have. No key and no network are needed — the platforms are played
- * by a stand-in — so this checks the chat's own behaviour (search by itself, fall back, retry, honest reason),
- * not the quality of a platform's writing. Run: npm run inspect:chat
+ * under each kind of trouble a platform can have. No key and no network are needed — the writing engine and
+ * shared search gate are separate stand-ins — so this checks routing, source requirements, fallback, retry and
+ * honest failure reasons, not the quality of a platform's writing. Run: npm run inspect:chat
  */
-import { askWorkspace, wantsLiveInfo, ReadError } from '../../server/workspace';
+import { askWorkspace, googleHelps, wantsLiveInfo, ReadError, type WorkspaceWebGate } from '../../server/workspace';
 import { CHAT_BANK } from './chat-bank';
 
 type Scenario = 'healthy' | 'all_down' | 'stumble_once' | 'quota' | 'no_platform';
@@ -12,25 +12,34 @@ const SCENARIOS: Scenario[] = ['healthy', 'all_down', 'stumble_once', 'quota', '
 
 function world(scenario: Scenario) {
   let writes = 0; let searches = 0;
-  const request = (async (url: string | URL | Request, init?: RequestInit) => {
-    const target = new URL(String(url instanceof Request ? url.url : url));
-    if (target.hostname.endsWith('wikipedia.org')) {
-      searches += 1;
-      return Response.json({ query: { search: [{ title: 'نتيجة حقيقية', snippet: 'ملخص من صفحة منشورة', pageid: 7 }] } });
-    }
-    const body = String(init?.body || '');
-    if (body.includes('google_search')) {
-      searches += 1;
-      return Response.json({ candidates: [{ content: { parts: [{ text: 'ملخص من البحث الحي [1].' }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://example.org/a', title: 'مصدر' } }] } }] });
-    }
+  const request = (async (_url: string | URL | Request, init?: RequestInit) => {
     writes += 1;
     if (scenario === 'all_down') return new Response('{"error":{"status":"UNAVAILABLE"}}', { status: 503 });
     if (scenario === 'quota') return new Response('{"error":{"status":"RESOURCE_EXHAUSTED","message":"quota"}}', { status: 429 });
     if (scenario === 'stumble_once' && writes === 1) return new Response('{"error":{"status":"UNAVAILABLE"}}', { status: 503 });
     return Response.json({ choices: [{ message: { content: 'رد مكتوب من المنصة.' } }] });
   }) as typeof fetch;
+  // Model calls and live web search are separate dependencies. Stub the shared web gate explicitly so this
+  // offline diagnostic tests Shaheen's routing/fallback logic instead of pretending the writing model is search.
+  const webGate: WorkspaceWebGate = {
+    async fetch(body) {
+      const requestBody = body as { kind?: string; q?: string; url?: string };
+      if (requestBody.kind === 'search') {
+        searches += 1;
+        return {
+          answer: `ملخص حي تجريبي عن: ${requestBody.q || 'السؤال'}`,
+          sources: [{ title: 'مصدر حي تجريبي', url: 'https://news.example/current', snippet: 'نتيجة بحث ثابتة للاختبار.' }],
+          via: 'web',
+        };
+      }
+      return {
+        sources: [], via: 'page',
+        page: { url: requestBody.url || 'https://news.example/current', title: 'مصدر حي تجريبي', text: 'نص مصدر تجريبي.', truncated: false },
+      };
+    },
+  };
   const env: Record<string, string> = scenario === 'no_platform' ? {} : { OPENAI_API_KEY: 'stand-in' };
-  return { request, env, counts: () => ({ writes, searches }) };
+  return { request, env, webGate, counts: () => ({ writes, searches }) };
 }
 
 const rows: string[] = [];
@@ -53,12 +62,15 @@ for (const scenario of SCENARIOS) {
   for (const item of CHAT_BANK) {
     const w = world(scenario); const t = tally[scenario]; t.total += 1;
     try {
-      const out = await askWorkspace({ messages: [{ role: 'user', text: item.text }] }, { env: w.env, fetch: w.request, retryDelayMs: 0 });
+      const out = await askWorkspace({ messages: [{ role: 'user', text: item.text }] }, { env: w.env, fetch: w.request, webGate: w.webGate, retryDelayMs: 0 });
       if (!out.reply.trim()) { fail(`${scenario} [${item.topic}] «${item.text}» — رد فاضي`); continue; }
       t.answered += 1;
       if (out.via === 'search') t.fromSearch += 1;
+      const expectedFallbackSearch = !item.live && ['all_down', 'no_platform'].includes(scenario) && googleHelps(item.text);
+      if (item.live && !w.counts().searches) fail(`${scenario} [${item.topic}] «${item.text}» — سؤال حي ما وصلش لبوابة البحث`);
       if (item.live && !out.sources.length) fail(`${scenario} [${item.topic}] «${item.text}» — سؤال حي اترد عليه من غير مصادر`);
-      if (!item.live && w.counts().searches) fail(`${scenario} [${item.topic}] «${item.text}» — بحث من غير داعي`);
+      if (expectedFallbackSearch && !w.counts().searches) fail(`${scenario} [${item.topic}] «${item.text}» — تعطّل المحرك وما استخدمش البحث الاحتياطي`);
+      if (!item.live && w.counts().searches && !expectedFallbackSearch) fail(`${scenario} [${item.topic}] «${item.text}» — بحث من غير داعي`);
     } catch (error) {
       const code = error instanceof ReadError ? error.code : 'CRASH';
       if (item.live) fail(`${scenario} [${item.topic}] «${item.text}» — سؤال حي انتهى بخطأ ${code}`);

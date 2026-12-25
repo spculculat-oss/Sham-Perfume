@@ -36,20 +36,31 @@ test('enriched notes never show Arabic to a non-Arabic visitor', () => {
   for (const lang of NON_ARABIC) {
     for (const category of ['top', 'heart', 'base'] as const) {
       const enriched = enrichPyramidNote(note(category), lang);
-      for (const field of ['evaporationTime', 'diffusionRadius', 'scentFamily', 'qualityGrade'] as const) {
+      for (const field of ['tierTimeHint', 'relativeProjectionHint', 'scentFamily', 'labQualityDataStatus'] as const) {
         assert.ok(!ARABIC.test(String(enriched[field])), `${lang} ${category} leaks Arabic in ${field}`);
       }
     }
   }
 });
 
-test('Arabic keeps its lab wording and English is used as the fallback', () => {
-  assert.equal(enrichPyramidNote(note('top'), 'ar').evaporationTime, '15 - 45 دقيقة');
-  assert.equal(enrichPyramidNote(note('top'), 'en').evaporationTime, '15 - 45 minutes');
-  assert.equal(enrichPyramidNote(note('heart'), 'fr').evaporationTime, '2 - 5 heures');
-  assert.equal(enrichPyramidNote(note('base'), 'zh').evaporationTime, '12 - 24+ 小时');
-  // a language without its own pack still gets English rather than Arabic
-  assert.equal(enrichPyramidNote(note('top'), 'ti').diffusionRadius, NOTE_METRICS.en?.radius_top);
+test('tier hints avoid unmeasured times, distances, and lab-grade claims', () => {
+  assert.equal(enrichPyramidNote(note('top'), 'ar').tierTimeHint, 'تلميح تعليمي للطبقة؛ لا توجد مدة مقاسة خاصة بالمادة');
+  assert.equal(enrichPyramidNote(note('top'), 'en').tierTimeHint, 'Illustrative tier hint; no ingredient-specific time measurement');
+  assert.equal(enrichPyramidNote(note('heart'), 'fr').tierTimeHint, 'Repère indicatif par catégorie ; aucune durée mesurée pour cette matière');
+  assert.equal(enrichPyramidNote(note('base'), 'zh').tierTimeHint, '类别示意提示；未测量该原料的挥发时间');
+  assert.equal(enrichPyramidNote(note('top'), 'en').relativeProjectionHint, 'Relative visual index only — no measured distance');
+  assert.equal(enrichPyramidNote(note('top'), 'en').labQualityDataStatus, 'No lab grade or purity data provided');
+  assert.match(enrichPyramidNote(note('top'), 'en').scentFamily || '', /generic tier/i);
+
+  for (const { code } of SUPPORTED_LANGUAGES) {
+    const enriched = enrichPyramidNote(note('top'), code);
+    assert.doesNotMatch(enriched.tierTimeHint, /[0-9٠-٩۰-۹]/, `${code} shows a numeric evaporation time`);
+    assert.doesNotMatch(enriched.relativeProjectionHint, /[0-9٠-٩۰-۹]/, `${code} shows a numeric distance`);
+    assert.doesNotMatch(enriched.labQualityDataStatus || '', /Grade A|A級|درجة أ/i, `${code} implies a lab grade`);
+  }
+
+  // A language without its own pack still gets English rather than Arabic.
+  assert.equal(enrichPyramidNote(note('top'), 'ti').relativeProjectionHint, NOTE_METRICS.en?.radius_top);
 });
 
 test('the metric pack declares the ten core languages explicitly', () => {

@@ -1,10 +1,12 @@
+import { SUPPORTED_LANGUAGES } from '../types/i18n.ts';
+
 /**
  * «عقل شاهين» — how Shaheen understands a question, orders his thoughts and checks his answer before it is sent.
  * One module for every chat (the workspace, the store chat, the owner's room), with no network and no AI call:
  *
  *   - THINKING_CRAFT_INSTRUCTION: the habits of a careful expert (understand → plan → answer → check), always on;
  *   - profileQuestion: what kind of question this is (comparison, steps, debate, code, plan, explanation, creative,
- *     feelings, quick fact), how deep it goes and whether it is too vague to answer without one question back;
+ *     social check-in, feelings, quick fact), how deep it goes and whether it is too vague to answer without one question back;
  *   - thinkingHint: the shape that kind of answer should take, added for this one turn only;
  *   - reviewReply: a checklist run on the finished reply (language, structure, repetition, a cut-off end, an open
  *     code block…). Small slips are mended here (fixReply); real ones send the reply back for one rewrite in
@@ -12,7 +14,7 @@
  *   - DEEP_PLAN_INSTRUCTION: the private outline written first in «فكّر بعمق» mode.
  *
  * None of this pretends to be a bigger model: it makes the platform that answers follow the working method of the
- * best assistants — and it is measured by tests/thinkingCraft.test.ts.
+ * best assistants — and it is measured by tests/shaheenCoder.test.ts.
  */
 
 export const DIALOGUE_QUALITY_INSTRUCTION = `منهج شاهين للحوار والتحليل — خطوات داخلية لا تُعرض للمستخدم:
@@ -24,15 +26,16 @@ export const DIALOGUE_QUALITY_INSTRUCTION = `منهج شاهين للحوار و
 6) اجعل الحوار تفاعلياً بذكاء: اختم بسؤال واحد محدد فقط إذا كانت إجابته ستغيّر الخطوة التالية؛ لا تكرر سؤالاً أجاب عنه المستخدم ولا تختم بسؤال مجاملة عام. في الاختيار قدّم ترشيحاً واحداً واضحاً وسبباً موجزاً، ثم اسأل عن التفضيل الفاصل عند الحاجة.`;
 
 export const THINKING_CRAFT_INSTRUCTION = `طريقة التفكير (زي الخبير الشاطر، من غير ما تكتب الخطوات دي في ردك):
-1) افهم قبل ما ترد: إيه اللي الشخص عايزه فعلاً، وإيه الهدف اللي ورا السؤال، وإيه اللي اتقال قبل كده في المحادثة. لو في كلمة غلط في الكتابة افهمها من السياق.
-2) لو الطلب مش واضح ويحتمل أكتر من معنى مهم: اسأل سؤال توضيحي واحد قصير، أو قول افتراضك في جملة وكمّل عليه. ما تخمّنش في حاجة مهمة (فلوس، صحة، قانون، كود هيتنفّذ).
-3) رتّب أفكارك قبل الكتابة: الإجابة المباشرة الأول، وبعدها التفاصيل بالترتيب المنطقي (من الأهم للأقل، أو من البسيط للصعب)، وكل فقرة فكرة واحدة.
-4) فكّر خطوة بخطوة في المسائل الصعبة (حسابات، منطق، كود، قرارات): اتأكد من كل خطوة، وراجع الأرقام والوحدات، وجرّب الحل على مثال.
-5) في النقاش: اعرض أقوى حجة لكل رأي بأمانة، وبعدين قول رأيك بوضوح وليه، ودرجة ثقتك فيه، ورحّب إن الشخص يعترض. لو الشخص غلطان قوله بلطف وبالدليل، ولو هو صح وإنت كنت غلطان اعترف وصحّح.
-6) الصدق أهم من إنك تبان عارف: فرّق بين اللي متأكد منه واللي استنتاج، وقول «مش متأكد» لما الدليل مش كفاية، وما تخترعش أرقام أو مصادر أو أحداث.
-7) قبل ما تبعت راجع ردك: جاوب على كل جزء في السؤال؟ في تناقض أو تكرار؟ اللغة نفس لغة الشخص؟ الكود كامل وشغّال؟ لو لا، صلّح.`;
+1) افهم قبل ما ترد: افصل موضوع الرسالة عن المطلوب نفسه؛ حدّد الفعل والنتيجة اللي الشخص عايزها، والجمهور أو الشكل المطلوب، وكل قيد صريح (عدد، وقت، مكان، ميزانية، مستوى تفصيل). راجع آخر طلب والسياق القريب، بما فيه التصحيحات والملفات ذات الصلة. ما تستبدلش سؤاله بسؤال قريب أو أعم.
+2) فكّك الطلب لأجزائه: جاوب على كل سؤال وشرط صريح بالترتيب، حتى لو مكتوبين في جملة واحدة من غير علامات استفهام. لو قال «ده» أو «الأرخص» ارجع للمرجع الصحيح في الحوار. لو المرجع غايب أو له أكتر من تفسير مؤثر، اسأل سؤال توضيحي واحد قصير؛ لو الغموض مش هيغيّر النتيجة، اذكر افتراضك باختصار وكمّل.
+3) رتّب الإجابة: ابدأ بالنتيجة أو الجواب المباشر، وبعدها التفاصيل بالترتيب المنطقي (من الأهم للأقل، أو من البسيط للصعب)، وكل فقرة فكرة واحدة. اختار شكل الرد اللي يخدم الطلب بدل قالب ثابت.
+4) في المسائل الصعبة (حسابات، منطق، كود، قرارات)، تحقّق داخلياً من كل خطوة والأرقام والوحدات والافتراضات، وجرّب الحل على مثال إن أمكن. ما تدّعيش إنك شغّلت كود أو أجريت تجربة من غير نتيجة فعلية.
+5) في النقاش: اعرض أقوى حجة لكل رأي بأمانة، وبعدين قول رأيك بوضوح وليه ودرجة ثقتك فيه. لو الشخص صح وإنت غلطان اعترف وصحّح؛ ولو الدليل معاك اثبت عليه بهدوء، من غير موافقة لمجرد الإرضاء.
+6) الصدق أهم من إنك تبان عارف: فرّق بين الحقيقة والاستنتاج، وقول «مش متأكد» لما الدليل مش كفاية، وما تخترعش أرقام أو مصادر أو أحداث.
+7) قبل ما تبعت، راجع إن الرد لبّى المطلوب والقيود كلها، وما انحرفش عن الموضوع، وما فيهوش تناقض أو تكرار أو نهاية مقطوعة. اتبع لغة الواجهة المختارة قبل لغة الاقتباس أو الملف، وما تعرضش خطوات التفكير الداخلية.
+8) افهم الوظيفة المقصودة من التعبير اليومي حسب المخاطَب، مش المعنى الحرفي للكلمات: «أخبارك إيه؟» و«إزيك؟» و“How are you?” أسئلة مجاملة واطمئنان عن حال الشخص، مش طلب أخبار عامة. رد بمجاملة قصيرة مناسبة، واسأله عن حاله لو ده طبيعي؛ ما تسردش معلومات ولا تفتح بحثاً إلا لو ذكر موضوعاً إخبارياً بوضوح.`;
 
-export type QuestionKind = 'compare' | 'howto' | 'debate' | 'code' | 'plan' | 'explain' | 'creative' | 'feelings' | 'quick' | 'general';
+export type QuestionKind = 'compare' | 'howto' | 'debate' | 'code' | 'plan' | 'explain' | 'creative' | 'social' | 'feelings' | 'quick' | 'general';
 
 export interface QuestionProfile {
   kind: QuestionKind;
@@ -42,8 +45,10 @@ export interface QuestionProfile {
   questions: number;
   /** Too short and too open to answer well without one question back (only when there is no earlier context). */
   vague: boolean;
-  /** The language family of the question, to check the answer against. */
+  /** The language family of the question. */
   script: 'arabic' | 'latin' | 'other';
+  /** Script expected from the interface-selected language, when the caller knows it. */
+  expectedScript?: 'arabic' | 'latin' | 'other';
 }
 
 /** Letters only, Arabic folded (hamzas, ta marbuta, alef maqsura, diacritics), lower case. */
@@ -54,9 +59,10 @@ export function foldText(text: string): string {
 /** Which script most letters of a text are written in (code blocks left out). */
 export function scriptOf(text: string): QuestionProfile['script'] {
   const plain = text.replace(/```[\s\S]*?(?:```|$)/g, ' ').replace(/`[^`]*`/g, ' ').replace(/https?:\/\/\S+/g, ' ');
-  const arabic = (plain.match(/[\u0600-\u06FF]/g) || []).length;
+  const arabic = (plain.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length;
   const latin = (plain.match(/[A-Za-z]/g) || []).length;
-  const other = (plain.match(/[\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/g) || []).length;
+  // The workspace supports far more than Latin, Arabic, Cyrillic and CJK (e.g. Hindi, Hebrew, Thai, Khmer).
+  const other = (plain.match(/[\u0370-\u05FF\u0700-\u074F\u0780-\u089F\u0900-\u0DFF\u0E00-\u0FFF\u1000-\u109F\u10A0-\u10FF\u1200-\u137F\u1780-\u18AF\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/g) || []).length;
   if (arabic >= latin && arabic >= other && arabic > 0) return 'arabic';
   if (other > latin) return 'other';
   return 'latin';
@@ -68,6 +74,16 @@ export function scriptOf(text: string): QuestionProfile['script'] {
  */
 const arabicWords = (stems: string[], whole = false) =>
   new RegExp(`(?<![\\p{L}\\p{M}])(?:[وفب])?(?:ال)?(?:${stems.join('|')})${whole ? '(?![\\p{L}\\p{M}])' : ''}`, 'u');
+
+const SOCIAL_CHECK_IN_AR = /^(?:(?:طب|طيب|قولي|قوللي|قول لي|بقولك) )*(?:(?:يا )?شاهين )?(?:اخبارك(?:م)?(?: (?:ايه|اي))?(?: (?:النهارده|النهاردة|اليوم))?|(?:ايه|اي) اخبارك(?:م)?(?: (?:النهارده|النهاردة|اليوم))?|ازيك(?:م|وا)?|عامل(?:ه|ين)? (?:ايه|ازاي)|كيف(?:ك(?:م)?| حال(?:ك|كم))|شو اخبارك(?:م)?|شلون(?:ك|كم)|كيف امورك|احوالك(?:م)?(?: ايه)?|طمني(?: عليك)?|طمنيني(?: عليكي)?)(?: (?:النهارده|النهاردة|اليوم))?(?: (?:يا )?شاهين)?$/u;
+const SOCIAL_CHECK_IN_EN = /^(?:(?:hey|so|and) )*(?:how are you(?: doing)?|how(?:'s| is) it going|how have you been|how are things(?: going)?|what(?:'s| is) up|how(?:'s| is) your day|how do you do|how are you feeling)(?: (?:today|these days))?$/i;
+
+/** Direct social check-ins are about the person being addressed, not current news or a factual topic. */
+export function isSocialCheckIn(text: string): boolean {
+  const normalized = foldText(text).replace(/[؟?!.,،؛:…]/gu, ' ').replace(/ +/g, ' ').trim();
+  return normalized.length > 0 && normalized.length <= 120
+    && (SOCIAL_CHECK_IN_AR.test(normalized) || SOCIAL_CHECK_IN_EN.test(normalized));
+}
 
 const KIND_RULES: [QuestionKind, RegExp, RegExp][] = [
   ['feelings', arabicWords(['زعلان', 'متضايق', 'مخنوق', 'قلقان', 'خايف', 'مكتئب', 'حزين', 'محبط', 'وحيد', 'مضغوط', 'مش قادر استحمل', 'تعبان نفسيا']),
@@ -89,20 +105,30 @@ const KIND_RULES: [QuestionKind, RegExp, RegExp][] = [
     /\b(?:explain|what is|what are|what does|why|meaning of|define|tell me about|how does .+ work)\b/],
 ];
 const QUICK_START = new RegExp(`^(?:${['مين', 'امتي', 'فين', 'كام', 'كم', 'هل', 'متي', 'اين'].join('|')})(?![\\p{L}\\p{M}])|^(?:who|when|where|how many|how much|is|are|does|did)\\b`, 'u');
+const VAGUE_START = /^(?:ساعدني|ممكن تساعدني(?: لو سمحت)?|ممكن مساعده|عايز(?:ه)? مساعده|عاوز(?:ه)? مساعده|محتاج(?:ه)? مساعده|عندي مشكله|عندي سؤال|ممكن سؤال|سؤال صغير|عايز حاجه|عاوز حاجه|محتاج حاجه|عندي حاجه|فيه? حاجه|عايز اسالك|help|help me|can you help(?: me)?(?: with (?:this|that))?|could you help(?: me)?(?: with (?:this|that))?|i need (?:some )?help(?: with (?:this|that))?|i have (?:a )?(?:problem|question)(?: about (?:this|that))?|can i ask (?:you )?(?:a )?question|question|problem)[\s.!?؟،,]*$/u;
+
+/** Punctuation in code and URLs is not a second question from the visitor. */
+function questionSurface(text: string): string {
+  return text.replace(/```[\s\S]*?(?:```|$)/g, ' ').replace(/`[^`]*`/g, ' ').replace(/https?:\/\/\S+/gi, ' ');
+}
 
 /** Reads what kind of answer a message asks for. `hasContext`: there is an earlier conversation to lean on. */
-export function profileQuestion(text: string, hasContext = false): QuestionProfile {
+export function profileQuestion(text: string, hasContext = false, selectedLanguage?: string): QuestionProfile {
   const raw = text.trim();
   const q = foldText(raw);
-  const questions = Math.max(1, (raw.match(/[?؟]/g) || []).length);
+  const visible = questionSurface(raw);
+  const questions = Math.max(1, (visible.match(/[?؟]/g) || []).length);
   const words = q.split(/\s+/).filter(Boolean).length;
   let kind: QuestionKind = 'general';
-  for (const [k, ar, en] of KIND_RULES) if (ar.test(q) || en.test(q)) { kind = k; break; }
-  if (kind === 'general' && words <= 12 && questions === 1 && (/[?؟]/.test(q) || QUICK_START.test(q))) kind = 'quick';
+  if (isSocialCheckIn(raw)) kind = 'social';
+  else for (const [k, ar, en] of KIND_RULES) if (ar.test(q) || en.test(q)) { kind = k; break; }
+  if (kind === 'general' && words <= 12 && questions === 1 && (/[?؟]/.test(visible) || QUICK_START.test(q))) kind = 'quick';
   const deep = questions >= 2 || raw.length > 700 || (kind !== 'quick' && words > 60);
-  // «ساعدني» or «عندي مشكلة» with nothing else and nothing before it: one question back beats a guess.
-  const vague = !hasContext && words <= 3 && !/```/.test(raw) && /^(?:ساعدني|ساعدنى|عايز مساعده|محتاج مساعده|عندي مشكله|عندى مشكله|سؤال|عندي سؤال|ممكن سؤال|سؤال صغير|عايز حاجه|عاوز حاجه|محتاج حاجه|عندي حاجه|في حاجه|فيه حاجه|عايز اسالك|help|help me|i need help|question|i have a problem|problem)[\s.!?؟]*$/.test(q);
-  return { kind, deep, questions, vague, script: scriptOf(raw) };
+  // A bare request for help is ambiguous without an earlier turn; don't mistake a real task for one.
+  const vague = !hasContext && words <= 10 && !/```/.test(raw) && VAGUE_START.test(q);
+  const nativeName = selectedLanguage ? SUPPORTED_LANGUAGES.find((language) => language.code === selectedLanguage)?.nativeName : undefined;
+  const expectedScript = nativeName ? scriptOf(nativeName) : undefined;
+  return { kind, deep, questions, vague, script: scriptOf(raw), ...(expectedScript ? { expectedScript } : {}) };
 }
 
 const HINTS: Record<QuestionKind, string> = {
@@ -113,6 +139,7 @@ const HINTS: Record<QuestionKind, string> = {
   plan: 'نوع السؤال: خطة. قسّمها مراحل ليها هدف واضح ومدة تقريبية، وفي كل مرحلة خطوات عملية، وفي الآخر إزاي يقيس إنه نجح وأهم مخاطرة وحلها.',
   explain: 'نوع السؤال: شرح. ابدأ بتعريف بسيط في جملة، بعدها تشبيه أو مثال من الحياة يقرّب الفكرة، وبعدين التفاصيل الأعمق للي عايز يكمّل.',
   creative: 'نوع السؤال: كتابة إبداعية. ابدأ بجملة تشد، والتزم بالنبرة والطول المطلوبين، ونوّع الصور والكلمات. لو القطعة قصيرة (عنوان، كابشن، شعار) اقترح من 2 لـ 3 اختيارات مختلفة.',
+  social: 'نوع السؤال: اطمئنان أو مجاملة اجتماعية. «أخبارك إيه؟» و«إزيك؟» و“How are you?” معناها «كيف حالك؟» وليست طلباً لأخبار عامة. رد بجملة ودودة قصيرة مناسبة، ويمكنك سؤال الشخص عن حاله؛ لا تسرد معلومات أو تفتح بحثاً.',
   feelings: 'الشخص بيتكلم عن مشاعره. ابدأ بتعاطف حقيقي في جملة أو اتنين، من غير نقاط ولا محاضرات، واسأل سؤال واحد لطيف يفهم بيه أكتر. لو في خطر على حياته وجّهه بهدوء لحد يثق فيه أو لمختص فوراً.',
   quick: 'نوع السؤال: سؤال سريع. جاوب في جملة لتلات جمل بالمعلومة نفسها، من غير مقدمات.',
   general: '',
@@ -120,11 +147,15 @@ const HINTS: Record<QuestionKind, string> = {
 
 /** The shape this one answer should take; an empty string when the general habits are enough. */
 export function thinkingHint(profile: QuestionProfile): string {
-  const lines = [HINTS[profile.kind]];
+  const shape = HINTS[profile.kind];
+  const lines = shape ? [
+    'التصنيف الآلي تقريبي لتنظيم شكل الرد فقط؛ كلمات الشخص وطلبه الصريح هما الأساس، ولو الشكل المقترح لا يناسب طلبه تجاهله.',
+    shape,
+  ] : [];
   if (profile.questions >= 2) lines.push(`في الرسالة ${profile.questions} أسئلة: جاوب على كل واحد فيهم بالترتيب، وكل إجابة تحت رقمها أو عنوانها.`);
   else if (profile.deep && profile.kind !== 'feelings') lines.push('الطلب طويل ومفصّل: رتّب ردك بعناوين قصيرة (##) علشان يتقري بسهولة، وغطّي كل نقطة فيه.');
   if (profile.vague) lines.push('الرسالة قصيرة ومفتوحة ومفيش كلام قبلها: اسأل سؤال توضيحي واحد قصير يحدد المطلوب، واقترح اختيارين أو تلاتة يختار منهم.');
-  return lines.filter(Boolean).join('\n');
+  return lines.join('\n');
 }
 
 // ── The check before sending ────────────────────────────────────────────────────────────────────────────────
@@ -169,10 +200,14 @@ export function reviewReply(question: string, reply: string, profile: QuestionPr
   if (fenceCount(text) % 2 === 1) notes.push({ id: 'open_fence', severity: 'fix', ar: 'سياج كود مفتوح ومتقفلش.' });
   const prose = outsideCode(text);
   const replyScript = scriptOf(text);
-  if (profile.script === 'arabic' && replyScript !== 'arabic' && prose.replace(/\s/g, '').length > 80) {
-    notes.push({ id: 'language', severity: 'revise', ar: 'السؤال بالعربي والرد مش بالعربي — لازم الرد يبقى بلغة الشخص.' });
-  } else if (profile.script === 'latin' && replyScript === 'arabic' && prose.replace(/\s/g, '').length > 80) {
-    notes.push({ id: 'language', severity: 'revise', ar: 'السؤال مش بالعربي والرد بالعربي — لازم الرد يبقى بلغة الشخص.' });
+  const expectedScript = profile.expectedScript || profile.script;
+  if (expectedScript !== replyScript && prose.replace(/\s/g, '').length > 80) {
+    const ar = expectedScript === 'arabic'
+      ? 'لغة السؤال المحددة عربية لكن الرد ليس بالعربية — أعده بلغة الواجهة المختارة.'
+      : expectedScript === 'latin'
+        ? 'لغة السؤال المحددة تُكتب بالحروف اللاتينية لكن الرد بالعربية — أعده بلغة الواجهة المختارة.'
+        : 'كتابة الرد لا تطابق لغة الواجهة المختارة — أعده بلغتها.';
+    notes.push({ id: 'language', severity: 'revise', ar });
   }
   if (repeats(text)) notes.push({ id: 'repeat', severity: 'revise', ar: 'في كلام بيتكرر بنفس الصيغة.' });
   if (cutOff(text)) notes.push({ id: 'cut', severity: 'revise', ar: 'الرد وقف في نص جملة — لازم يكمل ويتقفل.' });

@@ -43,6 +43,16 @@ test('quick apps: oil/alcohol amounts from a percentage or a type, and ounce ↔
   assert.equal(asciiDigits('٢٫٥ و۳'), '2.5 و3');
 });
 
+test('quick apps: social check-ins read the Egyptian idiom as how are you, not as a news request', () => {
+  const arabic = quickAnswer('أخبارك إيه يا شاهين؟', 'ar');
+  assert.equal(arabic?.app, 'smalltalk');
+  assert.equal(arabic?.reply, 'أنا تمام وجاهز أساعدك، وإنت أخبارك إيه؟');
+  const english = quickAnswer('How are you?', 'en');
+  assert.equal(english?.app, 'smalltalk');
+  assert.match(english!.reply, /ready to help/);
+  assert.equal(quickAnswer('اخبار حرب روسيا واوكرانيا ايه؟', 'ar'), undefined, 'actual news questions still go to the expert');
+});
+
 test('quick apps: thanks and identity without a vendor name; anything else goes to the expert', () => {
   assert.equal(quickAnswer('شكرا يا شاهين', 'ar')?.app, 'thanks');
   const who = quickAnswer('انت مين', 'ar');
@@ -75,6 +85,9 @@ test('the browser answers a quick task with no network call; the server does too
   const last = store.getSnapshot().messages.at(-1)!;
   assert.match(last.text, /حاسبة شاهين الفورية/);
   assert.equal(last.aiEngine?.provider, 'shaheen');
+  assert.equal(await store.send({ text: 'أخبارك إيه؟', model: 'auto', language: 'ar', errorText: () => 'خطأ' }), true);
+  assert.equal(requests, 0, 'a social check-in is answered directly in the browser');
+  assert.equal(store.getSnapshot().messages.at(-1)?.text, 'أنا تمام وجاهز أساعدك، وإنت أخبارك إيه؟');
 
   let calls = 0;
   const engine = (async () => { calls++; return json({ choices: [{ message: { role: 'assistant', content: 'رد الخبير' } }] }); }) as typeof fetch;
@@ -87,6 +100,10 @@ test('the browser answers a quick task with no network call; the server does too
   const chat = (body: Record<string, unknown>) => fetch(`${base}/chat`, { method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'auto', language: 'ar', conversationHistory: [], ...body }) }).then((r) => r.json());
   try {
+    const social = await chat({ message: 'أخبارك إيه؟' });
+    assert.equal(social.quick, 'smalltalk');
+    assert.equal(social.reply, 'أنا تمام وجاهز أساعدك، وإنت أخبارك إيه؟');
+    assert.equal(calls, 0, 'the server-side fallback uses the same social-intent app');
     const quick = await chat({ message: 'كام مل زيت في زجاجة 50 مل تركيز 20%' });
     assert.equal(quick.quick, 'concentration');
     assert.equal(quick.engine.provider, 'shaheen');

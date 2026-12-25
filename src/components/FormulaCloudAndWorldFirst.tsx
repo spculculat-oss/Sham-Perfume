@@ -8,6 +8,7 @@ import { SupportedLanguage } from '../types/i18n';
 import type { FormulaLine, NoteRole } from '../utils/intelligence/formulaAnalysis';
 import {
   CloudIntelligenceError,
+  buildCloudFormulaShareUrl,
   cancelWorldFirstCreditOrder,
   claimWorldFirstCreditOrder,
   createCloudFormulaApi,
@@ -56,12 +57,14 @@ const S = {
   enableShare: { ar: 'إنشاء رابط مشاركة للقراءة فقط', en: 'Enable read-only share link' },
   revokeShare: { ar: 'إلغاء رابط المشاركة فوراً', en: 'Revoke share link immediately' },
   copyToken: { ar: 'نسخ رمز المشاركة', en: 'Copy share token' },
+  copyShareUrl: { ar: 'نسخ رابط المشاركة الكامل', en: 'Copy full share link' },
   copied: { ar: 'تم النسخ', en: 'Copied' },
   sharePrivacyNote: {
     ar: 'رابط المشاركة يعرض النسب والأدوار فقط للقراءة مع تنبيه الأمانة العلمية — ولا يكشف هويتك أو أسعار الموردين أبداً.',
     en: 'Share links expose read-only percentages and note roles with scientific honesty disclaimers — never your identity or supplier prices.',
   },
   previewSharedHead: { ar: 'معاينة تركيبة مشتركة برمز القراءة', en: 'Preview Shared Formula by Token' },
+  readOnlyPreview: { ar: 'معاينة للقراءة فقط', en: 'Read-only preview', fr: 'Aperçu en lecture seule', es: 'Vista previa de solo lectura', it: 'Anteprima di sola lettura', de: 'Schreibgeschützte Vorschau', ru: 'Предпросмотр только для чтения', zh: '只读预览', tr: 'Salt okunur önizleme', fa: 'پیش‌نمایش فقط‌خواندنی' },
   previewTokenPh: { ar: 'ألصق رمز المشاركة هنا…', en: 'Paste share token here…' },
   previewBtn: { ar: 'عرض التركيبة المشتركة', en: 'Open shared formula' },
   savedOk: { ar: 'تم الحفظ في الخزنة السحابية بنجاح.', en: 'Saved to private cloud vault.' },
@@ -109,8 +112,9 @@ const btnGhost = 'rounded-xl px-3 py-1.5 text-xs font-semibold border border-neu
 export const FormulaCloudVaultTab: React.FC<{
   lang: SupportedLanguage;
   activeLines: FormulaLine[];
+  initialShareToken?: string;
   onLoadLines: (lines: Array<{ name: string; percentage: number; costPerGram?: number; role?: NoteRole }>, title: string) => void;
-}> = ({ lang, activeLines, onLoadLines }) => {
+}> = ({ lang, activeLines, initialShareToken = '', onLoadLines }) => {
   const L = makeT(lang, S);
   const ar = lang === 'ar';
   const hasSession = Boolean(getSessionToken());
@@ -124,7 +128,7 @@ export const FormulaCloudVaultTab: React.FC<{
   const [err, setErr] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const [tokenInput, setTokenInput] = useState('');
+  const [tokenInput, setTokenInput] = useState(initialShareToken);
   const [sharedView, setSharedView] = useState<SharedFormulaView | null>(null);
 
   const loadVault = useCallback(async () => {
@@ -229,18 +233,23 @@ export const FormulaCloudVaultTab: React.FC<{
     }
   };
 
-  const handlePreviewShared = async () => {
-    if (!tokenInput.trim()) return;
+  const handlePreviewShared = useCallback(async (shareToken: string) => {
+    const cleanToken = shareToken.trim();
+    if (!cleanToken) return;
     setErr(''); setSharedView(null); setBusy(true);
     try {
-      const res = await fetchSharedFormulaByToken(tokenInput.trim());
+      const res = await fetchSharedFormulaByToken(cleanToken);
       setSharedView(res.shared);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Not found');
     } finally {
       setBusy(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (initialShareToken) void handlePreviewShared(initialShareToken);
+  }, [initialShareToken, handlePreviewShared]);
 
   return (
     <div className="space-y-4">
@@ -367,6 +376,21 @@ export const FormulaCloudVaultTab: React.FC<{
                 >
                   <span className="flex items-center gap-1"><Copy size={12} /> {copied ? L('copied') : L('copyToken')}</span>
                 </button>
+                <code dir="ltr" className="max-w-full break-all px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-xs font-mono">
+                  {buildCloudFormulaShareUrl(selected.shareToken, window.location.href)}
+                </code>
+                <button
+                  className={btnGhost}
+                  onClick={() => {
+                    const shareUrl = buildCloudFormulaShareUrl(selected.shareToken || '', window.location.href);
+                    if (!shareUrl) return;
+                    void navigator.clipboard?.writeText(shareUrl);
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 1800);
+                  }}
+                >
+                  <span className="flex items-center gap-1"><Link2 size={12} /> {copied ? L('copied') : L('copyShareUrl')}</span>
+                </button>
                 <button className={btnGhost} disabled={busy} onClick={() => void handleToggleShare(false)}>
                   <span className="flex items-center gap-1 text-red-600"><XCircle size={13} /> {L('revokeShare')}</span>
                 </button>
@@ -407,13 +431,16 @@ export const FormulaCloudVaultTab: React.FC<{
             onChange={(e) => setTokenInput(e.target.value)}
             placeholder={L('previewTokenPh')}
           />
-          <button className={btnGhost} disabled={busy || !tokenInput.trim()} onClick={() => void handlePreviewShared()}>
+          <button className={btnGhost} disabled={busy || !tokenInput.trim()} onClick={() => void handlePreviewShared(tokenInput)}>
             {L('previewBtn')}
           </button>
         </div>
         {sharedView && (
           <div className="mt-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
-            <div className="font-semibold text-sm">{sharedView.title} · <span className="font-mono">v{sharedView.version}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-semibold text-sm">{sharedView.title} · <span className="font-mono">v{sharedView.version}</span></div>
+              {sharedView.readOnly && <span className="px-2 py-0.5 rounded-full text-[11px] bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200">{L('readOnlyPreview')}</span>}
+            </div>
             <ul className="text-xs space-y-1">
               {sharedView.lines.map((l) => (
                 <li key={l.id} className="flex justify-between border-b border-neutral-100 dark:border-neutral-800 py-1">

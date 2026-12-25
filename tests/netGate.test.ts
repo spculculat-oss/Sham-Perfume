@@ -118,6 +118,42 @@ test('search, read and ask through the server gate — remembered, counted, limi
   assert.equal(gate.stats().total.search, 1);
 });
 
+test('a stalled upstream is aborted when the gateway deadline expires', async () => {
+  let abortedRequests = 0;
+  const gate = createNetGate({
+    env: { SHAM_SEARXNG_URL: 'https://searx.example' }, timeoutMs: 10, lookup: publicLookup,
+    fetch: (async (_input, init) => new Promise<Response>((_resolve, reject) => {
+      const signal = init?.signal;
+      if (signal?.aborted) { abortedRequests++; reject(signal.reason); return; }
+      signal?.addEventListener('abort', () => { abortedRequests++; reject(signal.reason); }, { once: true });
+    })) as typeof fetch,
+  });
+  await assert.rejects(
+    gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: 'latest fragrance rules', lang: 'en' }),
+    (error: unknown) => error instanceof GateError && error.code === 'UPSTREAM_TIMEOUT',
+  );
+  assert.ok(abortedRequests > 0, 'provider fetches receive the gateway cancellation signal');
+  assert.equal(gate.stats().total.failed, 1);
+});
+
+test('cancelling the last gate caller aborts the active DNS lookup', async () => {
+  let lookupAborted = false;
+  const gate = createNetGate({
+    env: { SHAM_SEARXNG_URL: 'https://searx.example' },
+    lookup: (_host, signal) => new Promise<string[]>((_resolve, reject) => {
+      const cancel = () => { lookupAborted = true; reject(signal?.reason || new Error('cancelled')); };
+      if (signal?.aborted) cancel();
+      else signal?.addEventListener('abort', cancel, { once: true });
+    }),
+    fetch: (async () => new Response('', { status: 404 })) as typeof fetch,
+  });
+  const controller = new AbortController();
+  const request = gate.fetch({ kind: 'search', bot: 'shaheen_workspace', q: 'fragrance research', lang: 'en' }, { signal: controller.signal });
+  controller.abort(new Error('caller disconnected'));
+  await assert.rejects(request, (error: unknown) => error instanceof Error && error.message === 'caller disconnected');
+  assert.equal(lookupAborted, true);
+});
+
 test('the shared gateway searches the owner-configured SearXNG instance without a search API key', async () => {
   const web = fakeWeb();
   const gate = createNetGate({ env: { SHAM_SEARXNG_URL: 'https://searx.example' }, fetch: web.request, lookup: publicLookup });

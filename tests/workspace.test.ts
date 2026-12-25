@@ -3,7 +3,7 @@ import test from 'node:test';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import { strFromU8, unzipSync } from 'fflate';
-import { askTurns, askWorkspace, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, parsePublicNewsRss, readPage, ReadError, webSearch, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
+import { askTurns, askWorkspace, asksCurrentDateTime, createWorkspaceRouter, dateTimeSearchQuery, googleHelps, htmlToText, isPrivateAddress, multilingualSearchPrompt, multilingualSearchQueries, parsePublicNewsRss, readPage, ReadError, webSearch, wantsLiveInfo, workspaceInstruction, workspaceLanguageDirective, type WorkspaceWebGate } from '../server/workspace';
 import { SUPPORTED_LANGUAGES } from '../src/types/i18n';
 import { SEARXNG_INSTANCE } from '../src/data/searxngInstance';
 import { dateLabel } from '../src/utils/liveWeb';
@@ -100,6 +100,62 @@ test('workspace: Shaheen is a general assistant and never names an AI vendor', (
   assert.match(professionalSite, /لا تدّعِ تشغيل تكامل خارجي/);
   assert.match(workspaceInstruction('en'), /English/);
   assert.match(workspaceInstruction('en'), /Always reply in English, even if the visitor writes in another language/);
+});
+
+test('workspace chat uses the same per-request question shape and does not discard a usable antecedent', async () => {
+  const bodies: any[] = [];
+  const fetcher = (async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body || '{}')));
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'A concise answer.' } }] }), { headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  const send = (text: string, language: 'ar' | 'en', messages: { role: 'user' | 'assistant'; text: string }[] = [{ role: 'user', text }]) =>
+    askWorkspace({ messages, language }, { env: { OPENAI_API_KEY: 'test-openai' }, fetch: fetcher });
+
+  await send('إيه الفرق بين EDP و EDT؟', 'ar');
+  await send('How do I grow basil in a pot?', 'en');
+  await send('Can you help me?', 'en', [
+    { role: 'user', text: 'I am choosing between two plants for my balcony.' },
+    { role: 'assistant', text: 'Basil and mint both grow in pots.' },
+    { role: 'user', text: 'Can you help me?' },
+  ]);
+  await send('أخبارك إيه؟', 'ar');
+
+  const systemPrompts = bodies.map((body) => body.messages.find((message: { role: string }) => message.role === 'system')?.content || '');
+  assert.ok(systemPrompts[0].includes('نوع السؤال: مقارنة') && systemPrompts[0].includes('جدول Markdown'));
+  assert.ok(systemPrompts[1].includes('نوع السؤال: طريقة عمل') && systemPrompts[1].includes('خطوات مرقّمة'));
+  assert.ok(systemPrompts[3].includes('نوع السؤال: اطمئنان أو مجاملة اجتماعية') && systemPrompts[3].includes('ليست طلباً لأخبار عامة'));
+  assert.equal(googleHelps('أخبارك إيه؟'), false, 'a social check-in does not trigger workspace Google search');
+  assert.equal(wantsLiveInfo('أخبارك إيه؟'), false, 'a social check-in is not live news');
+  assert.equal(googleHelps('Analyze this paragraph for tone.'), false, 'a local content task does not trigger a secondary web lookup');
+  assert.equal(googleHelps('ايه آخر أخبار مصر النهارده؟'), true, 'an actual news question still triggers web search');
+  assert.match(JSON.stringify(bodies[2].messages), /I am choosing between two plants/);
+  assert.doesNotMatch(systemPrompts[2], /مفيش كلام قبلها/, 'a contextual help request is not treated as context-free');
+});
+
+test('workspace deep repair keeps earlier turns and attached files available to the rewrite', async () => {
+  const draft = 'البخار سريع للمكونات الطبيعية وتقدر تجرب طريقة المذيب في عينات صغيرة، لكن اختيار الطريقة يعتمد على نوع المادة والنتيجة المطلوبة. '.repeat(7);
+  const improved = 'الاختيار يعتمد على المادة والهدف من الاستخلاص:\n\n| المعيار | البخار | المذيب |\n| --- | --- | --- |\n| الأنسب | نباتات تتحمل الحرارة | عينات حساسة أو مركبات لا تخرج جيداً بالبخار |\n| الميزة | طريقة مباشرة بلا مذيب عضوي | قد يستخلص مركبات لا تظهر في التقطير بالبخار |\n| القيد | الحرارة قد تغيّر بعض الجزيئات | يحتاج إزالة المذيب والتحقق من بقاياه وسلامة الناتج |\n\nالخلاصة: استخدم البخار للنبات المناسب، واختبر المذيب على عينة صغيرة فقط مع مراجعة السلامة قبل أي استعمال.';
+  const bodies: any[] = [];
+  const fetcher = (async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body || '{}')));
+    const text = bodies.length === 1 ? 'خطة قصيرة للمقارنة.' : bodies.length === 2 ? draft : improved;
+    return new Response(JSON.stringify({ choices: [{ message: { content: text } }] }), { headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  const result = await askWorkspace({
+    messages: [
+      { role: 'user', text: 'أنا بجهز عينة صغيرة من نبات عطري.' },
+      { role: 'assistant', text: 'البخار والمذيب طريقتان مختلفتان للاستخلاص.' },
+      { role: 'user', text: 'قارن بين استخلاص البخار والمذيب، واذكر متى يناسب كل واحد؟' },
+    ],
+    context: [{ name: 'lab-notes.txt', text: 'The pilot batch uses a small steam still; solvent extraction is being tested only on samples.' }],
+    language: 'ar', deep: true,
+  }, { env: { OPENAI_API_KEY: 'test-openai' }, fetch: fetcher });
+
+  assert.equal(bodies.length, 3, 'deep mode makes one plan, one answer, and at most one revision');
+  assert.ok(JSON.stringify(bodies[2].messages).includes('lab-notes.txt'));
+  assert.ok(JSON.stringify(bodies[2].messages).includes('pilot batch uses a small steam still'));
+  assert.ok(bodies[2].messages.at(-1).content.includes('من غير جدول'));
+  assert.ok(result.reply.includes('| المعيار | البخار | المذيب |'));
 });
 
 test('workspace writing and private planning follow the visitor-selected language for every supported locale', () => {

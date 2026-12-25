@@ -12,6 +12,7 @@ import bundledGraph from '../../src/data/live/shaheen-graph.json';
 import { isCatalogFile, type StoreCatalogFile } from '../../src/utils/storeCatalog';
 import { isShaheenGraph, type ShaheenGraph } from '../../src/utils/shaheenGraph';
 import { guidanceBlock, type AiToolId } from '../../src/utils/aiTools';
+import { isSocialCheckIn } from '../../src/utils/thinkingCraft';
 import type { KnowledgeDoc } from './types';
 
 type Env = Record<string, string | undefined>;
@@ -77,8 +78,8 @@ export async function liveNews(env: Env = process.env, request: typeof fetch = f
   return load('shaheen-news.json', bundledNews as LiveNews, isNews, env, request);
 }
 
-const NEWS_QUESTION = /(?:اخبار|أخبار|خبر|جديد|الجديد|احدث|أحدث|اخر|آخر|ترند|تريند|صيحات|موضه|موضة|اطلاق|إطلاق|news|latest|newest|recent|trend|launch|nouveaut|actualit|novedad|neuheit|haber|yeni)/i;
-export const asksForNews = (question: string) => NEWS_QUESTION.test(question);
+const NEWS_QUESTION = /(?:^|[^ء-ي])(?:اخبار|أخبار|الاخبار|الأخبار|خبر|جديد|الجديد|احدث|أحدث|اخر|آخر|ترند|تريند|صيحات|موضه|موضة|اطلاق|إطلاق)(?![ء-ي])|(?:^|[^A-Za-z])(?:news|latest|newest|recent|trend|launch|nouveaut[a-z]*|actualit[a-z]*|novedad[a-z]*|neuheit[a-z]*|haber[a-z]*|yeni)(?![A-Za-z])/i;
+export const asksForNews = (question: string) => !isSocialCheckIn(question) && NEWS_QUESTION.test(question);
 
 /** A short block of today's real headlines for Shaheen's prompt, only when the visitor asks about news. */
 // The bulletin is refreshed every 12 hours; tolerate one missed refresh, but never label an old

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  fixReply, needsRevision, profileQuestion, reviewReply, revisionRequest, thinkingHint, withPlan,
+  fixReply, isSocialCheckIn, needsRevision, profileQuestion, reviewReply, revisionRequest, thinkingHint, withPlan,
 } from '../src/utils/thinkingCraft';
 import {
   CODE_MAP_ROOTS, CODE_MAP_SKIP, CODE_MAP_SOURCE, codeMapEntry, formatHits, queryWords, readCodeMap, searchCodeMap, searchPaths, type CodeMap,
@@ -56,6 +56,10 @@ test('without a code map the search cases are left out, not failed', () => {
 // ── Thinking craft ──────────────────────────────────────────────────────────────────────────────────────────
 test('profileQuestion reads the kind, the questions, vagueness and the script', () => {
   assert.equal(profileQuestion('ايه أحسن عطر للشتا الشرقي ولا الخشبي؟').kind, 'compare');
+  assert.equal(profileQuestion('أخبارك إيه يا شاهين؟').kind, 'social');
+  assert.equal(profileQuestion('How are you?').kind, 'social');
+  assert.equal(isSocialCheckIn('ازيك؟'), true);
+  assert.equal(isSocialCheckIn('اخبار حرب روسيا واوكرانيا ايه؟'), false, 'a real news question is not a personal check-in');
   assert.equal(profileQuestion('مين رئيس فرنسا؟').kind, 'quick');
   assert.equal(profileQuestion('ساعدني').vague, true);
   assert.equal(profileQuestion('ساعدني', true).vague, false, 'an earlier conversation gives the context');
@@ -66,11 +70,28 @@ test('profileQuestion reads the kind, the questions, vagueness and the script', 
   // «وليه» and «بكود» still match after the conjunction / preposition; words that merely contain a stem do not.
   assert.equal(profileQuestion('وليه السما زرقا').kind, 'explain');
   assert.equal(profileQuestion('وبالكود ده بيطلع ايرور').kind, 'code');
+  assert.equal(profileQuestion('Can you help me?').vague, true);
+  assert.equal(profileQuestion('Can you help me with this?').vague, true);
+  assert.equal(profileQuestion('Can you help me?', true).vague, false, 'a prior exchange may resolve the short request');
+  assert.equal(profileQuestion('Why does `value?.name` return undefined?').questions, 1, 'question marks in inline code are not separate questions');
+  assert.equal(profileQuestion('Explain this? https://example.test/?q=one').questions, 1, 'URL query strings are not questions');
+  assert.equal(profileQuestion('ما ده؟', false, 'en').expectedScript, 'latin', 'the selected interface language wins over the message script');
+  assert.equal(profileQuestion('מה זה?', false, 'he').expectedScript, 'other', 'Hebrew is not misclassified as Latin');
 });
 test('thinkingHint adds the shape of the answer and the count of questions', () => {
   assert.match(thinkingHint(profileQuestion('إيه الفرق بين EDP و EDT؟ وأيهم أرخص؟')), /جدول[\s\S]*2 أسئلة/);
+  assert.match(thinkingHint(profileQuestion('أخبارك إيه؟')), /«أخبارك إيه؟»[\s\S]*ليست طلباً لأخبار عامة/);
   assert.equal(thinkingHint(profileQuestion('العالم كبير')), '');
   assert.match(thinkingHint(profileQuestion('ساعدني')), /سؤال/);
+});
+test('reply language checks respect the selected locale when the visitor writes in another script', () => {
+  const selectedArabic = profileQuestion('Please explain this?', false, 'ar');
+  const selectedEnglish = profileQuestion('اشرحلي الفكرة دي؟', false, 'en');
+  const arabicAnswer = 'الشرح بالعربية واضح ومفصل. '.repeat(12);
+  const englishAnswer = 'This English explanation is clear and detailed. '.repeat(12);
+  assert.ok(reviewReply('Please explain this?', arabicAnswer, selectedEnglish).some((note) => note.id === 'language'), 'Arabic output is caught when the interface is English');
+  assert.ok(reviewReply('اشرحلي الفكرة دي؟', englishAnswer, selectedArabic).some((note) => note.id === 'language'), 'English output is caught when the interface is Arabic');
+  assert.ok(!reviewReply('اشرحلي الفكرة دي؟', englishAnswer, selectedEnglish).some((note) => note.id === 'language'), 'English output is accepted when the Arabic question is written in an English interface');
 });
 test('fixReply closes an open code block; needsRevision only for revise notes', () => {
   assert.equal(fixReply('```js\nx'), '```js\nx\n```');
