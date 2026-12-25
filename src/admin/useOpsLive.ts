@@ -33,6 +33,10 @@ export interface OpsLiveState {
   loading: boolean;
   /** The robots' server answered on the last refresh: its runs are in `runs` too. */
   robotServer?: RobotServerStatus;
+  /** Which public address answered (the owner's Ubuntu tunnel/domain, or a backup server). */
+  robotServerUrl?: string;
+  /** The daily snapshot's state on the answering server (pending files, last time, error). */
+  robotSnapshot?: RobotServerStatus['snapshot'];
   /** The external light-check runner (Cloudflare or Northflank) answered; its checks are also merged into `runs`. */
   robotJobs?: RobotServerStatus;
 }
@@ -113,7 +117,8 @@ export function useOpsLive(enabled = true): OpsLiveState & { refresh: () => void
         for (const r of running) { jobs[r.id] = (await gh<{ jobs?: GhJob[] }>(`/runs/${r.id}/jobs?per_page=20`)).jobs || []; seenJobs.current.add(r.id); }
       }
       setState((s) => ({
-        runs, robotServer: server, robotJobs: light, workflows: workflows || s.workflows, at: Date.now(), loading: false, error: false, limitedUntil: undefined, everyMs: paceMs(remaining),
+        runs, robotServer: server, robotServerUrl: server ? serverUrl : undefined, robotSnapshot: server?.snapshot, robotJobs: light,
+        workflows: workflows || s.workflows, at: Date.now(), loading: false, error: false, limitedUntil: undefined, everyMs: paceMs(remaining),
         // Keep the steps of runs still running when they were not re-read this time.
         jobs: { ...Object.fromEntries(Object.entries(s.jobs).filter(([id]) => running.some((r) => String(r.id) === id))), ...jobs, ...serverJobs(server) },
       }));

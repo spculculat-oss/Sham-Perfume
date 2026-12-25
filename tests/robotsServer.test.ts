@@ -234,7 +234,7 @@ test('the server knows its own address on Render or on a Space; the map asks the
   assert.equal(serverRunsAsGh({ runs: [run] }, url)[0].html_url, `${url}/status`);
 });
 
-test('the live map reads the server\'s runs like GitHub\'s: robots on the server are not «waiting to move»', () => {
+test('the live map reads the server\'s runs like GitHub\'s: local Ubuntu robots are never «paused by order»', () => {
   const NOW = Date.parse('2026-11-19T12:00:00Z');
   const run: RobotServerRun = { id: 9, workflow: 'shaheen-import.yml', status: 'completed', conclusion: 'success', trigger: 'schedule', createdAt: '2026-11-19T11:37:00Z', startedAt: '2026-11-19T11:37:05Z', updatedAt: '2026-11-19T11:50:00Z' };
   const runs = mergeRuns([], serverRunsAsGh({ runs: [run] }));
@@ -244,8 +244,9 @@ test('the live map reads the server\'s runs like GitHub\'s: robots on the server
   assert.equal(on.state, 'waiting');
   assert.ok(on.next, 'its next turn on the server');
   const off = allLive({ runs: [], now: NOW }).find((l) => l.id === importer.id)!;
-  assert.equal(off.pausedBy, 'moving');
-  assert.match(off.noteAr, /سيرفر الروبوتات مش بيرد/);
+  assert.equal(off.state, 'waiting', 'a local Ubuntu robot is running, not paused by order');
+  assert.equal(off.pausedBy, 'unreachable');
+  assert.match(off.noteAr, /أوبونتو المحلي/);
   const running = mergeRuns([], serverRunsAsGh({ runs: [{ ...run, status: 'in_progress', conclusion: null, step: 'x' }] }));
   assert.equal(allLive({ runs: running, now: NOW, onRobotServer: true }).find((l) => l.id === importer.id)!.state, 'running');
 });

@@ -211,7 +211,7 @@ export function currentStep(jobs: GhJob[]): { job: string; step?: string; done: 
 // ── Each bot's live state ─────────────────────────────────────────────────────────────────────────────────────
 /** `paused`: stopped on purpose — by the owner, by «دولة المنصة», or by the emergency brake (not a fault). */
 export type LiveState = 'running' | 'queued' | 'paused' | 'stopped' | 'waiting' | 'ondemand' | 'unknown';
-export type PausedBy = 'owner' | 'state' | 'frozen' | 'moving';
+export type PausedBy = 'owner' | 'state' | 'frozen' | 'unreachable';
 export interface BotLive {
   id: BotId;
   state: LiveState;
@@ -264,9 +264,10 @@ export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finish
   if (input.pausedBy) {
     return { id: bot.id, state: 'paused', pausedBy: input.pausedBy, noteAr: PAUSED_AR[input.pausedBy] };
   }
-  // Its timetable left GitHub (2026-11): when the robots' server does not answer, no fake next turn is shown.
+  // Its timetable runs on the robots' own server (the owner's local Ubuntu box, with HF Space / Render as backups).
+  // When none of those public addresses answers, the map cannot see the server — it is NOT an order to stop.
   if (OFF_GITHUB.has(wf) && !input.onRobotServer) {
-    return { id: bot.id, state: 'paused', pausedBy: 'moving', noteAr: PAUSED_AR.moving };
+    return { id: bot.id, state: 'waiting', pausedBy: 'unreachable', noteAr: PAUSED_AR.unreachable, next };
   }
   const done = input.finished[wf];
   const last: FallbackRun | undefined = done ? { conclusion: done.conclusion, status: done.status, at: done.updated_at, url: done.html_url }
@@ -285,7 +286,7 @@ export function botLive(bot: Bot, input: { latest: Record<string, GhRun>; finish
 
 export const PAUSED_AR: Record<PausedBy, string> = {
   owner: 'موقوف بأمر صاحب الموقع', state: 'موقوف بأمر دولة المنصة', frozen: 'موقوف: فرامل الطوارئ شغالة (كل الروبوتات واقفة)',
-  moving: 'سيرفر الروبوتات مش بيرد دلوقتي — بيصحى أو لسه بيتجهز، والروبوت مستنيه (تشغيل يدوي من GitHub في الطوارئ بس)',
+  unreachable: 'شغّال على سيرفر الروبوتات (أوبونتو المحلي) — الخريطة مش شايفاها من برّه، ونتايجها بتنزل في اللقطة اليومية',
 };
 /** Who stopped a bot on purpose: its workflow's gate stops it when any robot sharing that workflow is paused. */
 export function pausedByOf(bot: Bot, controls?: OwnerControls, stateOrders?: StateOrders): PausedBy | undefined {

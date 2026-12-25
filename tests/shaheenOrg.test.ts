@@ -10,6 +10,7 @@ import { BOTS, DEPARTMENTS, LINKS, orgMermaid, SECRETARY, unplacedTools, botOf, 
 import { findHandoffs, isPrecheckFile, nextMeeting, pressureOf, runPrecheck } from '../scripts/shaheen-council/precheck';
 import { buildBriefing, cairoDate, emptyCouncil, recordDelegation, secretaryRoutine, selfMinutes, unreviewed, type Meeting } from '../scripts/shaheen-council/council';
 import { orgDoc } from '../scripts/shaheen-council/org-doc';
+import { BOT_CRITERIA, criterionOf, rolesWithoutCriterion } from '../src/utils/botCriteria';
 
 const NOW = Date.parse('2026-10-18T06:10:00Z');
 const ago = (h: number) => new Date(NOW - h * 3600_000).toISOString();
@@ -181,4 +182,31 @@ test('finance joins Shaheen leadership without publishing ledger content or inve
   assert.equal(r.bots.find((b) => b.id === 'finance')?.status, 'fail');
   assert.ok(r.handoffs.some((h) => h.from === 'finance' && h.to === 'secretary' && !h.action));
   assert.ok(!JSON.stringify(r).includes('PRIVATE-LEDGER-NOTE')); assert.ok(!JSON.stringify(r).includes('123456'));
+});
+
+test('every one of the 76 roles has a measurable criterion, a report or a workflow — no unexplained «بدون بيانات»', () => {
+  assert.deepEqual(rolesWithoutCriterion(), []);
+  for (const b of BOTS) {
+    const cr = criterionOf(b);
+    assert.ok(cr.measureAr.length > 8 && cr.passAr.length > 8 && cr.sourceAr.length > 4, b.id);
+    assert.ok(b.report || b.workflow || BOT_CRITERIA[b.id], `${b.id} has neither report, workflow nor criterion`);
+  }
+  // The 31 roles without a report of their own each have an explicit criterion.
+  assert.equal(BOTS.filter((b) => !b.report).length, Object.keys(BOT_CRITERIA).length);
+  const r = runPrecheck(reports, runs, NOW);
+  for (const c of r.bots) assert.ok(c.criterionAr && c.evidenceAr, c.id);
+  assert.match(orgDoc(), /معيار النجاح ومصدره/);
+});
+
+test('on-demand roles are measured from real shared evidence (school tracks, supervisor scores), not invented numbers', () => {
+  const school = { updatedAt: ago(2), reliance: { score: 100 }, tracks: { perfume: { covered: 10, total: 10, score: 100 }, academic: { covered: 5, total: 10, score: 50 } } };
+  const supervisor = { updatedAt: ago(2), tools: { platform_owner_agent: { status: 'ok', score: 9 }, specialists_agent: { status: 'ok', score: 8 } } };
+  const r = runPrecheck({ 'shaheen-school.json': school, 'ai-supervisor.json': supervisor }, {}, NOW);
+  const of = (id: string) => r.bots.find((b) => b.id === id)!;
+  assert.equal(of('specialist_scents').status, 'ok', '100% track coverage is measured');
+  assert.equal(of('librarian').status, 'fail', '50% track coverage is below the 80% pass condition');
+  assert.ok(of('librarian').problems.some((p) => /50%/.test(p)));
+  assert.equal(of('platform_owner').status, 'ok');
+  assert.equal(of('workspace_dev').status, 'idle', 'no evidence yet = still idle, never a fabricated score');
+  assert.ok(of('workspace_dev').criterionAr);
 });

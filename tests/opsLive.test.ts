@@ -176,16 +176,22 @@ test('the live work map: admin only, inside the ops map, one shared poll', () =>
   for (const e of ['🟢', '🔵', '⚪', '🔴', '⏸️']) assert.ok(map.includes(e), e);
 });
 
-test('robots whose timetable left GitHub show as paused while they move to the robots’ server — no fake next turn', () => {
+test('Ubuntu-local robots are never shown as «موقوفة بأمر» when the server has no public address', () => {
   const live = allLive({ runs: [run('shaheen-seo.yml', 'in_progress', null, 2, { event: 'workflow_dispatch' })], now: NOW });
   const of = (wf: string) => live.find((l) => BOTS.find((b) => b.id === l.id)!.workflow === wf)!;
-  assert.equal(of('shaheen-import.yml').state, 'paused');
-  assert.equal(of('shaheen-import.yml').pausedBy, 'moving');
-  assert.equal(of('shaheen-import.yml').next, undefined);
-  assert.match(of('shaheen-import.yml').noteAr, /سيرفر الروبوتات/);
+  assert.equal(of('shaheen-import.yml').state, 'waiting', 'not paused by order — the server is local and unreachable from outside');
+  assert.equal(of('shaheen-import.yml').pausedBy, 'unreachable');
+  assert.match(of('shaheen-import.yml').noteAr, /أوبونتو المحلي/);
   assert.equal(of('shaheen-seo.yml').state, 'running', 'a manual run is still shown as it is');
-  assert.notEqual(of('live-smoke.yml').pausedBy, 'moving', 'the daily live-site check still runs on GitHub');
-  // The owner's order still comes first.
+  assert.notEqual(of('live-smoke.yml').pausedBy, 'unreachable', 'the daily live-site check still runs on GitHub');
+  // The owner's order still comes first (a real pause is never hidden behind the local note).
   const controls = readControls({ version: 1, frozen: true, paused: [], selfDevelopment: 'state', aiPlatforms: 'off', log: [] });
   assert.equal(allLive({ runs: [], now: NOW, controls }).find((l) => l.id === of('shaheen-import.yml').id)!.pausedBy, 'frozen');
+  const map = readFileSync(new URL('../src/admin/LiveWorkMap.tsx', import.meta.url), 'utf8');
+  assert.match(map, /على أوبونتو المحلي/);
+  assert.match(map, /اللقطة اليومية/);
+  assert.doesNotMatch(map, /مستنية سيرفر الروبوتات يصحى/);
+  const ctl = readFileSync(new URL('../scripts/robots/ubuntu/sham-robotsctl.sh', import.meta.url), 'utf8');
+  assert.match(ctl, /ROBOTS_GITHUB_TOKEN='\[\^'\]\{20,\}'/, 'status checks token presence without printing it');
+  assert.match(ctl, /sudo sham-robots token/);
 });
