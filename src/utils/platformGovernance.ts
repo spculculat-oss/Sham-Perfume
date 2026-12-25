@@ -1,4 +1,7 @@
-// Planning only: no workflow, AI call, enforcement or permission changes.
+// Backing plan for «دولة المنصة» (the immutable state machine). Independent worker identities, separation of
+// proposer / reviewer / approver / executor, the execution queue tied to the approval inbox and stuck-task alerts
+// live in src/utils/governanceOps.ts and are enforced by server/governance/service.ts. No workflow, AI call or
+// owner permission changes.
 import { DEPARTMENTS } from './shaheenOrg';
 
 export const CHARTER = [

@@ -9,6 +9,7 @@
  * reads all of it as its agenda. Pure (no network): precheck.mts reads the files and the GitHub runs.
  */
 import { BOTS, LEGAL_DECISIONS, botOf, type BotId } from '../../src/utils/shaheenOrg';
+import { BOT_CRITERIA, criterionOf } from '../../src/utils/botCriteria';
 import { RERUNNABLE, type Action, type Rerunnable } from './council';
 import { failureCauseAr } from '../../src/utils/opsMap';
 import { journeyRowOk } from '../shaheen-manus/loginGate';
@@ -52,6 +53,10 @@ export interface BotCheck {
   legal?: string[];
   /** Why the last run failed, in plain Arabic (src/utils/opsMap.ts → failureCauseAr). */
   cause?: string[];
+  /** What counts as success for this role (src/utils/botCriteria.ts) — every one of the 76 roles has one. */
+  criterionAr?: string;
+  /** Where that criterion is checked. */
+  evidenceAr?: string;
 }
 export interface Handoff { from: BotId; to: BotId; textAr: string; action?: Action }
 export interface Pressure { active: boolean; reasons: string[] }
@@ -634,11 +639,48 @@ export function contractsChecks(contracts: unknown): Finding[] {
 
 /** Said of a robot whose workflow has no timer: it waits to be started, so an old report is expected. */
 export const ON_DEMAND_AR = 'بيشتغل عند الطلب بس (قرار صاحب الموقع 2026-11: مفيش روبوت بيشتغل بجدول على GitHub) — تقريره من آخر تشغيل، وده مش عطل';
+
+/**
+ * Criteria measured from real shared reports for roles with no report of their own
+ * (school track coverage for the ten specialists and the librarian, supervisor scores for the on-demand agents).
+ * Called only when no stronger evidence already judged the role, so it never overrides a real failure.
+ */
+function criterionChecks(id: BotId, reports: Record<string, unknown>): { level: BotStatus; problem?: string; fix?: string }[] {
+  const c = BOT_CRITERIA[id];
+  if (!c) return [];
+  const out: { level: BotStatus; problem?: string; fix?: string }[] = [];
+  if (c.track) {
+    const track = o(o(o(reports['shaheen-school.json']).tracks)[c.track]);
+    const score = n(track.score);
+    const total = n(track.total) || 0;
+    if (score !== undefined && total > 0) {
+      const level = score >= 80 ? 'ok' : score >= 60 ? 'warn' : 'fail';
+      out.push({ level, ...(level === 'ok' ? {} : {
+        problem: `تغطية المسار ${score}% من أسئلة المدرسة (المطلوب 80%)`,
+        fix: 'مدرسة شاهين تذاكر الأسئلة الباقية من المكتبة الموثقة',
+      }) });
+    }
+  }
+  if (c.tool) {
+    const tool = o(o(reports['ai-supervisor.json']).tools)[c.tool];
+    const score = n(o(tool).score) ?? n(o(tool).autoScore);
+    const status = String(o(tool).status || '');
+    if (Object.keys(o(tool)).length) {
+      const bad = status === 'fail' || (score ?? 10) < 6;
+      out.push({ level: bad ? 'warn' : 'ok', ...(bad ? {
+        problem: `تقييم ${o(tool).nameAr || c.tool}: ${score ?? 'فشل'}/10`,
+        fix: 'السكرتير يوجّه تحسين الأداة في الاجتماع القادم',
+      } : {}) });
+    }
+  }
+  return out;
+}
 /** `onDemand`: workflow files with no schedule (see onDemandWorkflows in runs.ts) — their reports are never «late». */
 export function runPrecheck(reports: Record<string, unknown>, runs: Record<string, RunInfo | undefined>, now: number, controls?: OwnerControls, onDemand?: ReadonlySet<string>): PrecheckFile {
   const bots: BotCheck[] = [];
   for (const bot of BOTS) {
-    const c: BotCheck = { id: bot.id, status: 'idle', problems: [], fixes: [], ideas: [] };
+    const criterion = criterionOf(bot);
+    const c: BotCheck = { id: bot.id, status: 'idle', problems: [], fixes: [], ideas: [], criterionAr: criterion.passAr, evidenceAr: criterion.sourceAr };
     // «صاحب الموقع» paused it (or froze every robot): not late, not broken, nobody restarts it — it waits for him.
     if (controls && bot.workflow && stoppedByOwner(controls, bot.id)) {
       c.ideas.push(OWNER_STOPPED_AR);
@@ -720,6 +762,13 @@ export function runPrecheck(reports: Record<string, unknown>, runs: Record<strin
       if (x.problem) c.problems.push(x.problem);
       if (x.fix) c.fixes.push(x.fix);
       if (x.idea) c.ideas.push(x.idea);
+    }
+    // On-demand roles with no report of their own are measured on their real shared evidence (school tracks,
+    // supervisor scores) — «بدون البيانات» is only left when no evidence exists at all, never an invented score.
+    if (level === 'idle') for (const x of criterionChecks(bot.id, reports)) {
+      raise(x.level);
+      if (x.problem) c.problems.push(x.problem);
+      if (x.fix) c.fixes.push(x.fix);
     }
     c.status = level;
     bots.push(c);

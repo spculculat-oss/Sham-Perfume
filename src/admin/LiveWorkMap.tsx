@@ -46,14 +46,14 @@ const FEED: Record<FeedKind, { emoji: string; verb: () => string; tone: string }
   failed: { emoji: '🔴', verb: () => T('فشلت'), tone: 'text-red-300' },
   cancelled: { emoji: '⏹️', verb: () => T('اتلغى تشغيلها'), tone: 'text-stone-400' },
 };
-const PAUSED_BY = { owner: () => T('بأمر صاحب الموقع'), state: () => T('بأمر دولة المنصة'), frozen: () => T('فرامل الطوارئ'), moving: () => T('مستنية سيرفر الروبوتات يصحى') };
+const PAUSED_BY = { owner: () => T('بأمر صاحب الموقع'), state: () => T('بأمر دولة المنصة'), frozen: () => T('فرامل الطوارئ'), unreachable: () => T('على أوبونتو المحلي — الخريطة مش شايفاها') };
 
 /** One tile's second line: what it is doing now, when it wakes, or why it stopped. */
 function statusLine(l: BotLive, st: Step | undefined, now: number): string {
   switch (l.state) {
     case 'running': return stepText(st?.step) || T('شغالة — بتجهّز الخطوة الجاية');
     case 'queued': return T('مستنية مكان تبدأ فيه — حالاً');
-    case 'waiting': return l.next ? TP('صاحية تاني {time}', { time: dayClock(l.next) }) : T('مستنية دورها');
+    case 'waiting': return l.pausedBy === 'unreachable' ? PAUSED_BY.unreachable() : l.next ? TP('صاحية تاني {time}', { time: dayClock(l.next) }) : T('مستنية دورها');
     case 'paused': return l.pausedBy ? PAUSED_BY[l.pausedBy]() : T('موقوفة بأمر');
     case 'stopped': return ar() ? l.noteAr.replace(/^\S+: /, '') : TP('آخر تشغيل فشل {ago}', { ago: since(l.since, now) });
     case 'ondemand': return ar() ? l.noteAr : T('بتشتغل عند الطلب');
@@ -83,6 +83,16 @@ export default function LiveWorkMap({ live, gh, stepOf, now, onPick }: {
             : T('بتحمّل الحالة اللحظية…')}
         </span>
       </div>
+
+      <p className="mt-1 text-xs text-stone-400">
+        {gh.robotServer
+          ? TP('سيرفر الروبوتات بيرد من {url} · اللقطة اليومية: {n} ملف مستني، آخر لقطة {at}', {
+            url: gh.robotServerUrl || '', n: gh.robotSnapshot?.pending ?? 0,
+            at: gh.robotSnapshot?.lastAt ? dayClock(gh.robotSnapshot.lastAt) : T('لسه'),
+          })
+          : T('أوبونتو المحلي هو المكان الأساسي للروبوتات: الخريطة دي بتشوف السيرفرات العامة بس، فالروبوتات الشغالة على جهازك بتظهر «على أوبونتو المحلي» مش «موقوفة بأمر». النتايج بتنزل على الموقع في لقطة واحدة كل يوم.')}
+        {gh.robotSnapshot?.error && <span className="text-amber-300"> · {gh.robotSnapshot.error}</span>}
+      </p>
 
       <div className="mt-2 flex flex-wrap gap-1.5 text-sm">
         {LEGEND.map((s) => <span key={s} className="rounded-full bg-stone-800 px-2 py-0.5">{TILE[s].emoji} {TILE[s].label()} <b className="text-amber-200">{count(s)}</b></span>)}

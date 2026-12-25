@@ -42,7 +42,31 @@ EOF
 }
 
 case "${1:-help}" in
-  status) systemctl status "$UNIT" --no-pager -l || true; echo; echo "صفحة الروبوتات: ${URL}" ;;
+  status)
+    systemctl status "$UNIT" --no-pager -l || true
+    echo
+    echo "صفحة الروبوتات: ${URL}"
+    if [ "$(id -u)" -eq 0 ]; then
+      if grep -qE "^ROBOTS_GITHUB_TOKEN='[^']{20,}'" "$ENV_FILE" 2>/dev/null; then
+        echo 'مفتاح GitHub: متحطّ — النتايج بتنزل على الموقع في لقطة واحدة كل يوم'
+      else
+        echo 'مفتاح GitHub: لسه متحطّش — النتايج تتجمع على الجهاز بس. شغّل: sudo sham-robots token'
+      fi
+    else
+      echo 'للتحقق من مفتاح GitHub واللقطة اليومية شغّل: sudo sham-robots status'
+    fi
+    json="$(curl -fsS "${URL}/status" 2>/dev/null || true)"
+    if [ -n "$json" ]; then
+      printf '%s' "$json" | node -e '
+        let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{
+          try {
+            const j=JSON.parse(s), p=j.snapshot||{};
+            const at=p.lastAt ? "آخر لقطة "+p.lastAt.slice(0,16).replace("T"," ")+" UTC" : "لسه ماتنزلتش";
+            console.log("اللقطة اليومية: "+at+" · ملفات مستنية "+(p.pending||0)+(p.error ? " · "+p.error : ""));
+          } catch { /* the status page is still starting up */ }
+        })'
+    fi
+    ;;
   health) curl -fsS "${URL}/health"; echo ;;
   logs) exec journalctl -u "$UNIT" -f -n 80 --no-pager ;;
   start|stop|restart) need_root; systemctl "$1" "$UNIT" ;;
