@@ -47,7 +47,10 @@ test('the interactive developer page server-renders searchable cards in Arabic a
     assert.match(html, /data-testid="developer-level-page"/);
     assert.match(html, currentLang === 'ar' ? /المستوى الجديد · مكتبة المطور الذكي/ : /NEXT LEVEL · DEVELOPER RESOURCE HUB/);
     assert.equal((html.match(/data-testid="repository-/g) || []).length, 40);
-    assert.equal((html.match(/target="_blank" rel="noopener noreferrer"/g) || []).length, 40);
+    // Cards open in-site tools instead of navigating out to GitHub.
+    const tryToolLabel = currentLang === 'ar' ? 'جرّب الأداة' : 'Try the tool';
+    assert.equal(html.split(tryToolLabel).length - 1, 40);
+    assert.doesNotMatch(html, /href="https:\/\/github\.com\//);
     assert.match(html, /aria-pressed="false"/);
     assert.match(html, /type="search"/);
   }

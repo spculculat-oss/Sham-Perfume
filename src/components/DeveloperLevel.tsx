@@ -10,11 +10,11 @@ import {
   Check,
   CircleAlert,
   Code2,
-  ExternalLink,
   GitBranch,
   Layers3,
   Search,
   Sparkles,
+  Wand2,
   X,
 } from 'lucide-react';
 import type { SupportedLanguage } from '../types/i18n';
@@ -27,11 +27,11 @@ import {
   DEVELOPER_RESOURCE_CHECKED_AT,
   DEVELOPER_RESOURCE_GROUPS,
   DEVELOPER_REPOSITORY_STORAGE_KEY,
-  developerRepositoryUrl,
   type DeveloperRepository,
   type DeveloperResourceGroupId,
   type DeveloperResourceLevel,
 } from '../data/developerRepositories';
+import { DEVELOPER_TOOLS, ToolModal, toolForRepository } from './DeveloperTools';
 
 interface Props {
   currentLang: SupportedLanguage;
@@ -73,11 +73,13 @@ function ResourceCard({
   currentLang,
   saved,
   onToggleSaved,
+  onOpenTool,
 }: {
   resource: DeveloperRepository;
   currentLang: SupportedLanguage;
   saved: boolean;
   onToggleSaved: (id: string) => void;
+  onOpenTool: (id: string) => void;
 }) {
   const group = DEVELOPER_RESOURCE_GROUPS.find((item) => item.id === resource.group)!;
   const title = copy(currentLang, resource.name, resource.name);
@@ -93,6 +95,8 @@ function ResourceCard({
     : '';
   const isRtl = isRTL(currentLang);
   const SaveIcon = saved ? BookmarkCheck : Bookmark;
+  const tool = toolForRepository(resource.id);
+  const ToolIcon = tool.icon;
 
   return (
     <article
@@ -113,7 +117,9 @@ function ResourceCard({
             )}
           </div>
           <h3 className="text-base font-black leading-tight text-stone-900">{title}</h3>
-          <p className="mt-1 break-all font-mono text-[11px] text-stone-500">{resource.owner}/{resource.repo}</p>
+          <p className="mt-1 break-all font-mono text-[11px] text-stone-500" title={copy(currentLang, `المصدر المرجعي: ${resource.owner}/${resource.repo}`, `Reference source: ${resource.owner}/${resource.repo}`)}>
+            {resource.owner}/{resource.repo} · {copy(currentLang, tool.titleAr, tool.titleEn)}
+          </p>
         </div>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800" aria-hidden="true">
           <Code2 className="h-5 w-5" />
@@ -137,15 +143,14 @@ function ResourceCard({
       </div>
 
       <div className="mt-auto flex items-center gap-2 pt-4">
-        <a
-          href={developerRepositoryUrl(resource)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={copy(currentLang, `افتح مستودع ${resource.owner}/${resource.repo} على GitHub في تبويب جديد`, `Open ${resource.owner}/${resource.repo} on GitHub in a new tab`)}
-          className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-stone-900 px-3 py-2 text-xs font-black text-white transition hover:bg-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+        <button
+          type="button"
+          onClick={() => onOpenTool(resource.id)}
+          aria-label={copy(currentLang, `جرّب أداة ${title} داخل الموقع`, `Try the ${title} tool inside the site`)}
+          className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-stone-900 px-3 py-2 text-xs font-black text-white transition hover:bg-indigo-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
         >
-          {copy(currentLang, 'افتح المستودع', 'Open repository')} <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
+          <ToolIcon className="h-3.5 w-3.5" aria-hidden="true" /> {copy(currentLang, 'جرّب الأداة', 'Try the tool')}
+        </button>
         <button
           type="button"
           onClick={() => onToggleSaved(resource.id)}
@@ -173,6 +178,7 @@ export function DeveloperLevel({ currentLang, onNavigate }: Props) {
   const [activePath, setActivePath] = useState<string | null>(null);
   const [savedOnly, setSavedOnly] = useState(false);
   const [savedIds, setSavedIds] = useState<string[]>(readSavedResources);
+  const [activeTool, setActiveTool] = useState<string | null>(null);
   const activeLearningPath = DEVELOPER_LEARNING_PATHS.find((path) => path.id === activePath);
 
   useEffect(() => {
@@ -256,8 +262,8 @@ export function DeveloperLevel({ currentLang, onNavigate }: Props) {
             </h1>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-indigo-100 sm:text-base">
               {copy(currentLang,
-                '٤٠ مستودعاً ومشروعاً على GitHub، مرتبة في مسارات قابلة للتطبيق: تعلّم الأساسيات، ابنِ تطبيقاً، ثم جرّب الوكلاء والأتمتة. ابدأ بمسار واحد فقط بدل محاولة استكشاف كل شيء دفعة واحدة.',
-                '40 GitHub repositories and projects organized into practical paths: learn the foundations, build an application, then explore agents and automation. Pick one path instead of trying to study everything at once.')}
+                '٤٠ أداة ومصدر داخل الموقع، مرتبة في مسارات قابلة للتطبيق: تعلّم الأساسيات، ابنِ تطبيقاً، ثم جرّب الوكلاء والأتمتة. كل بطاقة تفتح أداة تفاعلية تشتغل في متصفحك مباشرة. ابدأ بمسار واحد فقط.',
+                '40 in-site tools and resources, organized into practical paths: learn the foundations, build an application, then explore agents and automation. Each card opens an interactive tool that runs right in your browser. Pick one path.')}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <button
@@ -277,15 +283,15 @@ export function DeveloperLevel({ currentLang, onNavigate }: Props) {
             </div>
             <p className="mt-4 max-w-3xl text-xs leading-5 text-indigo-200/80">
               {copy(currentLang,
-                'الترقيم يحافظ على ترتيب قائمتك، وليس تصنيفاً رسمياً أو ترتيباً حياً حسب النجوم. الروابط تفتح المصادر الأصلية؛ الصفحة لا تنسخ الشيفرة ولا تثبّتها.',
-                'The numbers preserve your supplied list; they are not an official or live star ranking. Links open upstream sources; this page does not copy or install their code.')}
+                'الترقيم يحافظ على ترتيب قائمتك، وليس تصنيفاً رسمياً أو ترتيباً حياً حسب النجوم. كل بطاقة تفتح أداة تفاعلية داخل الموقع وتشتغل في متصفحك — لا مغادرة لمواقع خارجية ولا تثبيت برامج.',
+                'The numbers preserve your supplied list; they are not an official or live star ranking. Each card opens an interactive tool inside the site that runs in your browser — no external navigation and no installs.')}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
               <p className="text-3xl font-black text-amber-300">{allCount}</p>
-              <p className="mt-1 text-xs font-semibold text-indigo-100">{copy(currentLang, 'مستودعاً في الدليل', 'repositories in the guide')}</p>
+              <p className="mt-1 text-xs font-semibold text-indigo-100">{copy(currentLang, 'أداة وبطاقة في الدليل', 'tools and cards in the guide')}</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
               <p className="text-3xl font-black text-cyan-200">{number(currentLang, DEVELOPER_LEARNING_PATHS.length)}</p>
@@ -296,6 +302,37 @@ export function DeveloperLevel({ currentLang, onNavigate }: Props) {
               <p className="mt-1 text-xs leading-5 text-indigo-100/80">{copy(currentLang, 'خطتك خاصة بهذا المتصفح ولا تحتاج إلى تسجيل دخول.', 'Your plan stays in this browser and does not require an account.')}</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="space-y-3" aria-labelledby="developer-quick-tools-title">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-indigo-700"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{copy(currentLang, 'جرّب على طول', 'TRY IT NOW')}</p>
+            <h2 id="developer-quick-tools-title" className="mt-1 text-xl font-black text-stone-900 sm:text-2xl">{copy(currentLang, 'أدوات سريعة داخل الموقع', 'Quick in-site tools')}</h2>
+            <p className="mt-1 text-sm text-stone-600">{copy(currentLang, 'اختر أداة وافتحها هنا مباشرة — كلها تشتغل في متصفحك بدون مغادرة الموقع.', 'Pick a tool and open it right here — everything runs in your browser without leaving the site.')}</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-900"><Wand2 className="h-3.5 w-3.5" aria-hidden="true" />{copy(currentLang, `${number(currentLang, DEVELOPER_TOOLS.length)} أداة متاحة`, `${number(currentLang, DEVELOPER_TOOLS.length)} tools available`)}</span>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {DEVELOPER_TOOLS.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button
+                key={tool.id}
+                type="button"
+                onClick={() => setActiveTool(tool.id)}
+                aria-label={copy(currentLang, `افتح أداة ${tool.titleAr} داخل الموقع`, `Open the ${tool.titleEn} tool inside the site`)}
+                className="group flex items-start gap-2.5 rounded-2xl border border-stone-200 bg-white p-3 text-start shadow-sm transition hover:border-indigo-300 hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              >
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700 transition group-hover:bg-indigo-900 group-hover:text-white"><Icon className="h-4.5 w-4.5" aria-hidden="true" /></span>
+                <span className="min-w-0">
+                  <span className="block truncate text-xs font-black text-stone-900">{copy(currentLang, tool.titleAr, tool.titleEn)}</span>
+                  <span className="mt-0.5 block text-[11px] leading-4 text-stone-500">{copy(currentLang, tool.blurbAr, tool.blurbEn)}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -352,7 +389,7 @@ export function DeveloperLevel({ currentLang, onNavigate }: Props) {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-black uppercase tracking-wider text-emerald-700">{copy(currentLang, 'المكتبة', 'THE CATALOG')}</p>
-            <h2 id="developer-catalog-title" className="mt-1 text-2xl font-black text-stone-900 sm:text-3xl">{copy(currentLang, 'المستودعات الأربعون', 'The 40 repositories')}</h2>
+            <h2 id="developer-catalog-title" className="mt-1 text-2xl font-black text-stone-900 sm:text-3xl">{copy(currentLang, 'الأدوات الأربعون', 'The 40 tools')}</h2>
             <p className="mt-2 text-sm text-stone-600">{copy(currentLang, 'ابحث بالاسم أو الموضوع، وفلتر بالمجموعة أو المستوى. احفظ ما تود مراجعته لاحقاً.', 'Search by name or topic, filter by group or suggested level, and save resources to revisit.')}</p>
           </div>
           {activeLearningPath && <button type="button" onClick={resetFilters} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-900 hover:bg-indigo-100"><X className="h-3.5 w-3.5" />{copy(currentLang, `إلغاء مسار: ${activeLearningPath.titleAr}`, `Clear path: ${activeLearningPath.titleEn}`)}</button>}
@@ -405,7 +442,7 @@ export function DeveloperLevel({ currentLang, onNavigate }: Props) {
         {filteredResources.length ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filteredResources.map((resource) => (
-              <ResourceCard key={resource.id} resource={resource} currentLang={currentLang} saved={savedIds.includes(resource.id)} onToggleSaved={toggleSaved} />
+              <ResourceCard key={resource.id} resource={resource} currentLang={currentLang} saved={savedIds.includes(resource.id)} onToggleSaved={toggleSaved} onOpenTool={(id) => setActiveTool(toolForRepository(id).id)} />
             ))}
           </div>
         ) : (
@@ -419,8 +456,10 @@ export function DeveloperLevel({ currentLang, onNavigate }: Props) {
 
       <footer className="rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs leading-6 text-stone-600">
         <p className="font-bold text-stone-800">{copy(currentLang, 'استخدام واعٍ للمصادر', 'Use sources thoughtfully')}</p>
-        <p>{copy(currentLang, 'هذه صفحة إرشاد وروابط فقط، وليست مراجعة أمنية أو تزكية لكل مشروع. المستودعات خارجية وتتغير؛ افتح مستودع GitHub للتحقق من الترخيص، آخر تحديث، المتطلبات، وسياسة الاستخدام. لا تمنح أدوات الوكلاء وصولاً إلى كلمات المرور أو بيانات العملاء.', 'This page is a guide and link directory, not a security review or endorsement of every project. Repositories are external and change; check each GitHub page for its licence, latest activity, requirements, and terms. Never give agents access to passwords or customer data.')}</p>
+        <p>{copy(currentLang, 'هذه الصفحة أدوات تفاعلية داخل الموقع تعمل في متصفحك مباشرة، مع ذكر المصدر المرجعي لكل بطاقة. الأدوات تعليمية ولا تغني عن مراجعة أي مشروع قبل تثبيته أو تشغيله فعلياً. لا تضع كلمات مرور أو مفاتيح حقيقية داخل أي أداة هنا.', 'This page hosts interactive in-site tools that run directly in your browser, with the reference source noted on each card. The tools are educational and do not replace reviewing any project before actually installing or running it. Never enter real passwords or keys into any tool here.')}</p>
       </footer>
+
+      {activeTool && <ToolModal toolId={activeTool} lang={currentLang} onClose={() => setActiveTool(null)} />}
     </div>
   );
 }
