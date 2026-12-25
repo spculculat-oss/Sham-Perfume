@@ -12,6 +12,9 @@ PORT="${PORT:-10000}"
 BIND="$(sed -n "s/^ROBOTS_BIND='\?\([^']*\)'\?.*/\1/p" "$ENV_FILE" 2>/dev/null | head -1)"
 BIND="${BIND:-127.0.0.1}"
 URL="http://${BIND}:${PORT}"
+# Every robot on this server, in the order the server runs them (scripts/robots/runner.ts → SERVER_WORKFLOWS).
+# Kept here so «rotate» works with the server code already installed, without editing any file by hand.
+ROBOT_LIST='aistudio-bridge.yml platform-census.yml platform-state.yml product-pages-check.yml shaheen-council.yml shaheen-discover.yml shaheen-doctor.yml shaheen-finance.yml shaheen-finance-shield.yml shaheen-catalog-review.yml shaheen-import.yml shaheen-trade.yml shaheen-weave.yml shaheen-carriers.yml shaheen-synapse.yml shaheen-mind.yml shaheen-inventory.yml shaheen-lab.yml shaheen-localization.yml shaheen-scent.yml shaheen-senses.yml shaheen-brain.yml shaheen-languages.yml shaheen-maneuver.yml shaheen-manus.yml shaheen-news.yml shaheen-patrol.yml shaheen-precheck.yml shaheen-school-clock.yml shaheen-service.yml shaheen-seo.yml shaheen-sales.yml'
 
 need_root() { [ "$(id -u)" -eq 0 ] || { echo 'شغّل الأمر ده بـ sudo (مثلاً: sudo sham-robots keys)'; exit 1; }; }
 
@@ -26,6 +29,8 @@ help() {
 
   sudo sham-robots status     حالة الخدمة وصفحة الروبوتات
   sudo sham-robots logs       سجل الشغل الحي (Ctrl+C للخروج)
+  sudo sham-robots activate   فعّل الخدمة وتأكد إن مفيش إيقاف أو فرامل طوارئ
+  sudo sham-robots rotate     شغّل كل الروبوتات بالتناوب (واحد ورا التاني)
   sudo sham-robots token      حط مفتاح GitHub بس (أسهل حاجة — من غير محرر)
   sudo sham-robots keys       تعديل المفاتيح والإعدادات (/etc/sham-robots/env) وإعادة التشغيل
   sudo sham-robots restart    إعادة تشغيل السيرفر
@@ -65,6 +70,56 @@ case "${1:-help}" in
             console.log("اللقطة اليومية: "+at+" · ملفات مستنية "+(p.pending||0)+(p.error ? " · "+p.error : ""));
           } catch { /* the status page is still starting up */ }
         })'
+    fi
+    ;;
+  activate)
+    need_root
+    systemctl enable --now "$UNIT"
+    if grep -qE "^ROBOTS_GITHUB_TOKEN='[^']{20,}'" "$ENV_FILE" 2>/dev/null; then
+      echo '✅ مفتاح GitHub متحطّ — النتايج هتتنزل على الموقع في اللقطة اليومية.'
+    else
+      echo '⚠️ مفتاح GitHub لسه متحطّش — شغّل: sudo sham-robots token'
+    fi
+    # Owner switches and the State's pauses stay under the owner's control: read them from main, never edit them here.
+    controls_json="$(curl -fsS --max-time 15 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/src/data/owner/controls.json" 2>/dev/null || true)"
+    orders_json="$(curl -fsS --max-time 15 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/src/data/owner/state-orders.json" 2>/dev/null || true)"
+    if [ -n "$controls_json" ] && [ -n "$orders_json" ]; then
+      CONTROLS="$controls_json" ORDERS="$orders_json" node -e '
+        const c=JSON.parse(process.env.CONTROLS||"{}"), o=JSON.parse(process.env.ORDERS||"{}");
+        const paused=[...new Set([...(Array.isArray(c.paused)?c.paused:[]),...(Array.isArray(o.paused)?o.paused:[])])];
+        if (c.frozen) console.log("⚠️ فرامل الطوارئ شغّالة من مكتب صاحب الموقع — لازم ترفعها الأول من الموقع.");
+        else if (paused.length) console.log("⚠️ روبوتات موقوفة بأمر: "+paused.join("، ")+" — راجع مكتب صاحب الموقع أو أوامر دولة المنصة.");
+        else console.log("✅ مفيش إيقاف ولا فرامل طوارئ: كل الروبوتات مفعّلة على مواعيدها.");
+      '
+    else
+      echo '⚠️ ما قدرناش نقرأ مفاتيح الموقع من GitHub دلوقتي — اتأكد من مكتب صاحب الموقع إن مفيش فرامل طوارئ.'
+    fi
+    ;;
+  rotate)
+    need_root
+    # The server reads ROBOTS_RUN_NOW once at start, in order, one robot at a time, with owner/State gates before each run.
+    if grep -q '^ROBOTS_RUN_NOW=' "$ENV_FILE" 2>/dev/null; then
+      sed -i "s|^ROBOTS_RUN_NOW=.*|ROBOTS_RUN_NOW='${ROBOT_LIST}'|" "$ENV_FILE"
+    else
+      printf "ROBOTS_RUN_NOW='%s'\n" "$ROBOT_LIST" >> "$ENV_FILE"
+    fi
+    chown "root:${USER_NAME}" "$ENV_FILE"
+    chmod 0640 "$ENV_FILE"
+    systemctl restart "$UNIT"
+    ready=0
+    for _ in $(seq 1 60); do
+      if curl -fsS --max-time 3 "${URL}/status" 2>/dev/null | grep -q '"ok":true'; then ready=1; break; fi
+      sleep 2
+    done
+    # One-shot only: remove it so a later restart does not repeat the whole rotation.
+    sed -i '/^ROBOTS_RUN_NOW=/d' "$ENV_FILE" 2>/dev/null || true
+    chown "root:${USER_NAME}" "$ENV_FILE" 2>/dev/null || true
+    chmod 0640 "$ENV_FILE" 2>/dev/null || true
+    if [ "$ready" -eq 1 ]; then
+      echo '✅ اتصفّت كل الروبوتات في الطابور: هتشتغل واحد ورا التاني بالتناوب، وكل واحد بيعدّي على مفاتيحك وأوامر دولة المنصة قبل ما يبدأ.'
+      echo 'شوف التقدم بـ: sham-robots logs   أو افتح صفحة الروبوتات على جهازك.'
+    else
+      echo '⚠️ السيرفر لسه بيتجهز — شغّل «sudo sham-robots status» بعد دقيقتين، والدوران هيبدأ تلقائياً.'
     fi
     ;;
   health) curl -fsS "${URL}/health"; echo ;;
