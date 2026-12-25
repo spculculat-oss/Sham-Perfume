@@ -1,133 +1,34 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AudioLines, Droplets, Globe, Play, Square } from 'lucide-react';
+import { AudioLines, Droplets, Globe, Play, Square, Volume2 } from 'lucide-react';
 import type { SupportedLanguage } from '../types/i18n';
 import { SUPPORTED_LANGUAGES } from '../types/i18n';
-import { loc, pickArEn, type LText } from '../لغات/localize';
+import { loc, pickArEn } from '../لغات/localize';
 import { isRTL } from '../لغات/localizedContent';
+import { WATER_GUIDE_CHAPTERS } from '../data/waterGuideScripts';
 import { readAloud } from '../utils/readAloud';
+import { playLocalVoice, unlockLocalAudio } from '../utils/localVoicePlayer';
+import { localVoiceOptions } from '../utils/localVoiceCatalog';
+import { chosenVoice, savedVoiceChoice } from '../utils/voiceChoice';
+import { speechLocaleFor } from '../utils/shaheenVoice';
+import { currentStoreCountry } from '../utils/storeCheckout';
 
 /**
- * «نقطة المية»: a river of flowing particles that gathers into one droplet at the centre of the home page —
- * and the droplet explains the site out loud, in a human voice, in the visitor's language.
+ * «نقطة المية»: an immersive particle river across the home page hero that gathers into one glowing
+ * droplet — and the droplet explains the site out loud.
  *
- * The visual is an original canvas interpretation of a flowing particle river (particles pinch together at
- * the centre and bloom into the droplet). The voice is the site's own human voice (src/utils/readAloud.ts →
- * src/utils/humanVoice.ts): recorded clips and the voice server, honouring the visitor's saved voice choice.
- * When the human voice cannot play, the written tour stays on screen and the visitor is told why.
+ * Visual: an original canvas river (particles ride curved lanes, pinch at the droplet, then open out
+ * again; the droplet itself is formed by orbiting particles). It reacts gently to the pointer, pauses
+ * offscreen, and holds a still frame under reduced motion.
  *
- * Chapters carry real scripts for the site's main languages; any other language is narrated in English
- * (with a note), because the tour text itself has not been written in it yet.
+ * Voice (the point of the piece — it must actually be heard):
+ *   1. the site's human voice server (readAloud) when this deployment has one;
+ *   2. the site's own offline local voices (playLocalVoice) — works on static hosting, no network;
+ *   3. the device's built-in voices (speechSynthesis) with the visitor's saved choice.
+ * The first engine that speaks is remembered for the rest of the visit, and the UI names the active one.
+ * The written tour is always on screen under the river.
  */
 
-interface GuideChapter {
-  id: string;
-  title: LText;
-  scripts: Partial<Record<SupportedLanguage, string>>;
-}
-
-const CHAPTERS: GuideChapter[] = [
-  {
-    id: 'welcome',
-    title: {
-      ar: 'أهلاً بيك في شام', en: 'Welcome to Sham', fr: 'Bienvenue chez Sham', es: 'Bienvenida a Sham', it: 'Benvenuto in Sham',
-      de: 'Willkommen bei Sham', ru: 'Добро пожаловать в Sham', zh: '欢迎来到 Sham', tr: "Sham'a hoş geldiniz", fa: 'به شام خوش آمدید',
-      hi: 'Sham में स्वागत है', pt: 'Bem-vindo ao Sham', ja: 'Shamへようこそ', ko: 'Sham에 오신 것을 환영합니다', id: 'Selamat datang di Sham',
-    },
-    scripts: {
-      ar: 'أهلاً بيك في شام بيرفيوم. أنا نقطة المية، ودليلك الصوتي جوّه الموقع. هنا هتلاقي أدوات مجانية تساعدك تحسب تركيبة عطرك أو كريمك قبل ما تمزجها، خطوة بخطوة وبكل بساطة.',
-      en: "Welcome to Sham Perfume. I'm the water droplet, your voice guide inside the site. Here you'll find free tools to work out your perfume or cream formula before you mix it — step by step, simply.",
-      fr: 'Bienvenue chez Sham Perfume. Je suis la goutte d’eau, votre guide vocal dans le site. Vous y trouverez des outils gratuits pour calculer votre formule de parfum ou de crème avant de la mélanger, étape par étape.',
-      es: 'Bienvenido a Sham Perfume. Soy la gota de agua, tu guía de voz dentro del sitio. Aquí encontrarás herramientas gratuitas para calcular la fórmula de tu perfume o tu crema antes de mezclarla, paso a paso.',
-      it: 'Benvenuto in Sham Perfume. Sono la goccia d’acqua, la tua guida vocale nel sito. Qui trovi strumenti gratuiti per calcolare la formula del tuo profumo o della tua crema prima di mescolarli, passo dopo passo.',
-      de: 'Willkommen bei Sham Perfume. Ich bin der Wassertropfen, Ihr Sprachführer auf der Seite. Hier finden Sie kostenlose Werkzeuge, um Ihre Parfüm- oder Cremeformel zu berechnen, bevor Sie sie mischen — Schritt für Schritt.',
-      ru: 'Добро пожаловать в Sham Perfume. Я — капля воды, ваш голосовой гид на сайте. Здесь вы найдёте бесплатные инструменты, чтобы рассчитать формулу духов или крема перед смешиванием — шаг за шагом.',
-      zh: '欢迎来到 Sham Perfume。我是水滴，是这个网站里的语音向导。在这里，你可以找到免费工具，在调配前计算香水或面霜的配方——一步一步，简单轻松。',
-      tr: "Sham Perfume'a hoş geldiniz. Ben su damlasıyım, sitedeki sesli rehberiniz. Burada parfümünüzün veya kreminizin formülünü karıştırmadan önce hesaplamanıza yarayan ücretsiz araçları adım adım bulursunuz.",
-      fa: 'به شام پرفیوم خوش آمدید. من قطره آب هستم، راهنمای صوتی شما در سایت. اینجا ابزارهای رایگانی پیدا می‌کنید تا پیش از ترکیب، فرمول عطر یا کرم خود را گام‌به‌گام حساب کنید.',
-      hi: 'Sham Perfume में आपका स्वागत है। मैं पानी की बूंद हूँ, आपकी आवाज़ मार्गदर्शिका। यहाँ आपको मिलाने से पहले अपने परफ्यूम या क्रीम का फ़ॉर्मूला चरणबद्ध तरीक़े से निकालने के मुफ़्त उपकरण मिलेंगे।',
-      pt: 'Bem-vindo ao Sham Perfume. Sou a gota de água, o seu guia de voz dentro do site. Aqui você encontra ferramentas gratuitas para calcular a fórmula do seu perfume ou creme antes de misturar — passo a passo, com simplicidade.',
-      ja: 'Sham Perfumeへようこそ。私は水滴、このサイトの音声ガイドです。ここでは、混ぜる前に香水やクリームの配合を段階的に計算できる無料ツールが見つかります。',
-      ko: 'Sham Perfume에 오신 것을 환영합니다. 저는 물방울, 이 사이트의 음성 가이드입니다. 여기에서는 섞기 전에 향수나 크림의 배합을 단계별로 계산할 수 있는 무료 도구를 찾을 수 있습니다.',
-      id: 'Selamat datang di Sham Perfume. Saya adalah tetesan air, panduan suara Anda di dalam situs. Di sini Anda akan menemukan alat gratis untuk menghitung formula parfum atau krim Anda sebelum mencampurnya, langkah demi langkah.',
-    },
-  },
-  {
-    id: 'perfume',
-    title: {
-      ar: 'مسار العطور', en: 'The perfume path', fr: 'Le parcours parfums', es: 'La ruta de perfumes', it: 'Il percorso profumi',
-      de: 'Der Parfüm-Weg', ru: 'Путь духов', zh: '香水之路', tr: 'Parfüm yolu', fa: 'مسیر عطرها',
-      hi: 'परफ्यूम पथ', pt: 'A rota dos perfumes', ja: '香水のルート', ko: '향수 코스', id: 'Jalur parfum',
-    },
-    scripts: {
-      ar: 'لو بتحب العطور، ابدأ من مسار العطور. هتلاقي حاسبة تركيب تحسب لك كمية الزيت والكحول والمثبت بالميزان، وهرم عطري يرتب النوتات العليا والقلب والقاعدة، وخطوات واضحة من أول اختيار الروائح لحد التكلفة.',
-      en: "If you love perfume, start with the perfume path. You'll find a formulation calculator that weighs the oil, alcohol and fixative, a fragrance pyramid that arranges the top, heart and base notes, and clear steps from choosing scents to the final cost.",
-      fr: 'Si vous aimez les parfums, commencez par le parcours parfums. Vous y trouverez un calculateur qui dose l’huile, l’alcool et le fixateur, une pyramide olfactive qui ordonne les notes de tête, de cœur et de fond, et des étapes claires jusqu’au coût final.',
-      es: 'Si te gustan los perfumes, empieza por la ruta de perfumes. Encontrarás una calculadora que mide el aceite, el alcohol y el fijador, una pirámide olfativa que ordena las notas de salida, corazón y fondo, y pasos claros hasta el coste final.',
-      it: 'Se ami i profumi, inizia dal percorso profumi. Troverai un calcolatore che dosa olio, alcol e fissativo, una piramide olfattiva che ordina le note di testa, cuore e fondo, e passaggi chiari fino al costo finale.',
-      de: 'Wenn Sie Parfüm lieben, beginnen Sie mit dem Parfüm-Weg. Dort finden Sie einen Rechner, der Öl, Alkohol und Fixateur abwiegt, eine Duftpyramide für Kopf-, Herz- und Basisnoten sowie klare Schritte bis zu den Kosten.',
-      ru: 'Если вы любите духи, начните с пути духов. Здесь есть калькулятор, который взвешивает масло, спирт и фиксатор, ольфакторная пирамида с верхними, сердцем и базой, и понятные шаги до итоговой стоимости.',
-      zh: '如果你喜欢香水，就从香水之路开始。这里有计算器，帮你称量精油、酒精和定香剂；有嗅觉金字塔，安排前调、中调和后调；还有从选香到成本的清晰步骤。',
-      tr: 'Parfüm seviyorsanız parfüm yolundan başlayın. Yağı, alkolü ve sabitleyiciyi tartan bir hesaplayıcı, üst, kalp ve dip notalarını düzenleyen bir koku piramidi ve kokuları seçmekten maliyete kadar net adımlar bulursunuz.',
-      fa: 'اگر عطر دوست دارید، از مسیر عطرها شروع کنید. اینجا ماشین‌حسابی هست که مقدار روغن، الکل و تثبیت‌کننده را می‌سنجد، هرم بویایی که نت‌های بالا، میانی و پایه را مرتب می‌کند، و گام‌های روشنی از انتخاب رایحه تا هزینه نهایی.',
-      hi: 'अगर आपको परफ्यूम पसंद है, तो परफ्यूम पथ से शुरुआत करें। आपको तेल, अल्कोहल और फ़िक्सेटिव तौलने वाला कैलकुलेटर, ऊपरी, मध्य और आधार नोट्स सजाने वाला सुगंध पिरामिड, और खुशबू चुनने से लेकर अंतिम लागत तक स्पष्ट चरण मिलेंगे।',
-      pt: 'Se você gosta de perfumes, comece pela rota dos perfumes. Você encontrará uma calculadora que pesa o óleo, o álcool e o fixador, uma pirâmide olfativa que organiza as notas de saída, coração e fundo, e passos claros até o custo final.',
-      ja: '香水がお好きなら、香水のルートから始めてみてください。オイル、アルコール、固定剤を量る計算ツール、トップ・ミドル・ベースノートを並べるフレグランスピラミッド、そして香り選びからコストまでの明確なステップが見つかります。',
-      ko: '향수를 좋아하신다면 향수 코스부터 시작해 보세요. 오일, 알코올, 고정제를 계량하는 계산기, 탑·하트·베이스 노트를 정리하는 향 피라미드, 그리고 향 선택부터 최종 비용까지의 명확한 단계를 찾을 수 있습니다.',
-      id: 'Jika Anda menyukai parfum, mulailah dari jalur parfum. Anda akan menemukan kalkulator yang menimbang minyak, alkohol, dan fiksatif, piramida aroma yang menyusun nada atas, tengah, dan dasar, serta langkah-langkah jelas hingga biaya akhir.',
-    },
-  },
-  {
-    id: 'cosmetics',
-    title: {
-      ar: 'معمل مستحضرات التجميل', en: 'The cosmetics lab', fr: 'Le laboratoire cosmétique', es: 'El laboratorio de cosmética', it: 'Il laboratorio cosmetici',
-      de: 'Das Kosmetiklabor', ru: 'Лаборатория косметики', zh: '化妆品实验室', tr: 'Kozmetik laboratuvarı', fa: 'آزمایشگاه لوازم آرایشی',
-      hi: 'कॉस्मेटिक्स लैब', pt: 'O laboratório de cosméticos', ja: 'コスメティクスの実験室', ko: '코스메틱 실험실', id: 'Laboratorium kosmetik',
-    },
-    scripts: {
-      ar: 'ومسار مستحضرات التجميل للي بيحب يطوّر كريماته وسيروماته بنفسه. هتلاقي مساحة عمل تحسب النسب والأوزان، وملاحظات لكل مكوّن، وتنبيهات مهمة تراجعها قبل أي تجربة. كل النتائج هنا للتعلم والاسترشاد، وراجع دايمًا بيانات السلامة قبل التصنيع.',
-      en: "And the cosmetics path is for those who love developing their own creams and serums. You'll find a workbench that calculates ratios and weights, notes for every ingredient, and important warnings to review before any experiment. Every result here is for learning and guidance — always check the safety data before making anything.",
-      fr: 'Et le parcours cosmétique est pour celles et ceux qui aiment développer leurs propres crèmes et sérums. Vous y trouverez un atelier qui calcule proportions et poids, des notes pour chaque ingrédient, et des avertissements importants à vérifier avant toute expérience. Tous les résultats servent à apprendre et à s’orienter — vérifiez toujours les données de sécurité avant de fabriquer.',
-      es: 'Y la ruta de cosmética es para quienes disfrutan creando sus propias cremas y sérums. Encontrarás un banco de trabajo que calcula proporciones y pesos, notas para cada ingrediente y avisos importantes que revisar antes de experimentar. Todos los resultados son para aprender y orientarse: revisa siempre los datos de seguridad antes de elaborar.',
-      it: 'E il percorso cosmetici è per chi ama creare le proprie creme e i propri sieri. Troverai un banco di lavoro che calcola proporzioni e pesi, note per ogni ingrediente e avvertenze importanti da controllare prima di ogni prova. Tutti i risultati servono per imparare e orientarsi: controlla sempre i dati di sicurezza prima di preparare qualsiasi cosa.',
-      de: 'Und der Kosmetik-Weg ist für alle, die ihre eigenen Cremes und Seren entwickeln. Sie finden eine Werkbank, die Verhältnisse und Gewichte berechnet, Hinweise zu jeder Zutat und wichtige Warnungen, die Sie vor jedem Versuch prüfen sollten. Alle Ergebnisse dienen zum Lernen und zur Orientierung — prüfen Sie vor der Herstellung immer die Sicherheitsdaten.',
-      ru: 'А путь косметики — для тех, кто любит создавать свои кремы и сыворотки. Здесь есть рабочее место, которое считает пропорции и вес, заметки по каждому ингредиенту и важные предупреждения перед любым экспериментом. Все результаты — для обучения и ориентира: всегда проверяйте данные безопасности перед изготовлением.',
-      zh: '化妆品之路适合喜欢自己调制面霜和精油的人。这里有计算比例和重量的工作台、每种原料的说明，以及实验前需要检查的重要提醒。这里所有结果都用于学习和参考——制作前请务必查看安全数据表。',
-      tr: 'Kozmetik yolu, kendi kremlerini ve serumlarını geliştirmeyi sevenler içindir. Oranları ve ağırlıkları hesaplayan bir çalışma tezgâhı, her içerik için notlar ve herhangi bir denemeden önce gözden geçirmeniz gereken önemli uyarılar bulursunuz. Buradaki tüm sonuçlar öğrenmek ve yol göstermek içindir — bir şey yapmadan önce güvenlik verilerini her zaman kontrol edin.',
-      fa: 'و مسیر لوازم آرایشی برای کسانی است که دوست دارند کرم و سرم خودشان را بسازند. اینجا میز کاری هست که نسبت‌ها و وزن‌ها را حساب می‌کند، برای هر ماده یادداشت دارد، و هشدارهای مهمی که پیش از هر آزمایشی باید بررسی کنید. همه نتایج برای یادگیری و راهنمایی است — پیش از ساخت، همیشه داده‌های ایمنی را بررسی کنید.',
-      hi: 'और कॉस्मेटिक्स पथ उन लोगों के लिए है जो अपने क्रेम और सीरम ख़ुद बनाना पसंद करते हैं। आपको अनुपात और वजन गिनने वाला वर्कबेंच, हर सामग्री के नोट्स, और कोई भी प्रयोग करने से पहले जांचने योग्य महत्वपूर्ण चेतावनियाँ मिलेंगी। यहाँ के सभी परिणाम सीखने और मार्गदर्शन के लिए हैं — बनाने से पहले सुरक्षा डेटा ज़रूर जांचें।',
-      pt: 'E a rota de cosméticos é para quem gosta de desenvolver as próprias cremas e séruns. Você encontrará uma bancada que calcula proporções e pesos, notas para cada ingrediente e avisos importantes para revisar antes de qualquer experimento. Todos os resultados servem para aprender e se orientar — verifique sempre os dados de segurança antes de produzir.',
-      ja: 'コスメティクスのルートは、自分のクリームやセラムを作るのが好きな人のためのものです。比率と重さを計算するワークベンチ、各成分のノート、そして実験前に確認すべき重要な警告が見つかります。ここの結果はすべて学習と指針のためのものです — 製造前に必ず安全データをご確認ください。',
-      ko: '코스메틱 코스는 자신만의 크림과 세럼을 만드는 것을 좋아하는 분들을 위한 것입니다. 비율과 무게를 계산하는 작업대, 각 성분별 노트, 그리고 실험 전에 확인해야 할 중요한 경고가 있습니다. 이곳의 모든 결과는 학습과 안내를 위한 것입니다 — 만들기 전에 항상 안전 데이터를 확인하세요.',
-      id: 'Dan jalur kosmetik adalah untuk mereka yang suka mengembangkan krim dan serum mereka sendiri. Anda akan menemukan meja kerja yang menghitung rasio dan berat, catatan untuk setiap bahan, dan peringatan penting yang perlu ditinjau sebelum bereksperimen. Semua hasil di sini untuk belajar dan panduan — selalu periksa data keselamatan sebelum membuat apa pun.',
-    },
-  },
-  {
-    id: 'shaheen',
-    title: {
-      ar: 'اسأل الخبير شاهين', en: 'Ask Master Shaheen', fr: 'Demandez à Maître Shaheen', es: 'Pregunta al Maestro Shaheen', it: 'Chiedi al Maestro Shaheen',
-      de: 'Fragen Sie Meister Shaheen', ru: 'Спросите Мастера Шахина', zh: '咨询 Shaheen 大师', tr: "Usta Shaheen'e sor", fa: 'از استاد شاهین بپرسید',
-      hi: 'मास्टर Shaheen से पूछें', pt: 'Pergunte ao Mestre Shaheen', ja: 'Shaheenマスターに聞く', ko: 'Shaheen 마스터에게 묻기', id: 'Tanya Master Shaheen',
-    },
-    scripts: {
-      ar: 'وفي أي وقت تحتار، اسأل الخبير شاهين من مساحة العمل. هو بيجاوب بلغتك ولهجتك، وبيساعدك تكمّل تركيبتك خطوة بخطوة. وكل الأدوات هنا مجانية وبتشتغل على جهازك. يلا نبدأ؟ اختار مسارك وجرّب أول حساب دلوقتي.',
-      en: "And whenever you're unsure, ask Master Shaheen in the workspace. He answers in your language and dialect, and helps you complete your formula step by step. Every tool here is free and runs on your device. Shall we begin? Choose your path and try your first calculation now.",
-      fr: 'Et quand vous hésitez, demandez à Maître Shaheen dans l’espace de travail. Il répond dans votre langue et votre dialecte, et vous aide à terminer votre formule étape par étape. Tous les outils ici sont gratuits et fonctionnent sur votre appareil. On commence ? Choisissez votre parcours et essayez votre premier calcul.',
-      es: 'Y cuando dudes, pregunta al Maestro Shaheen en el espacio de trabajo. Responde en tu idioma y tu dialecto, y te ayuda a completar tu fórmula paso a paso. Todas las herramientas aquí son gratuitas y funcionan en tu dispositivo. ¿Empezamos? Elige tu ruta y prueba tu primer cálculo ahora.',
-      it: 'E quando hai un dubbio, chiedi al Maestro Shaheen nello spazio di lavoro. Risponde nella tua lingua e nel tuo dialetto e ti aiuta a completare la tua formula passo dopo passo. Tutti gli strumenti qui sono gratuiti e funzionano sul tuo dispositivo. Cominciamo? Scegli il tuo percorso e prova il tuo primo calcolo.',
-      de: 'Und wenn Sie unsicher sind, fragen Sie Meister Shaheen im Arbeitsbereich. Er antwortet in Ihrer Sprache und Ihrem Dialekt und hilft Ihnen, Ihre Formel Schritt für Schritt zu vollenden. Alle Werkzeuge hier sind kostenlos und laufen auf Ihrem Gerät. Fangen wir an? Wählen Sie Ihren Weg und versuchen Sie Ihre erste Berechnung.',
-      ru: 'А в любой момент сомнения спросите Мастера Шахина в рабочем пространстве. Он отвечает на вашем языке и диалекте и помогает шаг за шагом завершить вашу формулу. Все инструменты здесь бесплатны и работают на вашем устройстве. Начнём? Выберите свой путь и попробуйте первый расчёт.',
-      zh: '当你不确定时，可以在工作区咨询 Shaheen 大师。他会用你的语言和方言回答，帮你一步步完成配方。这里所有工具都是免费的，并且在你的设备上运行。我们开始吧？选择你的路径，试试第一次计算。',
-      tr: "Ve ne zaman emin olmazsanız çalışma alanında Usta Shaheen'e sorun. Sizin dilinizde ve lehçenizde cevap verir ve formülünüzü adım adım tamamlamanıza yardımcı olur. Buradaki tüm araçlar ücretsizdir ve cihazınızda çalışır. Başlayalım mı? Yolunuzu seçin ve ilk hesabınızı şimdi deneyin.",
-      fa: 'و هر وقت مطمئن نبودید، در فضای کار از استاد شاهین بپرسید. او به زبان و لهجه شما پاسخ می‌دهد و کمک می‌کند فرمولتان را گام‌به‌گام کامل کنید. همه ابزارهای اینجا رایگان هستند و روی دستگاه شما اجرا می‌شوند. شروع کنیم؟ مسیرتان را انتخاب کنید و اولین محاسبه را امتحان کنید.',
-      hi: 'और जब भी сомнения हों, कार्यस्थान में मास्टर Shaheen से पूछें। वह आपकी भाषा और बोली में जवाब देते हैं और चरणबद्ध ढंग से आपका फ़ॉर्मूला पूरा करने में मदद करते हैं। यहाँ के सभी उपकरण मुफ़्त हैं और आपके डिवाइस पर चलते हैं। शुरुआत करें? अपना पथ चुनें और पहला हिसाब अभी आज़माएँ।',
-      pt: 'E quando tiver dúvida, pergunte ao Mestre Shaheen no espaço de trabalho. Ele responde no seu idioma e dialeto, e ajuda você a concluir sua fórmula passo a passo. Todas as ferramentas aqui são gratuitas e funcionam no dispositivo. Vamos começar? Escolha sua rota e tente seu primeiro cálculo agora.',
-      ja: '迷ったときはワークスペースで Shaheen マスターに聞いてください。あなたの言語と方言で答えて、配合を段階的に完成させるお手伝いをします。ここのツールはすべて無料で、お使いのデバイスで動作します。始めましょうか？ルートを選んで、最初の計算を試してみてください。',
-      ko: '언제든 망설여지면 작업 공간에서 Shaheen 마스터에게 물어보세요. 당신의 언어와 방언으로 답하며 배합을 단계별로 완성할 수 있도록 도와드립니다. 이곳의 모든 도구는 무료이며 기기에서 실행됩니다. 시작해 볼까요? 코스를 선택하고 첫 계산을 지금 해보세요.',
-      id: 'Dan kapan pun Anda ragu, tanyakan kepada Master Shaheen di ruang kerja. Ia menjawab dalam bahasa dan dialek Anda, dan membantu Anda menyelesaikan formula langkah demi langkah. Semua alat di sini gratis dan berjalan di perangkat Anda. Mulai? Pilih jalur Anda dan coba hitungan pertama Anda sekarang.',
-    },
-  },
-];
-
+const CHAPTERS = WATER_GUIDE_CHAPTERS;
 const SENTENCE_END = new Set(['.', '!', '?', '؟', '。', '！', '？', '…']);
 
 function toSentences(text: string): string[] {
@@ -158,9 +59,166 @@ function sentenceIndexForChunk(sentences: string[], chunk: string): number {
   });
 }
 
+/* ─────────────────────────────── voice cascade ─────────────────────────────── */
+
+type EngineId = 'human' | 'local' | 'device';
+
+interface SpeakCallbacks {
+  onEngine: (engine: EngineId) => void;
+  onSentence: (index: number) => void;
+  onEnd: () => void;
+  onFail: () => void;
+}
+
+/** Wait (briefly) for the device voices to appear, then return whatever is available. */
+function deviceVoices(): Promise<SpeechSynthesisVoice[]> {
+  if (!('speechSynthesis' in window)) return Promise.resolve([]);
+  const synth = window.speechSynthesis;
+  const ready = synth.getVoices();
+  if (ready.length) return Promise.resolve(ready);
+  return new Promise((resolve) => {
+    const done = () => { cleanup(); resolve(synth.getVoices()); };
+    const cleanup = () => window.clearTimeout(timer);
+    const timer = window.setTimeout(done, 1200);
+    synth.addEventListener?.('voiceschanged', done, { once: true });
+  });
+}
+
+/**
+ * Speaks `text` in `lang` with the first working engine: human voice → the site's offline local
+ * voices → the device's voices. `pref.current` remembers the winner for later chapters.
+ * Returns a stop function.
+ */
+function speakCascade(
+  text: string,
+  lang: SupportedLanguage,
+  pref: { current: EngineId[] },
+  cbs: SpeakCallbacks,
+): () => void {
+  let cancelled = false;
+  let activeStop: (() => void) | null = null;
+  let attempt = 0;
+  const order = [...pref.current];
+  const sentences = toSentences(text);
+
+  const win = (engine: EngineId) => {
+    pref.current = [engine, ...order.filter((e) => e !== engine)];
+  };
+  const finish = () => {
+    if (cancelled) return;
+    cancelled = true;
+    cbs.onEnd();
+  };
+  const failAll = () => {
+    if (cancelled) return;
+    cancelled = true;
+    cbs.onFail();
+  };
+
+  const tryAttempt = () => {
+    if (cancelled) return;
+    const engine = order[attempt++];
+    if (!engine) { failAll(); return; }
+    let settled = false;
+    let began = false;
+    const begin = () => {
+      if (began || cancelled || settled) return;
+      began = true;
+      win(engine);
+      cbs.onEngine(engine);
+    };
+    const giveUp = () => {
+      if (cancelled || settled) return;
+      settled = true;
+      if (began) finish(); else tryAttempt();
+    };
+
+    if (engine === 'human') {
+      activeStop = readAloud(text, {
+        language: lang,
+        onChunk: (chunk) => {
+          if (cancelled || settled) return;
+          begin();
+          const at = sentenceIndexForChunk(sentences, chunk);
+          if (at >= 0) cbs.onSentence(at);
+        },
+        onNoVoice: giveUp,
+        onEnd: giveUp,
+      });
+      return;
+    }
+
+    if (engine === 'local') {
+      const chunks = sentences.filter((s) => s.length <= 600);
+      const options = localVoiceOptions(lang);
+      const choice = savedVoiceChoice();
+      const picked = options.find((o) => choice.gender && o.gender === choice.gender)
+        ?? options.find((o) => o.gender === 'male') ?? options[0];
+      if (!picked || !chunks.length) { giveUp(); return; }
+      try { unlockLocalAudio(); } catch { /* the player retries inside */ }
+      activeStop = playLocalVoice(chunks, {
+        name: picked.name, language: lang, rate: choice.rate, pitch: choice.pitch,
+        onChunk: (_chunkText, index) => {
+          if (cancelled || settled) return;
+          begin();
+          cbs.onSentence(index);
+        },
+        onEnd: giveUp,
+        onError: giveUp,
+      });
+      return;
+    }
+
+    // Device voices — the guaranteed floor, so the droplet always speaks somewhere.
+    if (!('speechSynthesis' in window)) { giveUp(); return; }
+    const synth = window.speechSynthesis;
+    let stopped = false;
+    let index = 0;
+    const choice = savedVoiceChoice();
+    const locale = speechLocaleFor(lang, currentStoreCountry());
+    const speakNext = async () => {
+      if (stopped || cancelled || settled) return;
+      if (index >= sentences.length) { giveUp(); return; }
+      const voices = await deviceVoices();
+      if (stopped || cancelled || settled) return;
+      const utterance = new SpeechSynthesisUtterance(sentences[index]);
+      utterance.lang = locale;
+      const voice = chosenVoice(voices, locale, lang, choice);
+      if (voice) utterance.voice = voice;
+      utterance.rate = choice.rate;
+      utterance.pitch = choice.pitch;
+      utterance.onstart = () => {
+        if (stopped || cancelled || settled) return;
+        begin();
+        cbs.onSentence(index);
+      };
+      utterance.onend = () => {
+        if (stopped || cancelled || settled) return;
+        index += 1;
+        void speakNext();
+      };
+      utterance.onerror = (event) => {
+        if (stopped || cancelled || settled) return;
+        if (event.error === 'interrupted' || event.error === 'canceled') return;
+        index += 1;
+        if (index >= sentences.length) giveUp(); else void speakNext();
+      };
+      synth.cancel();
+      synth.speak(utterance);
+    };
+    activeStop = () => { stopped = true; try { synth.cancel(); } catch { /* already quiet */ } };
+    void speakNext();
+  };
+
+  tryAttempt();
+  return () => { cancelled = true; activeStop?.(); };
+}
+
 /* ─────────────────────────────── canvas river ─────────────────────────────── */
 
-interface Particle { t: number; lane: number; speed: number; size: number; sprite: number; wob: number }
+interface RiverParticle { t: number; lane: number; speed: number; size: number; depth: number; sprite: number; wob: number }
+interface Orbiter { a: number; r: number; speed: number; size: number; sprite: number; bob: number }
+interface SpinePoint { x: number; y: number; nx: number; ny: number }
 
 function makeSprite(inner: string, outer: string): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -178,189 +236,299 @@ function makeSprite(inner: string, outer: string): HTMLCanvasElement {
 function dropletPath(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
   ctx.beginPath();
   ctx.moveTo(x, y - s);
-  ctx.bezierCurveTo(x + s * 0.58, y - s * 0.22, x + s * 0.52, y + s * 0.42, x, y + s * 0.66);
-  ctx.bezierCurveTo(x - s * 0.52, y + s * 0.42, x - s * 0.58, y - s * 0.22, x, y - s);
+  ctx.bezierCurveTo(x + s * 0.6, y - s * 0.2, x + s * 0.54, y + s * 0.44, x, y + s * 0.68);
+  ctx.bezierCurveTo(x - s * 0.54, y + s * 0.44, x - s * 0.6, y - s * 0.2, x, y - s);
   ctx.closePath();
 }
 
-/**
- * The flowing river: particles travel left→right in lanes, pinching together at the centre where the
- * droplet blooms, then opening out again — the «motion is the argument» river, drawn in plain canvas.
- * Pauses offscreen; a single still frame under reduced motion (like the reference's accessibility fallback).
- */
-function useRiverCanvas(canvasRef: React.RefObject<HTMLCanvasElement | null>, speakingRef: React.RefObject<boolean>, pulseRef: React.RefObject<number>) {
+interface RiverRefs {
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  wrapRef: React.RefObject<HTMLDivElement | null>;
+  pointerRef: React.RefObject<{ x: number; y: number; inside: boolean }>;
+  speakingRef: React.RefObject<boolean>;
+  pulseRef: React.RefObject<number>;
+  rippleRef: React.RefObject<number>;
+}
+
+function useRiverCanvas({ canvasRef, wrapRef, pointerRef, speakingRef, pulseRef, rippleRef }: RiverRefs) {
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const wrap = wrapRef.current;
+    if (!canvas || !wrap) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const sprites = [
       makeSprite('rgba(255,255,255,0.95)', 'rgba(191,219,254,0.5)'),
       makeSprite('rgba(186,230,253,0.95)', 'rgba(56,189,248,0.45)'),
-      makeSprite('rgba(147,197,253,0.9)', 'rgba(37,99,235,0.4)'),
+      makeSprite('rgba(147,197,253,0.92)', 'rgba(37,99,235,0.42)'),
+      makeSprite('rgba(191,219,254,0.85)', 'rgba(29,78,216,0.35)'),
     ];
-    let particles: Particle[] = [];
+    const DROP_T = 0.54;
+    let particles: RiverParticle[] = [];
+    let orbiters: Orbiter[] = [];
+    let spine: SpinePoint[] = [];
+    let spinePath: Path2D | undefined;
+    let spineGlow: CanvasGradient | undefined;
+    let dropHome = { x: 0, y: 0 };
     let ripples: { start: number }[] = [];
+    let lastRippleToken = rippleRef.current ?? 0;
+    let lastPeriodicRipple = 0;
+    let attract = { x: 0, y: 0 };
     let raf = 0;
     let visible = true;
-    let lastRipple = 0;
+    let lastTm = 0;
     let W = 0, H = 0;
 
+    const buildSpine = () => {
+      const p0 = { x: -W * 0.06, y: H * 0.68 };
+      const p1 = { x: W * 0.3, y: H * 0.28 };
+      const p2 = { x: W * 0.66, y: H * 0.74 };
+      const p3 = { x: W * 1.06, y: H * 0.38 };
+      const N = 260;
+      spine = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const u = 1 - t;
+        const x = u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x;
+        const y = u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y;
+        const tx = 3 * u * u * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x);
+        const ty = 3 * u * u * (p1.y - p0.y) + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y);
+        const len = Math.hypot(tx, ty) || 1;
+        spine.push({ x, y, nx: -ty / len, ny: tx / len });
+      }
+      const at = (t: number) => {
+        const f = Math.min(0.999, Math.max(0, t)) * (spine.length - 1);
+        const i = Math.floor(f);
+        const k = f - i;
+        const a = spine[i]; const b = spine[Math.min(spine.length - 1, i + 1)];
+        return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, nx: a.nx + (b.nx - a.nx) * k, ny: a.ny + (b.ny - a.ny) * k };
+      };
+      dropHome = at(DROP_T);
+      spinePath = new Path2D();
+      spine.forEach((p, i) => { if (i === 0) spinePath!.moveTo(p.x, p.y); else spinePath!.lineTo(p.x, p.y); });
+      const grad = ctx.createLinearGradient(0, 0, W, 0);
+      grad.addColorStop(0, 'rgba(37,99,235,0)');
+      grad.addColorStop(0.35, 'rgba(37,99,235,0.10)');
+      grad.addColorStop(DROP_T, 'rgba(56,189,248,0.17)');
+      grad.addColorStop(0.75, 'rgba(37,99,235,0.09)');
+      grad.addColorStop(1, 'rgba(37,99,235,0)');
+      spineGlow = grad;
+      return at;
+    };
+    let spineAt: (t: number) => SpinePoint = () => ({ x: 0, y: 0, nx: 0, ny: 1 });
+
     const seed = () => {
-      const count = Math.max(220, Math.min(1150, Math.floor(W / 1.35)));
+      const count = Math.max(600, Math.min(2400, Math.floor((W * H) / 760)));
       particles = Array.from({ length: count }, () => {
         const raw = Math.random() * 2 - 1;
+        const depth = Math.random();
         return {
           t: Math.random(),
-          lane: Math.sign(raw) * Math.pow(Math.abs(raw), 0.65),
-          speed: 0.00016 + Math.random() * 0.0003,
-          size: 0.7 + Math.random() * 1.5,
-          sprite: Math.random() < 0.42 ? 0 : Math.random() < 0.6 ? 1 : 2,
+          lane: Math.sign(raw) * Math.pow(Math.abs(raw), 0.7),
+          speed: 0.028 + Math.random() * 0.035,
+          size: 0.6 + Math.random() * 1.1,
+          depth,
+          sprite: depth > 0.72 ? 0 : depth > 0.45 ? 1 : depth > 0.2 ? 2 : 3,
           wob: Math.random() * Math.PI * 2,
         };
       });
+      orbiters = Array.from({ length: 250 }, () => ({
+        a: Math.random() * Math.PI * 2,
+        r: Math.pow(Math.random(), 0.6),
+        speed: 0.25 + Math.random() * 0.7,
+        size: 0.55 + Math.random() * 0.9,
+        sprite: Math.random() < 0.5 ? 0 : 1,
+        bob: Math.random() * Math.PI * 2,
+      }));
+    };
+
+    const widthAt = (t: number) => {
+      const pinch = 0.1 + 0.9 * Math.pow(Math.min(1, Math.abs(t - DROP_T) / 0.46), 1.35);
+      const taper = 0.45 + 0.55 * Math.min(1, Math.min(t, 1 - t) / 0.18);
+      return H * 0.36 * pinch * taper;
     };
 
     const resize = () => {
-      const parent = canvas.parentElement;
-      const w = parent?.clientWidth || canvas.clientWidth || 800;
-      const h = canvas.clientHeight || 256;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = wrap.clientWidth || 800;
+      const h = wrap.clientHeight || 540;
+      const dpr = Math.min(1.75, window.devicePixelRatio || 1);
       W = w; H = h;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!particles.length) seed();
+      spineAt = buildSpine();
+      seed();
     };
 
-    const centreY = (x: number, tm: number) =>
-      H * 0.54 + Math.sin(x * 0.005 + tm * 0.00032) * H * 0.055 + Math.sin(x * 0.0013 - tm * 0.0002) * H * 0.045;
+    const drawDroplet = (tm: number, speaking: boolean, pulse: number) => {
+      const S = Math.min(W, H) * 0.215;
+      const breathe = speaking ? Math.sin(tm * 0.006) * 0.02 : Math.sin(tm * 0.0016) * 0.022;
+      const scale = 1 + pulse * 0.1 + breathe;
+      const cx = dropHome.x + attract.x;
+      const cy = dropHome.y + attract.y + Math.sin(tm * 0.0016) * 5;
 
-    const draw = (tm: number, advance: boolean) => {
-      if (!W || !H) return;
-      ctx.clearRect(0, 0, W, H);
-      const speaking = speakingRef.current === true;
-
-      // distant soft band of the river
-      const band = ctx.createLinearGradient(0, H * 0.2, 0, H * 0.88);
-      band.addColorStop(0, 'rgba(56,189,248,0)');
-      band.addColorStop(0.5, 'rgba(56,189,248,0.07)');
-      band.addColorStop(1, 'rgba(37,99,235,0)');
-      ctx.fillStyle = band;
-      ctx.fillRect(0, H * 0.2, W, H * 0.68);
-
-      for (const p of particles) {
-        if (advance) {
-          const centreBoost = 1 - Math.abs(p.t - 0.5) * 2; // 1 at centre, 0 at edges
-          p.t += p.speed * (0.65 + centreBoost * 0.9) * 16.7;
-          if (p.t > 1) {
-            p.t -= 1;
-            const raw = Math.random() * 2 - 1;
-            p.lane = Math.sign(raw) * Math.pow(Math.abs(raw), 0.65);
-          }
-        }
-        const x = p.t * W;
-        const pinch = 0.1 + 0.9 * Math.pow(Math.abs(p.t - 0.5) * 2, 1.35);
-        const y = centreY(x, tm) + p.lane * H * 0.3 * pinch + Math.sin(tm * 0.001 + p.wob) * 2.2;
-        const depth = 1 - Math.abs(p.lane);
-        const r = p.size * (2 + depth * 2.6);
-        ctx.globalAlpha = 0.22 + depth * 0.62;
-        ctx.drawImage(sprites[p.sprite], x - r, y - r, r * 2, r * 2);
-      }
-      ctx.globalAlpha = 1;
-
-      // the droplet at the pinch
-      const dx = W / 2;
-      const dy = centreY(dx, tm) + Math.sin(tm * 0.0016) * 4;
-      const pulse = pulseRef.current ?? 0;
-      pulseRef.current = pulse * 0.93;
-      const breathe = speaking ? Math.sin(tm * 0.006) * 0.018 : Math.sin(tm * 0.0016) * 0.02;
-      const s = Math.min(W, H) * 0.205 * (1 + pulse * 0.11 + breathe);
-
-      // reflection pool under the droplet
-      const pool = ctx.createRadialGradient(dx, dy + s * 1.05, 0, dx, dy + s * 1.05, s * 1.7);
-      pool.addColorStop(0, speaking ? 'rgba(125,211,252,0.28)' : 'rgba(56,189,248,0.16)');
+      // reflection pool
+      const pool = ctx.createRadialGradient(cx, cy + S * 1.02, 0, cx, cy + S * 1.02, S * 1.8);
+      pool.addColorStop(0, speaking ? 'rgba(125,211,252,0.30)' : 'rgba(56,189,248,0.16)');
       pool.addColorStop(1, 'rgba(56,189,248,0)');
       ctx.fillStyle = pool;
       ctx.beginPath();
-      ctx.ellipse(dx, dy + s * 1.05, s * 1.7, s * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy + S * 1.02, S * 1.8, S * 0.4, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // ripples while speaking — the droplet's voice going out in rings
-      if (speaking && advance && tm - lastRipple > 680) { ripples.push({ start: tm }); lastRipple = tm; }
-      ripples = ripples.filter((r0) => tm - r0.start < 1900);
+      // orbiting particles forming the droplet body
+      ctx.globalCompositeOperation = 'lighter';
+      for (const o of orbiters) {
+        const ang = o.a + tm * 0.001 * o.speed * (speaking ? 2.1 : 1) * (1 + pulse * 0.4);
+        const rr = S * scale * (0.16 + 0.78 * o.r);
+        const px = cx + Math.cos(ang) * rr * 0.8;
+        const py = cy + Math.sin(ang) * rr * 1.04 - Math.max(0, -Math.sin(ang)) * rr * 0.4 + Math.sin(tm * 0.002 + o.bob) * 1.6;
+        const r = o.size * (2.4 + o.r * 2.6);
+        ctx.globalAlpha = 0.25 + (1 - o.r) * 0.5;
+        ctx.drawImage(sprites[o.sprite], px - r, py - r, r * 2, r * 2);
+      }
+      // glowing core
+      const core = S * (3.1 + pulse * 0.7);
+      ctx.globalAlpha = 0.34 + pulse * 0.26 + (speaking ? 0.06 : 0);
+      ctx.drawImage(sprites[1], cx - core / 2, cy - core / 2 + S * 0.08, core, core);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+
+      // ripples — the voice going out in rings
+      ripples = ripples.filter((r0) => tm - r0.start < 2000);
       for (const r0 of ripples) {
-        const age = (tm - r0.start) / 1900;
+        const age = (tm - r0.start) / 2000;
         ctx.beginPath();
-        ctx.arc(dx, dy + s * 0.1, s * (0.5 + age * 2.7), 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(125,211,252,${(1 - age) * 0.4})`;
+        ctx.ellipse(cx, cy + S * 0.12, S * (0.7 + age * 3.6) * scale, S * (0.45 + age * 2.3) * scale, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(125,211,252,${(1 - age) * 0.38})`;
         ctx.lineWidth = 1.4;
         ctx.stroke();
       }
 
-      ctx.save();
-      ctx.shadowColor = 'rgba(56,189,248,0.75)';
-      ctx.shadowBlur = speaking ? 46 : 28;
-      const body = ctx.createRadialGradient(dx - s * 0.3, dy - s * 0.35, s * 0.1, dx, dy + s * 0.1, s * 1.45);
-      body.addColorStop(0, '#e0f2fe');
-      body.addColorStop(0.35, '#7dd3fc');
-      body.addColorStop(0.75, '#0284c7');
-      body.addColorStop(1, '#1d4ed8');
-      dropletPath(ctx, dx, dy, s);
-      ctx.fillStyle = body;
+      // droplet skin + highlight
+      dropletPath(ctx, cx, cy, S * scale);
+      ctx.fillStyle = 'rgba(56,189,248,0.10)';
       ctx.fill();
-      ctx.restore();
-
-      dropletPath(ctx, dx, dy, s);
-      ctx.strokeStyle = 'rgba(224,242,254,0.45)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(186,230,253,0.55)';
+      ctx.lineWidth = 1.3;
       ctx.stroke();
-
-      // inner swirl, turning slowly
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(dx, dy + s * 0.16, s * 0.3, tm * 0.0012, tm * 0.0012 + Math.PI * 1.25);
-      ctx.strokeStyle = 'rgba(224,242,254,0.5)';
-      ctx.lineWidth = s * 0.07;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-      ctx.restore();
-
-      // highlight
-      ctx.save();
-      ctx.translate(dx - s * 0.3, dy - s * 0.36);
+      ctx.translate(cx - S * scale * 0.3, cy - S * scale * 0.38);
       ctx.rotate(-0.5);
       ctx.beginPath();
-      ctx.ellipse(0, 0, s * 0.2, s * 0.1, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.ellipse(0, 0, S * scale * 0.2, S * scale * 0.1, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.fill();
       ctx.restore();
+      return { cx, cy, S: S * scale };
     };
+
+    const draw = (tm: number, advance: boolean, dt: number) => {
+      if (!W || !H || !spine.length) return;
+      ctx.clearRect(0, 0, W, H);
+      const speaking = speakingRef.current === true;
+      const pulse = pulseRef.current ?? 0;
+      if (advance) pulseRef.current = pulse * 0.94;
+
+      // sentence beats → ripples; gentle periodic rings while speaking
+      const token = rippleRef.current ?? 0;
+      if (advance && token !== lastRippleToken) {
+        lastRippleToken = token;
+        ripples.push({ start: tm });
+      }
+      if (advance && speaking && tm - lastPeriodicRipple > 1600) {
+        ripples.push({ start: tm });
+        lastPeriodicRipple = tm;
+      }
+
+      // droplet attraction toward the pointer (slow, watery)
+      const ptr = pointerRef.current;
+      let tx = 0, ty = 0;
+      if (advance && ptr && ptr.inside) {
+        const dx = ptr.x - dropHome.x;
+        const dy = ptr.y - dropHome.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const pull = Math.min(1, 320 / (d + 120));
+        tx = (dx / d) * 30 * pull;
+        ty = (dy / d) * 22 * pull;
+      }
+      attract.x += (tx - attract.x) * 0.045;
+      attract.y += (ty - attract.y) * 0.045;
+
+      // river glow underlay
+      if (spinePath && spineGlow) {
+        ctx.save();
+        ctx.lineWidth = H * 0.46;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = spineGlow;
+        ctx.stroke(spinePath);
+        ctx.restore();
+      }
+
+      // river particles (additive)
+      ctx.globalCompositeOperation = 'lighter';
+      for (const p of particles) {
+        if (advance) {
+          const boost = 1.75 - Math.min(1, Math.abs(p.t - DROP_T) / 0.5) * 0.95;
+          p.t += p.speed * (0.6 + p.depth * 0.55) * boost * dt;
+          if (p.t > 1) {
+            p.t -= 1;
+            const raw = Math.random() * 2 - 1;
+            p.lane = Math.sign(raw) * Math.pow(Math.abs(raw), 0.7);
+          }
+        }
+        const s = spineAt(p.t);
+        const wHalf = widthAt(p.t);
+        const wobble = Math.sin(tm * 0.0011 + p.wob + p.t * 9) * 3;
+        let px = s.x + s.nx * (p.lane * wHalf + wobble);
+        let py = s.y + s.ny * (p.lane * wHalf + wobble);
+        // the pointer bends the current around the cursor
+        if (advance && ptr && ptr.inside) {
+          const dx = px - ptr.x;
+          const dy = py - ptr.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 170 && d > 0.01) {
+            const f = 1 - d / 170;
+            px += (dx / d) * f * 26 - (dy / d) * f * 9;
+            py += (dy / d) * f * 26 + (dx / d) * f * 9;
+          }
+        }
+        const edgeFade = Math.min(1, Math.min(p.t, 1 - p.t) / 0.04);
+        const r = p.size * (1.5 + p.depth * 3.1);
+        ctx.globalAlpha = (0.16 + p.depth * 0.6) * Math.max(0, edgeFade);
+        ctx.drawImage(sprites[p.sprite], px - r, py - r, r * 2, r * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+
+      drawDroplet(tm, speaking, pulse);
+    };
+
+    resize();
+
+    if (reduced) {
+      draw(1400, false, 0);
+      const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { resize(); draw(1400, false, 0); }) : undefined;
+      ro?.observe(wrap);
+      return () => ro?.disconnect();
+    }
 
     let observer: ResizeObserver | undefined;
     let visibilityObserver: IntersectionObserver | undefined;
-    const parent = canvas.parentElement;
-
-    if (reduced) {
-      resize();
-      draw(1200, false);
-      return undefined;
-    }
-
-    resize();
-    seed();
-    if (parent && typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(() => resize());
-      observer.observe(parent);
+      observer.observe(wrap);
     }
     if (typeof IntersectionObserver !== 'undefined') {
-      visibilityObserver = new IntersectionObserver((entries) => { visible = entries[0]?.isIntersecting ?? true; }, { threshold: 0.05 });
+      visibilityObserver = new IntersectionObserver((entries) => { visible = entries[0]?.isIntersecting ?? true; }, { threshold: 0.04 });
       visibilityObserver.observe(canvas);
     }
     const tick = (tm: number) => {
       raf = requestAnimationFrame(tick);
-      if (visible) draw(tm, true);
+      const dt = lastTm ? Math.min(0.05, (tm - lastTm) / 1000) : 0.016;
+      lastTm = tm;
+      if (visible) draw(tm, true, dt);
     };
     raf = requestAnimationFrame(tick);
     return () => {
@@ -368,7 +536,7 @@ function useRiverCanvas(canvasRef: React.RefObject<HTMLCanvasElement | null>, sp
       observer?.disconnect();
       visibilityObserver?.disconnect();
     };
-  }, [canvasRef, speakingRef, pulseRef]);
+  }, [canvasRef, wrapRef, pointerRef, speakingRef, pulseRef, rippleRef]);
 }
 
 /* ─────────────────────────────── component ─────────────────────────────── */
@@ -381,22 +549,26 @@ export function WaterDropGuide({ currentLang }: { currentLang: SupportedLanguage
   const [status, setStatus] = useState<PlayStatus>('idle');
   const [chapterIdx, setChapterIdx] = useState(0);
   const [sentenceIdx, setSentenceIdx] = useState(0);
-  const [noVoice, setNoVoice] = useState(false);
+  const [engine, setEngine] = useState<EngineId | null>(null);
+  const [allFailed, setAllFailed] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const pointerRef = useRef({ x: 0, y: 0, inside: false });
   const speakingRef = useRef(false);
   const pulseRef = useRef(0);
+  const rippleRef = useRef(0);
   const stopRef = useRef<(() => void) | null>(null);
   const tokenRef = useRef(0);
   const voiceLangRef = useRef(voiceLang);
   voiceLangRef.current = voiceLang;
+  const enginePrefRef = useRef<EngineId[]>(['human', 'local', 'device']);
 
-  // The narration follows the site language until the visitor picks another for the droplet.
   useEffect(() => { setVoiceLang(currentLang); }, [currentLang]);
   useEffect(() => { speakingRef.current = status !== 'idle'; }, [status]);
   useEffect(() => () => { tokenRef.current += 1; stopRef.current?.(); }, []);
 
-  useRiverCanvas(canvasRef, speakingRef, pulseRef);
+  useRiverCanvas({ canvasRef, wrapRef, pointerRef, speakingRef, pulseRef, rippleRef });
 
   const scriptOf = useCallback((lang: SupportedLanguage, idx: number): { text: string; lang: SupportedLanguage } => {
     const own = CHAPTERS[idx]?.scripts[lang];
@@ -416,33 +588,32 @@ export function WaterDropGuide({ currentLang }: { currentLang: SupportedLanguage
     stopRef.current?.();
     stopRef.current = null;
     const token = tokenRef.current;
-    const lang = voiceLangRef.current;
-    const { text, lang: spokenLang } = scriptOf(lang, idx);
-    const sentences = toSentences(text);
+    try { unlockLocalAudio(); } catch { /* device voice still available */ }
+    const { text, lang: spokenLang } = scriptOf(voiceLangRef.current, idx);
     setChapterIdx(idx);
     setSentenceIdx(0);
-    setNoVoice(false);
+    setEngine(null);
+    setAllFailed(false);
     setStatus('starting');
-    let failed = false;
-    stopRef.current = readAloud(text, {
-      language: spokenLang,
-      onChunk: (chunk) => {
-        if (tokenRef.current !== token || failed) return;
-        setStatus('speaking');
-        pulseRef.current = 1;
-        const at = sentenceIndexForChunk(sentences, chunk);
-        if (at >= 0) setSentenceIdx(at);
-      },
-      onNoVoice: () => {
+    stopRef.current = speakCascade(text, spokenLang, enginePrefRef, {
+      onEngine: (e) => { if (tokenRef.current === token) setEngine(e); },
+      onSentence: (i) => {
         if (tokenRef.current !== token) return;
-        failed = true;
-        setNoVoice(true);
-        setStatus('idle');
+        setStatus('speaking');
+        setSentenceIdx(i);
+        pulseRef.current = 1;
+        rippleRef.current += 1;
       },
       onEnd: () => {
-        if (tokenRef.current !== token || failed) return;
+        if (tokenRef.current !== token) return;
         if (chainAll && idx < CHAPTERS.length - 1) playChapter(idx + 1, true);
         else { setStatus('idle'); stopRef.current = null; }
+      },
+      onFail: () => {
+        if (tokenRef.current !== token) return;
+        setAllFailed(true);
+        setStatus('idle');
+        stopRef.current = null;
       },
     });
   }, [scriptOf]);
@@ -451,6 +622,19 @@ export function WaterDropGuide({ currentLang }: { currentLang: SupportedLanguage
   const display = scriptOf(voiceLang, chapterIdx);
   const displaySentences = toSentences(display.text);
   const playing = status !== 'idle';
+  const engineLabel = engine === 'human'
+    ? t('الصوت البشري', 'Human voice')
+    : engine === 'local'
+      ? t('أصوات الموقع المحلية', 'Site local voices')
+      : engine === 'device'
+        ? t('أصوات جهازك', 'Your device voices')
+        : null;
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    pointerRef.current = { x: event.clientX - rect.left, y: event.clientY - rect.top, inside: true };
+  };
+  const onPointerLeave = () => { pointerRef.current = { ...pointerRef.current, inside: false }; };
 
   return (
     <section
@@ -458,132 +642,154 @@ export function WaterDropGuide({ currentLang }: { currentLang: SupportedLanguage
       tabIndex={-1}
       data-testid="water-drop-guide"
       aria-labelledby="home-voice-title"
-      className="scroll-mt-40 overflow-hidden rounded-3xl border border-sky-300/25 bg-gradient-to-b from-[#0a1c40] via-[#061228] to-[#040a1c] shadow-2xl outline-none"
+      className="scroll-mt-40 overflow-hidden rounded-[2rem] border border-sky-300/20 bg-[#020617] shadow-2xl outline-none"
     >
-      <div className="relative">
-        <canvas ref={canvasRef} className="h-52 w-full sm:h-64" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/45 to-transparent px-5 pb-10 pt-5 sm:px-7">
+      <div
+        ref={wrapRef}
+        className="relative h-[520px] touch-pan-y sm:h-[560px]"
+        onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
+      >
+        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_52%,rgba(2,6,23,0.55)_99%)]" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/55 via-black/25 to-transparent px-5 pb-16 pt-6 sm:px-8 sm:pt-8" aria-hidden="true" />
+
+        <div className="pointer-events-none absolute inset-x-0 top-0 px-5 pt-6 sm:px-8 sm:pt-8">
           <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-sky-300">
             <Droplets className="h-4 w-4" aria-hidden="true" />
             {t('شرح صوتي للزائر', 'Voice guide for visitors')}
           </p>
-          <h2 id="home-voice-title" className="mt-1.5 text-2xl font-extrabold text-white drop-shadow-lg sm:text-3xl">
-            {t('نقطة المية بتشرح لك الموقع', 'The water droplet explains the site')}
+          <h2 id="home-voice-title" className="mt-2 max-w-2xl text-balance text-3xl font-extrabold leading-tight text-white drop-shadow-xl sm:text-5xl">
+            {t('نقطة المية بتشرح لك الموقع بصوتها', 'The water droplet explains the site, out loud')}
           </h2>
-        </div>
-        {playing && (
-          <p className="absolute bottom-3 right-4 flex items-center gap-2 rounded-full bg-black/45 px-3 py-1.5 text-xs font-bold text-sky-200 backdrop-blur sm:right-5" aria-live="polite">
-            <AudioLines className="h-4 w-4 animate-pulse text-sky-300" aria-hidden="true" />
-            {status === 'starting' ? t('بنجهّز الصوت…', 'Preparing the voice…') : t('النقطة بتتكلم دلوقتي…', 'The droplet is speaking now…')}
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-sky-100/85 drop-shadow sm:text-base">
+            {t('نهر جزيئات بيصب في نقطة واحدة… دوس تشغيل واسمع الجولة بلغتك. مرّر الماوس على النهر وشوف التيار بيتحرك معاك.',
+              'A river of particles gathers into a single droplet… press play and hear the tour in your language. Move your pointer over the river and watch the current follow you.')}
           </p>
-        )}
+        </div>
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-40 flex justify-center px-4 sm:bottom-44" role="status">
+          {playing ? (
+            <p
+              dir={isRTL(display.lang) ? 'rtl' : 'ltr'}
+              className="max-w-3xl rounded-full bg-black/50 px-5 py-2.5 text-center text-base font-bold leading-relaxed text-white shadow-xl backdrop-blur-md sm:text-lg"
+            >
+              {status === 'starting' ? t('بنجهّز الصوت…', 'Preparing the voice…') : displaySentences[sentenceIdx] ?? displaySentences[0]}
+            </p>
+          ) : (
+            <p className="flex items-center gap-2 rounded-full bg-black/40 px-4 py-2 text-sm font-bold text-sky-100/90 backdrop-blur-md">
+              <Volume2 className="h-4 w-4 text-sky-300" aria-hidden="true" />
+              {t('دوس تشغيل واسمع النقطة وهي بتشرح', 'Press play and listen to the droplet explain')}
+            </p>
+          )}
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/25 to-transparent px-3 pb-3 pt-10 sm:px-4 sm:pb-4">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/12 bg-white/[0.07] p-2.5 shadow-2xl backdrop-blur-md">
+            {!playing ? (
+              <button
+                type="button"
+                onClick={() => playChapter(0, true)}
+                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-sky-500/40 transition hover:bg-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 cursor-pointer"
+              >
+                <Play className="h-4.5 w-4.5" aria-hidden="true" />
+                {t('شغّل الجولة كاملة', 'Play the full tour')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={stopCurrent}
+                className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-white/12 px-5 py-2.5 text-sm font-extrabold text-white ring-1 ring-white/25 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 cursor-pointer"
+              >
+                <Square className="h-4.5 w-4.5" aria-hidden="true" />
+                {t('إيقاف', 'Stop')}
+              </button>
+            )}
+
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5" role="group" aria-label={t('فصول الجولة', 'Tour chapters')}>
+              {CHAPTERS.map((chapter, idx) => {
+                const active = playing && idx === chapterIdx;
+                return (
+                  <button
+                    key={chapter.id}
+                    type="button"
+                    disabled={status === 'starting'}
+                    onClick={() => playChapter(idx, false)}
+                    aria-pressed={active}
+                    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 disabled:opacity-50 cursor-pointer ${
+                      active
+                        ? 'border-sky-200 bg-sky-400 text-[#04122e] shadow-lg shadow-sky-400/40'
+                        : 'border-white/15 bg-white/5 text-sky-50 hover:border-sky-300/60 hover:bg-white/12'
+                    }`}
+                  >
+                    {active ? <AudioLines className="h-4 w-4 animate-pulse" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {loc(voiceLang, chapter.title)}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-2.5 text-sm font-bold text-sky-50">
+              <Globe className="h-4 w-4 text-sky-300" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">{t('اللغة', 'Language')}</span>
+              <select
+                value={voiceLang}
+                onChange={(event) => {
+                  stopCurrent();
+                  setVoiceLang(event.target.value as SupportedLanguage);
+                  setChapterIdx(0);
+                  setSentenceIdx(0);
+                }}
+                aria-label={t('لغة الشرح', 'Narration language')}
+                className="min-h-9 max-w-36 rounded-lg border border-white/15 bg-[#071633] px-1.5 text-sm text-white outline-none focus:border-sky-300 cursor-pointer"
+              >
+                {SUPPORTED_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>{l.flag} {l.nativeName}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {(playing || engineLabel) && (
+            <p className="mt-2 flex items-center gap-1.5 px-1 text-[11px] font-bold text-sky-200/85" role="status">
+              <AudioLines className={`h-3.5 w-3.5 text-sky-300 ${playing ? 'animate-pulse' : ''}`} aria-hidden="true" />
+              {status === 'starting'
+                ? t('بنجهّز الصوت…', 'Preparing the voice…')
+                : status === 'speaking'
+                  ? t('النقطة بتتكلم دلوقتي', 'The droplet is speaking now')
+                  : t('خلصت الجولة', 'Tour finished')}
+              {engineLabel && <span className="text-sky-300/70">· {engineLabel}</span>}
+            </p>
+          )}
+        </div>
       </div>
 
-      <div className="space-y-5 p-5 sm:p-7">
-        <p className="max-w-3xl text-[15px] leading-relaxed text-sky-100/85">
-          {t('دوس تشغيل واسمع الجولة بصوت بشري بلغتك. والنص مكتوب تحت — اقرأ من غير صوت لو حابب، أو تابع بالعين مع النقطة وهي بتتكلم.',
-            'Press play and hear the tour in a human voice, in your language. The text is written below — read silently if you prefer, or follow along while the droplet speaks.')}
-        </p>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {!playing ? (
-            <button
-              type="button"
-              onClick={() => playChapter(0, true)}
-              className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-sky-500 px-6 py-3 text-base font-extrabold text-white shadow-lg shadow-sky-500/30 transition hover:bg-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 cursor-pointer"
-            >
-              <Play className="h-5 w-5" aria-hidden="true" />
-              {t('شغّل الجولة كاملة', 'Play the full tour')}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={stopCurrent}
-              className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-white/10 px-6 py-3 text-base font-extrabold text-white ring-1 ring-white/25 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 cursor-pointer"
-            >
-              <Square className="h-5 w-5" aria-hidden="true" />
-              {t('إيقاف', 'Stop')}
-            </button>
-          )}
-
-          <label className="flex min-h-12 items-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-3 text-sm font-bold text-sky-100">
-            <Globe className="h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
-            <span>{t('لغة الشرح', 'Narration language')}</span>
-            <select
-              value={voiceLang}
-              onChange={(event) => {
-                stopCurrent();
-                setVoiceLang(event.target.value as SupportedLanguage);
-                setChapterIdx(0);
-                setSentenceIdx(0);
-              }}
-              aria-label={t('لغة الشرح', 'Narration language')}
-              className="min-h-9 max-w-44 rounded-lg border border-white/15 bg-[#0a1c40] px-2 text-sm text-white outline-none focus:border-sky-300 cursor-pointer"
-            >
-              {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>{l.flag} {l.nativeName}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div>
-          <p className="text-xs font-black uppercase tracking-wider text-sky-300/80">{t('فصول الجولة', 'Tour chapters')}</p>
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t('فصول الجولة', 'Tour chapters')}>
-            {CHAPTERS.map((chapter, idx) => {
-              const active = playing && idx === chapterIdx;
-              const done = !playing && idx < chapterIdx;
-              return (
-                <button
-                  key={chapter.id}
-                  type="button"
-                  disabled={status === 'starting'}
-                  onClick={() => playChapter(idx, false)}
-                  aria-pressed={active}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 disabled:opacity-50 cursor-pointer ${
-                    active
-                      ? 'border-sky-300 bg-sky-500 text-white shadow-lg shadow-sky-500/40'
-                      : done
-                        ? 'border-white/10 bg-white/5 text-sky-200/70 hover:bg-white/10'
-                        : 'border-white/15 bg-white/5 text-sky-50 hover:border-sky-300/50 hover:bg-white/10'
-                  }`}
-                >
-                  {active ? <AudioLines className="h-4 w-4 animate-pulse" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
-                  {loc(voiceLang, chapter.title)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {noVoice && (
-          <p className="rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm leading-relaxed text-amber-100" role="status">
-            {t('الصوت البشري مشغول أو غير متاح دلوقتي — فالنص الكامل مكتوب تحت وتقدر تقرأه براحتك.',
-              'The human voice is busy or unavailable right now — the full text is written below for you to read at your ease.')}
+      <div className="border-t border-white/6 bg-[#020617] px-5 py-4 sm:px-7 sm:py-5">
+        {allFailed && (
+          <p className="mb-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm leading-relaxed text-amber-100" role="status">
+            {t('الصوت ما اشتغلش على الجهاز ده دلوقتي — النص الكامل للجولة مكتوب تحت وتقدر تقرأه براحتك.',
+              'Voice could not play on this device right now — the full tour text is written below for you to read at your ease.')}
           </p>
         )}
         {!hasOwnScript && (
-          <p className="text-xs leading-relaxed text-sky-200/70">
+          <p className="mb-2 text-xs leading-relaxed text-sky-200/70">
             {t('الجولة تُروى بالإنجليزية لهذه اللغة حالياً؛ لغة الواجهة نفسها تظل كما اخترتها.',
               'The tour is narrated in English for this language for now; the interface language stays as you chose it.')}
           </p>
         )}
-
-        <div className="rounded-2xl border border-white/10 bg-black/25 p-4 sm:p-5">
-          <p className="text-xs font-black uppercase tracking-wider text-sky-300/80" dir={isRTL(voiceLang) ? 'rtl' : 'ltr'}>
-            {loc(voiceLang, CHAPTERS[chapterIdx].title)}
-          </p>
-          <p className="mt-2 text-[15px] leading-loose text-sky-50/95" dir={isRTL(display.lang) ? 'rtl' : 'ltr'}>
-            {displaySentences.map((sentence, i) => (
-              <span
-                key={`${chapterIdx}-${i}`}
-                className={playing && i === sentenceIdx ? 'rounded bg-sky-400/25 px-0.5 text-white transition-colors' : undefined}
-              >
-                {sentence}{i < displaySentences.length - 1 ? ' ' : ''}
-              </span>
-            ))}
-          </p>
-        </div>
+        <p className="text-xs font-black uppercase tracking-wider text-sky-300/80" dir={isRTL(voiceLang) ? 'rtl' : 'ltr'}>
+          {loc(voiceLang, CHAPTERS[chapterIdx].title)}
+        </p>
+        <p className="mt-1.5 text-sm leading-loose text-sky-50/90" dir={isRTL(display.lang) ? 'rtl' : 'ltr'}>
+          {displaySentences.map((sentence, i) => (
+            <span
+              key={`${chapterIdx}-${i}`}
+              className={playing && i === sentenceIdx ? 'rounded bg-sky-400/25 px-0.5 text-white transition-colors' : undefined}
+            >
+              {sentence}{i < displaySentences.length - 1 ? ' ' : ''}
+            </span>
+          ))}
+        </p>
       </div>
     </section>
   );
