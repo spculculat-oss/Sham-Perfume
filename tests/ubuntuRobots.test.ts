@@ -53,6 +53,8 @@ test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus syste
     assert.match(ctl, new RegExp(`(?:^\\s*|\\|)${cmd}(?:\\||\\))`, 'm'), `sham-robots ${cmd}`);
   }
   assert.match(ctl, /"https:\/\/raw\.githubusercontent\.com\/\$\{REPO\}\/\$\{BRANCH\}\/scripts\/robots\/\$\{rel\}"/);
+  assert.match(ctl, /--retry-all-errors/, 'a brief raw-CDN 404 after a merge is retried');
+  assert.match(ctl, /gh api "repos\/\$\{REPO\}\/contents\/scripts\/robots\/\$\{rel\}\?ref=\$\{BRANCH\}" --raw/, 'falls back to the public API');
   assert.match(ctl, /read -r -s token_value/, 'the GitHub token is entered silently, never echoed');
   assert.match(ctl, /\^\[A-Za-z0-9_.-\]\{20,\}\$/, 'only a real token shape is accepted');
 });

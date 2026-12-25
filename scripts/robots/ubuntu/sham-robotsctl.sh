@@ -19,8 +19,14 @@ ROBOT_LIST='aistudio-bridge.yml platform-census.yml platform-state.yml product-p
 need_root() { [ "$(id -u)" -eq 0 ] || { echo 'شغّل الأمر ده بـ sudo (مثلاً: sudo sham-robots keys)'; exit 1; }; }
 
 fetch() {
-  local rel="$1" dst="$2"
-  curl -fsSL --retry 3 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/robots/${rel}" -o "$dst"
+  local rel="$1" dst="$2" url="https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/robots/${rel}"
+  if ! curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "$url" -o "$dst"; then
+    # GitHub's raw CDN can briefly return 404 just after a merge; the API serves the same public file.
+    if ! gh api "repos/${REPO}/contents/scripts/robots/${rel}?ref=${BRANCH}" --raw > "$dst" 2>/dev/null; then
+      echo "ما قدرناش نجيب ${url} — جرّب تاني بعد دقيقة وتأكد إن الإنترنت شغّال." >&2
+      return 1
+    fi
+  fi
 }
 
 help() {
