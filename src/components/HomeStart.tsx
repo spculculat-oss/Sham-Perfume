@@ -7,6 +7,7 @@ import { isRTL } from '../لغات/localizedContent';
 import { COSMETIC_PATH_LINKS, HOME_TOOL_GROUPS, MORE_TOOLS, PERFUME_PATH_LINKS, PERFUME_PATH_STEPS, type ToolLine } from '../data/homeTools';
 import { BeginnerPath } from './BeginnerPath';
 import { ToolRows } from './ToolRows';
+import { WaterDropGuide } from './WaterDropGuide';
 import perfumeImg from '../assets/images/path_perfume.webp';
 import cosmeticsImg from '../assets/images/path_cosmetics.webp';
 
@@ -63,6 +64,7 @@ export const HomeStart: React.FC<HomeStartProps> = ({ currentLang, formulation, 
   const t = (ar: string, en: string) => pickArEn(currentLang, ar, en);
   const Arrow = isRTL(currentLang) ? ArrowLeft : ArrowRight;
   const sections = [
+    { id: 'home-voice', label: t('اسمع الشرح بصوت النقطة', 'Listen: the droplet explains') },
     { id: 'home-start', label: t('ابدأ من هنا', 'Start here') },
     { id: 'home-tools', label: t('كل الأدوات', 'All tools') },
     { id: 'home-limits', label: t('قبل التصنيع', 'Before you make it') },
@@ -100,6 +102,8 @@ export const HomeStart: React.FC<HomeStartProps> = ({ currentLang, formulation, 
           ))}
         </nav>
       </section>
+
+      <WaterDropGuide currentLang={currentLang} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         {path('perfumes', t('مسار العطور', 'Perfume path'), t('من اختيار الروائح حتى حساب الكميات والتكلفة.', 'From choosing notes to working out amounts and cost.'),
