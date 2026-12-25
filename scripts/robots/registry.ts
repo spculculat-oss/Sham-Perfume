@@ -1,5 +1,6 @@
 /**
- * «سيرفر الروبوتات» — what every robot does on the robots' server (Render, 2026-11), step by step.
+ * «سيرفر الروبوتات» — what every robot does on the robots' server (the owner's Ubuntu machine; Render/HF as
+ * fallbacks, 2026-11/12), step by step.
  *
  * The owner moved the robots off GitHub Actions (docs/ROBOT_DISTRIBUTION.md): GitHub only builds, tests and deploys
  * the site. Each entry here is the server copy of one robot workflow in .github/workflows (kept there for a manual
@@ -12,8 +13,9 @@
  *   (the GitHub commitment «few, batched commits»). scripts/ci/publish.mjs only keeps the files in batch mode.
  * - No full test suite after each robot (the server is small); each robot keeps its own behaviour tests, and the
  *   whole suite still runs on GitHub before the daily snapshot is deployed (pages.yml).
- * - Steps marked `heavy` need more than the free server has (a local AI model, the photo cleaner, a phone browser,
- *   a full site build). They are skipped and say so, until the owner gives the server more room (ROBOTS_HEAVY=1).
+ * - Steps marked `heavy` need more than a small hosted server has (a local AI model, the photo cleaner, a phone
+ *   browser, a full site build). They are skipped and say so when ROBOTS_HEAVY=0; on Ubuntu ROBOTS_HEAVY=1 turns
+ *   them on (Chrome for the browser passes, RAM for the local teacher and the photo cleaner).
  * - A robot that asks another robot to run (the patrol, the meeting, the scout) puts it in the server's queue
  *   instead of starting a GitHub workflow.
  * - Secrets: each robot gets only the keys its workflow gave it — never the others.

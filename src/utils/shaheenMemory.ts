@@ -124,7 +124,9 @@ export function worthRemembering(question: string, answer: string): boolean {
 }
 
 /** Words that carry the meaning of a question (Arabic «ال» and common filler words dropped). */
-const STOP = new Set(['في', 'من', 'على', 'عن', 'الى', 'الي', 'او', 'و', 'يا', 'هو', 'هي', 'ده', 'دي', 'دا', 'ايه', 'اي', 'ما', 'ماذا', 'هل', 'كيف', 'ازاي', 'عايز', 'عاوز', 'اريد', 'ممكن', 'لو', 'مع', 'الله', 'the', 'a', 'an', 'of', 'to', 'for', 'and', 'or', 'is', 'are', 'what', 'how', 'can', 'i', 'me', 'my', 'in', 'on', 'with', 'please']);
+// Kept in the form words are compared in: normalising turns «على» into «علي», so a list written as typed never matched it
+// and «على مر العصور» was read as a question about «علي».
+const STOP = new Set(['في', 'من', 'على', 'عن', 'الى', 'الي', 'او', 'و', 'يا', 'هو', 'هي', 'ده', 'دي', 'دا', 'ايه', 'اي', 'ما', 'ماذا', 'هل', 'كيف', 'ازاي', 'عايز', 'عاوز', 'اريد', 'ممكن', 'لو', 'مع', 'الله', 'the', 'a', 'an', 'of', 'to', 'for', 'and', 'or', 'is', 'are', 'what', 'how', 'can', 'i', 'me', 'my', 'in', 'on', 'with', 'please'].map(normalizeQuestion));
 export function meaningWords(text: string): string[] {
   // Read-only for callers (they filter and map it, never push): the cache is shared, so no one may change it.
   return cached(worded, text, () => [...new Set(normalizeQuestion(text).replace(/[^\p{L}\p{N}%\s]/gu, ' ').split(/\s+/)

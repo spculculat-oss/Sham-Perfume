@@ -56,6 +56,41 @@ export function isLiveWebTalk(message: string, history: readonly { role: string;
   return history.filter((t) => t.role === 'user').slice(-2).some((t) => needsLiveWeb(t.text));
 }
 
+/** Normalize names before checking whether a live-search result is actually about the requested topic. */
+function relevanceText(text: string): string {
+  return text.normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').toLowerCase();
+}
+const hasChina = (text: string) => /(?:صين|الصين|صيني|الصيني|صينية|الصينية|بكين|beijing|china|chinese|prc)/iu.test(text);
+const hasTaiwan = (text: string) => /(?:تايوان|التايوان|تايواني|التايواني|التايوانيه|تايبيه|taiwan|taiwanese|taipei)/iu.test(text);
+const hasRussia = (text: string) => /(?:روسيا|روسي|موسكو|russia|russian|moscow)/iu.test(text);
+const hasUkraine = (text: string) => /(?:اوكرانيا|اوكراني|كييف|ukraine|ukrainian|kyiv)/iu.test(text);
+const hasIran = (text: string) => /(?:ايران|ايراني|طهران|iran|iranian|tehran)/iu.test(text);
+const hasUnitedStates = (text: string) => /(?:امريكا|اميركا|امريكي|الولايات المتحده|واشنطن|usa|u\.?s\.?|united states|american|washington)/iu.test(text);
+const hasIsrael = (text: string) => /(?:اسرائيل|اسرائيلي|تل ابيب|israel|israeli|tel aviv)/iu.test(text);
+const hasPalestine = (text: string) => /(?:فلسطين|فلسطيني|غزه|غزي|palestine|palestinian|gaza)/iu.test(text);
+
+/**
+ * Drop live results that share only a broad word such as «China» but omit the actual entities in a conflict query.
+ * This is intentionally strict for named country-pair questions: irrelevant headlines must never become evidence.
+ */
+export function isRelevantLiveResult(query: string, title: string, snippet = ''): boolean {
+  const q = relevanceText(query);
+  const text = relevanceText(`${title} ${snippet}`);
+  const asksAboutConflict = /حرب|صراع|نزاع|قتال|غزو|حصار|عسكري|مناورات|توتر|تصعيد|war|conflict|military|drill|exercise|tension|invasion|blockade|clash|attack|pla/i.test(q);
+  const conflictEvidence = /حرب|صراع|نزاع|قتال|غزو|حصار|عسكري|مناورات|جيش|قوات|صاروخ|بحري|جوي|دفاع|تهديد|توتر|تصعيد|اشتباك|هجوم|war|conflict|military|drill|exercise|tension|invasion|blockade|clash|attack|naval|air force|missile|defen[cs]e|pla/i.test(text);
+  const matchingPair = (left: (value: string) => boolean, right: (value: string) => boolean) =>
+    left(text) && right(text) && (!asksAboutConflict || conflictEvidence);
+  if (hasChina(q) && hasTaiwan(q)) return matchingPair(hasChina, hasTaiwan);
+  if (hasRussia(q) && hasUkraine(q)) return matchingPair(hasRussia, hasUkraine);
+  if (hasIran(q) && hasUnitedStates(q)) return matchingPair(hasIran, hasUnitedStates);
+  if (hasIsrael(q) && hasPalestine(q)) return matchingPair(hasIsrael, hasPalestine);
+  return true;
+}
+
+export function filterRelevantLiveResults<T extends { title: string; snippet?: string }>(query: string, results: readonly T[]): T[] {
+  return results.filter((result) => isRelevantLiveResult(query, result.title, result.snippet || ''));
+}
+
 /** The words that only say «news / today / go online», removed to see whether a topic is left. */
 const FILLER = new RegExp(`^(?:روح|ادخل|خش|ارجع|رجع|ارجعلي|رجعلي|دور|دوّر|ابحث|إبحث|شوف|اسأل|اسال|هات|هاتلي|هاتلى|جيب|فتش|قولي|قول|قوللي|ممكن|لو سمحت|من فضلك|عايز|عاوز|محتاج|اعرف|أعرف|ايه|إيه|هي|هو|عن|على|علي|في|فى|من|لل|ل|ال|و|حلل|حللي|حللى|حللها|حللهالي|لخص|لخصلي|تحليل|ملخص|أهم|اهم|كل|اكتر|بتاع|بتاعة|النهارده|النهاردة|انهارده|انهاردة|اليوم|دلوقتي|حاليا|الآن|الان|امبارح|أمس|اخبار|أخبار|الاخبار|الأخبار|خبر|اخر|آخر|نت|النت|انترنت|إنترنت|الانترنت|الإنترنت|ويب|جوجل|google|internet|web|online|news|today|latest|the|me|tell|what|is|are|about|please|search|check|analy[sz]e|summari[sz]e|headlines?|top|on|of|in|for|and|go|to|look|up|world|egypt|middle|east|العالم|مصر|العربي|عربي|المنطقة|حصل|يحصل|بيحصل|جرى|عامل|happened|happening|going)$`, 'iu');
 const isFiller = (token: string) => FILLER.test(token) || [/^[وف](?=[\p{L}]{3})/u, /^(?:لل|بال|ال|ل|ب)(?=[\p{L}]{2})/u, /^[وف](?:لل|بال|ال|ل|ب)?(?=[\p{L}]{2})/u].some((p) => FILLER.test(token.replace(p, '')));
@@ -86,6 +121,14 @@ export function liveWebQueries(message: string, lang: string, now: Date = new Da
     return lang === 'ar'
       ? [`أخبار حادث سيارة نقل محملة بالبنزين الطريق الدائري ${place} حريق تحقيقات آخر أسبوع`, `حادث ناقلة وقود ${place} الدائري اشتعال انفجار تغطية صحفية`, `fuel tanker crash fire ring road ${warraq ? 'Warraq' : 'Cairo'} Egypt latest news ${date}`]
       : [`fuel tanker crash fire ring road ${warraq ? 'Warraq' : 'Cairo'} Egypt latest news ${date}`, `gasoline truck accident Cairo Egypt recent news`];
+  }
+  const mentionsTaiwan = /تايوان|تايواني|تايبيه|taiwan|taipei/.test(intent);
+  const mentionsChina = /صين|الصيني|الصينية|بكين|china|chinese|beijing/.test(intent);
+  if (mentionsTaiwan && mentionsChina) {
+    const date = now.toISOString().slice(0, 10);
+    return lang === 'ar'
+      ? [`آخر أخبار التوتر العسكري بين الصين وتايوان اليوم ${day}`, `China Taiwan latest military tensions news ${date}`, `Taiwan Strait China PLA military activity latest ${date}`]
+      : [`China Taiwan latest military tensions news ${date}`, `Taiwan Strait China PLA military activity latest ${date}`];
   }
   const mentionsUkraine = /اوكرانيا|ukraine/.test(intent);
   const mentionsRussia = /روسيا|russia/.test(intent);

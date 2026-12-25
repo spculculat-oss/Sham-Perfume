@@ -5,6 +5,7 @@
  * scripts/shaheen-council/org-doc.mts writes them; tests/shaheenOrg.test.ts keeps the .md up to date.
  */
 import { OWNER } from '../../src/utils/ownerAuthority';
+import { criterionOf, rolesWithoutCriterion } from '../../src/utils/botCriteria';
 import { BOTS, DEPARTMENTS, LEGAL_DECISIONS, LINKS, SECRETARY, botOf, botsIn, orgMermaid, type BotId } from '../../src/utils/shaheenOrg';
 import type { BotStatus } from './precheck';
 
@@ -23,6 +24,7 @@ export function orgDoc(): string {
     '- **قبل الاجتماع بساعتين** (6:10 بتوقيت جرينتش = 8:10 الصبح بتوقيت القاهرة) كل أداة تعمل فحص شامل لنفسها: المشاكل، الإصلاح المقترح، وأفكار التطوير (`shaheen-precheck.yml`).',
     '- **الاجتماع اليومي** (8:15 بتوقيت جرينتش = 10:15 الصبح بتوقيت القاهرة، بعد تجديد باقة الذكاء الاصطناعي اليومية) يناقش نتيجة الفحص كجدول أعمال (`shaheen-council.yml`).',
     '- **أي روبوت جديد** لازم يتسجل هنا، وإلا الاختبارات تفشل (`tests/shaheenOrg.test.ts`).',
+    `- **معيار نجاح لكل دور من الـ ${BOTS.length} دور** (تقرير أو سجل تشغيل أو معيار قابل للقياس ومصدره) — مفيش دور بلا قياس (${rolesWithoutCriterion().length} ناقص).`,
     '- **كتيب الروبوتات** ([`SHAHEEN_HANDBOOK.md`](SHAHEEN_HANDBOOK.md)): سياسات الموقع وتوجهات المنصة وطرق التسعير والأدوات الإضافية — كل روبوت بيقراه، ونسخة مختصرة منه بتوصل لنموذج كل روبوت مع كل طلب.',
     '',
     '## الخريطة',
@@ -37,8 +39,11 @@ export function orgDoc(): string {
     '',
   ];
   for (const d of DEPARTMENTS) {
-    out.push(`## ${d.nameAr}`, '', `**الرئيس:** ${d.headAr} — ${d.missionAr}`, '', '| الأداة | المهمة | المواعيد | الروبوت | التقرير |', '|---|---|---|---|---|');
-    for (const b of botsIn(d.id)) out.push(`| ${b.nameAr} | ${b.dutiesAr} | ${every(b.everyHours)} | ${b.workflow ? `\`${b.workflow}\`` : '—'} | ${b.report ? `\`${b.report}\`` : '—'} |`);
+    out.push(`## ${d.nameAr}`, '', `**الرئيس:** ${d.headAr} — ${d.missionAr}`, '', '| الأداة | المهمة | المواعيد | الروبوت | التقرير | معيار النجاح ومصدره |', '|---|---|---|---|---|---|');
+    for (const b of botsIn(d.id)) {
+      const cr = criterionOf(b);
+      out.push(`| ${b.nameAr} | ${b.dutiesAr} | ${every(b.everyHours)} | ${b.workflow ? `\`${b.workflow}\`` : '—'} | ${b.report ? `\`${b.report}\`` : '—'} | ${cr.passAr} — المصدر: ${cr.sourceAr} |`);
+    }
     out.push('');
   }
   out.push('## قرارات المدير القانوني (ملزمة لشاهين وكل الأدوات)', '', ...LEGAL_DECISIONS.map((x) => `- **${x.id}** (${botOf(x.bot)!.nameAr}): ${x.textAr}`), '', 'الاجتماع اليومي مايقترحش تجاوز أي قرار منهم، والمدير القانوني بس هو اللي يرفعه.', '');

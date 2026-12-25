@@ -120,7 +120,7 @@ export const PortalLiveStageWindow: React.FC<PortalLiveStageWindowProps> = ({
                         isLit ? 'bg-amber-400/25 text-amber-300' : 'bg-[#1e1712] text-[#7c6f62]'
                       }`}
                     >
-                      {isLit ? 'LIVE' : 'SYNC'}
+                      {isLit ? 'ON' : '·'}
                     </span>
                   </div>
                 );
@@ -162,7 +162,7 @@ export const PortalLiveStageWindow: React.FC<PortalLiveStageWindowProps> = ({
                   #{paddedIndex}A · OK
                 </div>
                 <div className="rounded-lg border border-[#3a2e25] bg-[#120e0b] px-2 py-1 text-[10px] font-mono text-amber-300">
-                  #{paddedIndex}B · LIVE
+                  #{paddedIndex}B
                 </div>
               </div>
               <div className="w-12 h-12 rounded-2xl border border-amber-400/60 bg-gradient-to-b from-[#241910] to-[#120d09] flex items-center justify-center text-amber-300 shadow-[0_0_24px_rgba(245,158,11,0.28)]">

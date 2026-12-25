@@ -89,7 +89,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={() => setActiveTab('home')}
                   className="hover:text-amber-400 transition-colors cursor-pointer flex items-center gap-1.5 text-amber-200 font-semibold"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                   <span>{L('link_home')}</span>
                 </button>
               </li>
@@ -127,6 +127,24 @@ export const Footer: React.FC<FooterProps> = ({
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   <span>{L('link_ai')}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => setActiveTab('sources')}
+                  className="hover:text-amber-400 transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  <span>{pickArEn(currentLang, 'المصادر وحدود الأدوات', 'Sources and limits')}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => setActiveTab('more')}
+                  className="hover:text-amber-400 transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  <span>{pickArEn(currentLang, 'المزيد من الأقسام', 'More sections')}</span>
                 </button>
               </li>
               {/* «جديد من جوجل استوديو»: قسم التجميل من قائمة الأخبار السريعة. */}
@@ -193,7 +211,7 @@ export const Footer: React.FC<FooterProps> = ({
                   onClick={() => setActiveTab('maceration_simulator')}
                   className="hover:text-amber-400 transition-colors cursor-pointer flex items-center gap-1.5 text-amber-300 font-semibold"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                   <span>{L('link_maceration')}</span>
                   <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">{L('new_badge')}</span>
                 </button>
@@ -229,7 +247,7 @@ export const Footer: React.FC<FooterProps> = ({
                 </button>
               ))}
             </div>
-            <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-stone-500">
+            <div className="mt-3 flex flex-wrap gap-2 text-[10px] text-stone-400">
               <span className="font-semibold text-stone-400">{pickArEn(currentLang, 'شكاوى حكومية:', 'Gov complaints:')}</span>
               <a href="https://maroof.sa" target="_blank" rel="noreferrer" className="hover:text-amber-400 underline">🇸🇦 معروف</a>
               <a href="https://www.cpa.gov.eg" target="_blank" rel="noreferrer" className="hover:text-amber-400 underline">🇪🇬 حماية المستهلك</a>
@@ -238,23 +256,23 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
             <div className="mt-2 flex flex-wrap gap-2 text-[10px] items-center">
               <button onClick={() => window.dispatchEvent(new CustomEvent("open-cookie-settings"))} className="text-stone-400 hover:text-white underline cursor-pointer">🍪 {pickArEn(currentLang, 'إعدادات الكوكيز', 'Cookie Settings')}</button>
-              <span className="text-stone-600">·</span>
-              <a href={contactMailto('dpo', currentLang)} dir="ltr" className="text-stone-500 hover:text-amber-400 underline">{pickArEn(currentLang, 'حماية البيانات', 'Data protection')}: {contactEmail('dpo')}</a>
+              <span className="text-stone-400">·</span>
+              <a href={contactMailto('dpo', currentLang)} dir="ltr" className="text-stone-400 hover:text-amber-400 underline">{pickArEn(currentLang, 'حماية البيانات', 'Data protection')}: {contactEmail('dpo')}</a>
             </div>
           </div>
           <div className="md:col-span-4 bg-stone-900 rounded-xl border border-stone-800 p-3 space-y-1">
             <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">⚖️ {pickArEn(currentLang, 'معلومات قانونية', 'Legal Info')}</div>
             <div className="text-[11px] text-stone-400 leading-relaxed">
               {currentLang === 'ar'
-                ? `السجل التجاري: [يُعبأ] | الرقم الضريبي: [يُعبأ] | ${contactEmail('privacy')}`
-                : `CR: [fill] | VAT: [fill] | ${contactEmail('privacy')}`}
+                ? `الرقم الضريبي: لم يُضف بعد | ${contactEmail('privacy')}`
+                : `VAT number: not added yet | ${contactEmail('privacy')}`}
             </div>
-            <div className="text-[10px] text-stone-500">
+            <div className="text-[10px] text-stone-400">
               {currentLang === 'ar'
                 ? '🤖 ردود شاهين مولدة بالذكاء الاصطناعي — ليست نصيحة مهنية. العطور UN1266 قابل للاشتعال.'
                 : '🤖 Shaheen replies are AI-generated — not professional advice. Perfumes UN1266 flammable.'}
             </div>
-            <div className="text-[10px] text-stone-500">
+            <div className="text-[10px] text-stone-400">
               {pickArEn(currentLang, 'النص العربي هو المرجع الملزم عند التعارض.', 'Arabic is binding on conflict.')}
             </div>
             <div className="pt-2"><VisitorSuggestionBox currentLang={currentLang} /></div>
@@ -262,19 +280,16 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-400">
           <div>
             {fmt(L('copyright_tpl'), { y: new Date().getFullYear() })}
-            <div className="mt-1 text-[10px] text-stone-600">
+            <div className="mt-1 text-[10px] text-stone-400">
               {L('fx_credit')} <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" className="underline hover:text-stone-400">ExchangeRate-API</a>
             </div>
           </div>
           <div className="flex items-center gap-2 text-[10px]">
             {/* «جناح صاحب الموقع»: a quiet key — it only opens with the owner's secret code. */}
-            <a href="#owner" title={L('owner_entry')} aria-label={L('owner_entry')} className="px-2 py-1 rounded-full border border-stone-800 text-stone-600 hover:text-amber-400 hover:border-amber-700 transition-colors">🔑</a>
-            <span className="px-2 py-1 rounded-full bg-emerald-950 border border-emerald-800 text-emerald-300 font-mono">✓ GDPR/PDPL</span>
-            <span className="px-2 py-1 rounded-full bg-blue-950 border border-blue-800 text-blue-300 font-mono">✓ IFRA 51</span>
-            <span className="px-2 py-1 rounded-full bg-amber-950 border border-amber-800 text-amber-300 font-mono">✓ UN1266</span>
+            <a href="#owner" title={L('owner_entry')} aria-label={L('owner_entry')} className="px-2 py-1 rounded-full border border-stone-800 text-stone-400 hover:text-amber-400 hover:border-amber-700 transition-colors">🔑</a>
           </div>
         </div>
       </div>

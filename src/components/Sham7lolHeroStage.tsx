@@ -102,7 +102,7 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
   }, []);
 
   const chapters: Array<{ id: '01' | '02' | '03' | '04' | '05'; target: string; label: string }> = [
-    { id: '01', target: 'sham-act-chaos', label: pickArEn(currentLang, 'المسرح الحي', 'Live Stage') },
+    { id: '01', target: 'sham-act-chaos', label: pickArEn(currentLang, 'العرض', 'Stage') },
     { id: '02', target: 'sham-act-work', label: pickArEn(currentLang, 'الأبواب الكبرى', 'Core Gateways') },
     { id: '03', target: 'sham-act-stack', label: pickArEn(currentLang, 'العدّة والطبقات', 'Engine Stack') },
     { id: '04', target: 'sham-act-lab', label: pickArEn(currentLang, 'نوافذ المعمل', 'Lab Windows') },
@@ -316,12 +316,12 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
         <div className="relative z-20 my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-6 xl:pt-14">
           {/* Monumental Display Headline & Actions */}
           <div className="lg:col-span-7 space-y-5">
-            <h1 className="text-4xl sm:text-6xl lg:text-[68px] font-black tracking-tight text-[#f4ece2] leading-[1.12]">
+            <h2 className="text-4xl sm:text-6xl lg:text-[68px] font-black tracking-tight text-[#f4ece2] leading-[1.12]">
               <span className="block">{heroTitle}</span>
               <em className="mt-2 block not-italic text-[#ff5a1f] text-2xl sm:text-4xl lg:text-[42px] font-extrabold">
                 {heroSub}
               </em>
-            </h1>
+            </h2>
 
             <p className="max-w-2xl text-sm sm:text-base lg:text-[17px] leading-relaxed text-[#d9cfc3]">
               {heroP}
@@ -399,7 +399,7 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
                   {pickArEn(currentLang, 'سيستم شام للعطور', 'Sham Perfume OS')}
                 </b>
                 <small className="mt-0.5 block text-[11px] text-[#a39787]">
-                  {pickArEn(currentLang, 'بيستلم الخامات والصيغ · شغال ٢٤ ساعة', 'Ingests oils, ratios & rules · 24/7')}
+                  {pickArEn(currentLang, 'بيستلم الخامات والصيغ', 'Takes in oils and ratios')}
                 </small>
                 <div className="mt-2.5 flex flex-wrap gap-1">
                   {[
@@ -441,10 +441,10 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
             <div className="rounded-2xl border border-[#2a211b] bg-[#0f0b08]/95 p-3 space-y-2 shadow-inner">
               <div className="flex items-center justify-between border-b border-[#2a211b] pb-2 px-1">
                 <span className="text-xs font-extrabold text-[#f4ece2]">
-                  {pickArEn(currentLang, 'العمليات المرتّبة تلقائياً في المعمل', 'Live Structured Lab Operations')}
+                  {pickArEn(currentLang, 'مثال لعمليات مرتّبة في المعمل', 'Example of ordered lab steps')}
                 </span>
                 <span dir="ltr" className="rounded-full border border-[#ff5a1f]/50 px-2.5 py-0.5 font-mono text-[11px] text-[#ff5a1f]">
-                  {records.length} LIVE
+                  {pickArEn(currentLang, 'مثال', 'EXAMPLE')}
                 </span>
               </div>
               {records.map((rec) => (
@@ -478,7 +478,7 @@ export const Sham7lolHeroStage: React.FC<Sham7lolHeroStageProps> = ({
                 {String(portalCount).padStart(4, '0')}
               </b>
               <span className="mt-1 block text-[11px] text-[#a39787]">
-                {pickArEn(currentLang, 'نافذة تشغيل حية متصلة', 'Connected live studio windows')}
+                {pickArEn(currentLang, 'نافذة مترابطة', 'Connected windows')}
               </span>
             </div>
 
@@ -574,7 +574,7 @@ export const Sham7lolEngineStack: React.FC<Sham7lolEngineStackProps> = ({
       ),
       chips: [
         { label: pickArEn(currentLang, 'تحليل الذكاء', 'Formula Analysis'), tab: 'formula_intelligence' },
-        { label: pickArEn(currentLang, 'محرك التحسين', 'Optimizer'), tab: 'formula_optimize' },
+        { label: pickArEn(currentLang, 'محرك التحسين', 'Optimizer'), tab: 'formula_intelligence' },
         { label: pickArEn(currentLang, 'الخبير شاهين', 'Master AI'), tab: 'master_ai' },
       ],
       Icon: ShieldCheck,

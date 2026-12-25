@@ -4,12 +4,13 @@ import { CONTINUITY_INSTRUCTION, contextualMessage, contextualSearchText, isCont
 import { compareLegacyContext, createUnifiedConversationContext } from '../src/utils/unifiedConversationContext';
 import { NATURAL_TALK_INSTRUCTION, PRECISE_ANSWER_INSTRUCTION, needInstruction, polishReply } from '../src/utils/naturalTalk';
 import {
-  THINKING_CRAFT_INSTRUCTION, fixReply, isSocialCheckIn, profileQuestion, reviewReply, revisionRequest, thinkingHint,
+  DIALOGUE_QUALITY_INSTRUCTION, THINKING_CRAFT_INSTRUCTION, fixReply, isSocialCheckIn, needsRevision,
+  profileQuestion, reviewReply, revisionRequest, thinkingHint,
 } from '../src/utils/thinkingCraft';
 import { createResearchSpider } from '../src/utils/researchSpider';
 import { IMAGE_WEB_INSTRUCTION, chatWebAsks, isPictureTalk, stripWebAsks, webFindings } from '../src/utils/imageReading';
 import { replyLanguageFor } from '../src/utils/talkLanguage';
-import { GENERAL_WEB_ASK_INSTRUCTION, LIVE_CACHE_WINDOW_MS, LIVE_SEARCH_MS, LIVE_WEB_ASK_INSTRUCTION, dateLabel, isLiveWebTalk, liveSearchUnavailableReply, liveWebBlock, liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
+import { GENERAL_WEB_ASK_INSTRUCTION, LIVE_CACHE_WINDOW_MS, LIVE_SEARCH_MS, LIVE_WEB_ASK_INSTRUCTION, dateLabel, filterRelevantLiveResults, isLiveWebTalk, liveSearchUnavailableReply, liveWebBlock, liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
 import { isLocalContentTask, needsWebResearch } from '../src/utils/agentIntent';
 import { gateBrief, type GateAnswer } from '../src/utils/netGate';
 import { createNetGate, sharedNetGate } from './core/netGate';
@@ -408,8 +409,13 @@ async function gateSearch(gate: ChatWebGate, q: string, lang: string, ms: number
     const answer = await Promise.race([request, slow, ...(cancelled ? [cancelled] : [])]);
     // Today's news from an encyclopedia (Bahrain 2011) is no news: an honest «the search did not answer» instead.
     if (liveOnly && answer.via === 'encyclopedia') return { q };
-    for (const s of answer.sources) if (!sources.some((x) => x.url === s.url)) sources.push({ title: s.title, url: s.url });
-    return answer.answer || answer.sources.length ? { q, brief: gateBrief(answer, 2500), ...(answer.answer ? { answer: answer.answer.trim() } : {}) } : { q };
+    const relevantSources = liveOnly ? filterRelevantLiveResults(q, answer.sources) : answer.sources;
+    // A live answer is not grounded if none of its cited titles/snippets actually mention the requested entities.
+    if (liveOnly && !relevantSources.length) return { q };
+    for (const s of relevantSources) if (!sources.some((x) => x.url === s.url)) sources.push({ title: s.title, url: s.url });
+    const groundedAnswer = liveOnly && relevantSources.length !== answer.sources.length ? undefined : answer.answer;
+    const grounded = { ...answer, ...(groundedAnswer ? { answer: groundedAnswer } : { answer: undefined }), sources: relevantSources };
+    return groundedAnswer || relevantSources.length ? { q, brief: gateBrief(grounded, 2500), ...(groundedAnswer ? { answer: groundedAnswer.trim() } : {}) } : { q };
   } catch (error) {
     if (!signal.aborted) controller.abort(error);
     if (parentSignal?.aborted) throw parentSignal.reason || error;
@@ -499,6 +505,7 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
   const candidates = health ? health.order(wanted) : wanted;
   if (!candidates.length) throw new ChatError(503, 'PROVIDER_NOT_CONFIGURED', 'No API key configured for the requested provider');
   // Vercel functions stop at 60 s: keep the whole failover chain inside that.
+  const startedAt = Date.now();
   const total = AbortSignal.any([AbortSignal.timeout(options.totalTimeoutMs ?? 50000), ...(options.signal ? [options.signal] : [])]);
   // Questions about news get the real headlines Shaheen collected (every 12 h) instead of invented ones.
   // «علم البيع»: a buying conversation tells the engine how this visitor should be spoken to (his style, motive…).
@@ -525,6 +532,7 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
   }
   const instruction = systemInstruction(input.language, settings.instructions, style, input)
     + (questionShape ? `\n${questionShape}` : '') + PRECISE_ANSWER_INSTRUCTION
+    + `\n${DIALOGUE_QUALITY_INSTRUCTION}`
     + needInstruction(input.message, { answered: input.conversationHistory.some((turn) => turn.role === 'assistant') }) + (liveAsk ? live : researchBlock || await newsContext(input.message, input.language, env).catch(() => ''))
     + await supervisorGuidance('shaheen_chat', env).catch(() => '') + (shopping ? `\n${shoppingBrief(input.message, input.conversationHistory, input.language)}` : '');
   // «شاهين ابن الناس»: an upset, formal, older or foreign visitor is spoken to accordingly; a complaint is cleaned.
@@ -607,13 +615,15 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
         health?.ok(provider);
         const polished = complaint ? polishRelations(reply.trim()) : shopping ? polishSale(reply.trim()) : reply.trim();
         let finalText = fixReply(polished);
-        // Deep mode earns one bounded repair pass only when the deterministic checklist finds a real defect.
-        // Keep the prior exchange and any retrieved evidence in the rewrite context; never make a second search.
-        if (style === 'deep' && !input.voice && !total.aborted && !signal.aborted) {
+        // Machine-readable action blocks must survive unchanged; a rewrite could break a formula or tool payload.
+        const hasStructuredPayload = /```\s*sham-(?:formula|tool|media|image|video)\b/i.test(finalText);
+        // Deep mode earns one bounded repair pass only for a real defect. Keep prior turns and web evidence in context.
+        if (style === 'deep' && !input.voice && !hasStructuredPayload && !total.aborted && !signal.aborted) {
           const notes = reviewReply(input.message, finalText, profile);
           const revisionNotes = notes.filter((note) => note.severity === 'revise');
-          const reviewMs = Math.min(12_000, options.timeoutMs ?? 28_000);
-          if (revisionNotes.length && reviewMs > 0) {
+          const remainingBudgetMs = Math.max(0, 42_000 - (Date.now() - startedAt));
+          const reviewMs = Math.min(12_000, options.timeoutMs ?? 28_000, remainingBudgetMs);
+          if (needsRevision(notes) && revisionNotes.length && reviewMs > 0) {
             const reviewSignal = AbortSignal.any([total, AbortSignal.timeout(reviewMs)]);
             const reviewTurns = [
               ...answerTurns.slice(-10),
@@ -623,14 +633,14 @@ export async function executeChat(input: ChatRequest, options: ExecuteOptions = 
             try {
               const rewritten = await callEngine(provider, fullInstruction, reviewTurns, {
                 env, fetch: options.fetch, signal: reviewSignal, temperature: 0.35, model,
-                maxTokens: useLite ? Math.min(maxTokens, 1536) : maxTokens, maxChars: 32000,
+                maxTokens: useLite ? Math.min(maxTokens, 1536) : Math.min(maxTokens, 4096), maxChars: 32000,
               });
               if (typeof rewritten === 'string' && rewritten.trim()) {
                 const candidate = fixReply(polishReply(rewritten.trim()));
                 const remaining = reviewReply(input.message, candidate, profile).filter((note) => note.severity === 'revise').length;
                 if (remaining < revisionNotes.length) finalText = candidate;
               }
-            } catch { /* The first answer is still useful; an optional repair must never fail the turn. */ }
+            } catch { /* The first answer remains useful; an optional repair never fails the turn. */ }
           }
         }
         const citationCleaned = hideUnrequestedSources(finalText);

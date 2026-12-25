@@ -86,7 +86,7 @@ export async function connectPglite(dataDir?: string): Promise<Sql> {
   return wrap(db);
 }
 
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 
 export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS community_meta (key text PRIMARY KEY, value text NOT NULL)`,
@@ -116,6 +116,14 @@ export const SCHEMA: string[] = [
     created_at timestamptz NOT NULL DEFAULT now(),
     expires_at timestamptz NOT NULL
   )`,
+  /* v20 — bounded live-voice session bootstrap quota shared across serverless instances. */
+  `CREATE TABLE IF NOT EXISTS voice_session_limits (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS voice_session_limits_member_time ON voice_session_limits (user_id, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS voice_session_limits_time ON voice_session_limits (created_at)`,
   `CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id)`,
   /* v2 — account security (the Google/Apple/Meta study, see SHAM_AUTH.md): the e-mail-verified flag,
      per-account lockout counters, the encrypted TOTP secret, session devices (ip + last use), one-time

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LIVE_WEB_ASK_INSTRUCTION, isLiveWebTalk, liveWebBlock, liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
+import { LIVE_WEB_ASK_INSTRUCTION, filterRelevantLiveResults, isLiveWebTalk, isRelevantLiveResult, liveWebBlock, liveWebQueries, needsLiveWeb } from '../src/utils/liveWeb';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { createShaheenRouter, executeChat, publicChatResult, validateChatRequest } from '../server/shaheen';
@@ -34,6 +34,11 @@ test('the searches: today\'s top news when no topic is named, the topic (dated t
     'latest Russia Ukraine war news today 2026-11-16',
     'Russia Ukraine war latest developments today 2026-11-16',
   ]);
+  const chinaTaiwan = liveWebQueries('اخبار حرب الصين وتايوان', 'ar', TODAY);
+  assert.equal(chinaTaiwan.length, 3);
+  assert.match(chinaTaiwan[0]!, /التوتر العسكري بين الصين وتايوان/);
+  assert.match(chinaTaiwan[1]!, /China Taiwan/);
+  assert.match(chinaTaiwan[2]!, /Taiwan Strait China/);
   assert.deepEqual(liveWebQueries('ارجع للانترنت وهاتلي ملابسات الحادث كاملة', 'ar', TODAY), ['ملابسات الحادث كاملة (الاثنين، 16 نوفمبر 2026)']);
   assert.deepEqual(liveWebQueries('search the web for oud prices', 'en', TODAY), ['oud prices (Monday, November 16, 2026)']);
   assert.deepEqual(liveWebQueries('قولى يا حج اخر اخبار حرب امريكا وايران انهاردة اية', 'ar', TODAY), [
@@ -61,6 +66,21 @@ test('the searches: today\'s top news when no topic is named, the topic (dated t
   ]);
 });
 
+test('live conflict search rejects China-only headlines for a China–Taiwan question', () => {
+  const query = 'آخر أخبار التوتر العسكري بين الصين وتايوان اليوم';
+  const headlines = [
+    { title: 'هل حقًا انتهت العولمة؟', snippet: 'تحليل لاتجاهات العولمة في العالم.' },
+    { title: 'صفقات التسلح في ليبيا تفتح تنافسًا أمريكيًا صينيًا', snippet: 'تنافس أمريكي صيني على صفقات السلاح الليبية.' },
+    { title: 'انفلات سباق التسلح', snippet: 'تقرير عن سباق التسلح الدولي.' },
+    { title: 'واردات الصين من النفط السعودي تقفز', snippet: 'زيادة واردات النفط بين الصين والسعودية.' },
+    { title: 'China and Taiwan resume trade talks', snippet: 'Officials discussed a new commercial agreement.' },
+    { title: 'China steps up military drills around Taiwan', snippet: 'Taipei reports PLA naval and air activity near the Taiwan Strait.' },
+  ];
+  assert.equal(isRelevantLiveResult(query, headlines[0]!.title, headlines[0]!.snippet), false);
+  assert.equal(isRelevantLiveResult(query, headlines[1]!.title, headlines[1]!.snippet), false);
+  assert.deepEqual(filterRelevantLiveResults(query, headlines).map((item) => item.title), ['China steps up military drills around Taiwan']);
+});
+
 test('what the engine is told: today\'s date and the findings as material — or, when the search failed, to say so honestly', () => {
   const ok = liveWebBlock([{ q: 'أخبار', brief: 'البترول نزل لـ94 دولار.' }], TODAY, 'ar');
   assert.match(ok, /16 نوفمبر 2026/);
@@ -85,6 +105,27 @@ const env = { OPENAI_API_KEY: 'test', SHAM_LIVE_DATA: 'off' };
 const news: GateAnswer = { kind: 'search', answer: 'برنت نزل لحوالي 94 دولار للبرميل، وحاملة الطائرات روزفلت وصلت الشرق الأوسط.',
   sources: [{ title: 'rte.ie', url: 'https://www.rte.ie/news/business/oil', snippet: '' }, { title: 'aljazeera.com', url: 'https://www.aljazeera.com/', snippet: '' }], via: 'web', cached: false, at: 'now' };
 const ask = (message: string, conversationHistory: { role: 'user' | 'assistant'; text: string }[] = []) => validateChatRequest({ message, model: 'openai', language: 'ar', conversationHistory });
+const taiwanNews: GateAnswer = { kind: 'search', answer: 'تايوان ترصد مناورات عسكرية صينية قرب المضيق.',
+  sources: [{ title: 'China conducts military exercises near Taiwan Strait', url: 'https://news.example/china-taiwan', snippet: 'Taiwan reported Chinese naval and air exercises near the Taiwan Strait.' }], via: 'web', cached: false, at: 'now' };
+const offTopicChinaNews: GateAnswer = { kind: 'search', answer: 'نتائج عن العولمة وصفقات السلاح في ليبيا والنفط السعودي.',
+  sources: [{ title: 'صفقات التسلح في ليبيا تفتح تنافسًا أمريكيًا صينيًا', url: 'https://news.example/libya', snippet: 'تنافس صيني أمريكي على صفقات التسلح في ليبيا.' }], via: 'web', cached: false, at: 'now' };
+const ukraineNews: GateAnswer = { kind: 'search', answer: 'أحدث التقارير عن الحرب بين روسيا وأوكرانيا والتطورات الميدانية.',
+  sources: [{ title: 'Latest Russia Ukraine war updates', url: 'https://news.example/russia-ukraine', snippet: 'Russia and Ukraine reported new developments in the war.' }], via: 'web', cached: false, at: 'now' };
+
+test('China–Taiwan live chat rejects unrelated China headlines and retains only matching reporting', async () => {
+  const question = 'اخبار حرب الصين وتايوان';
+  const irrelevantEngine = engineScript(['البحث المباشر لم يرجع مصادر مرتبطة بالسؤال، لذلك لن أخمّن.']);
+  const noGroundedAnswer = await executeChat(ask(question), { env, fetch: irrelevantEngine.request, webGate: { fetch: async () => offTopicChinaNews }, now: () => TODAY });
+  const ungroundedPrompt = JSON.stringify(irrelevantEngine.bodies[0]);
+  assert.match(ungroundedPrompt, /مارجعش نتايج/);
+  assert.doesNotMatch(ungroundedPrompt, /صفقات التسلح|ليبيا|النفط السعودي/);
+  assert.equal(noGroundedAnswer.sources, undefined, 'irrelevant links are not cited');
+
+  const relevantEngine = engineScript(['تايوان رصدت مناورات صينية قرب المضيق، وفقاً للتقارير المرتبطة بالسؤال.']);
+  const groundedAnswer = await executeChat(ask(question), { env, fetch: relevantEngine.request, webGate: { fetch: async () => taiwanNews }, now: () => TODAY });
+  assert.match(JSON.stringify(relevantEngine.bodies[0]), /China conducts military exercises near Taiwan Strait/);
+  assert.deepEqual(groundedAnswer.sources?.map((source) => source.url), ['https://news.example/china-taiwan']);
+});
 
 test('«روح للنت وحللي الأخبار»: the gate is searched BEFORE the engine, which answers from today\'s findings, with the links', async () => {
   const asked: any[] = [];
@@ -106,7 +147,7 @@ test('«روح للنت وحللي الأخبار»: the gate is searched BEFORE
 
 test('the reported short Russia/Ukraine question takes the live-search path before Shaheen answers', async () => {
   const asked: any[] = [];
-  const webGate = { fetch: async (body: any) => { asked.push(body); return news; } };
+  const webGate = { fetch: async (body: any) => { asked.push(body); return ukraineNews; } };
   const engine = engineScript(['آخر أخبار الحرب: هذا رد تجريبي مبني على نتيجة البحث.']);
   const question = 'اخبار حرب روسيا واوكرانيا اية';
   const result = await executeChat(ask(question), { env, fetch: engine.request, webGate, now: () => TODAY });
@@ -115,7 +156,7 @@ test('the reported short Russia/Ukraine question takes the live-search path befo
   assert.equal(asked.length, 3, 'the slang question expands to Arabic and English searches for both countries');
   assert.equal(engine.bodies.length, 1);
   assert.match(JSON.stringify(engine.bodies[0]), /بوابة الإنترنت/);
-  assert.match(JSON.stringify(engine.bodies[0]), /94 دولار/);
+  assert.match(JSON.stringify(engine.bodies[0]), /Russia Ukraine war updates/);
   assert.match(result.reply, /المصادر:/);
   assert.ok(result.sources?.length);
 });
@@ -123,7 +164,7 @@ test('the reported short Russia/Ukraine question takes the live-search path befo
 test('a live fast-mode question uses the gate results instead of launching a second Gemini Google search', async () => {
   const asked: any[] = [];
   const bodies: Record<string, any>[] = [];
-  const webGate = { fetch: async (body: any) => { asked.push(body); return news; } };
+  const webGate = { fetch: async (body: any) => { asked.push(body); return ukraineNews; } };
   const fetch = (async (_url: string | URL, init?: RequestInit) => {
     bodies.push(JSON.parse(String(init?.body)));
     return Response.json({ candidates: [{ content: { parts: [{ text: 'أبرز التغطيات المتاحة عن الحرب.' }] } }] });
@@ -137,9 +178,9 @@ test('a live fast-mode question uses the gate results instead of launching a sec
   assert.equal(asked.length, 3, 'the Internet Gate runs the three targeted queries before Gemini answers');
   assert.equal(bodies.length, 1, 'Gemini answers once from the gate results');
   assert.equal(bodies[0].tools, undefined, 'do not spend the same live deadline on a second Google Search');
-  assert.match(JSON.stringify(bodies[0]), /94 دولار/);
+  assert.match(JSON.stringify(bodies[0]), /Russia Ukraine war updates/);
   assert.equal(answer.mode, 'fast');
-  assert.deepEqual(answer.sources?.map((source) => source.url), news.sources.map((source) => source.url));
+  assert.deepEqual(answer.sources?.map((source) => source.url), ukraineNews.sources.map((source) => source.url));
   assert.match(answer.reply, /المصادر:/);
 });
 
@@ -157,7 +198,7 @@ test('POST /api/chat searches the selected SearXNG instance and passes its resul
     if (url.hostname === 'searx.example') return Response.json({ results: [{
       title: 'SearXNG Russia Ukraine report',
       url: 'https://publisher.example/russia-ukraine',
-      content: 'Unique finding present only in this mocked SearXNG result.',
+      content: 'Unique finding present only in this mocked SearXNG result about the Russia-Ukraine war and battlefield developments.',
     }] });
     if (url.hostname === 'html.duckduckgo.com') return new Response('<html></html>', { headers: { 'content-type': 'text/html' } });
     if (url.hostname === 'news.google.com' || url.hostname === 'www.bing.com') {
@@ -246,7 +287,13 @@ test('the visitor sees the links of a live answer (other answers keep theirs hid
 test('with hosted AI explicitly off, the exact Russia/Ukraine question uses all targeted queries and returns cited gate results', async () => {
   const { AI_PLATFORMS_VAR } = await import('../server/core/selfReliance');
   const asked: any[] = [];
-  const webGate = { fetch: async (body: any) => { asked.push(body); return news; } };
+  const webGate = { fetch: async (body: any) => {
+    asked.push(body);
+    return { ...news, answer: 'Recent reporting describes continued fighting between Russia and Ukraine.', sources: [
+      { title: 'Russia and Ukraine exchange strikes as fighting continues', url: 'https://example.org/war-1', snippet: 'The war between Russia and Ukraine continued this week.' },
+      { title: 'Ukraine war developments as Russia advances', url: 'https://example.org/war-2', snippet: 'Military developments in the Russia-Ukraine conflict.' },
+    ] };
+  } };
   const app = express();
   app.use(express.json());
   app.use('/api', createShaheenRouter({

@@ -226,6 +226,18 @@ const ADDITIONAL_PAGE_PROMOS: PlatformPromo[] = [
     description: { ar: 'أنشئ مسودات للمستحضرات وراجع المكونات والتوافق المتاح.', en: 'Create cosmetic drafts and review ingredients and available compatibility checks.' },
     visual: 'materials',
   }),
+  makeTabPromo('more', 'more', {
+    tag: { ar: 'المزيد في شام', en: 'More in Sham' },
+    title: { ar: 'أقسام أخرى خارج التركيب والحساب', en: 'Other sections beyond formulation' },
+    description: { ar: 'المكتبة الإسلامية ومستودعات المطوّرين والأخبار وأدوات إضافية في صفحة واحدة.', en: 'The Islamic library, developer repositories, news and extra tools on one page.' },
+    visual: 'library',
+  }),
+  makeTabPromo('sources', 'sources', {
+    tag: { ar: 'المصادر وحدود الأدوات', en: 'Sources and limits' },
+    title: { ar: 'كيف تُحسب النتائج وما الذي تراجعه بنفسك', en: 'How results are calculated and what to check yourself' },
+    description: { ar: 'مصادر المعلومات وحدود كل أداة وقائمة مراجعة قبل التصنيع.', en: 'Where the information comes from, the limits of each tool, and a checklist before production.' },
+    visual: 'materials',
+  }),
   makeTabPromo('perfumes', 'perfumes', {
     tag: { ar: 'بوابة العطور', en: 'Perfume hub' },
     title: { ar: 'استكشف أدوات ومراجع صناعة العطور', en: 'Explore perfume-making tools and references' },

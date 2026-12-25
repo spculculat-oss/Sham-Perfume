@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import test from 'node:test';
+import { SECRET_NAMES } from '../scripts/robots/registry';
+import { robotsServerUrls, ROBOTS_SERVER_URLS } from '../src/utils/opsLive';
+import { selfUrl } from '../scripts/robots/runner';
+import { changeRule } from '../src/utils/ownerFiles';
+
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const exists = (p: string) => existsSync(new URL(`../${p}`, import.meta.url));
+
+test('Ubuntu: installer, systemd unit, control command and key template are in the repo', () => {
+  for (const p of ['scripts/robots/ubuntu/setup.sh', 'scripts/robots/ubuntu/sham-robots.service',
+    'scripts/robots/ubuntu/sham-robotsctl.sh', 'scripts/robots/ubuntu/env.example', 'docs/UBUNTU_ROBOTS.md']) {
+    assert.ok(exists(p), p);
+  }
+  for (const p of ['scripts/robots/ubuntu/setup.sh', 'scripts/robots/ubuntu/sham-robotsctl.sh']) {
+    assert.ok(statSync(new URL(`../${p}`, import.meta.url)).mode & 0o111, `${p} is executable`);
+    execFileSync('bash', ['-n', p], { cwd: new URL('..', import.meta.url), stdio: 'pipe' });
+  }
+  // Shaheen's proposals can never change how the robots' server runs.
+  for (const p of ['scripts/robots/ubuntu/setup.sh', 'scripts/robots/ubuntu/sham-robots.service',
+    'scripts/robots/ubuntu/sham-robotsctl.sh', 'scripts/robots/ubuntu/env.example']) {
+    assert.equal(changeRule(p).allowed, false, p);
+  }
+});
+
+test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus systemd', () => {
+  const setup = read('scripts/robots/ubuntu/setup.sh');
+  const docker = read('Dockerfile');
+  const pkgs = (t: string) => /apt-get install -y --no-install-recommends ([^\n]+)/.exec(t)?.[1].trim().replace(/\s*\\$/, '').trim();
+  assert.equal(pkgs(setup), pkgs(docker), 'the robots get the same apt packages on every host');
+  assert.match(setup, /packageManager\.split\("@"\)\[1\]/, 'Bun version still comes from package.json');
+  assert.match(setup, /npm install -g "bun@\$\{BUN_VERSION\}"/);
+  assert.match(setup, /useradd --system --home-dir "\$BASE" --create-home --shell \/bin\/bash "\$USER_NAME"/);
+  assert.match(setup, /\. '\$\{ENV_FILE\}'/, 'start.sh sources the owner\'s key file');
+  assert.match(setup, /exec bash '\$\{PREFIX\}\/boot\.sh'/);
+  assert.match(setup, /chmod 0640 "\$ENV_FILE"/, 'the key file is private');
+  assert.match(setup, /systemctl enable --now "\$UNIT"/);
+
+  const unit = read('scripts/robots/ubuntu/sham-robots.service');
+  assert.match(unit, /^User=sham-robots$/m);
+  assert.match(unit, /^ExecStart=\/opt\/sham-robots\/start\.sh$/m);
+  assert.match(unit, /^After=network-online\.target$/m);
+  assert.match(unit, /^Restart=on-failure$/m);
+  assert.match(unit, /^KillSignal=SIGTERM$/m);
+  assert.match(unit, /^TimeoutStopSec=40$/m);
+
+  const ctl = read('scripts/robots/ubuntu/sham-robotsctl.sh');
+  for (const cmd of ['status', 'logs', 'token', 'keys', 'start', 'stop', 'restart', 'update', 'on', 'off', 'health']) {
+    assert.match(ctl, new RegExp(`(?:^\\s*|\\|)${cmd}(?:\\||\\))`, 'm'), `sham-robots ${cmd}`);
+  }
+  assert.match(ctl, /"https:\/\/raw\.githubusercontent\.com\/\$\{REPO\}\/\$\{BRANCH\}\/scripts\/robots\/\$\{rel\}"/);
+  assert.match(ctl, /read -r -s token_value/, 'the GitHub token is entered silently, never echoed');
+  assert.match(ctl, /\^\[A-Za-z0-9_.-\]\{20,\}\$/, 'only a real token shape is accepted');
+});
+
+test('the Arabic guide offers the one-command token step first', () => {
+  const guide = read('docs/UBUNTU_ROBOTS.md');
+  assert.ok(guide.indexOf('sudo sham-robots token') < guide.indexOf('sudo sham-robots keys'));
+});
+
+test('Ubuntu: no keys in the repository; the key template lists every secret and the local settings', () => {
+  const env = read('scripts/robots/ubuntu/env.example');
+  for (const name of SECRET_NAMES) {
+    assert.match(env, new RegExp(`^${name}=''$`, 'm'), `${name} is present and empty`);
+  }
+  for (const line of ['PORT=\'10000\'', 'ROBOTS_BIND=\'127.0.0.1\'', 'ROBOTS_HEAVY=\'1\'',
+    'ROBOTS_KEEP_AWAKE=\'0\'', 'ROBOTS_WORK_DIR=', 'ROBOTS_STATE_DIR=', 'TEACHER_MODEL_CACHE=',
+    'ROBOTS_NODE_OPTIONS=', 'CHROME_PATH=\'\'', 'HOME=']) {
+    assert.ok(env.includes(line), line);
+  }
+  // Every secret in the template is empty — no copied key ever lands in Git.
+  for (const line of env.split('\n')) {
+    const m = /^([A-Z_]+)=(.*)$/.exec(line.trim());
+    if (m && SECRET_NAMES.includes(m[1])) assert.equal(m[2], "''", `${m[1]} must be empty`);
+  }
+});
+
+test('the local Ubuntu server binds to localhost while hosted copies keep 0.0.0.0', () => {
+  assert.match(read('scripts/robots/boot.sh'), /process\.env\.ROBOTS_BIND\|\|'0\.0\.0\.0'/);
+  const server = read('scripts/robots/server.mts');
+  assert.match(server, /const HOST = env\.ROBOTS_BIND\?\.trim\(\) \|\| '0\.0\.0\.0'/);
+  assert.match(server, /\}\)\.listen\(PORT, HOST,/);
+  assert.doesNotMatch(server, /سيرفر Render/);
+});
+
+test('the optional Ubuntu address reaches selfUrl and the ops map, without changing the fallbacks', () => {
+  assert.equal(selfUrl({ ROBOTS_PUBLIC_URL: 'https://robots.example.com/' }), 'https://robots.example.com');
+  assert.equal(selfUrl({ ROBOTS_PUBLIC_URL: 'http://127.0.0.1:10000' }), 'http://127.0.0.1:10000');
+  assert.equal(selfUrl({ RENDER_EXTERNAL_URL: 'https://sham-robots.onrender.com/' }), 'https://sham-robots.onrender.com');
+  assert.deepEqual([...robotsServerUrls()], [...ROBOTS_SERVER_URLS]);
+  assert.deepEqual([...robotsServerUrls(undefined)], ['https://sham3331-sham-robots.hf.space', 'https://sham-robots.onrender.com']);
+  assert.deepEqual([...robotsServerUrls('https://robots.example.com/')],
+    ['https://robots.example.com', 'https://sham3331-sham-robots.hf.space', 'https://sham-robots.onrender.com']);
+});
+
+test('the Arabic owner guide explains the Ubuntu install, keys and fallback', () => {
+  const guide = read('docs/UBUNTU_ROBOTS.md');
+  assert.match(guide, /scripts\/robots\/ubuntu\/setup\.sh/);
+  assert.match(guide, /sudo sham-robots keys/);
+  assert.match(guide, /\/etc\/sham-robots\/env/);
+  assert.match(guide, /ROBOTS_GITHUB_TOKEN/);
+  assert.match(guide, /sudo sham-robots off/);
+  assert.match(guide, /http:\/\/127\.0\.0\.1:10000/);
+  const dist = read('docs/ROBOT_DISTRIBUTION.md');
+  assert.match(dist, /UBUNTU_ROBOTS\.md/);
+  assert.match(dist, /Ubuntu machine is the primary home/);
+});

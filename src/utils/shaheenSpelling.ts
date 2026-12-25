@@ -45,6 +45,8 @@ const COMMON_WORDS = [
   // Everyday words the inspection of 2026-10-22 found «corrected» into a field term (فاضل → تفاضل، مسطحة → مساحة…).
   'فاضل', 'باقي', 'فضل', 'مسطح', 'مسطحه', 'كروي', 'كرويه', 'طائر', 'طاير', 'طيور', 'منطقي', 'منطقيه', 'سببيه', 'سبب', 'حجه', 'مغالطه',
   'استنتاج', 'استقراء', 'نتيجه', 'مقدمه', 'صحيح', 'صح', 'غلط', 'راي', 'برايي', 'دليل', 'اكلت', 'شربت', 'اشتريت', 'اديت', 'ضاع', 'اخترع',
+  // «أغلى عطر» is not «أعلى عطر», and words of rank and time are right as typed (2026-12-23).
+  'اغلي', 'ارخص', 'اشهر', 'اقدم', 'احدث', 'اكبر', 'اصغر', 'اهم', 'مشهور', 'مشهوره', 'مبيعا', 'عصور', 'زمن', 'زمان', 'عالم', 'دنيا', 'عطار',
   'اكتشف', 'بطريق', 'بطاريق', 'بطريقه', 'طريقه', 'يبقي', 'يبقى', 'اذن', 'حامل', 'الحامل', 'زرقا', 'زرقاء', 'طياره', 'مبلوله', 'مالح', 'اقنع', 'حد',
   'the', 'a', 'an', 'of', 'to', 'for', 'and', 'or', 'is', 'are', 'what', 'how', 'can', 'i', 'me', 'my', 'in', 'on', 'with', 'please', 'about',
   'tell', 'why', 'when', 'where', 'which', 'best', 'does', 'do', 'it', 'this', 'that', 'explain', 'make', 'smell', 'difference', 'between',
@@ -61,6 +63,8 @@ export interface SpellingFix { from: string; to: string; how: 'article' | 'split
 export interface Understanding { text: string; changed: boolean; keyboard: boolean; fixes: SpellingFix[] }
 
 const DIALECT_VERB = /^و?(بي|بت|بن|هي|هت|هن)\p{L}{2,}$/u;
+/** «اتصنع»، «اتعملت»: an Egyptian passive verb, not «اصنع» or «تصنع» mistyped. */
+export const PASSIVE_VERB = /^و?ات[^اويى\s]{3}(?:ت|وا)?$/u;
 const ARTICLE = /^(وال|بال|فال|كال|لل|ال)(?=\p{L}{2,})/u;
 /** The form words are compared in (same as meaningWords: no «ال», ة→ه, letter variants unified). */
 export const wordKey = (word: string) => normalizeQuestion(word).replace(/[^\p{L}\p{N}]/gu, '').replace(/^(وال|بال|فال|كال|لل|ال)(?=\p{L}{3,})/u, '').replace(/ة$/u, 'ه');
@@ -196,7 +200,7 @@ function fixWord(lex: Lexicon, raw: string): { text: string; how: SpellingFix['h
   const t = norm.replace(/(\p{L})\1{2,}/gu, '$1'); // «عطررر» → «عطر»
   const key = wordKey(t);
   // Egyptian verbs («بتروح», «هيعمل») are many and rarely perfume words: never «corrected».
-  if (DIALECT_VERB.test(key)) return undefined;
+  if (DIALECT_VERB.test(key) || PASSIVE_VERB.test(key)) return undefined;
   // Numbers, «What's», «e-mail»: left as typed. Latin words under 5 letters are too short to guess.
   if (key.length < 3 || /\d/.test(key) || /[^\p{L}]/u.test(norm) || (/^[a-z]+$/.test(key) && key.length < 5)) return undefined;
   if (known(lex, key)) return t !== norm ? { text: t, how: 'letters' } : undefined;

@@ -19,6 +19,7 @@ import bundledSciences from '../data/live/shaheen-sciences.json';
 import type { SchoolFile } from '../../scripts/shaheen-school/school';
 import { isSciencesFile, type SciencesFile } from '../../scripts/shaheen-school/sciences';
 import { BOTS, DEPARTMENTS, botOf, deptOf, type BotId, type DeptId } from '../utils/shaheenOrg';
+import { criterionOf } from '../utils/botCriteria';
 import { SHIFTS, shiftOfBot, type ShiftIndex } from '../../scripts/shaheen-patrol/shifts';
 import type { PrecheckFile } from '../../scripts/shaheen-council/precheck';
 import type { PatrolFile } from '../../scripts/shaheen-patrol/patrol';
@@ -213,6 +214,7 @@ export default function ShaheenOpsMapPanel() {
         </div>
         <p className="mt-1 text-sm text-stone-500">{T('شاهين فوق، وتحته الأقسام الخمسة وأدواتها. لون كل أداة = تقييمها من 100 من بيانات حقيقية (آخر تشغيل، التقرير، جودة الشغل، مراجعة الخبير). دوس على أي أداة تشوف تفاصيلها، أو اختار رحلة تشوف الشغل ماشي إزاي.')}</p>
         <p className="mt-1 text-sm text-stone-500">{TP('آخر بيانات: {when}', { when: when(latest) })}</p>
+        {!gh.robotServer && <p className="mt-1 text-sm text-stone-600">{T('الروبوتات الأساسية شغالة على أوبونتو المحلي (مفيش عنوان عام ليها) — الخريطة بتقرأ نتايج اللقطة اليومية اللي بتنزل على الموقع، ومش بتشوف شغلها لحظياً.')}</p>}
 
         <div className={`mt-3 flex flex-wrap items-center gap-2 rounded-xl border p-3 text-base font-bold ${linkOn ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
           <Link2 className="h-5 w-5 shrink-0" />
@@ -421,6 +423,7 @@ function Detail({ s, live, step, now, onPick }: { s: ToolScore; live: BotLive; s
         {live.run && <a className="inline-flex items-center gap-1 font-bold text-amber-800 hover:underline" href={live.run.url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" />{T('تابع التشغيل')}</a>}
       </div>
       {ar() && <p className="mt-2 text-sm text-stone-700"><b>{T('مهامه')}:</b> {b.dutiesAr}</p>}
+      {ar() && <p className="mt-1 rounded-lg bg-amber-50 p-2 text-sm text-amber-950"><b>{T('معيار النجاح')}:</b> {criterionOf(b).passAr} <span className="text-amber-800">({T('المصدر')}: {criterionOf(b).sourceAr})</span></p>}
       <div className="mt-2 flex flex-wrap gap-3 text-sm text-stone-600">
         <span>{TP('آخر تشغيل: {when}', { when: when(s.lastRunAt) })}{s.lastRunAt ? (s.lastRunOk ? ` ✅` : ` ❌`) : ''}</span>
         {s.reportAt && <span>{TP('آخر تقرير: {when}', { when: when(s.reportAt) })}</span>}
@@ -431,7 +434,7 @@ function Detail({ s, live, step, now, onPick }: { s: ToolScore; live: BotLive; s
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div>
           <b className="text-sm text-stone-700">{T('التقييم اتحسب إزاي')}</b>
-          {!s.parts.length ? <p className="mt-1 text-sm text-stone-500">{T('بدون بيانات — الأداة دي لسه ماشتغلتش أو مالهاش تقرير، فمش هنحط لها رقم من عندنا.')}</p> : (
+          {!s.parts.length ? <p className="mt-1 text-sm text-stone-500">{T('لسه مفيش قياس مسجّل — الدور ده بيشتغل عند الطلب أو مالوش تقرير بعد، ومعيار النجاح ومصدره مكتوبين فوق من غير رقم من عندنا.')}</p> : (
             <ul className="mt-1 space-y-1 text-sm">
               {s.parts.map((p) => (
                 <li key={p.key} className="rounded-lg border border-stone-100 px-2 py-1">

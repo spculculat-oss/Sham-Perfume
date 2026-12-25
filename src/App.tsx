@@ -7,9 +7,10 @@ import React, { useState, useEffect, Suspense, useCallback, useRef, lazy } from 
 import { Header } from './components/Header';
 import { ToastNotification } from './components/ToastNotification';
 import { Hero } from './components/Hero';
-import { HomeHub } from './components/HomeHub';
+import { HomeStart, PerfumePath } from './components/HomeStart';
+import { ToolNotice } from './components/ToolNotice';
+import { FORMULATION_TABS, isKnownTab } from './utils/siteTabs';
 import { VisitorLocalDashboard } from './components/VisitorLocalDashboard';
-import { SectionsGateway } from './components/SectionsGateway';
 import { WorldPerfumesLibrary, worldPerfumeStudyDisclaimer, worldPerfumeStudyTitle } from './components/WorldPerfumesLibrary';
 import { PerfumerAIChatbot } from './components/PerfumerAIChatbot';
 import { FloatingDockManager } from './components/FloatingDock';
@@ -148,6 +149,11 @@ const FormulaIntelligence = lazyWithReload(() => import('./components/FormulaInt
 const ShaheenWorkspace = lazyWithReload(() => import('./workspace/ShaheenWorkspace'));
 const EngineeringCalculator = lazyWithReload(() => import('./components/EngineeringCalculator'));
 const DeveloperLevel = lazyWithReload(() => import('./components/DeveloperLevel').then((m) => ({ default: m.DeveloperLevel })));
+// «المزيد» carries the older home showcase and its ~3 MB of card texts, so none of it is in the first download.
+const HomeHub = lazyWithReload(() => import('./components/HomeHub').then((m) => ({ default: m.HomeHub })));
+const SectionsGateway = lazyWithReload(() => import('./components/SectionsGateway').then((m) => ({ default: m.SectionsGateway })));
+const MorePage = lazyWithReload(() => import('./components/MorePage').then((m) => ({ default: m.MorePage })));
+const SourcesAndLimits = lazyWithReload(() => import('./components/SourcesAndLimits').then((m) => ({ default: m.SourcesAndLimits })));
 const SectionStageHeader = lazyWithReload(() => import('./components/SectionStageHeader').then((m) => ({ default: m.SectionStageHeader })));
 
 const LOCAL_STORAGE_KEY = SAVED_FORMULAS_STORAGE_KEY;
@@ -1279,9 +1285,33 @@ export default function App() {
     setProjects((previous) => mergeImportedProjects(previous, incoming));
   };
 
+  /** The beginner path hands its two numbers to the full calculator. */
+  const openBeginnerFormula = (next: FormulationState) => {
+    setFormulation(next);
+    navigateToTab('concentration');
+  };
+
   const inNews = activeTab === 'perfume_news';
-  const isHomeStage = activeTab === 'home' || activeTab === 'perfumes';
+  // The pages of the light home design: their own headings and colours, no command-stage header above them.
+  const isHomeStage = ['home', 'perfumes', 'more', 'sources'].includes(activeTab);
+  // These pages answer «what do I do here?» first; the clock sits under them, like on the news desk.
+  const isToolPage = FORMULATION_TABS.has(activeTab);
+  const clockBelow = inNews || isHomeStage || isToolPage;
   const clockDashboard = <VisitorLocalDashboard currentLang={currentLang} showHomeDetails={activeTab === 'home'} calculatorState={calculator} onOpenCalculator={openCalculator} onNavigate={navigateToTab} />;
+
+  const promoStrip = (
+    <div className="sham-7lol-canvas contents">
+      <TopPromoHub
+        currentLang={currentLang}
+        onViewStore={() => navigateToTab('store')}
+        onNavigateToTab={(tab) => navigateToTab(tab)}
+        onOpenEnvironmentModal={handleOpenEnvironmentModal}
+        onOpenPrivacyModal={handleOpenPrivacyModal}
+        showPlatformPromos={!isHomeStage}
+        startCollapsed={activeTab !== 'store'}
+      />
+    </div>
+  );
 
   return (
     <LanguageProvider initialLang={currentLang} onLanguageChange={handleSelectLanguage}>
@@ -1310,35 +1340,11 @@ export default function App() {
           onOpenProfilePage={() => currentUser && (getSessionToken() ? navigateToTab('community/me') : handleOpenProfilePage(currentUser))}
         />
 
-        {/* On the news route, put the shared clock below the desk so the first story is easy to reach. */}
-        {!inNews && clockDashboard}
+        {/* On the light home pages, the tool pages and the news route the shared clock sits below the page, so the first thing read is the page itself. */}
+        {!clockBelow && clockDashboard}
 
-        {/* Give the community, workspace, reading hall and news desk their own first screen. */}
-        {!(activeTab === 'community' || activeTab.startsWith('community/') || activeTab === 'workspace' || activeTab === 'islamic_library' || inNews) && (
-          <div className="sham-7lol-canvas contents">
-            <TopPromoHub
-              currentLang={currentLang}
-              onViewStore={() => navigateToTab('store')}
-              onNavigateToTab={(tab) => navigateToTab(tab)}
-              onOpenEnvironmentModal={handleOpenEnvironmentModal}
-              onOpenPrivacyModal={handleOpenPrivacyModal}
-              showPlatformPromos={activeTab !== 'home' && activeTab !== 'perfumes'}
-              startCollapsed={activeTab !== 'store'}
-            />
-          </div>
-        )}
-
-        {/* Hero Showcase (only shown when in concentration tab or home) */}
-        {activeTab === 'concentration' && (
-          <div className="sham-7lol-canvas contents">
-            <Hero
-              onQuickStart={(tab) => {
-                navigateToTab(tab);
-              }}
-              currentLang={currentLang}
-            />
-          </div>
-        )}
+        {/* Give the community, workspace, reading hall, news desk, tools and the light home pages their own first screen. */}
+        {!(activeTab === 'community' || activeTab.startsWith('community/') || activeTab === 'workspace' || activeTab === 'islamic_library' || inNews || isHomeStage || isToolPage) && promoStrip}
 
         {/* Main Container */}
         <main className={`${!isHomeStage && activeTab !== 'workspace' ? 'sham-7lol-canvas ' : ''}${activeTab === 'workspace' ? 'flex-1 min-h-72 flex flex-col max-w-[96rem] w-full mx-auto px-2 sm:px-4 py-2 sm:py-3' : inNews ? 'flex-1 max-w-7xl min-w-0 w-full mx-auto px-3 sm:px-7 pb-3 sm:pb-5' : isHomeStage ? 'flex-1 max-w-7xl w-full mx-auto px-3 sm:px-7 py-3 sm:py-6' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10'}`}>
@@ -1360,26 +1366,8 @@ export default function App() {
             />
           )}
 
-          {/* «شارك في المجتمع»: what the visitor made or asks in this section → a post, a discussion or a story. */}
-          {SHARE_SECTIONS[activeTab] && !inNews && (
-            <Suspense fallback={null}>
-            <CommunityShareBar
-              tab={activeTab}
-              lang={currentLang}
-              navigate={(tab) => navigateToTab(tab)}
-              fallback={FORMULA_SHARE_TABS.has(activeTab) ? () => formulaDraft(activeTab, {
-                title: formulaTitle === 'خلطة شام الفاخرة' && currentLang !== 'ar' ? '' : formulaTitle,
-                formulation, pyramidNotes, result: calculationResult,
-                macerationDays: activeTab === 'maceration_simulator' || activeTab === 'concentration' ? macerationDays : undefined,
-              }, currentLang) : activeTab === 'studio' && activeProject ? () => formulaDraft('studio', {
-                title: activeProject.name, formulation: activeProject.formula.formulation, pyramidNotes: activeProject.pyramid, notes: activeProject.description,
-              }, currentLang) : undefined}
-            />
-            </Suspense>
-          )}
-
           {/* Universal 7lol.online Section Command Stage Header */}
-          {activeTab !== 'home' && activeTab !== 'perfumes' && activeTab !== 'workspace' && activeTab !== 'concentration' && (
+          {!isHomeStage && activeTab !== 'workspace' && activeTab !== 'concentration' && (
             <Suspense fallback={null}>
               <SectionStageHeader
                 activeTab={activeTab}
@@ -1393,6 +1381,8 @@ export default function App() {
               />
             </Suspense>
           )}
+
+          {FORMULATION_TABS.has(activeTab) && <ToolNotice currentLang={currentLang} onOpenSources={() => navigateToTab('sources')} />}
 
           {activeTab === 'studio' && (
             <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-400" aria-label="loading" /></div>}>
@@ -1427,13 +1417,14 @@ export default function App() {
               <div className="max-w-3xl mx-auto mb-5 flex items-center gap-2 rounded-2xl border border-[#382428] bg-[#150f0d] p-2 shadow-md">
                 {([
                   ['hub', pickArEn(currentLang, 'مصنع مستحضرات التجميل', 'Cosmetics workbench')],
-                  ['studio', pickArEn(currentLang, 'استوديو التركيب المتقدم (جديد من جوجل استوديو)', 'Advanced formulation studio (new from Google AI Studio)')],
+                  ['studio', pickArEn(currentLang, 'استوديو التركيب المتقدم', 'Advanced formulation studio')],
                 ] as Array<['hub' | 'studio', string]>).map(([view, label]) => (
                   <button
                     key={view}
                     type="button"
+                    aria-pressed={cosmeticsView === view}
                     onClick={() => setCosmeticsView(view)}
-                    className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${cosmeticsView === view ? 'bg-gradient-to-r from-[#ff5a1f] to-[#e11d48] text-white shadow' : 'text-[#d6c9b8] hover:bg-[#221716] hover:text-white'}`}
+                    className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition min-h-11 cursor-pointer ${cosmeticsView === view ? 'bg-[#ff5a1f] text-[#0b0907]' : 'text-[#d6c9b8] hover:bg-[#221716] hover:text-white'}`}
                   >
                     {label}
                   </button>
@@ -1472,22 +1463,45 @@ export default function App() {
             </Suspense>
           )}
 
-          {(activeTab === 'home' || activeTab === 'perfumes') && (
-            <HomeHub
-              onNavigate={(tabId) => navigateToTab(tabId)}
-              currentLang={currentLang}
-              formulation={formulation}
-              pyramidNotes={pyramidNotes}
-              savedFormulas={savedFormulas}
-              currentEnvironment={currentEnvironment}
-              detailedAddress={detailedAddress}
-              currentUser={currentUser}
-              onOpenEnvironmentModal={handleOpenEnvironmentModal}
-              onOpenPrivacyModal={handleOpenPrivacyModal}
-              onOpenAuthModal={handleOpenAuthModal}
-              onOpenSpecModal={handleOpenSpecModal}
-              gatewaySlot={activeTab === 'home' ? <SectionsGateway currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)} /> : null}
-            />
+          {activeTab === 'home' && (
+            <HomeStart currentLang={currentLang} formulation={formulation} onOpenCalculator={openBeginnerFormula} onNavigate={(tabId) => navigateToTab(tabId)} />
+          )}
+          {activeTab === 'perfumes' && (
+            <PerfumePath currentLang={currentLang} formulation={formulation} onOpenCalculator={openBeginnerFormula} onNavigate={(tabId) => navigateToTab(tabId)} />
+          )}
+          {activeTab === 'more' && (
+            <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-400" aria-label="loading" /></div>}>
+              <MorePage currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)}>
+                <HomeHub
+                  onNavigate={(tabId) => navigateToTab(tabId)}
+                  currentLang={currentLang}
+                  formulation={formulation}
+                  pyramidNotes={pyramidNotes}
+                  savedFormulas={savedFormulas}
+                  currentEnvironment={currentEnvironment}
+                  detailedAddress={detailedAddress}
+                  currentUser={currentUser}
+                  onOpenEnvironmentModal={handleOpenEnvironmentModal}
+                  onOpenPrivacyModal={handleOpenPrivacyModal}
+                  onOpenAuthModal={handleOpenAuthModal}
+                  onOpenSpecModal={handleOpenSpecModal}
+                  gatewaySlot={<SectionsGateway currentLang={currentLang} onNavigate={(tabId) => navigateToTab(tabId)} />}
+                />
+              </MorePage>
+            </Suspense>
+          )}
+          {activeTab === 'sources' && (
+            <Suspense fallback={<div className="py-16 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-amber-400" aria-label="loading" /></div>}>
+              <SourcesAndLimits currentLang={currentLang} onOpenPrivacy={handleOpenPrivacyModal} />
+            </Suspense>
+          )}
+          {/* An old or mistyped link used to leave the page empty between the header and the footer. */}
+          {!isKnownTab(activeTab) && (
+            <section className="mx-auto max-w-xl py-16 text-center" role="alert">
+              <h1 className="text-2xl font-extrabold text-[#f4ece2]">{pickArEn(currentLang, 'الصفحة دي مش موجودة', 'This page does not exist')}</h1>
+              <p className="mt-3 text-base leading-relaxed text-[#d6c9b8]">{pickArEn(currentLang, 'ممكن يكون الرابط قديم أو مكتوب غلط. كل الأدوات موجودة في الرئيسية.', 'The link may be old or mistyped. Every tool is listed on the home page.')}</p>
+              <button type="button" onClick={() => navigateToTab('home')} className="mt-6 min-h-12 rounded-xl bg-[#ff5a1f] px-6 text-sm font-bold text-[#0b0907] hover:bg-[#ff7442] cursor-pointer">{pickArEn(currentLang, 'ارجع للرئيسية', 'Back to home')}</button>
+            </section>
           )}
 
 {activeTab === 'concentration' && (
@@ -1807,8 +1821,39 @@ export default function App() {
           />
           </Suspense>
         )}
+
+          {/* After the tool, once there is something to share. «شارك في المجتمع»: what the visitor made or asks in this section → a post, a discussion or a story. */}
+          {SHARE_SECTIONS[activeTab] && !inNews && (
+            <Suspense fallback={null}>
+            <div className="mt-8"><CommunityShareBar
+              tab={activeTab}
+              lang={currentLang}
+              navigate={(tab) => navigateToTab(tab)}
+              fallback={FORMULA_SHARE_TABS.has(activeTab) ? () => formulaDraft(activeTab, {
+                title: formulaTitle === 'خلطة شام الفاخرة' && currentLang !== 'ar' ? '' : formulaTitle,
+                formulation, pyramidNotes, result: calculationResult,
+                macerationDays: activeTab === 'maceration_simulator' || activeTab === 'concentration' ? macerationDays : undefined,
+              }, currentLang) : activeTab === 'studio' && activeProject ? () => formulaDraft('studio', {
+                title: activeProject.name, formulation: activeProject.formula.formulation, pyramidNotes: activeProject.pyramid, notes: activeProject.description,
+              }, currentLang) : undefined}
+            /></div>
+            </Suspense>
+          )}
       </main>
-        {inNews && clockDashboard}
+
+        {/* The banner follows the calculator: whoever opens the tool sees the tool first. */}
+        {activeTab === 'concentration' && (
+          <div className="sham-7lol-canvas contents">
+            <Hero
+              onQuickStart={(tab) => {
+                navigateToTab(tab);
+              }}
+              currentLang={currentLang}
+            />
+          </div>
+        )}
+        {clockBelow && clockDashboard}
+        {(activeTab === 'home' || isToolPage) && promoStrip}
         </div>
 
       {/* Floating Interactive Master Perfumer AI Chatbot with Transfer Bridge */}

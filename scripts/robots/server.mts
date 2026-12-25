@@ -1,5 +1,5 @@
 /**
- * «سيرفر الروبوتات» (a free Hugging Face Space, or Render) — runs every robot on its timetable, one at a time, on its own copy of the site.
+ * «سيرفر الروبوتات» (the owner's Ubuntu machine, a Hugging Face Space, or Render) — runs every robot on its timetable, one at a time, on its own copy of the site.
  *   node --import tsx scripts/robots/server.mts        (started by boot.sh inside the copy; see render.yaml)
  *
  * - Timetables: SCHEDULES (src/utils/opsLive.ts); the steps: scripts/robots/registry.ts.
@@ -8,7 +8,8 @@
  * - The site's code is refreshed from main after each snapshot; when the server's own code changed it restarts.
  * - A small read-only web page: / (Arabic summary), /health, /status (JSON for the admin's live map). No key, no
  *   personal data, no secrets — names of robots and times only.
- * Settings (the Space's «Variables and secrets», or Render → Environment): ROBOTS_GITHUB_TOKEN (the owner's token: push the snapshot, issues, pull
+ * Settings (/etc/sham-robots/env on Ubuntu, the Space's «Variables and secrets», or Render → Environment):
+ * ROBOTS_GITHUB_TOKEN (the owner's token: push the snapshot, issues, pull
  * requests), the robots' keys (same names as the GitHub secrets), ROBOTS_HEAVY=1 on a bigger server,
  * ROBOTS_RUN_NOW=<workflow,…> to run some once at start. Timetables always enqueue; every run still passes the owner's and State's gates.
  * The legacy ROBOTS_ENABLED environment variable is deliberately not a scheduler switch.
@@ -29,6 +30,8 @@ const TOKEN = env.ROBOTS_GITHUB_TOKEN?.trim() || undefined;
 const HEAVY = env.ROBOTS_HEAVY === '1';
 const SNAPSHOT_HOUR = Math.min(23, Math.max(0, Number(env.ROBOTS_SNAPSHOT_HOUR ?? 2) || 0));
 const PORT = Number(env.PORT || 10000);
+// A local Ubuntu box serves only 127.0.0.1 by default; hosted copies keep 0.0.0.0.
+const HOST = env.ROBOTS_BIND?.trim() || '0.0.0.0';
 const SELF = selfUrl(env);
 const TEMP = mkdtempSync(join(tmpdir(), 'robots-'));
 // Kept outside the copy of the site (a restart of the server inside the same machine keeps them).
@@ -139,7 +142,7 @@ async function runOne(item: typeof queue[number]) {
     saveRuns();
   };
   Object.assign(run, { status: 'in_progress', startedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-  if (robot.heavy && !HEAVY) return done('skipped', { noteAr: `مش بيشتغل على السيرفر المجاني: ${robot.heavy}` });
+  if (robot.heavy && !HEAVY) return done('skipped', { noteAr: `مش بيشتغل على السيرفر ده: ${robot.heavy}` });
   const { controls, stateOrders } = await syncOwnerFiles();
   const owner = gate(robot, controls, stateOrders);
   if (!owner.allowed) { say(`${item.workflow}: ${owner.why}`); return done('skipped', { noteAr: `${owner.why} — مش هيشتغل لحد ما ${owner.who} يرجعه` }); }
@@ -195,7 +198,7 @@ async function publishSnapshot(reason: string): Promise<boolean> {
   say(`Snapshot (${reason}): ${files.length} files from ${count} robot runs`);
   const day = new Date().toISOString().slice(0, 10);
   const ok = await new Promise<boolean>((resolve) => {
-    const child = spawn('node', ['scripts/ci/publish.mjs', `روبوتات شام (سيرفر Render): لقطة ${day} — ${count} تشغيل`, ...files], {
+    const child = spawn('node', ['scripts/ci/publish.mjs', `روبوتات شام: لقطة ${day} — ${count} تشغيل`, ...files], {
       cwd: ROOT, stdio: 'inherit',
       env: { ...env, SHAM_PUBLISH_MODE: '', GIT_AUTHOR_NAME: 'Sham robots server', GIT_AUTHOR_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com', GIT_COMMITTER_NAME: 'Sham robots server', GIT_COMMITTER_EMAIL: '41898282+github-actions[bot]@users.noreply.github.com', ...gitAuthEnv(TOKEN) },
     });
@@ -254,7 +257,7 @@ function page(): string {
   return `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>سيرفر روبوتات شام</title><style>body{font-family:system-ui,sans-serif;background:#0c0a09;color:#e7e5e4;margin:0;padding:16px}table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #292524;padding:6px}h1{color:#fbbf24;font-size:20px}</style>
 <h1>سيرفر روبوتات شام 🤖</h1>
-<p>شغال من ${esc(s.startedAt.slice(0, 16).replace('T', ' '))} (UTC) · ${SERVER_WORKFLOWS.length} روبوت على مواعيدهم · كل تشغيل يعدّي على مفاتيح المالك ودولة المنصة${HEAVY ? '' : ' · الخطوات التقيلة متسابة (سيرفر مجاني)'}</p>
+<p>شغال من ${esc(s.startedAt.slice(0, 16).replace('T', ' '))} (UTC) · ${SERVER_WORKFLOWS.length} روبوت على مواعيدهم · كل تشغيل يعدّي على مفاتيح المالك ودولة المنصة${HEAVY ? '' : ' · الخطوات التقيلة متسابة (ROBOTS_HEAVY=0)'}</p>
 <p>في الطابور: ${s.queue.length ? esc(s.queue.map((w) => robotOf(w)?.nameAr || w).join('، ')) : 'مفيش'} · نتايج مستنية اللقطة اليومية: ${s.snapshot.pending} · آخر لقطة: ${esc(s.snapshot.lastAt?.slice(0, 16).replace('T', ' ') || 'لسه')}${s.snapshot.error ? ` · ⚠️ ${esc(s.snapshot.error)}` : ''}</p>
 <table>${rows || '<tr><td>لسه مفيش تشغيل</td></tr>'}</table></html>`;
 }
@@ -265,12 +268,12 @@ createServer((req, res) => {
   if (path === '/status') { res.writeHead(200, { ...headers, 'Content-Type': 'application/json' }); res.end(JSON.stringify(status())); return; }
   if (path === '/') { res.writeHead(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' }); res.end(page()); return; }
   res.writeHead(404, headers); res.end();
-}).listen(PORT, '0.0.0.0', () => say(`Listening on ${PORT} · ${SERVER_WORKFLOWS.length} robots · heavy steps ${HEAVY ? 'on' : 'off'} · snapshot ${SNAPSHOT_HOUR}:30 UTC`));
+}).listen(PORT, HOST, () => say(`Listening on ${HOST}:${PORT} · ${SERVER_WORKFLOWS.length} robots · heavy steps ${HEAVY ? 'on' : 'off'} · snapshot ${SNAPSHOT_HOUR}:30 UTC`));
 
-// A free server sleeps with no visit (Render: 15 minutes, a Space: 48 hours): it visits itself (and the admin's map wakes it too).
+// A hosted free server sleeps with no visit (Render: 15 minutes, a Space: 48 hours): it visits itself (and the admin's map wakes it too).
 if (SELF && env.ROBOTS_KEEP_AWAKE !== '0') setInterval(() => { void fetch(`${SELF}/health`, { signal: AbortSignal.timeout(20_000) }).catch(() => undefined); }, 10 * 60_000).unref();
 
-// Render or the Space stops the server on a restart or a new deploy: the robot running now stops, the day's results are published.
+// The host stops the server on a restart or a new deploy: the robot running now stops, the day's results are published.
 async function stop(signal: string) {
   if (stopping) return;
   stopping = true;
