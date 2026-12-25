@@ -1,5 +1,6 @@
 import { shouldUseAutonomousAgent } from '../utils/agentIntent';
-import { needsLiveWeb } from '../utils/liveWeb';
+import { isContextFollowUp, type ConversationTurn } from '../utils/conversationContext';
+import { isLiveWebTalk, needsLiveWeb } from '../utils/liveWeb';
 
 export interface WorkspaceChatRoute {
   /** The regular workspace endpoint will search first, then stream the written answer. */
@@ -15,11 +16,15 @@ export interface WorkspaceChatRoute {
  */
 export function workspaceChatRoute(
   message: string,
-  { webEnabled = false, forceWeb = false }: { webEnabled?: boolean; forceWeb?: boolean } = {},
+  { webEnabled = false, forceWeb = false, history = [] }: { webEnabled?: boolean; forceWeb?: boolean; history?: readonly ConversationTurn[] } = {},
 ): WorkspaceChatRoute {
   const live = needsLiveWeb(message);
+  // Keep a context-bound live-news follow-up on the workspace route. The server can search it
+  // from the previous user topic even when this short phrase is not a standalone web query;
+  // sending it to the autonomous model lane would bypass that fallback when writing engines are off.
+  const contextualLiveFollowUp = isContextFollowUp(message, history) && isLiveWebTalk(message, history);
   const autonomousIntent = shouldUseAutonomousAgent(message);
-  const directSearch = webEnabled || forceWeb || live;
+  const directSearch = webEnabled || forceWeb || live || contextualLiveFollowUp;
   return {
     useWeb: directSearch || autonomousIntent,
     useAgent: autonomousIntent && !directSearch,

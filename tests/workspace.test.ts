@@ -261,6 +261,43 @@ test('workspace self-reliant mode re-searches a dictated news-analysis follow-up
   assert.equal(providerCalls, 0, 'the owner-disabled configuration never sends the follow-up to an external model');
 });
 
+test('workspace HTTP route: a dictated news-analysis follow-up keeps context, searches live, and answers without an external model', async () => {
+  const requests: Array<{ kind?: string; q?: string; live?: boolean }> = [];
+  const gate: WorkspaceWebGate = { async fetch(body) {
+    const request = body as { kind?: string; q?: string; live?: boolean };
+    requests.push(request);
+    return {
+      via: 'web' as const,
+      cached: false,
+      sources: [
+        { title: 'Russia-Ukraine war: Sweden announces a new aid package', url: 'https://news.example/aid', snippet: 'The package adds financial support for Ukraine.' },
+        { title: 'Russia-Ukraine war recruitment report', url: 'https://news.example/recruiting', snippet: 'Investigators describe job offers used to recruit people for the front.' },
+      ],
+    };
+  } };
+  let providerCalls = 0;
+  const fetcher = (async () => { providerCalls += 1; throw new Error('external writing providers are disabled'); }) as typeof fetch;
+  await withServer({ SHAM_AI_PLATFORMS: 'off', SHAM_LIVE_DATA: 'off' }, fetcher, async (base) => {
+    const response = await post(`${base}/ask`, { messages: [
+      { role: 'user', text: 'ايه آخر اخبار حرب روسيا واوكرانيا النهارده؟' },
+      { role: 'assistant', text: 'لقيت عناوين ونتائج من بوابة البحث.' },
+      { role: 'user', text: 'اديني تحليلك للايجار' },
+    ], language: 'ar' });
+    assert.equal(response.status, 200);
+    const result = await response.json() as { reply: string; sources: Array<{ url: string }> };
+    assert.match(result.reply, /تحليل أولي من نتائج البحث الحالية/);
+    assert.match(result.reply, /الدعم والمساعدات الخارجية/);
+    assert.match(result.reply, /التجنيد والآثار الإنسانية للحرب/);
+    assert.match(result.reply, /لا يصح استنتاج تقدّم ميداني/);
+    assert.deepEqual(result.sources.map((source) => source.url), ['https://news.example/aid', 'https://news.example/recruiting']);
+  }, gate);
+  const searches = requests.filter((request) => request.kind === 'search');
+  assert.ok(searches.length > 0, 'the HTTP route triggered the web gate');
+  assert.ok(searches.every((request) => request.live), 'the follow-up is re-searched as current news');
+  assert.ok(searches.some((request) => /روسيا|Russia/.test(request.q || '') && /اوكرانيا|Ukraine/.test(request.q || '')), JSON.stringify(searches));
+  assert.equal(providerCalls, 0, 'the owner-disabled configuration never sends the follow-up to an external model');
+});
+
 test('workspace routes: web references stay hidden unless the visitor asks for them', async () => {
   const calls: string[] = [];
   const fetcher = (async (url: string, init?: RequestInit) => {

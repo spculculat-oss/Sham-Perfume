@@ -40,9 +40,26 @@ test('explicit topic analysis uses the bounded research agent unless the visitor
   }, 'the explicit web toggle keeps the faster streaming search path');
 });
 
+test('contextual live-news analysis follow-ups stay on the workspace gateway route', () => {
+  const history = [
+    { role: 'user' as const, text: 'ايه آخر اخبار حرب روسيا واوكرانيا النهارده؟' },
+    { role: 'assistant' as const, text: 'ظهرت نتائج من بوابة البحث.' },
+  ];
+  for (const followUp of ['حلللي الخبر ده', 'اديني تحليلك للايجار']) {
+    assert.deepEqual(workspaceChatRoute(followUp, { history }), {
+      useWeb: true,
+      useAgent: false,
+    }, `${followUp} must use the context-aware workspace search path, not the autonomous model route`);
+  }
+  assert.deepEqual(workspaceChatRoute('عايز عطر للشتا', { history }), {
+    useWeb: false,
+    useAgent: false,
+  }, 'a new unrelated topic must not inherit the old news search');
+});
+
 test('the composer toggle is wired to the shared-search stream, not the autonomous agent request', () => {
   const source = readFileSync(new URL('../src/workspace/ChatPanel.tsx', import.meta.url), 'utf8');
-  assert.match(source, /workspaceChatRoute\(text, \{ webEnabled: web, forceWeb: opts\?\.forceWeb \}\)/);
+  assert.match(source, /workspaceChatRoute\(text, \{ webEnabled: web, forceWeb: opts\?\.forceWeb, history \}\)/);
   assert.match(source, /if \(route\.useAgent\)/);
   assert.match(source, /askStream\(\{ messages, language: replyLanguage, context: files, \.\.\.\(useWeb \? \{ search: true \} : \{\}\)/);
 });

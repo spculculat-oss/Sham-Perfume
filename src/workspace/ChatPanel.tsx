@@ -287,9 +287,9 @@ export function ChatPanel({
   voiceSendRef.current = (text) => send(text, true);
 
   const ask = async (text: string, opts?: { forceWeb?: boolean; baseItems?: ChatItem[] }) => {
-    const route = workspaceChatRoute(text, { webEnabled: web, forceWeb: opts?.forceWeb });
-    const useWeb = route.useWeb;
     const history = opts?.baseItems ?? items;
+    const route = workspaceChatRoute(text, { webEnabled: web, forceWeb: opts?.forceWeb, history });
+    const useWeb = route.useWeb;
     const files = opts?.baseItems ? [] : attachments;
     const next: ChatItem[] = [...history, { role: 'user', text, ...(files.length ? { files: files.map((f) => f.name) } : {}) }];
     setItems(next);
