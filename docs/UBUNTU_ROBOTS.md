@@ -17,7 +17,7 @@ Render و Hugging Face لسه موجودين كبديل احتياطي لو حب
 افتح Terminal على أوبونتو والصق السطر ده:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/spculculat-oss/Sham-Perfume/main/scripts/robots/ubuntu/setup.sh | sudo bash
+curl -fsSL -H "Accept: application/vnd.github.raw+json" https://api.github.com/repos/spculculat-oss/Sham-Perfume/contents/scripts/robots/ubuntu/setup.sh | sudo bash
 ```
 
 أو لو عندك نسخة المشروع على الجهاز:
@@ -31,7 +31,7 @@ sudo bash scripts/robots/ubuntu/setup.sh
 لو عايز فحوصات المتصفح (صفحات المنتجات والمناورة) تشتغل من أول مرة، حط `SHAM_INSTALL_CHROME=1` قبل الأمر:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/spculculat-oss/Sham-Perfume/main/scripts/robots/ubuntu/setup.sh | sudo SHAM_INSTALL_CHROME=1 bash
+curl -fsSL -H "Accept: application/vnd.github.raw+json" https://api.github.com/repos/spculculat-oss/Sham-Perfume/contents/scripts/robots/ubuntu/setup.sh | sudo SHAM_INSTALL_CHROME=1 bash
 ```
 
 ## ٢) حط مفاتيحك بنفسك
