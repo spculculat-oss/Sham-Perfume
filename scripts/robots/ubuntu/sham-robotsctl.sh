@@ -7,6 +7,9 @@ BRANCH='__BRANCH__'
 PREFIX='/opt/sham-robots'
 ENV_FILE='/etc/sham-robots/env'
 UNIT='sham-robots.service'
+# setup.sh chowns /etc/sham-robots/env to root:sham-robots; keep that group when rewriting it.
+SERVICE_GROUP="$(stat -c '%G' "$ENV_FILE" 2>/dev/null || true)"
+SERVICE_GROUP="${SERVICE_GROUP:-sham-robots}"
 PORT="$(sed -n "s/^PORT='\?\([0-9]*\)'\?.*/\1/p" "$ENV_FILE" 2>/dev/null | head -1)"
 PORT="${PORT:-10000}"
 BIND="$(sed -n "s/^ROBOTS_BIND='\?\([^']*\)'\?.*/\1/p" "$ENV_FILE" 2>/dev/null | head -1)"
@@ -111,7 +114,7 @@ case "${1:-help}" in
     else
       printf "ROBOTS_RUN_NOW='%s'\n" "$ROBOT_LIST" >> "$ENV_FILE"
     fi
-    chown "root:${USER_NAME}" "$ENV_FILE"
+chown "root:${SERVICE_GROUP}" "$ENV_FILE"
     chmod 0640 "$ENV_FILE"
     systemctl restart "$UNIT"
     ready=0
@@ -121,7 +124,7 @@ case "${1:-help}" in
     done
     # One-shot only: remove it so a later restart does not repeat the whole rotation.
     sed -i '/^ROBOTS_RUN_NOW=/d' "$ENV_FILE" 2>/dev/null || true
-    chown "root:${USER_NAME}" "$ENV_FILE" 2>/dev/null || true
+    chown "root:${SERVICE_GROUP}" "$ENV_FILE" 2>/dev/null || true
     chmod 0640 "$ENV_FILE" 2>/dev/null || true
     if [ "$ready" -eq 1 ]; then
       echo '✅ اتصفّت كل الروبوتات في الطابور: هتشتغل واحد ورا التاني بالتناوب، وكل واحد بيعدّي على مفاتيحك وأوامر دولة المنصة قبل ما يبدأ.'
