@@ -143,3 +143,35 @@ test('Ubuntu: activation and one-shot rotation of every robot, still under the o
   const guide = read('docs/UBUNTU_ROBOTS.md');
   assert.ok(guide.indexOf('sudo sham-robots activate') < guide.indexOf('sudo sham-robots rotate'));
 });
+
+test('Ubuntu: rotate keeps the pending one-shot list until the server is actually up', () => {
+  const ctl = read('scripts/robots/ubuntu/sham-robotsctl.sh');
+  const rotateBody = /\n  rotate\)\n([\s\S]*?)\n    ;;\n/.exec(ctl)?.[1];
+  assert.ok(rotateBody, 'rotate case can be extracted for a bash -u smoke test');
+  const listed = /^ROBOT_LIST='([^']+)'$/m.exec(ctl)?.[1] || SERVER_WORKFLOWS.join(' ');
+  const runRotate = (statusJson: string) => {
+    const envPath = `/tmp/sham-rotate-${process.pid}-${Math.random().toString(36).slice(2)}`;
+    const stubs = [
+      'set -euo pipefail',
+      'need_root() { :; }',
+      'systemctl() { :; }',
+      'chown() { :; }',
+      'sleep() { :; }',
+      `curl() { printf '%s' '${statusJson}'; }`,
+      `ENV_FILE='${envPath}'; UNIT='sham-robots.service'; URL='http://127.0.0.1:10000'; SERVICE_GROUP='sham-robots'`,
+      `ROBOT_LIST='${listed}'`,
+      rotateBody,
+      `if grep -q '^ROBOTS_RUN_NOW=' '${envPath}'; then echo PENDING; else echo CLEARED; fi`,
+      `rm -f '${envPath}'`,
+    ].join('\n');
+    return spawnSync('bash', ['-u', '-c', stubs], { encoding: 'utf8' });
+  };
+  const booting = runRotate('سيرفر الروبوتات بيتجهز…');
+  assert.equal(booting.status, 0, booting.stderr);
+  assert.match(booting.stdout, /PENDING/, 'a booting server keeps the one-shot list so it starts the rotation itself');
+  assert.match(booting.stdout, /اتسجّلت/, 'the owner is told the list is pending');
+  const ready = runRotate('{"ok":true}');
+  assert.equal(ready.status, 0, ready.stderr);
+  assert.match(ready.stdout, /CLEARED/, 'the one-shot list is removed once the server is ready');
+  assert.match(ready.stdout, /اتصفّت كل الروبوتات في الطابور/);
+});
