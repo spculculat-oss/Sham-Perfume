@@ -115,7 +115,7 @@ case "${1:-help}" in
     else
       printf "ROBOTS_RUN_NOW='%s'\n" "$ROBOT_LIST" >> "$ENV_FILE"
     fi
-chown "root:${SERVICE_GROUP}" "$ENV_FILE"
+    chown "root:${SERVICE_GROUP}" "$ENV_FILE"
     chmod 0640 "$ENV_FILE"
     systemctl restart "$UNIT"
     ready=0
