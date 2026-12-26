@@ -44,10 +44,13 @@ LOCAL_DIR=''
 if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ] && [ -f "$(dirname "${BASH_SOURCE[0]}")/../boot.sh" ]; then
   LOCAL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fi
-# GitHub raw CDN can briefly return 404 (or be blocked on a network); the public GitHub API serves the same file.
-gh_raw() {
+# GitHub raw CDN can briefly return 404 (or be blocked on a network); the public API serves the same file
+# without needing gh auth (the repo is public).
+fetch_remote() {
   local path="$1"
-  if gh api -H "Accept: application/vnd.github.raw+json" "repos/${REPO}/contents/${path}?ref=${BRANCH}"; then
+  if curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
+      -H "Accept: application/vnd.github.raw+json" \
+      "https://api.github.com/repos/${REPO}/contents/${path}?ref=${BRANCH}"; then
     return 0
   fi
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/${path}"
@@ -57,21 +60,21 @@ fetch() {
   if [ -n "$LOCAL_DIR" ] && [ -f "${LOCAL_DIR}/${rel}" ]; then
     cp "${LOCAL_DIR}/${rel}" "$dst"
   else
-    gh_raw "scripts/robots/ubuntu/${rel}" > "$dst"
+    fetch_remote "scripts/robots/ubuntu/${rel}" > "$dst"
   fi
 }
 fetch_boot() {
   if [ -n "$LOCAL_DIR" ] && [ -f "${LOCAL_DIR}/../boot.sh" ]; then
     cp "${LOCAL_DIR}/../boot.sh" "$1"
   else
-    gh_raw "scripts/robots/boot.sh" > "$1"
+    fetch_remote "scripts/robots/boot.sh" > "$1"
   fi
 }
 package_json() {
   if [ -n "$LOCAL_DIR" ] && [ -f "${LOCAL_DIR}/../../../package.json" ]; then
     cat "${LOCAL_DIR}/../../../package.json"
   else
-    gh_raw "package.json"
+    fetch_remote "package.json"
   fi
 }
 
