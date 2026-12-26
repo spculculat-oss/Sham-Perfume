@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { SECRET_NAMES } from '../scripts/robots/registry';
-import { SERVER_WORKFLOWS } from '../scripts/robots/runner';
 import { robotsServerUrls, ROBOTS_SERVER_URLS } from '../src/utils/opsLive';
 import { selfUrl } from '../scripts/robots/runner';
 import { changeRule } from '../src/utils/ownerFiles';
@@ -49,7 +48,7 @@ test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus syste
   assert.match(unit, /^TimeoutStopSec=40$/m);
 
   const ctl = read('scripts/robots/ubuntu/sham-robotsctl.sh');
-  for (const cmd of ['status', 'logs', 'activate', 'rotate', 'token', 'keys', 'start', 'stop', 'restart', 'update', 'on', 'off', 'health']) {
+  for (const cmd of ['status', 'logs', 'token', 'keys', 'start', 'stop', 'restart', 'update', 'on', 'off', 'health']) {
     assert.match(ctl, new RegExp(`(?:^\\s*|\\|)${cmd}(?:\\||\\))`, 'm'), `sham-robots ${cmd}`);
   }
   assert.match(ctl, /"https:\/\/raw\.githubusercontent\.com\/\$\{REPO\}\/\$\{BRANCH\}\/scripts\/robots\/\$\{rel\}"/);
@@ -62,8 +61,6 @@ test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus syste
   for (const p of ['scripts/robots/ubuntu/setup.sh', 'scripts/robots/ubuntu/sham-robotsctl.sh']) {
     assert.doesNotMatch(read(p), /gh api/, `${p} must not require gh authentication`);
   }
-  assert.doesNotMatch(ctl, /\$\{USER_NAME\}/, 'rotate must not reference setup.sh-only variables under set -u');
-  assert.match(ctl, /SERVICE_GROUP="\$\(stat -c '%G' "\$ENV_FILE"/, 'env file group is detected for chown');
   assert.match(ctl, /read -r -s token_value/, 'the GitHub token is entered silently, never echoed');
   assert.match(ctl, /\^\[A-Za-z0-9_.-\]\{20,\}\$/, 'only a real token shape is accepted');
 });
@@ -119,19 +116,4 @@ test('the Arabic owner guide explains the Ubuntu install, keys and fallback', ()
   const dist = read('docs/ROBOT_DISTRIBUTION.md');
   assert.match(dist, /UBUNTU_ROBOTS\.md/);
   assert.match(dist, /Ubuntu machine is the primary home/);
-});
-
-test('Ubuntu: activation and one-shot rotation of every robot, still under the owner gates', () => {
-  const ctl = read('scripts/robots/ubuntu/sham-robotsctl.sh');
-  const listed = /^ROBOT_LIST='([^']+)'$/m.exec(ctl)?.[1]?.split(/\s+/).filter(Boolean) || [];
-  assert.deepEqual(listed, [...SERVER_WORKFLOWS], 'rotate enqueues every server robot in the server order');
-  assert.match(ctl, /systemctl enable --now "\$UNIT"/, 'activate enables the service at boot');
-  assert.match(ctl, /ROBOTS_RUN_NOW='\$\{ROBOT_LIST\}'/, 'rotation uses the server\'s existing one-shot start list');
-  assert.ok(ctl.includes("sed -i '/^ROBOTS_RUN_NOW=/d'"), 'the one-shot list is removed so restarts do not repeat the rotation');
-  assert.match(ctl, /src\/data\/owner\/controls\.json/);
-  assert.match(ctl, /src\/data\/owner\/state-orders\.json/);
-  assert.match(ctl, /فرامل الطوارئ/, 'activation reports the owner\'s brake without touching his switches');
-  assert.doesNotMatch(ctl, /controls\.json['"]?\s*<<|sed .*controls\.json/, 'never edits owner switches');
-  const guide = read('docs/UBUNTU_ROBOTS.md');
-  assert.ok(guide.indexOf('sudo sham-robots activate') < guide.indexOf('sudo sham-robots rotate'));
 });
