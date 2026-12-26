@@ -117,21 +117,31 @@ case "${1:-help}" in
     fi
     chown "root:${SERVICE_GROUP}" "$ENV_FILE"
     chmod 0640 "$ENV_FILE"
-    systemctl restart "$UNIT"
+    # If the server is already up, restart so it reads the new one-shot list; if it is still booting,
+    # leave it alone — the booting server will read the list as soon as it starts.
     ready=0
     for _ in $(seq 1 60); do
       if curl -fsS --max-time 3 "${URL}/status" 2>/dev/null | grep -q '"ok":true'; then ready=1; break; fi
       sleep 2
     done
-    # One-shot only: remove it so a later restart does not repeat the whole rotation.
-    sed -i '/^ROBOTS_RUN_NOW=/d' "$ENV_FILE" 2>/dev/null || true
-    chown "root:${SERVICE_GROUP}" "$ENV_FILE" 2>/dev/null || true
-    chmod 0640 "$ENV_FILE" 2>/dev/null || true
     if [ "$ready" -eq 1 ]; then
+      systemctl restart "$UNIT"
+      ready=0
+      for _ in $(seq 1 60); do
+        if curl -fsS --max-time 3 "${URL}/status" 2>/dev/null | grep -q '"ok":true'; then ready=1; break; fi
+        sleep 2
+      done
+    fi
+    if [ "$ready" -eq 1 ]; then
+      # One-shot only: remove it so a later restart does not repeat the whole rotation.
+      sed -i '/^ROBOTS_RUN_NOW=/d' "$ENV_FILE" 2>/dev/null || true
+      chown "root:${SERVICE_GROUP}" "$ENV_FILE" 2>/dev/null || true
+      chmod 0640 "$ENV_FILE" 2>/dev/null || true
       echo '✅ اتصفّت كل الروبوتات في الطابور: هتشتغل واحد ورا التاني بالتناوب، وكل واحد بيعدّي على مفاتيحك وأوامر دولة المنصة قبل ما يبدأ.'
       echo 'شوف التقدم بـ: sham-robots logs   أو افتح صفحة الروبوتات على جهازك.'
     else
-      echo '⚠️ السيرفر لسه بيتجهز — شغّل «sudo sham-robots status» بعد دقيقتين، والدوران هيبدأ تلقائياً.'
+      # Keep the pending list so the booting server picks it up automatically on its first start.
+      echo '⚠️ السيرفر لسه بيتجهز — قائمة الروبوتات اتسجّلت وهتشتغل تلقائياً أول ما يبقى جاهز.'
     fi
     ;;
   health) curl -fsS "${URL}/health"; echo ;;
