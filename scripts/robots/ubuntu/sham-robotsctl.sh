@@ -20,9 +20,9 @@ need_root() { [ "$(id -u)" -eq 0 ] || { echo 'شغّل الأمر ده بـ sudo
 
 fetch() {
   local rel="$1" dst="$2" url="https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/robots/${rel}"
-  if ! curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "$url" -o "$dst"; then
-    # GitHub's raw CDN can briefly return 404 just after a merge; the API serves the same public file.
-    if ! gh api "repos/${REPO}/contents/scripts/robots/${rel}?ref=${BRANCH}" --raw > "$dst" 2>/dev/null; then
+  # api.github.com first: raw.githubusercontent.com sometimes returns a transient 404 right after a merge.
+  if ! gh api "repos/${REPO}/contents/scripts/robots/${rel}?ref=${BRANCH}" --raw > "$dst" 2>/dev/null; then
+    if ! curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "$url" -o "$dst"; then
       echo "ما قدرناش نجيب ${url} — جرّب تاني بعد دقيقة وتأكد إن الإنترنت شغّال." >&2
       return 1
     fi
@@ -87,8 +87,8 @@ case "${1:-help}" in
       echo '⚠️ مفتاح GitHub لسه متحطّش — شغّل: sudo sham-robots token'
     fi
     # Owner switches and the State's pauses stay under the owner's control: read them from main, never edit them here.
-    controls_json="$(curl -fsS --max-time 15 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/src/data/owner/controls.json" 2>/dev/null || true)"
-    orders_json="$(curl -fsS --max-time 15 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/src/data/owner/state-orders.json" 2>/dev/null || true)"
+    controls_json="$(gh api "repos/${REPO}/contents/src/data/owner/controls.json?ref=${BRANCH}" --raw 2>/dev/null || true)"
+    orders_json="$(gh api "repos/${REPO}/contents/src/data/owner/state-orders.json?ref=${BRANCH}" --raw 2>/dev/null || true)"
     if [ -n "$controls_json" ] && [ -n "$orders_json" ]; then
       CONTROLS="$controls_json" ORDERS="$orders_json" node -e '
         const c=JSON.parse(process.env.CONTROLS||"{}"), o=JSON.parse(process.env.ORDERS||"{}");
