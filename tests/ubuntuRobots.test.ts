@@ -59,6 +59,7 @@ test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus syste
   const installer = read('scripts/robots/ubuntu/setup.sh');
   assert.match(installer, /gh_raw\(\)/, 'the installer also falls back to the public API');
   assert.match(installer, /gh api "repos\/\$\{REPO\}\/contents\/\$\{path\}\?ref=\$\{BRANCH\}" --raw/);
+  assert.ok(installer.indexOf('gh api "repos/${REPO}/contents/${path}') < installer.indexOf('curl -fsSL --retry 5 --retry-all-errors'), 'the installer also tries the API first');
   assert.match(ctl, /read -r -s token_value/, 'the GitHub token is entered silently, never echoed');
   assert.match(ctl, /\^\[A-Za-z0-9_.-\]\{20,\}\$/, 'only a real token shape is accepted');
 });
