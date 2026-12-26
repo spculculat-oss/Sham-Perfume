@@ -62,6 +62,8 @@ test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus syste
   for (const p of ['scripts/robots/ubuntu/setup.sh', 'scripts/robots/ubuntu/sham-robotsctl.sh']) {
     assert.doesNotMatch(read(p), /gh api/, `${p} must not require gh authentication`);
   }
+  assert.doesNotMatch(ctl, /\$\{USER_NAME\}/, 'rotate must not reference setup.sh-only variables under set -u');
+  assert.match(ctl, /SERVICE_GROUP="\$\(stat -c '%G' "\$ENV_FILE"/, 'env file group is detected for chown');
   assert.match(ctl, /read -r -s token_value/, 'the GitHub token is entered silently, never echoed');
   assert.match(ctl, /\^\[A-Za-z0-9_.-\]\{20,\}\$/, 'only a real token shape is accepted');
 });
