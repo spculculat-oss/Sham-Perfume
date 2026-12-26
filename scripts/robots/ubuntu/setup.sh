@@ -44,26 +44,34 @@ LOCAL_DIR=''
 if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ] && [ -f "$(dirname "${BASH_SOURCE[0]}")/../boot.sh" ]; then
   LOCAL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fi
+# GitHub raw CDN can briefly return 404 (or be blocked on a network); the public GitHub API serves the same file.
+gh_raw() {
+  local path="$1"
+  if curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/${path}"; then
+    return 0
+  fi
+  gh api "repos/${REPO}/contents/${path}?ref=${BRANCH}" --raw
+}
 fetch() {
   local rel="$1" dst="$2"
   if [ -n "$LOCAL_DIR" ] && [ -f "${LOCAL_DIR}/${rel}" ]; then
     cp "${LOCAL_DIR}/${rel}" "$dst"
   else
-    curl -fsSL --retry 5 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/robots/ubuntu/${rel}" -o "$dst"
+    gh_raw "scripts/robots/ubuntu/${rel}" > "$dst"
   fi
 }
 fetch_boot() {
   if [ -n "$LOCAL_DIR" ] && [ -f "${LOCAL_DIR}/../boot.sh" ]; then
     cp "${LOCAL_DIR}/../boot.sh" "$1"
   else
-    curl -fsSL --retry 5 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/robots/boot.sh" -o "$1"
+    gh_raw "scripts/robots/boot.sh" > "$1"
   fi
 }
 package_json() {
   if [ -n "$LOCAL_DIR" ] && [ -f "${LOCAL_DIR}/../../../package.json" ]; then
     cat "${LOCAL_DIR}/../../../package.json"
   else
-    curl -fsSL --retry 5 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/package.json"
+    gh_raw "package.json"
   fi
 }
 

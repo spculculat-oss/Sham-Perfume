@@ -54,7 +54,11 @@ test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus syste
   }
   assert.match(ctl, /"https:\/\/raw\.githubusercontent\.com\/\$\{REPO\}\/\$\{BRANCH\}\/scripts\/robots\/\$\{rel\}"/);
   assert.match(ctl, /--retry-all-errors/, 'a brief raw-CDN 404 after a merge is retried');
-  assert.match(ctl, /gh api "repos\/\$\{REPO\}\/contents\/scripts\/robots\/\$\{rel\}\?ref=\$\{BRANCH\}" --raw/, 'falls back to the public API');
+  assert.match(ctl, /gh api "repos\/\$\{REPO\}\/contents\/scripts\/robots\/\$\{rel\}\?ref=\$\{BRANCH\}" --raw/, 'uses the public API');
+  assert.ok(ctl.indexOf('gh api "repos/${REPO}/contents/scripts/robots/${rel}') < ctl.indexOf('curl -fsSL --retry 5 --retry-all-errors'), 'api.github.com is tried first');
+  const installer = read('scripts/robots/ubuntu/setup.sh');
+  assert.match(installer, /gh_raw\(\)/, 'the installer also falls back to the public API');
+  assert.match(installer, /gh api "repos\/\$\{REPO\}\/contents\/\$\{path\}\?ref=\$\{BRANCH\}" --raw/);
   assert.match(ctl, /read -r -s token_value/, 'the GitHub token is entered silently, never echoed');
   assert.match(ctl, /\^\[A-Za-z0-9_.-\]\{20,\}\$/, 'only a real token shape is accepted');
 });
