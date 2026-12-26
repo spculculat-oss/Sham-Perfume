@@ -217,6 +217,8 @@ test('Hugging Face Space (no card): the same tools and start script as Render, a
   assert.match(setup, /chown -R node:node \/home\/node/);
   assert.match(read('scripts/robots/boot.sh'), /WORK="\$\{ROBOTS_WORK_DIR:-\/work\}"/);
   assert.match(read('scripts/robots/boot.sh'), /PORT="\$\{PORT:-10000\}"/);
+  assert.match(read('scripts/robots/boot.sh'), /\[boot\] installing dependencies/, 'boot logs its progress to the journal');
+  assert.match(read('scripts/robots/boot.sh'), /\[boot\] starting scripts\/robots\/server\.mts/);
   // Shaheen's proposals can never change them.
   for (const p of ['scripts/robots/huggingface/Dockerfile', 'scripts/robots/space-setup.sh']) assert.equal(changeRule(p).allowed, false, p);
   // The docs give the owner the very lines of the file.
