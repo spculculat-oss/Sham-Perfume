@@ -1,16 +1,16 @@
 {
  "version": 1,
- "updatedAt": "2026-11-18T14:52:48.779Z",
+ "updatedAt": "2026-12-26T10:19:41.756Z",
  "reliance": {
   "score": 100,
-  "covered": 1388,
-  "total": 1388,
-  "fromMemory": 1388,
+  "covered": 1390,
+  "total": 1390,
+  "fromMemory": 1390,
   "fromLibrary": 0,
   "byLang": {
    "ar": {
-    "covered": 1367,
-    "total": 1367
+    "covered": 1369,
+    "total": 1369
    },
    "en": {
     "covered": 21,
@@ -21,6 +21,12 @@
  "studiedTotal": 142,
  "selfTaughtTotal": 1122,
  "history": [
+  {
+   "at": "2026-12-26T10:19:41.756Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
   {
    "at": "2026-11-18T14:52:48.779Z",
    "score": 100,
@@ -374,12 +380,6 @@
    "score": 100,
    "studied": 0,
    "mode": "self"
-  },
-  {
-   "at": "2026-11-03T15:29:34.813Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
   }
  ],
  "lastStudied": [
@@ -512,10 +512,10 @@
  },
  "localTaughtTotal": 85,
  "spelling": {
-  "at": "2026-11-18T14:52:48.779Z",
+  "at": "2026-12-26T10:19:41.756Z",
   "tried": 745,
-  "understood": 705,
-  "score": 95,
+  "understood": 698,
+  "score": 94,
   "misses": [
    "طبييه → طبيه (طبيعيه)",
    "اخطه → احطه (اخلطه)",
@@ -528,7 +528,7 @@
   }
  },
  "practice": {
-  "at": "2026-11-18T14:52:48.779Z",
+  "at": "2026-12-26T10:19:41.756Z",
   "total": 20,
   "passed": 20,
   "taught": 4,
@@ -651,7 +651,7 @@
     "id": "check-curriculum",
     "titleAr": "فحص: المنهج مكتمل بلا تكرار",
     "ok": true,
-    "detail": "فُحص فعلاً: 1076 زوج سؤال وجواب، وكل المعرفات فريدة"
+    "detail": "فُحص فعلاً: 1078 زوج سؤال وجواب، وكل المعرفات فريدة"
    }
   ]
  },
@@ -712,8 +712,8 @@
    "score": 100
   },
   "ai_tools": {
-   "covered": 44,
-   "total": 44,
+   "covered": 46,
+   "total": 46,
    "score": 100
   },
   "ai_projects": {
@@ -878,8 +878,16 @@
   }
  },
  "tools": {
-  "at": "2026-11-18T14:52:48.779Z",
+  "at": "2026-12-26T10:19:41.756Z",
   "items": [
+   {
+    "id": "calculator_tutor",
+    "field": "تعليم الرياضيات",
+    "covered": 2,
+    "total": 2,
+    "score": 100,
+    "focus": "مجاله مكتمل — يُراجع بالتقرير القادم"
+   },
    {
     "id": "finance_agent",
     "field": "المحاسبة",
@@ -1059,26 +1067,26 @@
   ]
  },
  "blocks": {
-  "at": "2026-11-18T14:52:48.779Z",
+  "at": "2026-12-26T10:19:41.756Z",
   "programs": 4,
   "scheduled": 4,
   "errors": 0,
   "nextRuns": [
    {
     "id": "school-day",
-    "next": "2026-11-18T20:52:48.779Z"
+    "next": "2026-12-26T16:19:41.756Z"
    },
    {
     "id": "site-care",
-    "next": "2026-11-19T08:00:00.000Z"
+    "next": "2026-12-27T08:00:00.000Z"
    },
    {
     "id": "tool-dev",
-    "next": "2026-11-23T09:00:00.000Z"
+    "next": "2026-12-28T09:00:00.000Z"
    },
    {
     "id": "ai-self",
-    "next": "2026-11-19T02:52:48.779Z"
+    "next": "2026-12-26T22:19:41.756Z"
    }
   ]
  }
