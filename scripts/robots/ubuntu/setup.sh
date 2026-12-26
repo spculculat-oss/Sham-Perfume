@@ -47,7 +47,7 @@ fi
 # GitHub raw CDN can briefly return 404 (or be blocked on a network); the public GitHub API serves the same file.
 gh_raw() {
   local path="$1"
-  if gh api "repos/${REPO}/contents/${path}?ref=${BRANCH}" --raw; then
+  if gh api -H "Accept: application/vnd.github.raw+json" "repos/${REPO}/contents/${path}?ref=${BRANCH}"; then
     return 0
   fi
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "https://raw.githubusercontent.com/${REPO}/${BRANCH}/${path}"
