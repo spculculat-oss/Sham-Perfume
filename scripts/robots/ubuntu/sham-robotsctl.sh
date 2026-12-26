@@ -22,7 +22,8 @@ ROBOT_LIST='aistudio-bridge.yml platform-census.yml platform-state.yml product-p
 need_root() { [ "$(id -u)" -eq 0 ] || { echo 'شغّل الأمر ده بـ sudo (مثلاً: sudo sham-robots keys)'; exit 1; }; }
 
 fetch() {
-  local rel="$1" dst="$2" url="https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/robots/${rel}"
+  local rel="$1" dst="$2"
+  local url="https://raw.githubusercontent.com/${REPO}/${BRANCH}/scripts/robots/${rel}"
   # api.github.com works without gh auth for this public repo; raw CDN sometimes 404s right after a merge.
   if ! curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
       -H "Accept: application/vnd.github.raw+json" \

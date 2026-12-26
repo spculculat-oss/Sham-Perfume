@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { SECRET_NAMES } from '../scripts/robots/registry';
@@ -63,7 +63,15 @@ test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus syste
     assert.doesNotMatch(read(p), /gh api/, `${p} must not require gh authentication`);
   }
   assert.doesNotMatch(ctl, /\$\{USER_NAME\}/, 'rotate must not reference setup.sh-only variables under set -u');
+  assert.doesNotMatch(ctl, /local rel=[^\n]*\$\{rel\}/, 'rel must be declared before it is interpolated under set -u');
   assert.match(ctl, /SERVICE_GROUP="\$\(stat -c '%G' "\$ENV_FILE"/, 'env file group is detected for chown');
+  // Execute the real fetch() under bash -u with a stub curl: catches unbound-variable bugs in one line.
+  const fn = /\n(fetch\(\) \{[\s\S]*?\n\})\n/.exec(ctl)?.[1];
+  assert.ok(fn, 'fetch() is present');
+  const stub = 'curl(){ local out="" prev=""; for a in "$@"; do if [ "$prev" = "-o" ]; then out="$a"; fi; prev="$a"; done; printf "%s\\n" "$*" > "$out"; }';
+  const run = spawnSync('bash', ['-u', '-c', `REPO=org/repo; BRANCH=main; ${stub}; ${fn}; fetch boot.sh /tmp/fetch-smoke-$$; cat /tmp/fetch-smoke-$$; rm -f /tmp/fetch-smoke-$$`], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /api\.github\.com\/repos\/org\/repo\/contents\/scripts\/robots\/boot\.sh/);
   assert.match(ctl, /read -r -s token_value/, 'the GitHub token is entered silently, never echoed');
   assert.match(ctl, /\^\[A-Za-z0-9_.-\]\{20,\}\$/, 'only a real token shape is accepted');
 });
