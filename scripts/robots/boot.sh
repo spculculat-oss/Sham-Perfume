@@ -9,9 +9,11 @@ REPO="${ROBOTS_REPO:-spculculat-oss/Sham-Perfume}"
 WORK="${ROBOTS_WORK_DIR:-/work}"
 PORT="${PORT:-10000}"
 
+# Keep the placeholder's stdout/stderr off the parent's pipes and record its PID directly:
+# using `pid=$(placeholder)` would block until the background node exits, hanging boot forever.
 placeholder() {
-  node -e "require('http').createServer((q,s)=>{s.writeHead(q.url==='/status'?503:200,{'Content-Type':'text/plain; charset=utf-8','Access-Control-Allow-Origin':'*'});s.end('سيرفر الروبوتات بيتجهز…')}).listen(${PORT},process.env.ROBOTS_BIND||'0.0.0.0')" &
-  echo $!
+  node -e "require('http').createServer((q,s)=>{s.writeHead(q.url==='/status'?503:200,{'Content-Type':'text/plain; charset=utf-8','Access-Control-Allow-Origin':'*'});s.end('سيرفر الروبوتات بيتجهز…')}).listen(${PORT},process.env.ROBOTS_BIND||'0.0.0.0')" >/dev/null 2>&1 &
+  PLACEHOLDER_PID=$!
 }
 
 echo "[boot] preparing $WORK from github.com/${REPO}"
@@ -24,7 +26,8 @@ git config user.name "Sham robots server"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 while true; do
-  pid=$(placeholder)
+  placeholder
+  pid=$PLACEHOLDER_PID
   # Never leave an orphan 503 placeholder if systemd stops boot.sh mid-install.
   trap 'kill "$pid" 2>/dev/null || true' EXIT
   # Skip bun install when the already-installed node_modules match the current lockfile:
