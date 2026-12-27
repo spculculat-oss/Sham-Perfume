@@ -43,6 +43,7 @@ help() {
   sudo sham-robots logs       سجل الشغل الحي (Ctrl+C للخروج)
   sudo sham-robots activate   فعّل الخدمة وتأكد إن مفيش إيقاف أو فرامل طوارئ
   sudo sham-robots rotate     شغّل كل الروبوتات بالتناوب (واحد ورا التاني)
+  sudo sham-robots run <wf>   شغّل روبوت واحد بس (مثلاً: shaheen-discover.yml لمدرسة شاهين)
   sudo sham-robots token      حط مفتاح GitHub بس (أسهل حاجة — من غير محرر)
   sudo sham-robots keys       تعديل المفاتيح والإعدادات (/etc/sham-robots/env) وإعادة التشغيل
   sudo sham-robots restart    إعادة تشغيل السيرفر
@@ -68,6 +69,11 @@ case "${1:-help}" in
         echo 'مفتاح GitHub: متحطّ — النتايج بتنزل على الموقع في لقطة واحدة كل يوم'
       else
         echo 'مفتاح GitHub: لسه متحطّش — النتايج تتجمع على الجهاز بس. شغّل: sudo sham-robots token'
+      fi
+      if grep -qE "^SHAM_ADMIN_TOKEN='[^']{10,}'" "$ENV_FILE" 2>/dev/null; then
+        echo 'رمز الإدارة (بوابة الإنترنت): متحطّ — الروبوتات متصلة ببوابة الموقع الحيّة'
+      else
+        echo 'رمز الإدارة (بوابة الإنترنت): لسه متحطّش — مدرسة شاهين هتشتغل بقواعد البوابة جوه الروبوت'
       fi
     else
       echo 'للتحقق من مفتاح GitHub واللقطة اليومية شغّل: sudo sham-robots status'
@@ -142,6 +148,43 @@ case "${1:-help}" in
     else
       # Keep the pending list so the booting server picks it up automatically on its first start.
       echo '⚠️ السيرفر لسه بيتجهز — قائمة الروبوتات اتسجّلت وهتشتغل تلقائياً أول ما يبقى جاهز.'
+    fi
+    ;;
+  run)
+    need_root
+    target="${2:-}"
+    case " ${ROBOT_LIST} " in
+      *" ${target} "*) ;;
+      *) echo "اسم روبوت مش معروف: ${target}. مثال: sudo sham-robots run shaheen-discover.yml" >&2; exit 1 ;;
+    esac
+    if grep -q '^ROBOTS_RUN_NOW=' "$ENV_FILE" 2>/dev/null; then
+      sed -i "s|^ROBOTS_RUN_NOW=.*|ROBOTS_RUN_NOW='${target}'|" "$ENV_FILE"
+    else
+      printf "ROBOTS_RUN_NOW='%s'\n" "$target" >> "$ENV_FILE"
+    fi
+    chown "root:${SERVICE_GROUP}" "$ENV_FILE"
+    chmod 0640 "$ENV_FILE"
+    ready=0
+    for _ in $(seq 1 60); do
+      if curl -fsS --max-time 3 "${URL}/status" 2>/dev/null | grep -q '"ok":true'; then ready=1; break; fi
+      sleep 2
+    done
+    if [ "$ready" -eq 1 ]; then
+      systemctl restart "$UNIT"
+      ready=0
+      for _ in $(seq 1 60); do
+        if curl -fsS --max-time 3 "${URL}/status" 2>/dev/null | grep -q '"ok":true'; then ready=1; break; fi
+        sleep 2
+      done
+    fi
+    if [ "$ready" -eq 1 ]; then
+      sed -i '/^ROBOTS_RUN_NOW=/d' "$ENV_FILE" 2>/dev/null || true
+      chown "root:${SERVICE_GROUP}" "$ENV_FILE" 2>/dev/null || true
+      chmod 0640 "$ENV_FILE" 2>/dev/null || true
+      echo "✅ اتصفّ الروبوت ${target}: هيشتغل دلوقتي ويعدّي على مفاتيحك وأوامر دولة المنصة."
+      echo 'شوف التقدم بـ: sham-robots logs   أو افتح صفحة الروبوتات على جهازك.'
+    else
+      echo "⚠️ السيرفر لسه بيتجهز — الروبوت ${target} اتسجّل وهيشتغل تلقائياً أول ما يبقى جاهز."
     fi
     ;;
   health) curl -fsS "${URL}/health"; echo ;;
