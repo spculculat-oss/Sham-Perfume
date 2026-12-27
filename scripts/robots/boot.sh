@@ -27,11 +27,20 @@ while true; do
   pid=$(placeholder)
   # Never leave an orphan 503 placeholder if systemd stops boot.sh mid-install.
   trap 'kill "$pid" 2>/dev/null || true' EXIT
-  echo '[boot] installing dependencies (bun install --frozen-lockfile)…'
-  for attempt in 1 2 3; do
-    timeout 600 bun install --frozen-lockfile && break
-    echo "[boot] install failed (attempt $attempt)"; sleep 20
-  done
+  # Skip bun install when the already-installed node_modules match the current lockfile:
+  # avoids hanging on the package registry after a reboot or a self-update (exit 75).
+  lock_sig="$(sha256sum package.json bun.lock 2>/dev/null | sha256sum | cut -d' ' -f1)"
+  if [ -x node_modules/.bin/tsx ] && [ -n "$lock_sig" ] && [ "$lock_sig" = "$(cat .boot-install.sha 2>/dev/null || true)" ]; then
+    echo '[boot] dependencies already installed for this lockfile — skipping bun install'
+  else
+    echo '[boot] installing dependencies (bun install --frozen-lockfile)…'
+    installed=0
+    for attempt in 1 2 3; do
+      timeout 600 bun install --frozen-lockfile && { installed=1; break; }
+      echo "[boot] install failed (attempt $attempt)"; sleep 20
+    done
+    [ "$installed" -eq 1 ] && printf '%s\n' "$lock_sig" > .boot-install.sha
+  fi
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
   trap - EXIT
   echo '[boot] starting scripts/robots/server.mts…'

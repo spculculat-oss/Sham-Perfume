@@ -222,6 +222,8 @@ test('Hugging Face Space (no card): the same tools and start script as Render, a
   assert.match(read('scripts/robots/boot.sh'), /timeout 180 git clone/, 'clone cannot hang forever on a slow network');
   assert.match(read('scripts/robots/boot.sh'), /timeout 600 bun install/, 'dependency install cannot hang forever');
   assert.match(read('scripts/robots/boot.sh'), /trap 'kill "\$pid".*' EXIT/, 'the 503 placeholder is cleaned up on exit');
+  assert.match(read('scripts/robots/boot.sh'), /dependencies already installed for this lockfile/, 'skips bun install when node_modules match the lockfile');
+  assert.match(read('scripts/robots/boot.sh'), /\.boot-install\.sha/);
   // Shaheen's proposals can never change them.
   for (const p of ['scripts/robots/huggingface/Dockerfile', 'scripts/robots/space-setup.sh']) assert.equal(changeRule(p).allowed, false, p);
   // The docs give the owner the very lines of the file.
