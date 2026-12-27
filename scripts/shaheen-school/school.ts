@@ -54,6 +54,8 @@ export interface SchoolFile {
   blocks?: { at: string; programs: number; scheduled: number; errors: number; nextRuns: { id: string; next: string | null }[] };
   /** «تدريب وش عمل» — hands-on exercises that really ran and were verified (code, calculations, designs, checks). */
   practice?: { at: string; total: number; passed: number; taught: number; items: { id: string; titleAr: string; ok: boolean; detail: string }[] };
+  /** «جمع المعلومات» عبر «بوابة الإنترنت» — unreviewed candidates for display, never school lessons or memory. */
+  gateGathering?: import('./gather').GateGathering;
 }
 
 export const emptySchool = (): SchoolFile => ({

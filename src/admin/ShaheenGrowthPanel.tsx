@@ -285,6 +285,25 @@ export default function ShaheenGrowthPanel() {
                   {TP('بلوكات شاهين: {n} برامج مبنية، {s} مجدولة، {e} أخطاء', { n: school.blocks.programs, s: school.blocks.scheduled, e: school.blocks.errors })}
                 </p>
               )}
+              {school.gateGathering && (
+                <details className="mt-2 rounded-lg border border-sky-100 bg-sky-50/50 px-2 py-1.5">
+                  <summary className="cursor-pointer font-semibold text-sky-800">
+                    {TP('جمع المعلومات عبر بوابة الإنترنت: {n} موضوع', { n: school.gateGathering.items.length })}
+                  </summary>
+                  <p className="mt-1 text-[11px] text-stone-500">{T('مرشّحات غير مراجَعة من الباب الوحيد للروبوتات على الإنترنت — ما بتدخلش دروس المدرسة ولا ذاكرة شاهين قبل الاعتماد العلمي.')}</p>
+                  <p className="mt-1 text-[11px] text-stone-500">
+                    {school.gateGathering.live ? T('متصلة ببوابة الموقع الحيّة') : T('شغّالة بقواعد البوابة جوه الروبوت (حط SHAM_ADMIN_TOKEN عشان تتصل ببوابة الموقع)')}
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {school.gateGathering.items.map((item) => (
+                      <li key={item.q} className="text-[11px] text-stone-600">
+                        <b dir="auto">{item.q}</b> — {TP('{n} مصدر', { n: item.sources.length })}
+                        {item.sources[0] && <> · <a href={item.sources[0].url} target="_blank" rel="noopener noreferrer" className="text-sky-700 underline" dir="ltr">{item.sources[0].title}</a></>}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               {school.spelling && (
                 <div className="mt-3">
                   <div className="mb-1 flex justify-between text-xs"><span>{T('فهم الكلمات المكتوبة غلط')}</span><b>{school.spelling.score}%</b></div>
