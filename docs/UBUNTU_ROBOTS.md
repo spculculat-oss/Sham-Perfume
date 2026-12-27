@@ -55,7 +55,7 @@ sudo sham-robots keys
 |---|---|---|
 | `ROBOTS_GITHUB_TOKEN` | GitHub ← Settings ← Personal access tokens ← `sham-robots` (صلاحيات Contents و Issues و Pull requests `Read and write`، و Actions `Read-only`، على مستودع `Sham-Perfume` بس) | **أهم مفتاح**؛ بدونّه النتايج تتجمع على جهازك وماتتنزلش على الموقع |
 | `GEMINI_API_KEY` | من `aistudio.google.com/apikey` (أو نفس المفتاح في GitHub / Vercel / Render) | للروبوتات اللي بتستخدم الذكاء الاصطناعي |
-| `SHAM_ADMIN_TOKEN` | نفس رمز الإدارة الموجود في Vercel | لبعض روبوتات المخزون والمالية والأخبار |
+| `SHAM_ADMIN_TOKEN` | نفس رمز الإدارة الموجود في Vercel | ربط الروبوتات بـ«بوابة الإنترنت» الحيّة على الموقع (منها مدرسة شاهين في جمع المعلومات)، ولروبوتات المخزون والمالية والأخبار |
 | باقي مفاتيح الذكاء (`OPENAI_API_KEY`، `ANTHROPIC_API_KEY`، ...) و `MANUS_API_KEY` / `BRAVE_SEARCH_API_KEY` / `BING_WEBMASTER_API_KEY` / `GSC_SERVICE_ACCOUNT_JSON` ... | من أسرار GitHub أو متغيرات Render / Hugging Face بنفس الاسم | اختيارية؛ سيب أي مفتاح مش عندك فاضي |
 
 بعد ما تحفظ الملف واتقفل المحرر، الأمر بيعيد تشغيل السيرفر لوحده. لو فضّلت تعمل ده يدوياً: `sudo sham-robots restart`.

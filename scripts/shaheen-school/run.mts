@@ -18,7 +18,8 @@ import { answerBook } from '../doctor/answers';
 import { councilStudy, readCouncil } from '../shaheen-council/council';
 import { RAW_MATERIALS_DATABASE } from '../../src/data/rawMaterials';
 import { referenceBlock, searchLibrary } from '../../src/utils/shaheenLibrary';
-import { research, RESEARCH_USER_AGENT } from '../../src/utils/webResearch';
+import { netGate } from '../net-gate.mts';
+import { gatherViaGate, GATHER_QUESTIONS } from './gather';
 import {
   buildBank, emptySchool, exam, importerShare, isSchoolFile, LOCAL_TEACHER_STYLE, materialDocs, pickStudy, parseReview, REVIEW_SYSTEM, reviewPrompt, selfLesson, STUDY_SYSTEM, studyCheck, studyPrompt,
   teacherPreference, spellingReport, toolStats, trackStats, visitorQuestions, type BankQuestion, type SchoolFile, type TrainingDoc,
@@ -147,14 +148,14 @@ else {
   }
   say(`Studied ${studied} new questions${studied ? ' (each kept with its other wordings)' : ''}; ${reviewRejected} lessons rejected by the review`);
 }
-// Rehearsal (branches): «باحث شاهين» tried live on a few everyday questions, so a change is checked on the real web.
+// «جمع المعلومات» عبر «بوابة الإنترنت» (O-14): الباب الوحيد بين الروبوتات والإنترنت.
+// مع SHAM_ADMIN_TOKEN بيطلب المدرسة من بوابة الموقع الحيّة /api/admin/gate (الحصة والذاكرة والعدّادات بتاعة المنصة)،
+// ومن غيره بيشتغل نفس الباب بقواعده جوه الروبوت. النتايج مرشّحات غير مراجَعة للعرض فقط،
+// وما بتدخلش دروس المدرسة ولا ذاكرة شاهين قبل الاعتماد العلمي.
 if (env.PUBLISH !== 'true' && env.SHAM_WEB_RESEARCH !== '0') {
-  for (const [q, lang] of [['ايه هو البخور وبيتعمل ازاي؟', 'ar'], ['ايه هو المسك؟', 'ar'], ['ايه تاريخ ماء الورد؟', 'ar'], ['What is ambergris?', 'en']] as const) {
-    const r = await research(fetch as never, q, lang, { userAgent: RESEARCH_USER_AGENT, timeoutMs: 20_000 }).catch((error: Error) => error);
-    say(r instanceof Error ? `Research «${q}»: failed (${r.message.slice(0, 60)})`
-      : r ? `Research «${q}» → ${r.sources.map((x) => x.title).join(' + ')} (${r.passages.length} passages, ${r.passages.filter((p) => p.agreed > 1).length} confirmed): ${r.passages[0]!.text.slice(0, 70)}`
-      : `Research «${q}»: nothing solid found`);
-  }
+  const gathering = await gatherViaGate(netGate('school', { env }), GATHER_QUESTIONS, { now: nowIso, onNote: say });
+  school.gateGathering = { ...gathering, live: Boolean(env.SHAM_ADMIN_TOKEN?.trim()) };
+  say(`بوابة الإنترنت: اتجمع ${gathering.items.length} من ${GATHER_QUESTIONS.length} موضوع${gathering.errors ? ` (${gathering.errors} فشل)` : ''} — مرشّحات غير مراجَعة للعرض فقط`);
 }
 // ── «علوم الأرض عند شاهين»: the science track, studied from his own library — no AI, no network ────────────
 // The lessons in src/data/sciences/ are authored and reviewed; every one he does not know yet becomes a ready
