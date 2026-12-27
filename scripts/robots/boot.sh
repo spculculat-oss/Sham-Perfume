@@ -16,8 +16,8 @@ placeholder() {
 
 echo "[boot] preparing $WORK from github.com/${REPO}"
 until [ -d "$WORK/.git" ]; do
-  git clone -q --depth=50 --single-branch --branch main "https://github.com/${REPO}.git" "$WORK" && break
-  echo "[boot] clone failed, retrying in 30s"; rm -rf "$WORK"; sleep 30
+  timeout 180 git clone -q --depth=50 --single-branch --branch main "https://github.com/${REPO}.git" "$WORK" && break
+  echo "[boot] clone failed or timed out, retrying in 30s"; rm -rf "$WORK"; sleep 30
 done
 cd "$WORK" || exit 1
 git config user.name "Sham robots server"
@@ -25,12 +25,15 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 while true; do
   pid=$(placeholder)
+  # Never leave an orphan 503 placeholder if systemd stops boot.sh mid-install.
+  trap 'kill "$pid" 2>/dev/null || true' EXIT
   echo '[boot] installing dependencies (bun install --frozen-lockfile)…'
   for attempt in 1 2 3; do
-    bun install --frozen-lockfile && break
+    timeout 600 bun install --frozen-lockfile && break
     echo "[boot] install failed (attempt $attempt)"; sleep 20
   done
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+  trap - EXIT
   echo '[boot] starting scripts/robots/server.mts…'
   node --import tsx scripts/robots/server.mts
   code=$?
