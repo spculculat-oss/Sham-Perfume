@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -224,6 +224,15 @@ test('Hugging Face Space (no card): the same tools and start script as Render, a
   assert.match(read('scripts/robots/boot.sh'), /trap 'kill "\$pid".*' EXIT/, 'the 503 placeholder is cleaned up on exit');
   assert.match(read('scripts/robots/boot.sh'), /dependencies already installed for this lockfile/, 'skips bun install when node_modules match the lockfile');
   assert.match(read('scripts/robots/boot.sh'), /\.boot-install\.sha/);
+  assert.doesNotMatch(read('scripts/robots/boot.sh'), /^\s*pid=\$\(placeholder\)$/m, 'command substitution would wait for the background node to exit');
+  assert.match(read('scripts/robots/boot.sh'), /PLACEHOLDER_PID=\$!/, 'placeholder PID is recorded directly');
+  assert.match(read('scripts/robots/boot.sh'), />\/dev\/null 2>&1 &/, 'placeholder inherits no parent stdout pipe');
+  const placeholderFn = /\n(placeholder\(\) \{[\s\S]*?\n\})\n/.exec(read('scripts/robots/boot.sh'))?.[1];
+  assert.ok(placeholderFn, 'placeholder() can be smoke-tested');
+  const run = spawnSync('bash', ['-u', '-c', `PORT=19543; ROBOTS_BIND=127.0.0.1; ${placeholderFn}; placeholder; echo PID=$PLACEHOLDER_PID; sleep 0.5; curl -sS http://127.0.0.1:19543/status; kill "$PLACEHOLDER_PID"; wait "$PLACEHOLDER_PID" 2>/dev/null || true`], { encoding: 'utf8', timeout: 8000 });
+  assert.equal(run.status, 0, `${run.stderr} ${run.error || ''}`);
+  assert.match(run.stdout, /PID=[0-9]+/);
+  assert.match(run.stdout, /سيرفر الروبوتات بيتجهز/);
   // Shaheen's proposals can never change them.
   for (const p of ['scripts/robots/huggingface/Dockerfile', 'scripts/robots/space-setup.sh']) assert.equal(changeRule(p).allowed, false, p);
   // The docs give the owner the very lines of the file.
