@@ -49,7 +49,7 @@ test('Ubuntu: the same tools and pinned Bun as Render / Hugging Face, plus syste
   assert.match(unit, /^TimeoutStopSec=40$/m);
 
   const ctl = read('scripts/robots/ubuntu/sham-robotsctl.sh');
-  for (const cmd of ['status', 'logs', 'activate', 'rotate', 'token', 'keys', 'start', 'stop', 'restart', 'update', 'on', 'off', 'health']) {
+  for (const cmd of ['status', 'logs', 'activate', 'rotate', 'run', 'token', 'keys', 'start', 'stop', 'restart', 'update', 'on', 'off', 'health']) {
     assert.match(ctl, new RegExp(`(?:^\\s*|\\|)${cmd}(?:\\||\\))`, 'm'), `sham-robots ${cmd}`);
   }
   assert.match(ctl, /"https:\/\/raw\.githubusercontent\.com\/\$\{REPO\}\/\$\{BRANCH\}\/scripts\/robots\/\$\{rel\}"/);
@@ -174,4 +174,32 @@ test('Ubuntu: rotate keeps the pending one-shot list until the server is actuall
   assert.equal(ready.status, 0, ready.stderr);
   assert.match(ready.stdout, /CLEARED/, 'the one-shot list is removed once the server is ready');
   assert.match(ready.stdout, /اتصفّت كل الروبوتات في الطابور/);
+});
+
+test('Ubuntu: run a single robot (the school) and show the Internet gateway token in status', () => {
+  const ctl = read('scripts/robots/ubuntu/sham-robotsctl.sh');
+  assert.match(ctl, /SHAM_ADMIN_TOKEN='\[\^'\]\{10,\}'/, 'status reports the gateway token presence without printing it');
+  assert.match(ctl, /بوابة الإنترنت/, 'status explains the gateway connection');
+  const runBody = /\n  run\)\n([\s\S]*?)\n    ;;\n/.exec(ctl)?.[1];
+  assert.ok(runBody, 'run case can be smoke-tested');
+  const envPath = `/tmp/sham-run-${process.pid}`;
+  const script = (target: string) => [
+    'set -euo pipefail',
+    'need_root() { :; }', 'systemctl() { :; }', 'chown() { :; }', 'sleep() { :; }',
+    'curl() { printf "%s" \'{"ok":true}\'; }',
+    `ENV_FILE='${envPath}'; UNIT='sham-robots.service'; URL='http://127.0.0.1:10000'; SERVICE_GROUP='sham-robots'`,
+    `ROBOT_LIST='${SERVER_WORKFLOWS.join(' ')}'`,
+    `set -- run '${target}'`,
+    runBody,
+    `grep '^ROBOTS_RUN_NOW=' '${envPath}' || true`,
+    `rm -f '${envPath}'`,
+  ].join('\n');
+  const ok = spawnSync('bash', ['-u', '-c', script('shaheen-discover.yml')], { encoding: 'utf8' });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /اتصفّ الروبوت shaheen-discover\.yml/);
+  assert.doesNotMatch(ok.stdout, /^ROBOTS_RUN_NOW=/m, 'one-shot list is removed once the server is ready');
+  const bad = spawnSync('bash', ['-u', '-c', script('not-a-robot.yml')], { encoding: 'utf8' });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /اسم روبوت مش معروف/);
+  assert.doesNotMatch(bad.stdout, /^ROBOTS_RUN_NOW=/m);
 });
