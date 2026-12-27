@@ -1,12 +1,12 @@
 {
  "version": 1,
  "agent": "senses_world",
- "updatedAt": "2026-11-05T07:21:31.286Z",
- "score": 70,
+ "updatedAt": "2026-12-27T16:00:57.170Z",
+ "score": 100,
  "counts": {
-  "ok": 1,
+  "ok": 3,
   "note": 0,
-  "warn": 2,
+  "warn": 0,
   "fail": 0
  },
  "probes": [
@@ -20,15 +20,15 @@
     "note": "robots.txt تم جلبها (200)"
    },
    "page": {
-    "fetched": false,
-    "status": null,
+    "fetched": true,
+    "status": 200,
     "mentionsDangerousGoods": false,
-    "mentionsPerfume": false,
-    "mentionsPrice": false,
-    "note": "لم تُجلب الصفحة"
+    "mentionsPerfume": true,
+    "mentionsPrice": true,
+    "note": "الصفحة فُتحت (200)"
    },
    "source": "https://www.dhl.com/my-en/home/our-divisions/express.html",
-   "checkedAt": "2026-11-05T07:21:31.286Z"
+   "checkedAt": "2026-12-27T16:00:57.170Z"
   },
   {
    "carrierId": "fedex_my",
@@ -42,13 +42,13 @@
    "page": {
     "fetched": true,
     "status": 200,
-    "mentionsDangerousGoods": false,
+    "mentionsDangerousGoods": true,
     "mentionsPerfume": false,
-    "mentionsPrice": false,
+    "mentionsPrice": true,
     "note": "الصفحة فُتحت (200)"
    },
    "source": "https://www.fedex.com/en-my/home.html",
-   "checkedAt": "2026-11-05T07:21:31.286Z"
+   "checkedAt": "2026-12-27T16:00:57.170Z"
   },
   {
    "carrierId": "aramex_my",
@@ -60,15 +60,15 @@
     "note": "robots.txt تم جلبها (200)"
    },
    "page": {
-    "fetched": false,
-    "status": 403,
-    "mentionsDangerousGoods": false,
+    "fetched": true,
+    "status": 200,
+    "mentionsDangerousGoods": true,
     "mentionsPerfume": false,
-    "mentionsPrice": false,
-    "note": "الصفحة فُتحت (403)"
+    "mentionsPrice": true,
+    "note": "الصفحة فُتحت (200)"
    },
    "source": "https://www.aramex.com/my/en",
-   "checkedAt": "2026-11-05T07:21:31.286Z"
+   "checkedAt": "2026-12-27T16:00:57.170Z"
   },
   {
    "carrierId": "ninja_van_my",
@@ -88,7 +88,7 @@
     "note": "الصفحة فُتحت (200)"
    },
    "source": "https://www.ninjavan.co/en-my",
-   "checkedAt": "2026-11-05T07:21:31.286Z"
+   "checkedAt": "2026-12-27T16:00:57.170Z"
   },
   {
    "carrierId": "jnt_my",
@@ -108,7 +108,7 @@
     "note": "الصفحة فُتحت (200)"
    },
    "source": "https://www.jtexpress.my",
-   "checkedAt": "2026-11-05T07:21:31.286Z"
+   "checkedAt": "2026-12-27T16:00:57.170Z"
   },
   {
    "carrierId": "aramex_ae",
@@ -120,27 +120,24 @@
     "note": "robots.txt تم جلبها (200)"
    },
    "page": {
-    "fetched": false,
-    "status": 403,
-    "mentionsDangerousGoods": false,
+    "fetched": true,
+    "status": 200,
+    "mentionsDangerousGoods": true,
     "mentionsPerfume": false,
-    "mentionsPrice": false,
-    "note": "الصفحة فُتحت (403)"
+    "mentionsPrice": true,
+    "note": "الصفحة فُتحت (200)"
    },
    "source": "https://www.aramex.com/ae/en",
-   "checkedAt": "2026-11-05T07:21:31.286Z"
+   "checkedAt": "2026-12-27T16:00:57.170Z"
   }
  ],
  "carriers": {
   "total": 6,
-  "reachable": 3,
-  "dgMentioned": 0,
-  "priceMentioned": 2,
+  "reachable": 6,
+  "dgMentioned": 3,
+  "priceMentioned": 6,
   "noSource": 0
  },
- "summaryAr": "حسّاسات العالم: قرأت 3 من 6 صفحة شركة،0 تذكر مواد خطر",
- "planAr": [
-  "بعض صفحات الشركات ما فتحتش — راجع الروابط",
-  "مفيش شركة ذكرت قبول مواد خطر — تأكد قبل شحن جوي للعطور"
- ]
+ "summaryAr": "حسّاسات العالم: قرأت 6 من 6 صفحة شركة،3 تذكر مواد خطر",
+ "planAr": []
 }

@@ -1,7 +1,7 @@
 {
  "version": 1,
  "agent": "tutor",
- "updatedAt": "2026-11-05T05:39:15.361Z",
+ "updatedAt": "2026-12-27T16:00:35.744Z",
  "targets": [
   {
    "kind": "carrier",
@@ -594,7 +594,7 @@
    "question": "الشحن لـمصر بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "1862",
+    "1824",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -617,7 +617,7 @@
    "question": "الشحن لـالسعودية بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "1655",
+    "1621",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -629,7 +629,7 @@
    "question": "الشحن لـالإمارات بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "1655",
+    "1621",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -641,7 +641,7 @@
    "question": "الشحن لـالكويت بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "1552",
+    "1519",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -653,7 +653,7 @@
    "question": "الشحن لـقطر بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "1552",
+    "1519",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -665,7 +665,7 @@
    "question": "الشحن لـالبحرين بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "1552",
+    "1519",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -677,7 +677,7 @@
    "question": "الشحن لـعمان بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "3095",
+    "3029",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -689,7 +689,7 @@
    "question": "الشحن لـالأردن بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "1552",
+    "1519",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -712,7 +712,7 @@
    "question": "الشحن لـلبنان بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "3283",
+    "3213",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -724,7 +724,7 @@
    "question": "الشحن لـالعراق بكام؟ ومن أي شركة؟",
    "kind": "shipping_cost",
    "expected": [
-    "3659",
+    "3582",
     "بوس لاجو الدولي (بريد ماليزيا)"
    ],
    "source": "https://poslajutracking.io/wp-content/uploads/2026/10/Poslaju-International-Rates.pdf",
@@ -732,7 +732,18 @@
    "targetId": "destination:IQ"
   },
   {
-   "id": "q-recall-specialist_science-82",
+   "id": "q-recall-specialist_scents-82",
+   "question": "إزاي أخلي ريحة العطر تثبت على الهدوم؟",
+   "kind": "rule",
+   "expected": [
+    "48"
+   ],
+   "source": "src/data/live/shaheen-memory.json",
+   "specialistId": "specialist_scents",
+   "targetId": "specialist:specialist_scents"
+  },
+  {
+   "id": "q-recall-specialist_science-83",
    "question": "ايه هي قوانين نيوتن التلاتة للحركة؟",
    "kind": "rule",
    "expected": [
@@ -744,61 +755,52 @@
    "targetId": "specialist:specialist_science"
   },
   {
-   "id": "q-recall-specialist_scents-83",
-   "question": "اشرحلي طريقة استخدام العطر",
+   "id": "q-recall-specialist_society-84",
+   "question": "يعني ايه ازاي احافظ على نفس الشخصية في اكتر من صورة",
    "kind": "rule",
    "expected": [
-    "واتركه",
-    "فالفرك"
+    "الشخصية",
+    "تكررها"
    ],
    "source": "src/data/live/shaheen-memory.json",
-   "specialistId": "specialist_scents",
-   "targetId": "specialist:specialist_scents"
+   "specialistId": "specialist_society",
+   "targetId": "specialist:specialist_society"
   },
   {
-   "id": "q-recall-specialist_engineering-84",
-   "question": "يعني ايه ممارسات التصنيع الجيد GMP في مصانع مستحضرات التجميل؟",
+   "id": "q-recall-specialist_tech-85",
+   "question": "ايه اخلاقيات توليد صور الاشخاص بالذكاء الاصطناعي؟",
    "kind": "rule",
    "expected": [
-    "22716"
-   ],
-   "source": "src/data/live/shaheen-memory.json",
-   "specialistId": "specialist_engineering",
-   "targetId": "specialist:specialist_engineering"
-  },
-  {
-   "id": "q-recall-specialist_business-85",
-   "question": "ايه القوانين اللي بتنظم تسجيل وبيع مستحضرات التجميل؟",
-   "kind": "rule",
-   "expected": [
-    "2009"
-   ],
-   "source": "src/data/live/shaheen-memory.json",
-   "specialistId": "specialist_business",
-   "targetId": "specialist:specialist_business"
-  },
-  {
-   "id": "q-recall-specialist_tech-86",
-   "question": "ايه الأصباغ والألوان المسموحة في المكياج وازاي بتتصنف؟",
-   "kind": "rule",
-   "expected": [
-    "77491"
+    "حقيقيا",
+    "لقاصرين"
    ],
    "source": "src/data/live/shaheen-memory.json",
    "specialistId": "specialist_tech",
    "targetId": "specialist:specialist_tech"
   },
   {
-   "id": "q-recall-specialist_security-87",
-   "question": "ايه فايدة المستخلصات النباتية في مستحضرات التجميل وهل الطبيعي دايماً آمن؟",
+   "id": "q-recall-specialist_business-86",
+   "question": "ينفع اطلب صورة باسلوب فنان معين او علامة تجارية؟",
    "kind": "rule",
    "expected": [
-    "المستخلصات",
-    "النباتية"
+    "استوديو",
+    "تجارية"
    ],
    "source": "src/data/live/shaheen-memory.json",
-   "specialistId": "specialist_security",
-   "targetId": "specialist:specialist_security"
+   "specialistId": "specialist_business",
+   "targetId": "specialist:specialist_business"
+  },
+  {
+   "id": "q-recall-specialist_engineering-87",
+   "question": "ايه هي هندسة الأداة واختبارها ونشرها؟",
+   "kind": "rule",
+   "expected": [
+    "المفسر",
+    "والواجهة"
+   ],
+   "source": "src/data/live/shaheen-memory.json",
+   "specialistId": "specialist_engineering",
+   "targetId": "specialist:specialist_engineering"
   }
  ],
  "covered": {

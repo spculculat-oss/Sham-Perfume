@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-11-11T18:28:04.341Z",
+ "updatedAt": "2026-12-27T15:57:36.547Z",
  "reviewer": "مراجع الصفحات",
  "summary": {
   "total": 1212,
@@ -12,7 +12,7 @@
   "brokenImages": 0
  },
  "import": {
-  "at": "2026-11-11T18:28:03.126Z",
+  "at": "2026-12-27T15:57:36.511Z",
   "markup": 1.5,
   "pricing": {
    "markup": 1.5
@@ -20,7 +20,8 @@
   "sources": [],
   "contracts": {
    "approved": 0,
-   "permitted": []
+   "permitted": [],
+   "error": "no SHAM_API_BASE / SHAM_ADMIN_TOKEN"
   },
   "blocked": "L-03",
   "prices": {
@@ -66,7 +67,7 @@
     }
    ]
   },
-  "durationMs": 1235
+  "durationMs": 67
  },
  "items": [
   {
