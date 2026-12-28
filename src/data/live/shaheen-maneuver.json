@@ -1,10 +1,10 @@
 {
- "updatedAt": "2026-11-19T18:49:06.171Z",
+ "updatedAt": "2026-12-28T19:31:21.421Z",
  "run": {
-  "ms": 97012,
+  "ms": 209853,
   "browser": true,
-  "pages": 22,
-  "drills": 21,
+  "pages": 34,
+  "drills": 22,
   "live": 5,
   "ai": true
  },
@@ -14,176 +14,271 @@
    "titleAr": "الرئيسية",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 3958
+   "ideas": 0,
+   "loadMs": 3359
+  },
+  {
+   "id": "more",
+   "titleAr": "المزيد",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2889
+  },
+  {
+   "id": "sources",
+   "titleAr": "المصادر وحدود الأدوات",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2423
   },
   {
    "id": "store",
    "titleAr": "المتجر",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 4010
+   "ideas": 0,
+   "loadMs": 4978
   },
   {
    "id": "perfumes",
    "titleAr": "قسم العطور",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 3072
+   "ideas": 0,
+   "loadMs": 2426
   },
   {
    "id": "cosmetics",
    "titleAr": "قسم مستحضرات التجميل",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2894
+   "ideas": 0,
+   "loadMs": 2671
   },
   {
    "id": "productDetail",
    "titleAr": "صفحة المنتج",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 3143
+   "ideas": 0,
+   "loadMs": 3115
   },
   {
    "id": "studio",
    "titleAr": "استوديو مشاريع العطور",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2876
+   "ideas": 0,
+   "loadMs": 2602
   },
   {
    "id": "concentration",
    "titleAr": "حاسبة التركيز",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2951
+   "ideas": 0,
+   "loadMs": 2691
   },
   {
    "id": "pyramid",
    "titleAr": "حاسبة الهرم العطري",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 3075
+   "ideas": 0,
+   "loadMs": 2712
   },
   {
    "id": "costing",
    "titleAr": "حاسبة التكلفة",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2989
+   "ideas": 0,
+   "loadMs": 2627
   },
   {
    "id": "guide",
    "titleAr": "دليل صناعة العطور",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2918
+   "ideas": 0,
+   "loadMs": 4445
+  },
+  {
+   "id": "academy",
+   "titleAr": "مدرسة شام للعطور",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2607
   },
   {
    "id": "alcohol",
    "titleAr": "الكحول في العطور",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2883
+   "ideas": 0,
+   "loadMs": 2588
   },
   {
    "id": "maceration_simulator",
    "titleAr": "محاكي التخمير والنضج",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2903
+   "ideas": 0,
+   "loadMs": 4110
   },
   {
    "id": "workspace",
    "titleAr": "مساحة شاهين — المساعد الشامل",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2624
+   "ideas": 0,
+   "loadMs": 2729
+  },
+  {
+   "id": "developer_level",
+   "titleAr": "مستوى المطور الذكي",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2643
   },
   {
    "id": "master_ai",
    "titleAr": "الخبير شاهين",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2919
+   "ideas": 0,
+   "loadMs": 2606
   },
   {
    "id": "perfume_news",
    "titleAr": "أخبار العطور",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2970
+   "ideas": 0,
+   "loadMs": 2791
   },
   {
    "id": "raw_materials",
    "titleAr": "المواد الخام",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2960
+   "ideas": 0,
+   "loadMs": 2630
+  },
+  {
+   "id": "islamic_library",
+   "titleAr": "مكتبة شام الإسلامية",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2520
   },
   {
    "id": "world_perfumes",
    "titleAr": "عطور العالم",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 4574
+   "ideas": 0,
+   "loadMs": 2796
   },
   {
    "id": "perfume_designers",
    "titleAr": "قسم المصممين — عطور",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2937
+   "ideas": 0,
+   "loadMs": 2610
   },
   {
    "id": "cosmetic_designers",
    "titleAr": "قسم المصممين — تجميل",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2916
+   "ideas": 0,
+   "loadMs": 2602
   },
   {
    "id": "molecule_studio",
    "titleAr": "استوديو الجزيئات",
    "status": "ok",
    "errors": 0,
+   "ideas": 0,
+   "loadMs": 4227
+  },
+  {
+   "id": "designer",
+   "titleAr": "معمل المصمم الذكي",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2612
+  },
+  {
+   "id": "studio_voice",
+   "titleAr": "استوديو الصوت",
+   "status": "ok",
+   "errors": 0,
    "ideas": 1,
-   "loadMs": 3082
+   "loadMs": 2594
+  },
+  {
+   "id": "studio_3d",
+   "titleAr": "استوديو الزجاجة 3D",
+   "status": "fail",
+   "errors": 1,
+   "ideas": 0
+  },
+  {
+   "id": "perfumer_analytics",
+   "titleAr": "تحليلات التركيبات",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2745
+  },
+  {
+   "id": "formula_intelligence",
+   "titleAr": "ذكاء التركيبات العطرية",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2608
+  },
+  {
+   "id": "perfume_atlas",
+   "titleAr": "أطلس العطور",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2619
+  },
+  {
+   "id": "perfumer_game",
+   "titleAr": "تحدي المزج",
+   "status": "ok",
+   "errors": 0,
+   "ideas": 0,
+   "loadMs": 2615
   },
   {
    "id": "library",
    "titleAr": "مكتبة شاهين",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2938
+   "ideas": 0,
+   "loadMs": 2614
   },
   {
    "id": "community",
    "titleAr": "المجتمع",
    "status": "ok",
    "errors": 0,
-   "ideas": 1,
-   "loadMs": 2610
+   "ideas": 0,
+   "loadMs": 2469
   },
   {
    "id": "shaheen_chat",
@@ -195,444 +290,287 @@
  ],
  "findings": [
   {
-   "id": "alcohol:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "alcohol",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
+   "id": "studio_3d:unreachable",
+   "kind": "error",
+   "code": "unreachable",
+   "section": "studio_3d",
+   "titleAr": "القسم مافتحش خالص على الموبايل",
+   "detailAr": "Navigation timeout of 45000 ms exceeded",
+   "severity": "high",
    "sources": [
     "browser"
    ],
-   "sectionAr": "الكحول في العطور",
-   "examinerAr": "د. هند العلوم",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
+   "sectionAr": "استوديو الزجاجة 3D",
+   "examinerAr": "د. ليان العطور",
+   "firstSeen": "2026-12-28T19:31:21.421Z",
+   "lastSeen": "2026-12-28T19:31:21.421Z",
+   "seen": 1
   },
   {
-   "id": "community:unnamed-button",
+   "id": "concentration:ai-idea:توضيحتأثيرنسبةالكحولعلىم",
    "kind": "idea",
-   "code": "unnamed-button",
-   "section": "community",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (1) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "المجتمع",
-   "examinerAr": "أ. مريم المجتمع",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "concentration:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
+   "code": "ai-idea",
    "section": "concentration",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "titleAr": "توضيح تأثير نسبة الكحول على مدة ثبات العطر بعبارة قصيرة",
+   "detailAr": "يمكن المستخدم من اختيار التركيز المناسب لتصميمه دون الحاجة للبحث الخارجي.",
    "severity": "low",
    "sources": [
-    "browser"
+    "ai"
    ],
    "sectionAr": "حاسبة التركيز",
    "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
+   "firstSeen": "2026-12-28T19:31:21.421Z",
+   "lastSeen": "2026-12-28T19:31:21.421Z",
+   "seen": 1
   },
   {
-   "id": "cosmetic_designers:unnamed-button",
+   "id": "costing:ai-idea:تثبيتزرإعادةتعيينالحسابا",
    "kind": "idea",
-   "code": "unnamed-button",
-   "section": "cosmetic_designers",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "قسم المصممين — تجميل",
-   "examinerAr": "د. سلمى الحياة",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "cosmetics:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "cosmetics",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "قسم مستحضرات التجميل",
-   "examinerAr": "د. سلمى الحياة",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "costing:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
+   "code": "ai-idea",
    "section": "costing",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "titleAr": "تثبيت زر إعادة تعيين الحسابات في حاسبة التكلفة لتسهيل التجربة",
+   "detailAr": "يوفر على المستخدم وقتاً في مسح البيانات القديمة يدوياً أثناء اختبار التركيبات.",
    "severity": "low",
    "sources": [
-    "browser"
+    "ai"
    ],
    "sectionAr": "حاسبة التكلفة",
    "examinerAr": "أ. طارق التجارة",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
+   "firstSeen": "2026-12-28T19:31:21.421Z",
+   "lastSeen": "2026-12-28T19:31:21.421Z",
+   "seen": 1
   },
   {
-   "id": "guide:unnamed-button",
+   "id": "maceration_simulator:ai-idea:عرضنصائحقصيرةحولدرجةالحر",
    "kind": "idea",
-   "code": "unnamed-button",
-   "section": "guide",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "دليل صناعة العطور",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "home:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "home",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "الرئيسية",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "library:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "library",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "مكتبة شاهين",
-   "examinerAr": "أ. مريم المجتمع",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "maceration_simulator:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
+   "code": "ai-idea",
    "section": "maceration_simulator",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "titleAr": "عرض نصائح قصيرة حول درجة الحرارة المثالية أثناء محاكاة التعتيق",
+   "detailAr": "يوجه الهاوي للخطوات الصحيحة للحصول على أفضل نتيجة لعطره المصمم.",
    "severity": "low",
    "sources": [
-    "browser"
+    "ai"
    ],
    "sectionAr": "محاكي التخمير والنضج",
    "examinerAr": "د. هند العلوم",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
+   "firstSeen": "2026-12-28T19:31:21.421Z",
+   "lastSeen": "2026-12-28T19:31:21.421Z",
+   "seen": 1
   },
   {
-   "id": "master_ai:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "master_ai",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "الخبير شاهين",
-   "examinerAr": "م. عمر الحاسوب",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "molecule_studio:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "molecule_studio",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "استوديو الجزيئات",
-   "examinerAr": "د. هند العلوم",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "perfume_designers:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "perfume_designers",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "قسم المصممين — عطور",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "perfume_news:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "perfume_news",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "أخبار العطور",
-   "examinerAr": "أ. مريم المجتمع",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "perfumes:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "perfumes",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "قسم العطور",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "productDetail:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "productDetail",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "صفحة المنتج",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "pyramid:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "pyramid",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "حاسبة الهرم العطري",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "pyramid:ai-idea:عرضنسبةالتركيزالمقترحةلك",
+   "id": "pyramid:ai-idea:إضافةتلميحبصريلتوضيحتداخ",
    "kind": "idea",
    "code": "ai-idea",
    "section": "pyramid",
-   "titleAr": "عرض نسبة التركيز المقترحة لكل طبقة عطرية تلقائياً",
-   "detailAr": "لمساعدة المبتدئين في فهم التوازن الصحيح بين القمة والقلب والقاعدة بناءً على المعايير العطرية.",
+   "titleAr": "إضافة تلميح بصري لتوضيح تداخل طبقات الهرم العطري",
+   "detailAr": "يساعد الزائر على فهم كيفية تفاعل النغمات العليا مع الوسطى والقاعدية بسهولة.",
    "severity": "low",
    "sources": [
     "ai"
    ],
    "sectionAr": "حاسبة الهرم العطري",
    "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-11-19T18:49:06.171Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
+   "firstSeen": "2026-12-28T19:31:21.421Z",
+   "lastSeen": "2026-12-28T19:31:21.421Z",
    "seen": 1
   },
   {
-   "id": "raw_materials:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "raw_materials",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "المواد الخام",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "shaheen_chat:ai-idea:اقتراحأسئلةسريعةشائعةعند",
+   "id": "shaheen_chat:ai-idea:إضافةاقتراحاتأسئلةسريعةج",
    "kind": "idea",
    "code": "ai-idea",
    "section": "shaheen_chat",
-   "titleAr": "اقتراح أسئلة سريعة شائعة عند فتح محادثة الخبير",
-   "detailAr": "لتشجيع الزائر الجديد على بدء الاستفسار عن اختيار المواد أو نسب الخلط بسهولة وسرعة.",
+   "titleAr": "إضافة اقتراحات أسئلة سريعة جاهزة للاختيار عند فتح المحادثة",
+   "detailAr": "تسهل على الزائر الجديد بدء النقاش مع الخبير شاهين دون تردد.",
    "severity": "low",
    "sources": [
     "ai"
    ],
    "sectionAr": "شات الخبير شاهين",
    "examinerAr": "م. عمر الحاسوب",
-   "firstSeen": "2026-11-19T18:49:06.171Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
+   "firstSeen": "2026-12-28T19:31:21.421Z",
+   "lastSeen": "2026-12-28T19:31:21.421Z",
    "seen": 1
   },
   {
-   "id": "store:unnamed-button",
+   "id": "studio_voice:unnamed-button",
    "kind": "idea",
    "code": "unnamed-button",
-   "section": "store",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "المتجر",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
-  },
-  {
-   "id": "store:ai-idea:تفعيلميزةالتصفيةالسريعةح",
-   "kind": "idea",
-   "code": "ai-idea",
-   "section": "store",
-   "titleAr": "تفعيل ميزة التصفية السريعة حسب العائلات العطرية",
-   "detailAr": "لتسهيل وصول الزائر للزيوت العطرية المناسبة لذوقه دون الحاجة للتمرير الطويل في المتجر.",
-   "severity": "low",
-   "sources": [
-    "ai"
-   ],
-   "sectionAr": "المتجر",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-11-19T18:49:06.171Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 1
-  },
-  {
-   "id": "studio:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "studio",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "استوديو مشاريع العطور",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-11-19T18:49:06.171Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 1
-  },
-  {
-   "id": "studio:ai-idea:إضافةزرتراجعوإعادةUndoRe",
-   "kind": "idea",
-   "code": "ai-idea",
-   "section": "studio",
-   "titleAr": "إضافة زر تراجع وإعادة (Undo/Redo) لخطوات خلط العطر",
-   "detailAr": "ليتمكن الزائر من تجربة مكونات مختلفة والتراجع عن الخطوة الأخيرة بسهولة أثناء تصميم عطره الخاص.",
-   "severity": "low",
-   "sources": [
-    "ai"
-   ],
-   "sectionAr": "استوديو مشاريع العطور",
-   "examinerAr": "د. ليان العطور",
-   "firstSeen": "2026-11-19T18:49:06.171Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 1
-  },
-  {
-   "id": "workspace:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "workspace",
+   "section": "studio_voice",
    "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (1) — قارئ الشاشة مش بيعرف وظيفتها",
    "severity": "low",
    "sources": [
     "browser"
    ],
-   "sectionAr": "مساحة شاهين — المساعد الشامل",
+   "sectionAr": "استوديو الصوت",
    "examinerAr": "م. عمر الحاسوب",
-   "firstSeen": "2026-11-18T15:06:36.773Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 2
-  },
-  {
-   "id": "workspace:ai-idea:تنبيهصوتيأوبصريعنداكتمال",
-   "kind": "idea",
-   "code": "ai-idea",
-   "section": "workspace",
-   "titleAr": "تنبيه صوتي أو بصري عند اكتمال وقت التخمر في محاكي النضج",
-   "detailAr": "لإعلام الزائر بانتهاء فترة النضج الموصى بها لخلطته العطرية بدقة.",
-   "severity": "low",
-   "sources": [
-    "ai"
-   ],
-   "sectionAr": "مساحة شاهين — المساعد الشامل",
-   "examinerAr": "م. عمر الحاسوب",
-   "firstSeen": "2026-11-19T18:49:06.171Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
+   "firstSeen": "2026-12-28T19:31:21.421Z",
+   "lastSeen": "2026-12-28T19:31:21.421Z",
    "seen": 1
-  },
-  {
-   "id": "world_perfumes:unnamed-button",
-   "kind": "idea",
-   "code": "unnamed-button",
-   "section": "world_perfumes",
-   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
-   "severity": "low",
-   "sources": [
-    "browser"
-   ],
-   "sectionAr": "عطور العالم",
-   "examinerAr": "أ. مريم المجتمع",
-   "firstSeen": "2026-10-23T14:16:34.941Z",
-   "lastSeen": "2026-11-19T18:49:06.171Z",
-   "seen": 57
   }
  ],
  "resolved": [
+  {
+   "id": "world_perfumes:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "world_perfumes",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "workspace:ai-idea:تنبيهصوتيأوبصريعنداكتمال",
+   "titleAr": "تنبيه صوتي أو بصري عند اكتمال وقت التخمر في محاكي النضج",
+   "section": "workspace",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "workspace:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (1) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "workspace",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "studio:ai-idea:إضافةزرتراجعوإعادةUndoRe",
+   "titleAr": "إضافة زر تراجع وإعادة (Undo/Redo) لخطوات خلط العطر",
+   "section": "studio",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "studio:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "studio",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "store:ai-idea:تفعيلميزةالتصفيةالسريعةح",
+   "titleAr": "تفعيل ميزة التصفية السريعة حسب العائلات العطرية",
+   "section": "store",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "store:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "store",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "shaheen_chat:ai-idea:اقتراحأسئلةسريعةشائعةعند",
+   "titleAr": "اقتراح أسئلة سريعة شائعة عند فتح محادثة الخبير",
+   "section": "shaheen_chat",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "raw_materials:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "raw_materials",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "pyramid:ai-idea:عرضنسبةالتركيزالمقترحةلك",
+   "titleAr": "عرض نسبة التركيز المقترحة لكل طبقة عطرية تلقائياً",
+   "section": "pyramid",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "pyramid:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "pyramid",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "productDetail:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "productDetail",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "perfumes:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "perfumes",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "perfume_news:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "perfume_news",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "perfume_designers:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "perfume_designers",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "molecule_studio:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "molecule_studio",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "master_ai:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "master_ai",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "maceration_simulator:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "maceration_simulator",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "library:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "library",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "home:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "home",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "guide:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "guide",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "costing:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "costing",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "cosmetics:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "cosmetics",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "cosmetic_designers:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "cosmetic_designers",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "concentration:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "concentration",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "community:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (1) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "community",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
+  {
+   "id": "alcohol:unnamed-button",
+   "titleAr": "أسماء للأزرار اللي عليها أيقونة بس (4) — قارئ الشاشة مش بيعرف وظيفتها",
+   "section": "alcohol",
+   "at": "2026-12-28T19:31:21.421Z"
+  },
   {
    "id": "workspace:ai-idea:توفيرزرلحفظتركيبةالعطرال",
    "titleAr": "توفير زر لحفظ تركيبة العطر الحالية كمستند نصي أو مشاركتها",
@@ -650,168 +588,6 @@
    "titleAr": "عرض تلميحات توضيحية قصيرة لكل طبقة من طبقات الهرم العطري",
    "section": "pyramid",
    "at": "2026-11-19T18:49:06.171Z"
-  },
-  {
-   "id": "home:slow",
-   "titleAr": "تسريع القسم (بيفتح في 5 ثواني)",
-   "section": "home",
-   "at": "2026-11-19T18:49:06.171Z"
-  },
-  {
-   "id": "guide:ai-idea:تقسيمدليلصناعةالعطورإلىخ",
-   "titleAr": "تقسيم دليل صناعة العطور إلى خطوات مرقمة مع شريط تقدم واضح",
-   "section": "guide",
-   "at": "2026-11-19T18:49:06.171Z"
-  },
-  {
-   "id": "costing:ai-idea:إضافةزرلتصديرملخصالتكالي",
-   "titleAr": "إضافة زر لتصدير ملخص التكاليف وحجم الزجاجة في جدول مرتب",
-   "section": "costing",
-   "at": "2026-11-19T18:49:06.171Z"
-  },
-  {
-   "id": "shaheen_chat:ai-idea:اقتراحأسئلةشائعةQuickRep",
-   "titleAr": "اقتراح أسئلة شائعة (Quick Replies)",
-   "section": "shaheen_chat",
-   "at": "2026-11-18T15:06:36.773Z"
-  },
-  {
-   "id": "pyramid:ai-idea:مؤشربصريلتوازنالهرمالعطر",
-   "titleAr": "مؤشر بصري لتوازن الهرم العطري",
-   "section": "pyramid",
-   "at": "2026-11-18T15:06:36.773Z"
-  },
-  {
-   "id": "productDetail:ai-idea:ميزةمقارنةالمكوناتبينمنت",
-   "titleAr": "ميزة 'مقارنة المكونات' بين منتجين",
-   "section": "productDetail",
-   "at": "2026-11-18T15:06:36.773Z"
-  },
-  {
-   "id": "maceration_simulator:ai-idea:تنبيهاتذكيةلمواعيدالتعتي",
-   "titleAr": "تنبيهات ذكية لمواعيد التعتيق",
-   "section": "maceration_simulator",
-   "at": "2026-11-18T15:06:36.773Z"
-  },
-  {
-   "id": "costing:ai-idea:إضافةزرحفظالحسبةبصيغةPDF",
-   "titleAr": "إضافة زر 'حفظ الحسبة' بصيغة PDF",
-   "section": "costing",
-   "at": "2026-11-18T15:06:36.773Z"
-  },
-  {
-   "id": "store:ai-idea:تفعيلفلترسريعلتصفيةالمنت",
-   "titleAr": "تفعيل فلتر سريع لتصفية المنتجات حسب الفئة وحالة التوفر في المخزون",
-   "section": "store",
-   "at": "2026-11-05T08:38:20.738Z"
-  },
-  {
-   "id": "shaheen_chat:ai-idea:إضافةاقتراحاتأسئلةجاهزةب",
-   "titleAr": "إضافة اقتراحات أسئلة جاهزة بنقرة واحدة لبدء المحادثة مع الخبير",
-   "section": "shaheen_chat",
-   "at": "2026-11-05T08:38:20.738Z"
-  },
-  {
-   "id": "home:ai-idea:إضافةشريطتنبيهاتمتحركللإ",
-   "titleAr": "إضافة شريط تنبيهات متحرك للإعلانات والعروض الرسمية المعتمدة في الأعلى",
-   "section": "home",
-   "at": "2026-11-05T08:38:20.738Z"
-  },
-  {
-   "id": "home:slow",
-   "titleAr": "تسريع القسم (بيفتح في 5 ثواني)",
-   "section": "home",
-   "at": "2026-11-05T08:38:20.738Z"
-  },
-  {
-   "id": "guide:ai-idea:إضافةفهرسجانبيسريعللتنقل",
-   "titleAr": "إضافة فهرس جانبي سريع للتنقل بين خطوات دليل تصنيع العطور",
-   "section": "guide",
-   "at": "2026-11-05T08:38:20.738Z"
-  },
-  {
-   "id": "costing:ai-idea:إضافةزرنسختفاصيلالتكلفةو",
-   "titleAr": "إضافة زر نسخ تفاصيل التكلفة والحسابات لمشاركتها بسهولة",
-   "section": "costing",
-   "at": "2026-11-05T08:38:20.738Z"
-  },
-  {
-   "id": "store:slow",
-   "titleAr": "تسريع القسم (بيفتح في 5 ثواني)",
-   "section": "store",
-   "at": "2026-11-05T02:32:28.591Z"
-  },
-  {
-   "id": "home:slow",
-   "titleAr": "تسريع القسم (بيفتح في 5 ثواني)",
-   "section": "home",
-   "at": "2026-11-05T00:50:40.464Z"
-  },
-  {
-   "id": "store:ai-idea:تفعيلخيارتصفيةالمنتجاتحس",
-   "titleAr": "تفعيل خيار تصفية المنتجات حسب الحجم والسعة المتاحة",
-   "section": "store",
-   "at": "2026-11-04T08:34:34.355Z"
-  },
-  {
-   "id": "shaheen_chat:ai-idea:إضافةأسئلةمقترحةجاهزةبنق",
-   "titleAr": "إضافة أسئلة مقترحة جاهزة بنقرة واحدة لبدء المحادثة",
-   "section": "shaheen_chat",
-   "at": "2026-11-04T08:34:34.355Z"
-  },
-  {
-   "id": "pyramid:ai-idea:إضافةتلميحاتتوضيحيةقصيرة",
-   "titleAr": "إضافة تلميحات توضيحية قصيرة بجانب طبقات الهرم العطري",
-   "section": "pyramid",
-   "at": "2026-11-04T08:34:34.355Z"
-  },
-  {
-   "id": "home:ai-idea:إضافةشريطتنقلسريععلويللو",
-   "titleAr": "إضافة شريط تنقل سريع علوي للوصول المباشر لأدوات التركيب",
-   "section": "home",
-   "at": "2026-11-04T08:34:34.355Z"
-  },
-  {
-   "id": "costing:ai-idea:إظهارملخصإجماليالتكلفةبخ",
-   "titleAr": "إظهار ملخص إجمالي التكلفة بخط بارز في أسفل الشاشة دائماً",
-   "section": "costing",
-   "at": "2026-11-04T08:34:34.355Z"
-  },
-  {
-   "id": "community:no-heading",
-   "titleAr": "عنوان واضح للقسم في أوله — يسهّل القراءة والبحث",
-   "section": "community",
-   "at": "2026-11-04T08:34:34.355Z"
-  },
-  {
-   "id": "home:slow",
-   "titleAr": "تسريع القسم (بيفتح في 6 ثواني)",
-   "section": "home",
-   "at": "2026-11-04T02:18:55.492Z"
-  },
-  {
-   "id": "store:ai-idea:تصفيةالمنتجاتحسبنوعالماد",
-   "titleAr": "تصفية المنتجات حسب نوع المادة الخام والتصنيف الهرمي",
-   "section": "store",
-   "at": "2026-11-03T08:32:11.222Z"
-  },
-  {
-   "id": "store:slow",
-   "titleAr": "تسريع القسم (بيفتح في 5 ثواني)",
-   "section": "store",
-   "at": "2026-11-03T08:32:11.222Z"
-  },
-  {
-   "id": "shaheen_chat:ai-idea:اقتراحاتأسئلةسريعةجاهزةع",
-   "titleAr": "اقتراحات أسئلة سريعة جاهزة عند فتح المحادثة للبدء فورًا",
-   "section": "shaheen_chat",
-   "at": "2026-11-03T08:32:11.222Z"
-  },
-  {
-   "id": "maceration_simulator:ai-idea:تنبيهزمنيوتلميحاتلحفظزجا",
-   "titleAr": "تنبيه زمني وتلميحات لحفظ زجاجة العطر أثناء فترة التعتيق",
-   "section": "maceration_simulator",
-   "at": "2026-11-03T08:32:11.222Z"
   }
  ]
 }
