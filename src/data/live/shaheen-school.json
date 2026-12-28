@@ -1,16 +1,16 @@
 {
  "version": 1,
- "updatedAt": "2026-12-27T16:04:58.197Z",
+ "updatedAt": "2026-12-28T01:47:53.803Z",
  "reliance": {
   "score": 100,
   "covered": 1390,
-  "total": 1390,
+  "total": 1391,
   "fromMemory": 1390,
   "fromLibrary": 0,
   "byLang": {
    "ar": {
     "covered": 1369,
-    "total": 1369
+    "total": 1370
    },
    "en": {
     "covered": 21,
@@ -21,6 +21,84 @@
  "studiedTotal": 142,
  "selfTaughtTotal": 1122,
  "history": [
+  {
+   "at": "2026-12-28T01:47:53.803Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-28T00:47:50.833Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-28T00:34:29.976Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T23:47:56.560Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T22:47:55.408Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T21:47:59.636Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T20:47:55.110Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T19:50:43.244Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T18:47:48.593Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T18:36:01.738Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T17:47:44.949Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T16:57:35.754Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
+  {
+   "at": "2026-12-27T16:50:27.602Z",
+   "score": 100,
+   "studied": 0,
+   "mode": "self"
+  },
   {
    "at": "2026-12-27T16:04:58.197Z",
    "score": 100,
@@ -302,84 +380,6 @@
    "score": 100,
    "studied": 0,
    "mode": "self"
-  },
-  {
-   "at": "2026-11-04T02:23:48.049Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-04T01:47:42.417Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-04T01:40:05.115Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-04T01:17:43.034Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-04T00:22:37.814Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T23:26:08.517Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T22:25:20.559Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T21:28:38.021Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T20:32:51.673Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T19:37:10.312Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T19:07:09.223Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T18:30:48.479Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
-  },
-  {
-   "at": "2026-11-03T17:37:00.915Z",
-   "score": 100,
-   "studied": 0,
-   "mode": "self"
   }
  ],
  "lastStudied": [
@@ -504,7 +504,13 @@
    "variants": 4
   }
  ],
- "pending": [],
+ "pending": [
+  {
+   "q": "ما هي معايير جودة الكتالوج والتسعير الصحيح للمنتجات العطرية في المنصة؟",
+   "lang": "ar",
+   "topic": "council"
+  }
+ ],
  "importer": {
   "localShare": 100,
   "aiReadings": 0,
@@ -512,9 +518,9 @@
  },
  "localTaughtTotal": 85,
  "spelling": {
-  "at": "2026-12-27T16:04:58.197Z",
-  "tried": 745,
-  "understood": 698,
+  "at": "2026-12-28T01:47:53.803Z",
+  "tried": 744,
+  "understood": 697,
   "score": 94,
   "misses": [
    "طبييه → طبيه (طبيعيه)",
@@ -528,7 +534,7 @@
   }
  },
  "practice": {
-  "at": "2026-12-27T16:04:58.197Z",
+  "at": "2026-12-28T01:47:53.803Z",
   "total": 20,
   "passed": 20,
   "taught": 4,
@@ -658,8 +664,8 @@
  "tracks": {
   "perfume": {
    "covered": 184,
-   "total": 184,
-   "score": 100
+   "total": 185,
+   "score": 99
   },
   "prog_langs": {
    "covered": 106,
@@ -878,7 +884,7 @@
   }
  },
  "tools": {
-  "at": "2026-12-27T16:04:58.197Z",
+  "at": "2026-12-28T01:47:53.803Z",
   "items": [
    {
     "id": "calculator_tutor",
@@ -1067,14 +1073,14 @@
   ]
  },
  "blocks": {
-  "at": "2026-12-27T16:04:58.197Z",
+  "at": "2026-12-28T01:47:53.803Z",
   "programs": 4,
   "scheduled": 4,
   "errors": 0,
   "nextRuns": [
    {
     "id": "school-day",
-    "next": "2026-12-27T22:04:58.197Z"
+    "next": "2026-12-28T07:47:53.803Z"
    },
    {
     "id": "site-care",
@@ -1086,7 +1092,7 @@
    },
    {
     "id": "ai-self",
-    "next": "2026-12-28T04:04:58.197Z"
+    "next": "2026-12-28T13:47:53.803Z"
    }
   ]
  }

@@ -1,7 +1,7 @@
 {
  "version": 1,
- "updatedAt": "2026-12-27T16:03:17.239Z",
- "nextUpdateAt": "2026-12-28T04:03:17.239Z",
+ "updatedAt": "2026-12-28T00:38:26.569Z",
+ "nextUpdateAt": "2026-12-28T12:38:26.569Z",
  "editor": "shaheen",
  "entries": {
   "LAT-052": {
@@ -40731,17 +40731,16 @@
   },
   "OSM-941": {
    "sourceHash": "1q4vk0y",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-11T18:32:23.373Z",
-   "nameAr": "أوسما إس – فلفل آند صندل",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Osma S – Pepper & Sandalwood EDP 150 ml",
    "nameEn": "Osma S – Pepper & Sandalwood EDP 150 ml",
-   "descriptionAr": "عطر أوسما إس يجمع بين الفلفل الوردي الياسمين وخشب الصندل.",
-   "descriptionEn": "Osma S features pink pepper, jasmine sambac, and sandalwood in a 150 ml Eau de Parfum.",
-   "gender": "unisex",
+   "descriptionAr": "عطر Osma S – Pepper & Sandalwood EDP 150 ml من Osma بطابع زهري وخشبي وتوابل.",
+   "descriptionEn": "Osma S – Pepper & Sandalwood 150 ml Eau de Parfum\nOsma S invites you into a refined, unisex fragrance journey. It opens with zesty pink pepper for an uplifting and spicy introduction, moves into a romantic heart of jasmine sambac, and settles into a smooth, warm sandalwood base. This Eau de Parfum balances sparkle, floral elegance, and woody warmth—ideal for both men and women, day or evening.",
    "families": [
+    "floral",
     "woody",
-    "spicy",
-    "floral"
+    "spicy"
    ],
    "notes": {
     "top": [
@@ -40756,20 +40755,13 @@
     ]
    },
    "seasons": [
-    "all"
+    "summer",
+    "winter",
+    "spring",
+    "autumn"
    ],
-   "occasions": [
-    "daily",
-    "work"
-   ],
-   "tags": [
-    "Osma S",
-    "Osma",
-    "فلفل وردي",
-    "صندل",
-    "ياسمين"
-   ],
-   "style": 2
+   "occasions": [],
+   "tags": []
   },
   "OSM-942": {
    "sourceHash": "1w6yai7",
@@ -40935,17 +40927,16 @@
   },
   "OSM-946": {
    "sourceHash": "jtq0ka",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-11T18:32:23.373Z",
-   "nameAr": "أوسما بونجور أوريانتال بلوسومز",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Osma Bonjour Oriental Blossoms 150ml EDP",
    "nameEn": "Osma Bonjour Oriental Blossoms 150ml EDP",
-   "descriptionAr": "عطر أوسما بونجور يجمع بين الزهور الشرقية والفواكه والخشب وقاعدة غورماند.",
-   "descriptionEn": "Osma Bonjour features oriental flowers, woody-fruity notes, and a gourmand base in a 150 ml Eau de Parfum.",
-   "gender": "unisex",
+   "descriptionAr": "عطر Osma Bonjour Oriental Blossoms 150ml EDP من Osma بطابع زهري وحلو وخشبي.",
+   "descriptionEn": "Osma Bonjour – Oriental Blossoms 150 ml Eau de Parfum\nOsma Bonjour is a sophisticated unisex fragrance designed to embody charm and leave a lasting fragrance style. It opens with the richness of oriental flowers, evoking elegance and warmth, moves into a balanced woody fruity heart that adds depth and vibrancy, and settles on a comforting gourmand base for a sensual finish. This 150 ml Eau de Parfum is perfect for both women and men, offering a harmonious blend that is versatile enough for daytime confidence or evening elegance.",
    "families": [
-    "oriental",
     "floral",
-    "gourmand"
+    "gourmand",
+    "woody"
    ],
    "notes": {
     "top": [],
@@ -40953,33 +40944,27 @@
     "base": []
    },
    "seasons": [
-    "all"
+    "summer",
+    "winter",
+    "spring",
+    "autumn"
    ],
    "occasions": [
-    "daily",
-    "evening"
+    "daily"
    ],
-   "tags": [
-    "Osma Bonjour",
-    "Osma",
-    "زهور شرقية",
-    "غورماند",
-    "عطر للجنسين"
-   ],
-   "style": 2
+   "tags": []
   },
   "OSM-947": {
    "sourceHash": "1isi4tm",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-12T23:44:49.270Z",
-   "nameAr": "أوسما وودي إس مانغو ليذر 75 مل ماء عطر",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Woody S Mango Leather 75ml EDP",
    "nameEn": "Woody S Mango Leather 75ml EDP",
-   "descriptionAr": "عطر خشبي للجنسين يبدأ بنوتات المانجو والجلد وينتهي بخشب الغاياك.",
-   "descriptionEn": "A unisex woody fragrance opening with mango and leather, settling on guaiac wood.",
-   "gender": "unisex",
+   "descriptionAr": "عطر Woody S Mango Leather 75ml EDP من Osma نسائي بطابع خشبي وجلدي.",
+   "descriptionEn": "Woody S – Mango & Leather 75 ml Eau de Parfum\nWoody S is a bold unisex woody fragrance that opens with juicy mango, evolves into rich leather, and settles on smoky guaiac wood. Crafted for both men and women, this 75 ml EDP is refined, distinctive, and confidently aromatic.",
+   "gender": "women",
    "families": [
     "woody",
-    "fruity",
     "leather"
    ],
    "notes": {
@@ -40993,21 +40978,15 @@
     ]
    },
    "seasons": [
-    "all"
+    "summer",
+    "winter",
+    "spring",
+    "autumn"
    ],
    "occasions": [
-    "daily",
-    "evening"
+    "daily"
    ],
-   "tags": [
-    "Osma",
-    "Woody S",
-    "Mango Leather",
-    "EDP",
-    "عطر خشبي",
-    "أوسما"
-   ],
-   "style": 2
+   "tags": []
   },
   "OSM-948": {
    "sourceHash": "c7ffft",
@@ -41208,17 +41187,16 @@
   },
   "OSM-953": {
    "sourceHash": "172nu15",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-12T23:44:49.270Z",
-   "nameAr": "روز بي بيري آند روز 75 مل ماء عطر",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Rose P Berry & Rose 75ml EDP",
    "nameEn": "Rose P Berry & Rose 75ml EDP",
-   "descriptionAr": "عطر للجنسين يتألف من التوت الأحمر والورد والمسك الأبيض.",
-   "descriptionEn": "A unisex fragrance made of red berries, rose, and white musk.",
-   "gender": "unisex",
+   "descriptionAr": "عطر Rose P Berry & Rose 75ml EDP من Osma بطابع زهري ومسكي ومنعش.",
+   "descriptionEn": "Rose P – Berry & Rose Elegance 75 ml Eau de Parfum\nRose P by Osma invites you to a refined, modern take on berries and florals, signed by Margherita Carini. It opens with juicy red berries that add brightness, unfolds into a romantic rose heart, and settles on clean white musk for a soft, elegant trail. This unisex Eau de Parfum balances fruity charm with floral polish, making it a versatile Clearly structured fragrance for women and men—fresh by day, graceful by night, and crafted to leave a memorable fragrance style.",
    "families": [
     "floral",
-    "fruity",
-    "musk"
+    "musk",
+    "fresh"
    ],
    "notes": {
     "top": [
@@ -41231,20 +41209,12 @@
     ]
    },
    "seasons": [
+    "summer",
     "spring",
-    "summer"
+    "autumn"
    ],
-   "occasions": [
-    "daily"
-   ],
-   "tags": [
-    "Rose P",
-    "Berry Rose",
-    "Osma",
-    "EDP",
-    "عطر ورد"
-   ],
-   "style": 2
+   "occasions": [],
+   "tags": []
   },
   "OSM-954": {
    "sourceHash": "qw49nd",
@@ -41323,17 +41293,16 @@
   },
   "OSM-956": {
    "sourceHash": "1agtuoc",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-12T23:44:49.270Z",
-   "nameAr": "كوتون سي روز آند ساندلوود 75 مل",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Cotton C Rose & Sandalwood 75ml",
    "nameEn": "Cotton C Rose & Sandalwood 75ml",
-   "descriptionAr": "عطر للجنسين يتكون من التوت الأحمر والورد التركي وخشب الصندل والعود.",
-   "descriptionEn": "A unisex fragrance composed of red berries, Turkish rose, sandalwood, and oud.",
-   "gender": "unisex",
+   "descriptionAr": "عطر Cotton C Rose & Sandalwood 75ml من Osma بطابع عود وزهري ومنعش.",
+   "descriptionEn": "Cotton C – Rose & Sandalwood 75 ml Eau de Parfum\nCotton C by Osma is a unisex fragrance born from a collaboration between perfumers Shinshiro Oba and Juan Filippo. It opens with juicy red berries that lift the senses, moves into a lush heart of Turkish rose for romance and depth, and settles on smooth sandalwood oud for a warm, creamy finish. This Eau de Parfum balances freshness and elegance for both women and men—refined enough for special moments, comfortable enough for everyday wear.",
    "families": [
+    "oud",
     "floral",
-    "woody",
-    "oud"
+    "fresh"
    ],
    "notes": {
     "top": [
@@ -41348,20 +41317,12 @@
     ]
    },
    "seasons": [
-    "all"
+    "summer",
+    "spring",
+    "autumn"
    ],
-   "occasions": [
-    "daily",
-    "special"
-   ],
-   "tags": [
-    "Cotton C",
-    "Rose Sandalwood",
-    "Osma",
-    "EDP",
-    "عطر عود"
-   ],
-   "style": 2
+   "occasions": [],
+   "tags": []
   },
   "OSM-957": {
    "sourceHash": "2pg9kd",
@@ -41482,16 +41443,17 @@
   },
   "PAR-960": {
    "sourceHash": "umjoyn",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-12T23:44:49.270Z",
-   "nameAr": "قصة دليشس من باريس كورنر - 100 مل نسائي",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Qissa Delicious by Paris Corner – 100 ml for Women",
    "nameEn": "Qissa Delicious by Paris Corner – 100 ml for Women",
-   "descriptionAr": "عطر نسائي يجمع بين الشوكولاتة الداكنة والبرتقال والكريمة المخفوقة وجوز الهند ومارشميلو والياسمين والفانيليا والأخشاب الناعمة والمسك الأبيض.",
-   "descriptionEn": "A women's fragrance featuring dark chocolate, orange, whipped cream, coconut, marshmallow, jasmine, vanilla, soft woods, and white musk.",
+   "descriptionAr": "عطر Qissa Delicious by Paris Corner – 100 ml for Women من Paris Corner نسائي بطابع زهري وحلو وخشبي.",
+   "descriptionEn": "Qissa Delicious by Paris Corner – 100 ml Eau de Parfum for Women\nFragrance Family: Gourmand • Sweet • Floral • Woody\nTop Notes: Dark Chocolate, Orange, Whipped Cream\nMiddle Notes: Coconut, Marshmallow, Jasmine\nBase Notes: Vanilla, Soft Woods, White Musk",
    "gender": "women",
    "families": [
+    "floral",
     "gourmand",
-    "floral"
+    "woody"
    ],
    "notes": {
     "top": [
@@ -41511,21 +41473,13 @@
     ]
    },
    "seasons": [
+    "summer",
     "winter",
+    "spring",
     "autumn"
    ],
-   "occasions": [
-    "daily",
-    "evening"
-   ],
-   "tags": [
-    "Qissa Delicious",
-    "Paris Corner",
-    "عطر نسائي",
-    "عطر جورماند",
-    "باريس كورنر"
-   ],
-   "style": 2
+   "occasions": [],
+   "tags": []
   },
   "FRE-961": {
    "sourceHash": "1xmg9hb",
@@ -41712,17 +41666,17 @@
   },
   "PAR-965": {
    "sourceHash": "gy5tt9",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-16T07:41:59.095Z",
-   "nameAr": "خير فيوجن من باريس كورنر",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Khair Fusion by Paris Corner 100ml",
    "nameEn": "Khair Fusion by Paris Corner 100ml",
-   "descriptionAr": "عطر يجمع بين الفواكه الحيوية والأزهار الرقيقة مع قاعدة كريمية من الفانيليا وخشب الصندل.",
-   "descriptionEn": "A fragrance combining vibrant fruits and tender florals with a creamy base of vanilla and sandalwood.",
+   "descriptionAr": "عطر Khair Fusion by Paris Corner 100ml من Paris Corner للجنسين بطابع زهري وحلو ومسكي.",
+   "descriptionEn": "Khair Fusion – Eau de Parfum 100 ml (Unisex)\nKhair Fusion by Paris Corner is a vibrant unisex fragrance that marries juicy fruits with soft florals and creamy woods. The scent opens with lively lychee, red apple, black currant and sparkling Italian lemon, leading into a heart of tender jasmine sambac, Taif rose and pansy. The dry-down rests on warm vanilla, rich sandalwood and gentle cedar for a sweet yet sophisticated trail. Ideal for both men and women who love modern, uplifting fragrances with lasting appeal.\nFragrance Notes:\nTop: Lychee, Red Apple, Black Currant, Italian Lemon\nHeart: Jasmine Sambac, Taif Rose, Pansy\nBase: Vanilla, Sandalwood, Cedar, Brown Sugar, Musk\nDetails: Eau de Parfum (EDP) · 100 ml · Unisex · Fruity-Floral-Gourmand",
    "gender": "unisex",
    "families": [
-    "fruity",
     "floral",
-    "gourmand"
+    "gourmand",
+    "musk"
    ],
    "notes": {
     "top": [
@@ -41740,20 +41694,11 @@
    },
    "seasons": [
     "summer",
-    "spring"
+    "spring",
+    "autumn"
    ],
-   "occasions": [
-    "daily",
-    "gift"
-   ],
-   "tags": [
-    "خير فيوجن",
-    "باريس كورنر",
-    "عطر للجنسين",
-    "فواكه",
-    "أزهار"
-   ],
-   "style": 2
+   "occasions": [],
+   "tags": []
   },
   "PAR-966": {
    "sourceHash": "gem1fx",
@@ -41898,17 +41843,17 @@
   },
   "OSM-969": {
    "sourceHash": "3t5xpp",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-16T07:41:59.095Z",
-   "nameAr": "أوسما إم أناناس وفانيليا",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Osma M Pineapple & Vanilla 150ml EDP",
    "nameEn": "Osma M Pineapple & Vanilla 150ml EDP",
-   "descriptionAr": "عطر يوازن بين حيوية الأناناس الاستوائي ودفء جوز الهند والفانيليا.",
-   "descriptionEn": "A fragrance balancing the vibrancy of tropical pineapple with the warmth of coconut and vanilla.",
+   "descriptionAr": "عطر Osma M Pineapple & Vanilla 150ml EDP من Osma للجنسين بطابع حلو ومنعش وفواكه.",
+   "descriptionEn": "Osma M – Pineapple & Vanilla Harmony 150 ml Eau de Parfum\nOsma M, crafted by perfumer Dalia Izem, is a radiant unisex fragrance that balances tropical freshness with gourmand warmth. It opens with juicy pineapple for a lively, uplifting touch, flows into a creamy coconut heart that enhances the tropical character, and settles on smooth vanilla for a comforting finish. This Eau de Parfum is versatile, elegant, and memorable—perfect for men and women who seek a fragrance that is both refreshing and warmly indulgent.\nFragrance Notes: Top – Pineapple · Heart – Coconut · Base – Vanilla\nDetails: Eau de Parfum (EDP) · 150 ml · Unisex · Fruity-Gourmand",
    "gender": "unisex",
    "families": [
-    "fruity",
     "gourmand",
-    "fresh"
+    "fresh",
+    "fruity"
    ],
    "notes": {
     "top": [
@@ -41922,20 +41867,10 @@
    },
    "seasons": [
     "summer",
-    "spring"
+    "autumn"
    ],
-   "occasions": [
-    "daily",
-    "gift"
-   ],
-   "tags": [
-    "أوسما إم",
-    "أناناس",
-    "فانيليا",
-    "عطر للجنسين",
-    "استوائي"
-   ],
-   "style": 2
+   "occasions": [],
+   "tags": []
   },
   "PAR-970": {
    "sourceHash": "190nam",
@@ -42567,17 +42502,17 @@
   },
   "PAR-983": {
    "sourceHash": "i5m0sl",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-16T07:41:59.095Z",
-   "nameAr": "نايت أوف ذا مان بندورا سينتس",
-   "nameEn": "Night of the Man by Pendora Scents",
-   "descriptionAr": "عطر شرقي متبل يفتتح بالجريب فروت والهيل العطري. يحمل القلب المريمية والجلد واللافندر، مرتكزاً على قاعدة غنية بخشب الصندل وحبوب التونكا والباتشولي.",
-   "descriptionEn": "An oriental spicy fragrance with grapefruit and cardamom leading into leather and lavender, grounded in tonka bean and sandalwood.",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Night of the Man by Pendora Scents Paris 100ml",
+   "nameEn": "Night of the Man by Pendora Scents Paris 100ml",
+   "descriptionAr": "عطر Night of the Man by Pendora Scents Paris 100ml من Paris Corner رجالي بطابع خشبي وتوابل وشرقي.",
+   "descriptionEn": "Night of the Man by Pendora Scents – 100 ml Eau de Parfum for Men\nFragrance Family: Spicy • Woody • Oriental\nTop Notes: Grapefruit, Cardamom\nHeart Notes: Sage, Leather, Lavender\nBase Notes: Patchouli, Sandalwood, Goldenrod, Tonka Bean",
    "gender": "men",
    "families": [
-    "oriental",
+    "woody",
     "spicy",
-    "woody"
+    "oriental"
    ],
    "notes": {
     "top": [
@@ -42597,20 +42532,13 @@
     ]
    },
    "seasons": [
-    "autumn",
-    "winter"
+    "summer",
+    "winter",
+    "spring",
+    "autumn"
    ],
-   "occasions": [
-    "evening",
-    "special"
-   ],
-   "tags": [
-    "Night of the Man",
-    "Pendora Scents",
-    "Paris Corner",
-    "عطر رجالي شتوي"
-   ],
-   "style": 2
+   "occasions": [],
+   "tags": []
   },
   "PAR-984": {
    "sourceHash": "qt9amo",
@@ -43951,12 +43879,12 @@
   },
   "BUJ-1012": {
    "sourceHash": "p6wzo",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-16T07:41:59.095Z",
-   "nameAr": "إمبريال عود من بوجيرامي",
-   "nameEn": "Imperial Oud by Bujairami",
-   "descriptionAr": "عطر إمبريال عود من بوجيرامي بتركيبة عطرية تجمع بين التوابل واللبان والعود. يناسب الأمسيات والسهرات والمناسبات الخاصة.",
-   "descriptionEn": "Imperial Oud by Bujairami is a 100ml Extrait de Parfum for women and men with a woody spicy oud scent profile, suited to evenings, date nights, and special occasions.",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Imperial Oud by Bujairami 100ml Extrait de Parfum",
+   "nameEn": "Imperial Oud by Bujairami 100ml Extrait de Parfum",
+   "descriptionAr": "عطر Imperial Oud by Bujairami 100ml Extrait de Parfum من Bujairami للجنسين بطابع خشبي وتوابل وعود.",
+   "descriptionEn": "Imperial Oud by Bujairami 100ml Extrait de Parfum\nImperial Oud by Bujairami is a 100ml Extrait de Parfum for women and men with a woody spicy oud scent profile. Opens with Spices, Frankincense, and Ginger, moves into May Rose, and settles into Licorice, Myrrh, and Tonka Bean. It is suited to evenings, date nights, and special occasions.\nFragrance Notes:\nTop: Spices, Frankincense, Ginger, Bergamot\nMiddle: May Rose\nBase: Licorice, Myrrh, Tonka Bean, Sandalwood, Patchouli, Oud",
    "gender": "unisex",
    "families": [
     "woody",
@@ -43990,14 +43918,7 @@
     "evening",
     "special"
    ],
-   "tags": [
-    "إمبريال عود",
-    "بوجيرامي",
-    "عطر للجنسين",
-    "إكستريت دي بارفان",
-    "عود خشبي"
-   ],
-   "style": 2
+   "tags": []
   },
   "BUJ-1013": {
    "sourceHash": "34bwmm",
@@ -44154,12 +44075,12 @@
   },
   "BUJ-1016": {
    "sourceHash": "rzwxwj",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-16T07:41:59.095Z",
-   "nameAr": "مادنس من بوجيرامي",
-   "nameEn": "Madness by Bujairami",
-   "descriptionAr": "عطر مادنس من بوجيرامي بتركيبة عطرية تجمع بين العود والبخور والورد. يناسب الأمسيات والسهرات والمناسبات الخاصة.",
-   "descriptionEn": "Madness by Bujairami is a 100ml Eau de Parfum for women and men with a smoky oud scent profile, suited to evenings, date nights, and special occasions.",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Madness by Bujairami 100ml Eau de Parfum",
+   "nameEn": "Madness by Bujairami 100ml Eau de Parfum",
+   "descriptionAr": "عطر Madness by Bujairami 100ml Eau de Parfum من Bujairami للجنسين بطابع عنبري وخشبي وعود.",
+   "descriptionEn": "Madness by Bujairami 100ml Eau de Parfum\nMadness by Bujairami is a 100ml Eau de Parfum for women and men with a smoky oud scent profile. Opens with Agarwood (Oud) and Incense, moves into Rose, Raspberry, and Birch, and settles into Benzoin, Amberwood, and Geranium. It is suited to evenings, date nights, and special occasions.\nFragrance Notes:\nTop: Agarwood (Oud), Incense\nMiddle: Rose, Raspberry, Birch, Saffron\nBase: Benzoin, Amberwood, Geranium",
    "gender": "unisex",
    "families": [
     "amber",
@@ -44191,14 +44112,7 @@
     "evening",
     "special"
    ],
-   "tags": [
-    "مادنس",
-    "بوجيرامي",
-    "عطر للجنسين",
-    "أو دي بارفان",
-    "عود مدخن"
-   ],
-   "style": 2
+   "tags": []
   },
   "BUJ-1017": {
    "sourceHash": "5e8asw",
@@ -44437,12 +44351,12 @@
   },
   "BUJ-1022": {
    "sourceHash": "1hyn78g",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-18T14:08:15.187Z",
-   "nameAr": "ساكريد أوردير من بوجيرامي",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Sacred Order by Bujairami 100ml Extrait de Parfum",
    "nameEn": "Sacred Order by Bujairami 100ml Extrait de Parfum",
-   "descriptionAr": "عطر بوجيرامي ساكريد أوردير بتركيز استري دي بارفان وطابع زهري خشبي بالعود، يبدأ بالليتشي والتوت البري ويستقر على العود والجلد.",
-   "descriptionEn": "Sacred Order by Bujairami is an Extrait de Parfum featuring a floral woody oud profile, opening with lychee and raspberry, and settling on oud and leather.",
+   "descriptionAr": "عطر Sacred Order by Bujairami 100ml Extrait de Parfum من Bujairami للجنسين بطابع عود وزهري وخشبي.",
+   "descriptionEn": "Sacred Order by Bujairami 100ml Extrait de Parfum\nSacred Order by Bujairami is a 100ml Extrait de Parfum for women and men with a fruity floral oud scent profile. Opens with Lychee, Raspberry, and Saffron, moves into Rose, Osmanthus, and Tonka Bean, and settles into Oud, Leather, and Ambery Woods. It is suited to evenings, date nights, and special occasions.\nFragrance Notes:\nTop: Lychee, Raspberry, Saffron\nMiddle: Rose, Osmanthus, Tonka Bean\nBase: Oud, Leather, Ambery Woods",
    "gender": "unisex",
    "families": [
     "oud",
@@ -44474,13 +44388,7 @@
     "evening",
     "special"
    ],
-   "tags": [
-    "Sacred Order",
-    "Bujairami",
-    "عطر عود",
-    "عطر زهري خشبي"
-   ],
-   "style": 2
+   "tags": []
   },
   "BUJ-1023": {
    "sourceHash": "9wgr7a",
@@ -44948,16 +44856,17 @@
   },
   "BUJ-1033": {
    "sourceHash": "1q02em5",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-18T14:08:15.187Z",
-   "nameAr": "إكزيكتور من بوجيرامي",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Executor by Bujairami 100ml Extrait de Parfum",
    "nameEn": "Executor by Bujairami 100ml Extrait de Parfum",
-   "descriptionAr": "عطر مختلط بتركيبة عنبرية زهرية. يفتتح بنوتات الكمثرى والبرغموت، يليه قلب من زهر البرتقال وياسمين سامباك، ويستقر على قاعدة من خشب العنبر والأمبروكس ومخشب الصندل.",
-   "descriptionEn": "Executor by Bujairami is a 100ml Extrait de Parfum for women and men with an amber floral scent profile. Opens with Pear and Bergamot, moves into Orange Blossom and Jasmine Sambac, and settles into Amberwood, Ambrofix, and Sandalwood.",
+   "descriptionAr": "عطر Executor by Bujairami 100ml Extrait de Parfum من Bujairami للجنسين بطابع زهري وعنبري وحلو.",
+   "descriptionEn": "Executor by Bujairami 100ml Extrait de Parfum\nExecutor by Bujairami is a 100ml Extrait de Parfum for women and men with an amber floral scent profile. Opens with Pear and Bergamot, moves into Orange Blossom and Jasmine Sambac, and settles into Amberwood, Ambrofix, and Sandalwood. It is suited to work and casual outings.\nFragrance Notes:\nTop: Pear, Bergamot\nMiddle: Orange Blossom, Jasmine Sambac\nBase: Amberwood, Ambrofix, Sandalwood, Musk, Vanilla",
    "gender": "unisex",
    "families": [
+    "floral",
     "amber",
-    "floral"
+    "gourmand"
    ],
    "notes": {
     "top": [
@@ -44977,20 +44886,16 @@
     ]
    },
    "seasons": [
-    "all"
+    "winter",
+    "spring",
+    "autumn"
    ],
    "occasions": [
+    "daily",
     "work",
-    "daily"
+    "evening"
    ],
-   "tags": [
-    "إكزيكتور",
-    "بوجيرامي",
-    "عطر عنبري",
-    "زهر البرتقال",
-    "اكستريت دي بارفان"
-   ],
-   "style": 2
+   "tags": []
   },
   "BUJ-1034": {
    "sourceHash": "ku2inf",
@@ -45423,16 +45328,17 @@
   },
   "BUJ-1043": {
    "sourceHash": "vl6bvm",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-18T14:08:15.187Z",
-   "nameAr": "غوست من بوجيرامي",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Ghost by Bujairami 100ml Eau de Parfum",
    "nameEn": "Ghost by Bujairami 100ml Eau de Parfum",
-   "descriptionAr": "عطر مختلط بتركيبة زهرية خشبية مسكية. يفتتح بنوتات السابوديلا وبذور الأمبريت، يليه قلب من الماغنوليا والبنفسج وخشب الصندل، ويستقر على قاعدة من العنبر الرمادي وخشب الأرز.",
-   "descriptionEn": "Ghost by Bujairami is a 100ml Eau de Parfum for women and men with a woody floral musk scent profile. Opens with Sapodilla and Ambrette (Musk Mallow), moves into Magnolia, Violet, and Sandalwood, and settles into Ambergris and Cedar.",
+   "descriptionAr": "عطر Ghost by Bujairami 100ml Eau de Parfum من Bujairami للجنسين بطابع زهري ومسكي وخشبي.",
+   "descriptionEn": "Ghost by Bujairami 100ml Eau de Parfum\nGhost by Bujairami is a 100ml Eau de Parfum for women and men with a woody floral musk scent profile. Opens with Sapodilla and Ambrette (Musk Mallow), moves into Magnolia, Violet, and Sandalwood, and settles into Ambergris and Cedar. It is suited to work, special occasions, and casual outings.\nFragrance Notes:\nTop: Sapodilla, Ambrette (Musk Mallow)\nMiddle: Magnolia, Violet, Sandalwood\nBase: Ambergris, Cedar",
    "gender": "unisex",
    "families": [
     "floral",
-    "musk"
+    "musk",
+    "woody"
    ],
    "notes": {
     "top": [
@@ -45450,20 +45356,16 @@
     ]
    },
    "seasons": [
-    "all"
+    "summer",
+    "spring",
+    "autumn"
    ],
    "occasions": [
+    "daily",
     "work",
-    "daily"
+    "special"
    ],
-   "tags": [
-    "غوست",
-    "بوجيرامي",
-    "عطر مسك",
-    "زهور",
-    "او دو بارفان"
-   ],
-   "style": 2
+   "tags": []
   },
   "BUJ-1044": {
    "sourceHash": "u24h9h",
@@ -46497,16 +46399,16 @@
   },
   "VEL-1067": {
    "sourceHash": "p8b56m",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-18T14:08:15.187Z",
-   "nameAr": "فيلكسير هيرا",
-   "nameEn": "Velixir Hera",
-   "descriptionAr": "عطر بتركيبة زهرية خشبية يفتتح بنوتات الكمثرى والحمضيات. يضم قلباً من اللافندر والبنفسج وقاعدة من المسك وخشب الصندل والفانيليا.",
-   "descriptionEn": "A floral woody fragrance that opens with notes of pear and citrus. It features a heart of lavender and violet with a base of musk, sandalwood, and vanilla.",
-   "gender": "unisex",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Velixir Hera 100ml EDP",
+   "nameEn": "Velixir Hera 100ml EDP",
+   "descriptionAr": "عطر Velixir Hera 100ml EDP من Velixir بطابع زهري وخشبي وحلو.",
+   "descriptionEn": "Velixir Hera 100ml EDP is a fruity floral woody fragrance designed for those who prefer a smooth balance between freshness, softness and warm depth. It opens with a bright blend of pear, citrus and mandarin orange, delivering a clean and slightly juicy introduction. The heart develops into a soft floral composition of lavender and violet, adding elegance and a refined powdery nuance. The dry-down settles into musk, sandalwood, vanilla and patchouli, creating a warm, creamy finish. This fragrance is suitable for daily wear, casual settings and modern environments. It offers a clean, elegant and slightly sweet character with a smooth projection, making it versatile for both day and evening use.",
    "families": [
     "floral",
-    "woody"
+    "woody",
+    "gourmand"
    ],
    "notes": {
     "top": [
@@ -46525,21 +46427,15 @@
     ]
    },
    "seasons": [
+    "summer",
     "spring",
     "autumn"
    ],
    "occasions": [
     "daily",
-    "work"
+    "evening"
    ],
-   "tags": [
-    "فيلكسير",
-    "عطر زهري",
-    "عطر خشبي",
-    "عطور يومية",
-    "عطر أنيق"
-   ],
-   "style": 2
+   "tags": []
   },
   "VEL-1068": {
    "sourceHash": "1x09rte",
@@ -46816,16 +46712,16 @@
   },
   "VEL-1074": {
    "sourceHash": "jcrwo1",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-19T19:01:47.197Z",
-   "nameAr": "فيليكسير أثينا",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Velixir Athena 100ml EDP",
    "nameEn": "Velixir Athena 100ml EDP",
-   "descriptionAr": "عطر بتركيبة زهرية خشبية يمنح توازناً بين الانتعاش والأناقة الناعمة، مع قاعدة خشبية دافئة ونفحات مسكية لطيفة.",
-   "descriptionEn": "Velixir Athena is a floral woody fragrance offering a refined balance of freshness and soft elegance, settling into warm woody notes with a soft musky base.",
-   "gender": "unisex",
+   "descriptionAr": "عطر Velixir Athena 100ml EDP من Velixir بطابع زهري وخشبي ومسكي.",
+   "descriptionEn": "Velixir Athena 100ml EDP is a floral woody fragrance designed for those who prefer a refined balance of freshness and soft elegance. It opens with bright fruity and citrus nuances that deliver a clean and uplifting introduction. The heart develops into a smooth floral blend, adding a delicate and sophisticated character. The dry-down settles into warm woody notes with a soft musky base, creating a balanced scent profile. This fragrance is suitable for daily wear, casual environments and daytime occasions. It offers a clean, modern and versatile scent with a smooth projection, making it ideal for warm climates and effortless everyday use.",
    "families": [
     "floral",
-    "woody"
+    "woody",
+    "musk"
    ],
    "notes": {
     "top": [],
@@ -46833,20 +46729,13 @@
     "base": []
    },
    "seasons": [
-    "spring",
-    "summer"
+    "summer",
+    "spring"
    ],
    "occasions": [
-    "daily",
-    "work"
+    "daily"
    ],
-   "tags": [
-    "فيليكسير",
-    "أثينا",
-    "عطر زهري خشبى",
-    "يومي"
-   ],
-   "style": 2
+   "tags": []
   },
   "VEL-1075": {
    "sourceHash": "1g2fcuu",
@@ -47268,16 +47157,17 @@
   },
   "RAV-1085": {
    "sourceHash": "xo0vza",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-19T19:01:47.197Z",
-   "nameAr": "ناو من ريف بيرفيوم للرجال",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Now by Rave Perfume Lattafa 100ml For Man",
    "nameEn": "Now by Rave Perfume Lattafa 100ml For Man",
-   "descriptionAr": "عطر رجالي منعش يفتتح بالبرغموت والليمون والنعناع، مع قلب من الخزامى والهيل والعنبر، وقاعدة من خشب الأرز والمسك والباتشولي.",
-   "descriptionEn": "Now by Rave Perfume is a fresh, woody and aromatic fragrance for men featuring top notes of bergamot, lemon and mint, a heart of lavender, cardamom and amber, and a base of cedarwood, musk and patchouli.",
+   "descriptionAr": "عطر Now by Rave Perfume Lattafa 100ml For Man من Rave رجالي بطابع منعش وخشبي ومسكي.",
+   "descriptionEn": "Now by Rave Perfume (Lattafa) – 100 ml for Men\nFragrance Family: Fresh • Woody • Aromatic Top Notes: Bergamot, Lemon, Mint Middle Notes: Lavender, Cardamom, Amber Base Notes: Cedarwood, Musk, Patchouli",
    "gender": "men",
    "families": [
     "fresh",
-    "woody"
+    "woody",
+    "musk"
    ],
    "notes": {
     "top": [
@@ -47297,20 +47187,14 @@
     ]
    },
    "seasons": [
+    "summer",
     "spring",
-    "summer"
+    "autumn"
    ],
    "occasions": [
-    "daily",
-    "work"
+    "daily"
    ],
-   "tags": [
-    "ناو",
-    "ريف",
-    "عطر رجالي",
-    "منعش خشبي"
-   ],
-   "style": 2
+   "tags": []
   },
   "ASD-1086": {
    "sourceHash": "b9umcv",
@@ -47353,17 +47237,17 @@
   },
   "ASD-1087": {
    "sourceHash": "106rmko",
-   "editor": "shaheen",
-   "updatedAt": "2026-11-19T19:01:47.197Z",
-   "nameAr": "غولدن عود من لطافة أصداف",
+   "editor": "rules",
+   "updatedAt": "2026-12-28T00:38:26.569Z",
+   "nameAr": "Golden Oud by Lattafa Asdaaf 100 ml Unisex",
    "nameEn": "Golden Oud by Lattafa Asdaaf 100 ml Unisex",
-   "descriptionAr": "عطر شرقي خشبي يضم مزيجاً من العود والزعفران في المقدمة، وقلباً من العنبر والورد والباتشولي، وقاعدة من الفانيليا والمسك وخشب الصندل.",
-   "descriptionEn": "Golden Oud by Lattafa Asdaaf – 100 ml Eau de Parfum Unisex. Fragrance Family: Oriental, Woody, Oud. Top Notes: Oud, Saffron. Middle Notes: Amber, Rose, Patchouli. Base Notes: Vanilla, Musk, Sandalwood.",
+   "descriptionAr": "عطر Golden Oud by Lattafa Asdaaf 100 ml Unisex من Asdaaf للجنسين بطابع عود وخشبي وشرقي.",
+   "descriptionEn": "Golden Oud by Lattafa Asdaaf – 100 ml Eau de Parfum Unisex\nFragrance Family: Oriental • Woody • Oud Top Notes: Oud, Saffron Middle Notes: Amber, Rose, Patchouli Base Notes: Vanilla, Musk, Sandalwood",
    "gender": "unisex",
    "families": [
     "oud",
-    "oriental",
-    "woody"
+    "woody",
+    "oriental"
    ],
    "notes": {
     "top": [
@@ -47383,21 +47267,10 @@
    },
    "seasons": [
     "winter",
-    "autumn",
-    "all"
+    "autumn"
    ],
-   "occasions": [
-    "daily",
-    "evening"
-   ],
-   "tags": [
-    "غولدن عود",
-    "أصداف",
-    "عطور شرقية",
-    "عود",
-    "لطافة"
-   ],
-   "style": 2
+   "occasions": [],
+   "tags": []
   },
   "VEL-1088": {
    "sourceHash": "sgcmvg",
