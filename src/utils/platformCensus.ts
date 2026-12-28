@@ -314,6 +314,13 @@ export interface CensusRecentEntry {
   section: string;
   device: CensusDevice;
   lang: string;
+  sessionId?: string;
+  ipAddress?: string;
+  ipMasked?: string;
+  ipTag?: string;
+  durationSec?: number;
+  pagesCount?: number;
+  sections?: string[];
 }
 
 export interface CensusDayRecord {
@@ -330,6 +337,20 @@ export interface CensusMonthRecord {
   uniqueVisitors: number;
 }
 
+export interface VisitorUsageSummary {
+  ipAddress: string;
+  ipTag: string;
+  country: string;
+  cityAr: string;
+  cityEn: string;
+  lat: number;
+  lon: number;
+  totalDurationSec: number;
+  sessionsCount: number;
+  pagesCount: number;
+  lastSeenAt: string;
+}
+
 export interface CensusLiveNow {
   asOf: string;
   /** Visitors active on the site within the last 2 minutes. */
@@ -340,6 +361,19 @@ export interface CensusLiveNow {
   last60mVisits: number;
   activeCountries: Array<{ code: string; count: number }>;
   activePlaces: Array<{ placeId: string; country: string; cityAr: string; cityEn: string; lat: number; lon: number; count: number }>;
+  activeSessions?: Array<{
+    sessionId: string;
+    ipAddress?: string;
+    ipMasked?: string;
+    ipTag?: string;
+    country: string;
+    cityAr: string;
+    cityEn: string;
+    precision: GeoPrecision;
+    durationSec: number;
+    pagesCount: number;
+    currentSection: string;
+  }>;
 }
 
 export interface CensusTotals {
@@ -359,6 +393,22 @@ export interface CensusTotals {
   countriesCount: number;
   placesCount: number;
   regionsCount: number;
+  /** Total page views across all unified sessions. */
+  pageViews?: number;
+  /** Filtered automated tests / preview / internal runs excluded from real visits. */
+  filteredTestVisits?: number;
+  /** Filtered search engine / crawler bots excluded from real visits. */
+  filteredBotVisits?: number;
+  /** Average session duration in seconds for real visitors. */
+  avgDurationSec?: number;
+  /** Longest recorded session duration in seconds. */
+  maxDurationSec?: number;
+  totalDurationSec?: number;
+  durationSessionsCount?: number;
+  durationBuckets?: { bounce: number; short: number; medium: number; long: number };
+  mostActiveVisitor?: VisitorUsageSummary;
+  leastActiveVisitor?: VisitorUsageSummary;
+  visitorUsageRanking?: VisitorUsageSummary[];
 }
 
 export interface CensusReport {
@@ -793,6 +843,12 @@ export interface VisitInputEvent {
   isUniqueEver?: boolean;
   isUniquePlace?: boolean;
   at?: Date;
+  sessionId?: string;
+  ipAddress?: string;
+  ipMasked?: string;
+  ipTag?: string;
+  durationSec?: number;
+  pagesCount?: number;
 }
 
 /** Records one real visit (including exact city/governorate entry point & Cairo hour) into a `CensusReport`. */
@@ -909,6 +965,13 @@ export function recordCensusVisit(prev: CensusReport, event: VisitInputEvent): C
             section,
             device,
             lang,
+            ...(event.sessionId ? { sessionId: event.sessionId } : {}),
+            ...(event.ipAddress ? { ipAddress: event.ipAddress } : {}),
+            ...(event.ipMasked ? { ipMasked: event.ipMasked } : {}),
+            ...(event.ipTag ? { ipTag: event.ipTag } : {}),
+            ...(typeof event.durationSec === 'number' ? { durationSec: Math.max(0, Math.round(event.durationSec)) } : {}),
+            ...(typeof event.pagesCount === 'number' ? { pagesCount: Math.max(1, Math.round(event.pagesCount)) } : {}),
+            sections: [section],
           },
           ...(prev.recentEntries || []),
         ].slice(0, 50)
