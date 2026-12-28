@@ -4,20 +4,57 @@
  * Rules:
  *   - Never tracks `#admin`, `#owner`, or `#ops` panels.
  *   - Respects CookieConsent (`getConsent()?.analytics === false` -> skips analytics beacon).
- *   - Never sets cookies or writes identifiers to `localStorage`; sends `credentials: 'omit'`.
+ *   - Never sets cookies or writes identifiers to `localStorage`; uses ephemeral `sessionStorage` for unified session ID.
+ *   - Distinguishes real visitors from automated tests/preview runners (`navigator.webdriver`, Cypress, Playwright, localhost).
+ *   - Tracks unified session ID (`sessionId`), page views within the session (`pageview`), and active duration (`durationSec`).
  *   - Sends IANA timezone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) to enrich regional fallback,
- *     while Edge/CDN headers on the server provide exact city/governorate entry resolution.
+ *     while Edge/CDN headers & IP resolution on the server provide exact city/governorate entry resolution.
  *   - Maintains a lightweight 45-second visibility-aware heartbeat for «العداد اللحظي» without inflating total visits.
  */
 import { apiUrl } from './api';
 import { getConsent } from '../components/CookieConsent';
 import { sanitizeCensusSection, type CensusDevice } from './platformCensus';
 
-const DEDUPE_MS = 60_000;
 const HEARTBEAT_MS = 45_000;
-const recentSections = new Map<string, number>();
+const SESSION_KEY = 'sham_census_sid';
+
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+let lifecycleBound = false;
 let latestParams: { section: string; country?: string; lang?: string } | null = null;
+let inMemorySessionId: string | null = null;
+let sessionVisitSent = false;
+const visitedSections = new Set<string>();
+
+// Active visible time tracking
+let visibleSinceMs: number | null = typeof document !== 'undefined' && document.visibilityState === 'visible' ? Date.now() : null;
+let accumulatedVisibleMs = 0;
+
+function getActiveDurationSec(): number {
+  const now = Date.now();
+  const currentVisible = visibleSinceMs !== null ? Math.max(0, now - visibleSinceMs) : 0;
+  return Math.max(0, Math.round((accumulatedVisibleMs + currentVisible) / 1000));
+}
+
+function getUnifiedSessionId(): string {
+  if (inMemorySessionId) return inMemorySessionId;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const existing = sessionStorage.getItem(SESSION_KEY);
+      if (existing && /^ses_[a-z0-9_-]{6,40}$/i.test(existing)) {
+        inMemorySessionId = existing;
+        return existing;
+      }
+      const created = `ses_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      sessionStorage.setItem(SESSION_KEY, created);
+      inMemorySessionId = created;
+      return created;
+    }
+  } catch {
+    // sessionStorage blocked or unavailable
+  }
+  inMemorySessionId = `ses_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  return inMemorySessionId;
+}
 
 function detectClientDevice(): CensusDevice {
   if (typeof window === 'undefined') return 'desktop';
@@ -41,7 +78,20 @@ function isAdminHash(): boolean {
   return /^#\/?(admin|owner|ops)(\/|$|\?)/i.test(hash);
 }
 
-function sendBeaconPayload(kind: 'visit' | 'heartbeat', info: { section: string; country?: string; lang?: string }): void {
+function detectTestEnvironment(): boolean {
+  if (typeof window === 'undefined') return true;
+  const win = window as unknown as Record<string, unknown>;
+  if (win.__playwright || win.Cypress || win.__nightmare || win._phantom) return true;
+  const host = window.location.hostname || '';
+  if (/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(host) || host.endsWith('.local')) return true;
+  const search = window.location.search || '';
+  if (/[?&](__test|test|sham_test)=1\b/i.test(search)) return true;
+  return false;
+}
+
+type BeaconKind = 'visit' | 'pageview' | 'heartbeat' | 'leave';
+
+function sendBeaconPayload(kind: BeaconKind, info: { section: string; country?: string; lang?: string }): void {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return;
   const consent = getConsent();
   if (consent && consent.analytics === false) return;
@@ -54,12 +104,25 @@ function sendBeaconPayload(kind: 'visit' | 'heartbeat', info: { section: string;
 
   const payload = JSON.stringify({
     kind,
+    sessionId: getUnifiedSessionId(),
     section: info.section,
     country: info.country,
     lang: info.lang,
     tz: detectClientTimezone(),
     device: detectClientDevice(),
+    durationSec: getActiveDurationSec(),
+    pagesCount: Math.max(1, visitedSections.size),
+    trafficType: detectTestEnvironment() ? 'test' : 'real',
   });
+
+  if (kind === 'leave' && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+    try {
+      const blob = new Blob([payload], { type: 'application/json' });
+      if (navigator.sendBeacon(url, blob)) return;
+    } catch {
+      // fall through to fetch keepalive
+    }
+  }
 
   void fetch(url, {
     method: 'POST',
@@ -70,13 +133,37 @@ function sendBeaconPayload(kind: 'visit' | 'heartbeat', info: { section: string;
   }).catch(() => { /* never disrupt visitor experience */ });
 }
 
-function ensureHeartbeatStarted(): void {
-  if (heartbeatTimer || typeof window === 'undefined') return;
-  heartbeatTimer = setInterval(() => {
-    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
-    if (!latestParams || isAdminHash()) return;
-    sendBeaconPayload('heartbeat', latestParams);
-  }, HEARTBEAT_MS);
+function ensureLifecycleAndHeartbeat(): void {
+  if (typeof window === 'undefined') return;
+  if (!heartbeatTimer) {
+    heartbeatTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (!latestParams || isAdminHash()) return;
+      sendBeaconPayload('heartbeat', latestParams);
+    }, HEARTBEAT_MS);
+  }
+  if (!lifecycleBound && typeof document !== 'undefined') {
+    lifecycleBound = true;
+    document.addEventListener('visibilitychange', () => {
+      const now = Date.now();
+      if (document.visibilityState === 'hidden') {
+        if (visibleSinceMs !== null) {
+          accumulatedVisibleMs += Math.max(0, now - visibleSinceMs);
+          visibleSinceMs = null;
+        }
+        if (latestParams && sessionVisitSent && !isAdminHash()) {
+          sendBeaconPayload('leave', latestParams);
+        }
+      } else if (document.visibilityState === 'visible') {
+        visibleSinceMs = now;
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (latestParams && sessionVisitSent && !isAdminHash()) {
+        sendBeaconPayload('leave', latestParams);
+      }
+    });
+  }
 }
 
 export function trackPlatformVisit(params: { section?: string; country?: string; lang?: string }): void {
@@ -90,14 +177,20 @@ export function trackPlatformVisit(params: { section?: string; country?: string;
     if (!section) return;
 
     latestParams = { section, country: params.country, lang: params.lang };
-    ensureHeartbeatStarted();
+    ensureLifecycleAndHeartbeat();
 
-    const now = Date.now();
-    const last = recentSections.get(section) || 0;
-    if (now - last < DEDUPE_MS) return;
-    recentSections.set(section, now);
+    const isNewSection = !visitedSections.has(section);
+    visitedSections.add(section);
 
-    sendBeaconPayload('visit', latestParams);
+    if (!sessionVisitSent) {
+      sessionVisitSent = true;
+      sendBeaconPayload('visit', latestParams);
+      return;
+    }
+
+    if (isNewSection) {
+      sendBeaconPayload('pageview', latestParams);
+    }
   } catch {
     // ignore
   }

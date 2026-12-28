@@ -617,11 +617,26 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
                             {isAr ? countryNameAr(entry.country) : countryNameEn(entry.country)}
                           </span>
                         </div>
-                        <div className="text-[11px] text-stone-500">
-                          {isAr ? secMeta.ar : secMeta.en} ·{' '}
+                        <div className="text-[11px] text-stone-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span>{isAr ? secMeta.ar : secMeta.en}</span>
                           <span className="font-mono" dir="ltr">
                             [{entry.lat.toFixed(2)}°, {entry.lon.toFixed(2)}°]
                           </span>
+                          {(entry.ipAddress || entry.ipMasked) && (
+                            <span className="font-mono text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded" dir="ltr">
+                              IP: {entry.ipAddress || entry.ipMasked} {entry.ipTag ? `(${entry.ipTag})` : ''}
+                            </span>
+                          )}
+                          {typeof entry.durationSec === 'number' && entry.durationSec > 0 && (
+                            <span className="text-amber-700 font-semibold">
+                              ⏱ {entry.durationSec >= 60 ? `${Math.floor(entry.durationSec / 60)}د ${entry.durationSec % 60}ث` : `${entry.durationSec}ث`}
+                            </span>
+                          )}
+                          {entry.sessionId && (
+                            <span className="font-mono text-[10px] text-stone-400" dir="ltr">
+                              {entry.sessionId.slice(0, 12)}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <span className="text-[11px] text-stone-500 shrink-0 whitespace-nowrap">
@@ -635,6 +650,154 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
           </div>
         </div>
       )}
+
+      {/* 2b. Unified Sessions, Duration Analysis, Test Isolation & IP-Location Linking */}
+      <div className="rounded-2xl border border-stone-200 bg-white p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="text-sm font-black text-stone-900">
+            {isAr
+              ? 'تحليل الجلسات الموحدة، مدة البقاء، وعزل اختبارات الموقع'
+              : 'Unified Sessions, Duration Analysis & Test Traffic Isolation'}
+          </h4>
+          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            {isAr ? 'دخول موحد لكل زائر (بدون تكرار الصفحات)' : 'Unified Session ID Active'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div className="rounded-xl bg-stone-50 border border-stone-200/80 p-3">
+            <div className="text-[11px] text-stone-500">{isAr ? 'جلسات حقيقية (دخول موحد)' : 'Real Unified Sessions'}</div>
+            <div className="text-lg font-black text-stone-900 mt-0.5">{formatAdminNumber(report.totals.visits)}</div>
+            <div className="text-[10px] text-stone-500">
+              {isAr ? 'مشاهدات الصفحات:' : 'Page views:'} {formatAdminNumber(report.totals.pageViews ?? report.totals.visits)}
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3">
+            <div className="text-[11px] text-amber-800">{isAr ? 'متوسط مدة بقاء الزائر' : 'Avg. Session Duration'}</div>
+            <div className="text-lg font-black text-amber-900 mt-0.5">
+              {(report.totals.avgDurationSec ?? 0) >= 60
+                ? `${Math.floor((report.totals.avgDurationSec ?? 0) / 60)}د ${(report.totals.avgDurationSec ?? 0) % 60}ث`
+                : `${report.totals.avgDurationSec ?? 0}ث`}
+            </div>
+            <div className="text-[10px] text-amber-700">
+              {isAr ? 'أطول جلسة:' : 'Max:'}{' '}
+              {(report.totals.maxDurationSec ?? 0) >= 60
+                ? `${Math.floor((report.totals.maxDurationSec ?? 0) / 60)}د ${(report.totals.maxDurationSec ?? 0) % 60}ث`
+                : `${report.totals.maxDurationSec ?? 0}ث`}
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-rose-50/70 border border-rose-200/80 p-3">
+            <div className="text-[11px] text-rose-800">{isAr ? 'اختبارات الموقع المعزولة' : 'Filtered Site Tests'}</div>
+            <div className="text-lg font-black text-rose-900 mt-0.5">{formatAdminNumber(report.totals.filteredTestVisits ?? 0)}</div>
+            <div className="text-[10px] text-rose-700">
+              {isAr ? 'روبوتات/زواحف معزولة:' : 'Filtered bots:'} {formatAdminNumber(report.totals.filteredBotVisits ?? 0)}
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-sky-50/70 border border-sky-200/80 p-3">
+            <div className="text-[11px] text-sky-800">{isAr ? 'توزيع التفاعل بالمدة' : 'Duration Buckets'}</div>
+            <div className="text-[11px] font-bold text-sky-900 mt-1 space-y-0.5">
+              <div>&lt;15ث: {report.totals.durationBuckets?.bounce ?? 0} · 15-60ث: {report.totals.durationBuckets?.short ?? 0}</div>
+              <div>1-5د: {report.totals.durationBuckets?.medium ?? 0} · &gt;5د: {report.totals.durationBuckets?.long ?? 0}</div>
+            </div>
+          </div>
+        </div>
+
+        {liveNow.activeSessions && liveNow.activeSessions.length > 0 && (
+          <div className="pt-2 border-t border-stone-100">
+            <div className="text-xs font-bold text-stone-700 mb-2">
+              {isAr ? 'الجلسات النشطة حالياً (ربط الـ IP باللوكيشن الدقيق والمدة):' : 'Active Live Sessions (IP + Exact Location + Duration):'}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] text-right">
+                <thead>
+                  <tr className="text-stone-500 border-b border-stone-100">
+                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'الـ IP (الجهاز)' : 'Device IP'}</th>
+                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'اللوكيشن الدقيق' : 'Exact Location'}</th>
+                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'القسم الحالي' : 'Section'}</th>
+                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'الصفحات' : 'Pages'}</th>
+                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'المدة' : 'Duration'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {liveNow.activeSessions.slice(0, 10).map((s) => (
+                    <tr key={s.sessionId}>
+                      <td className="py-1.5 px-2 font-mono text-emerald-700" dir="ltr">
+                        {s.ipAddress || s.ipMasked || '—'} {s.ipTag ? <span className="text-stone-400">({s.ipTag})</span> : null}
+                      </td>
+                      <td className="py-1.5 px-2 font-semibold text-stone-800">
+                        {flagOfCountry(s.country)} {isAr ? s.cityAr : s.cityEn}
+                      </td>
+                      <td className="py-1.5 px-2 text-stone-600">{s.currentSection}</td>
+                      <td className="py-1.5 px-2 font-bold">{s.pagesCount}</td>
+                      <td className="py-1.5 px-2 text-amber-700 font-bold">
+                        {s.durationSec >= 60 ? `${Math.floor(s.durationSec / 60)}د ${s.durationSec % 60}ث` : `${s.durationSec}ث`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+        {(report.totals.mostActiveVisitor || report.totals.leastActiveVisitor) && (
+          <div className="pt-2 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            {report.totals.mostActiveVisitor && (
+              <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-1">
+                <div className="font-black text-emerald-900">
+                  {isAr ? '🏆 أكثر زائر استخداماً للموقع' : '🏆 Most Active Visitor'}
+                </div>
+                <div className="font-mono text-[11px] text-emerald-800" dir="ltr">
+                  IP: {report.totals.mostActiveVisitor.ipAddress} ({report.totals.mostActiveVisitor.ipTag})
+                </div>
+                <div className="text-stone-700">
+                  {flagOfCountry(report.totals.mostActiveVisitor.country)}{' '}
+                  {isAr ? report.totals.mostActiveVisitor.cityAr : report.totals.mostActiveVisitor.cityEn}{' '}
+                  <span className="font-mono text-[10px] text-stone-500" dir="ltr">
+                    [{report.totals.mostActiveVisitor.lat.toFixed(3)}°, {report.totals.mostActiveVisitor.lon.toFixed(3)}°]
+                  </span>
+                </div>
+                <div className="text-[11px] font-bold text-emerald-900">
+                  {isAr ? 'مدة الاستمرار:' : 'Duration:'}{' '}
+                  {report.totals.mostActiveVisitor.totalDurationSec >= 60
+                    ? `${Math.floor(report.totals.mostActiveVisitor.totalDurationSec / 60)}د ${report.totals.mostActiveVisitor.totalDurationSec % 60}ث`
+                    : `${report.totals.mostActiveVisitor.totalDurationSec}ث`}{' '}
+                  · {report.totals.mostActiveVisitor.pagesCount} {isAr ? 'صفحة' : 'pages'} ·{' '}
+                  {report.totals.mostActiveVisitor.sessionsCount} {isAr ? 'جلسة' : 'sessions'}
+                </div>
+              </div>
+            )}
+
+            {report.totals.leastActiveVisitor && (
+              <div className="rounded-xl bg-stone-50 border border-stone-200 p-3 space-y-1">
+                <div className="font-black text-stone-800">
+                  {isAr ? '📉 أقل زائر استخداماً للموقع' : '📉 Least Active Visitor'}
+                </div>
+                <div className="font-mono text-[11px] text-stone-700" dir="ltr">
+                  IP: {report.totals.leastActiveVisitor.ipAddress} ({report.totals.leastActiveVisitor.ipTag})
+                </div>
+                <div className="text-stone-700">
+                  {flagOfCountry(report.totals.leastActiveVisitor.country)}{' '}
+                  {isAr ? report.totals.leastActiveVisitor.cityAr : report.totals.leastActiveVisitor.cityEn}{' '}
+                  <span className="font-mono text-[10px] text-stone-500" dir="ltr">
+                    [{report.totals.leastActiveVisitor.lat.toFixed(3)}°, {report.totals.leastActiveVisitor.lon.toFixed(3)}°]
+                  </span>
+                </div>
+                <div className="text-[11px] font-bold text-stone-700">
+                  {isAr ? 'مدة الاستمرار:' : 'Duration:'}{' '}
+                  {report.totals.leastActiveVisitor.totalDurationSec >= 60
+                    ? `${Math.floor(report.totals.leastActiveVisitor.totalDurationSec / 60)}د ${report.totals.leastActiveVisitor.totalDurationSec % 60}ث`
+                    : `${report.totals.leastActiveVisitor.totalDurationSec}ث`}{' '}
+                  · {report.totals.leastActiveVisitor.pagesCount} {isAr ? 'صفحة' : 'pages'} ·{' '}
+                  {report.totals.leastActiveVisitor.sessionsCount} {isAr ? 'جلسة' : 'sessions'}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* 3. Comprehensive Executive Report for the Platform Owner */}
       {(activeSubTab === 'all' || activeSubTab === 'report') && (
