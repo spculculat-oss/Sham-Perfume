@@ -2009,6 +2009,86 @@ function SpecialtiesReviewCard() {
   );
 }
 
+interface EvolutionView {
+  generatedAt: string;
+  mode: 'observe_and_recommend';
+  health: 'needs_attention' | 'improving' | 'steady' | 'no_data';
+  cycle: { step: string; description: string; completed: boolean }[];
+  metrics: { openKnowledgeGaps: number; negativeFeedback: number; satisfaction: number | null; unansweredExits: number; knowledgeMastery: number | null; trend: 'better' | 'worse' | 'same' };
+  actions: { id: string; priority: 'critical' | 'high' | 'normal'; area: string; title: string; evidence: string; nextStep: string; requiresOwnerApproval: true }[];
+  safety: { automaticKnowledgeWrites: false; automaticCodeChanges: false; automaticPublishing: false; visitorTextUsedForTraining: false };
+}
+const EVOLUTION_HEALTH: Record<EvolutionView['health'], string> = {
+  needs_attention: 'يحتاج تدخل',
+  improving: 'يتحسن',
+  steady: 'مستقر',
+  no_data: 'لا توجد بيانات كافية',
+};
+const EVOLUTION_PRIORITY: Record<'critical' | 'high' | 'normal', string> = {
+  critical: 'عاجل',
+  high: 'مرتفع',
+  normal: 'عادي',
+};
+
+/** A read-only, evidence-led evolution dashboard. Actions are recommendations, never auto-applied. */
+function EvolutionPanel() {
+  const { data, error, loading, reload } = useLoad<EvolutionView>('/evolution');
+  const metrics = data?.metrics;
+  return (
+    <section className={`${card} mb-4`} data-testid="shaheen-evolution">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold"><Brain className="h-4 w-4 text-amber-700" />{T('Sham Evolution — التطور المستمر')}</h2>
+          <p className="mt-1 text-[11px] text-stone-500">{T('يراقب أداء شاهين ويحوّل المشكلات المتكررة إلى خطة تحسين قابلة للاختبار والمراجعة.')}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          {data && <span className={`rounded-full px-3 py-1 text-xs font-bold ${data.health === 'needs_attention' ? 'bg-red-100 text-red-800' : data.health === 'improving' ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-700'}`}>{EVOLUTION_HEALTH[data.health]}</span>}
+          <button type="button" onClick={reload} disabled={loading} className={`${btn} border border-stone-300 bg-white`}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}{T('تحديث')}</button>
+        </div>
+      </div>
+      <Feedback error={error} loading={loading && !data} />
+      {data && (
+        <div className="mt-3 space-y-4">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+            {[
+              [T('فجوات مفتوحة'), metrics!.openKnowledgeGaps],
+              [T('تقييمات سلبية'), metrics!.negativeFeedback],
+              [T('نسبة الرضا'), metrics!.satisfaction === null ? '—' : `${metrics!.satisfaction}%`],
+              [T('محادثات بلا إجابة'), metrics!.unansweredExits],
+              [T('إتقان المعرفة'), metrics!.knowledgeMastery === null ? '—' : `${metrics!.knowledgeMastery}%`],
+            ].map(([label, value]) => <div key={String(label)} className="rounded-xl border border-stone-200 bg-stone-50 p-2"><p className="text-[10px] text-stone-500">{label}</p><p className="mt-1 text-xl font-bold tabular-nums">{value}</p></div>)}
+          </div>
+          <div>
+            <h3 className="mb-2 text-xs font-bold">{T('دورة التطوير')}</h3>
+            <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {data.cycle.map((step, index) => <li key={step.step} className="flex items-start gap-2 rounded-xl border border-stone-200 p-2.5">
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.completed ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-500'}`}>{step.completed ? <Check className="h-3.5 w-3.5" /> : index + 1}</span>
+                <span><b className="block text-xs">{step.step === 'measure' ? T('قياس') : step.step === 'diagnose' ? T('تشخيص') : step.step === 'propose' ? T('اقتراح') : step.step === 'verify' ? T('اختبار') : step.step === 'learn' ? T('اعتماد المعرفة') : T('تكرار الدورة')}</b><span className="mt-0.5 block text-[10px] leading-relaxed text-stone-500">{step.description}</span></span>
+              </li>)}
+            </ol>
+          </div>
+          <div>
+            <h3 className="mb-2 text-xs font-bold">{T('خطة التحسين ذات الأولوية')}</h3>
+            {!data.actions.length ? <p className="text-xs text-stone-500">{T('لا توجد توصيات حالياً.')}</p> : <ul className="space-y-2">
+              {data.actions.map((action) => <li key={action.id} className="rounded-xl border border-stone-200 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-xs">{action.title}</b><span className={`rounded-full px-2 py-1 text-[10px] ${action.priority === 'critical' ? 'bg-red-100 text-red-800' : action.priority === 'high' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-600'}`}>{EVOLUTION_PRIORITY[action.priority]}</span></div>
+                <p className="mt-1 text-[11px] text-stone-600">{action.evidence}</p>
+                <p className="mt-1 rounded-lg bg-amber-50 p-2 text-[11px] text-amber-950"><b>{T('الخطوة المقترحة:')}</b> {action.nextStep}</p>
+                <p className="mt-1 text-[10px] text-stone-500">{T('يتطلب اعتماد صاحب الموقع قبل التنفيذ.')}</p>
+              </li>)}
+            </ul>}
+          </div>
+          <div className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+            <h3 className="text-xs font-bold">{T('حدود الأمان والخصوصية')}</h3>
+            <p className="mt-1 text-[11px] leading-relaxed text-stone-600">{T('هذه اللوحة تحلل المؤشرات وتقترح فقط. لا تعدّل قاعدة المعرفة أو الكود ولا تنشر تلقائياً، ولا تستخدم نصوص الزوار لتدريب النموذج.')}</p>
+            <p className="mt-1 text-[10px] text-stone-400">{T('آخر تحديث:')} {fmtDate(data.generatedAt)} · {T('اتجاه فجوات المعرفة:')} {metrics!.trend === 'better' ? T('أفضل') : metrics!.trend === 'worse' ? T('أسوأ') : T('مستقر')}</p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 interface SelfStudyView {
   generatedAt: string;
   totals: { open: number; resolved: number; ignored: number; mastery: number | null };
@@ -2169,6 +2249,7 @@ function QualityPanel() {
       <PagesReviewCard />
       <SpecialtiesReviewCard />
       <SelfStudyCard onStudy={(id, question, start) => { setEditing(id); setDraft({ title: question, content: start }); document.querySelector('[data-testid="gap-list"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+      <EvolutionPanel />
       <div className="grid xl:grid-cols-2 gap-4">
         <section className={card} data-testid="gap-list">
           <div className="flex items-center justify-between mb-3">
