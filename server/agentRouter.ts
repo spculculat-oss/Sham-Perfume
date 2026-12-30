@@ -1,6 +1,7 @@
 import { supervisorGuidance } from './core/liveData';
 import express from 'express';
 import { executeAgent } from './agent';
+import type { NetGate } from './core/netGate';
 import { agentCapabilities, validateDocuments, ToolInputError } from './agentTools';
 import { ChatError, publicChatResult, validateChatRequest } from './shaheen';
 import { RateLimiter, clientKey } from './core/rateLimit';
@@ -10,7 +11,7 @@ import type { ShaheenRuntime } from './core/maintenance';
 
 /** Separate endpoint: never changes the current chat, voice, specialist or owner-control contracts. */
 export function createToolAgentRouter(options: { repo: Repository; runtime?: ShaheenRuntime;
-  env?: Record<string, string | undefined>; fetch?: typeof fetch }) {
+  env?: Record<string, string | undefined>; fetch?: typeof fetch; webGate?: NetGate }) {
   const env = options.env || process.env;
   const capacity = capacityConfig(env);
   const visitors = new RateLimiter(capacity.perVisitorPerMin, 60000);
@@ -55,7 +56,7 @@ export function createToolAgentRouter(options: { repo: Repository; runtime?: Sha
       const saved = (await options.repo.settings()).shaheen;
       const settings = { ...saved, instructions: saved.instructions + await supervisorGuidance('shaheen_chat', env, options.fetch).catch(() => '') };
       const result = await executeAgent(input, documents, { env, settings, signal: controller.signal,
-        fetch: options.fetch, allowWebSearch: req.body.webSearch === true, image });
+        fetch: options.fetch, allowWebSearch: req.body.webSearch === true, image, webGate: options.webGate });
       options.runtime?.record({ ms: Date.now() - started, status: 200 });
       if (!res.destroyed) res.json({ ...publicChatResult({ reply: result.reply, mode: input.model }, input.message),
         toolReport: result.agent, ...(result.sources?.length ? { sources: result.sources } : {}) });

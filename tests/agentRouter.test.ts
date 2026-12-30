@@ -52,6 +52,32 @@ test('agent refuses disabled administration, invalid attachments and invalid sea
   });
 });
 
+test('agent route sends web search through the injected shared Internet Gateway', async () => {
+  let modelCalls = 0;
+  const gateRequests: unknown[] = [];
+  const webGate = { fetch: async (body: unknown) => {
+    gateRequests.push(body);
+    return { kind: 'search', sources: [{ title: 'Official perfume guide', url: 'https://example.org/perfume', snippet: 'Verified source snippet' }],
+      via: 'web', cached: false, at: '2026-12-19T00:00:00.000Z' };
+  } };
+  await withRouter({ repo: repo(), env: { SHAM_AI_PLATFORMS: 'off' }, webGate: webGate as any,
+    fetch: (async () => {
+      modelCalls++;
+      const action = modelCalls === 1
+        ? { type: 'tool', tool: 'web_search', arguments: { query: 'perfume concentration guide' } }
+        : { type: 'final', reply: 'The search returned one source.' };
+      return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(action) }] } }] });
+    }) as typeof fetch }, async (url) => {
+      const response = await fetch(`${url}/chat`, post({ message: 'Find a perfume concentration guide', language: 'en' }));
+      assert.equal(response.status, 200);
+      const data = await response.json();
+      assert.deepEqual(data.toolReport.steps, [{ tool: 'web_search', status: 'completed' }]);
+      assert.equal(data.sources[0].url, 'https://example.org/perfume');
+    });
+  assert.equal(gateRequests.length, 1);
+  assert.deepEqual(gateRequests[0], { kind: 'search', bot: 'shaheen_workspace', q: 'perfume concentration guide', lang: 'en', live: false });
+});
+
 test('agent honors owner shutdown for external search and per-visitor request limits', async () => {
   await withRouter({ repo: repo(), env: { SHAM_AI_PLATFORMS: 'off', BRAVE_SEARCH_API_KEY: 'test', SHAM_SHAHEEN_RATE_PER_MIN: '1' } }, async (url) => {
     const caps = await (await fetch(`${url}/capabilities`)).json();
