@@ -8,9 +8,9 @@ type WinterCelebrationProps = {
   onNavigate: (tab: string) => void;
 };
 
-// The 72-hour window begins on 31 Dec 2026 at 02:07 Cairo time (00:07 UTC).
-// It is a fixed campaign deadline: later deployments do not restart the celebration.
-const CELEBRATION_END_AT = Date.parse('2027-01-03T00:07:00.000Z');
+// The campaign expires after the 72-hour launch window: 3 Jan 2027, 02:30 Africa/Cairo.
+// This is fixed so later deployments do not restart the celebration.
+const CELEBRATION_END_AT = Date.parse('2027-01-03T00:30:00.000Z');
 
 const SNOWFLAKES = Array.from({ length: 16 }, (_, index) => ({
   left: `${(index * 37 + 7) % 100}%`,
@@ -218,7 +218,7 @@ export function WinterCelebration({ activeTab, currentLang, onNavigate }: Winter
               <X size={18} />
             </button>
             <div className="sham-winter-modal-icon"><Gift size={32} /></div>
-            <span className="sham-winter-modal-eyebrow">A LITTLE SOMETHING FROM SHAM</span>
+            <span className="sham-winter-modal-eyebrow">{isArabic ? 'هدية صغيرة من شام' : 'A little gift from Sham'}</span>
             <h3 id="sham-winter-gift-title">{isArabic ? 'هدية شام لك' : 'A gift from Sham'}</h3>
             <p>
               {isArabic
