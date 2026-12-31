@@ -1,0 +1,387 @@
+/* Sham's temporary 72-hour winter campaign. Every selector is scoped to this component. */
+.sham-winter-celebration {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  color: #f8f2e4;
+  font-family: inherit;
+}
+.sham-winter-ribbon {
+  width: 100%;
+  border-top: 1px solid rgba(210, 179, 111, .16);
+  border-bottom: 1px solid rgba(210, 179, 111, .18);
+  background:
+    radial-gradient(ellipse at 15% 50%, rgba(197, 157, 79, .13), transparent 32%),
+    linear-gradient(90deg, #10251d 0%, #173729 48%, #10251d 100%);
+}
+.sham-winter-ribbon-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px 13px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 9px 18px;
+  font-size: 11px;
+  letter-spacing: .015em;
+}
+.sham-winter-ribbon-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  color: #f3d99b;
+  border: 1px solid rgba(231, 202, 137, .4);
+  border-radius: 50%;
+  background: rgba(227, 191, 109, .09);
+}
+.sham-winter-ribbon-copy {
+  color: #f2e8d1;
+  font-weight: 650;
+}
+.sham-winter-ribbon-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #dfc98f;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sham-winter-ribbon-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #f4dca3;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.sham-winter-ribbon-link:hover { color: #fff6df; }
+.sham-winter-hero-wrap {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px 16px 21px;
+}
+.sham-winter-hero {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(320px, .94fr);
+  align-items: center;
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid rgba(213, 179, 103, .42);
+  border-radius: 27px;
+  background:
+    radial-gradient(ellipse at 77% 46%, rgba(91, 125, 84, .27), transparent 40%),
+    radial-gradient(ellipse at 22% 2%, rgba(183, 142, 66, .18), transparent 36%),
+    linear-gradient(120deg, #0d211a 0%, #153629 48%, #0d2019 100%);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .23), inset 0 1px rgba(255,255,255,.045);
+}
+.sham-winter-hero::before,
+.sham-winter-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.sham-winter-hero::before {
+  inset: 10px;
+  border: 1px solid rgba(231, 204, 145, .13);
+  border-radius: 20px;
+}
+.sham-winter-hero::after {
+  inset-inline-start: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #c9a65d 25%, #f0d99e 50%, #c9a65d 75%, transparent);
+  opacity: .7;
+}
+.sham-winter-glow {
+  position: absolute;
+  z-index: -1;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  filter: blur(65px);
+  pointer-events: none;
+}
+.sham-winter-glow-one { inset-inline-end: 7%; top: 7%; background: rgba(194, 157, 82, .13); }
+.sham-winter-glow-two { inset-inline-start: 9%; bottom: -39%; background: rgba(70, 128, 91, .18); }
+.sham-winter-copy {
+  position: relative;
+  z-index: 2;
+  padding: 43px clamp(25px, 5vw, 70px) 39px;
+}
+.sham-winter-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 19px;
+  color: #d7bb78;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .17em;
+}
+.sham-winter-kicker-line {
+  width: 27px;
+  height: 1px;
+  background: #c8a762;
+}
+.sham-winter-copy h2 {
+  margin: 0;
+  color: #fff9eb;
+  font-family: Georgia, 'Amiri', serif;
+  font-size: clamp(29px, 3.4vw, 48px);
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: -.025em;
+}
+.sham-winter-copy h2 span { color: #e6cb8d; }
+.sham-winter-copy p {
+  max-width: 570px;
+  margin: 14px 0 0;
+  color: rgba(246, 239, 221, .77);
+  font-size: clamp(12px, 1.1vw, 14px);
+  line-height: 2;
+}
+.sham-winter-actions,
+.sham-winter-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+.sham-winter-primary,
+.sham-winter-secondary {
+  display: inline-flex;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 17px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.sham-winter-primary {
+  color: #1b291e;
+  border: 1px solid #eed69d;
+  background: linear-gradient(135deg, #f0dfb8, #c9a45c);
+  box-shadow: 0 7px 22px rgba(198, 158, 81, .17);
+}
+.sham-winter-primary:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #fff0c9, #dfbd77);
+  box-shadow: 0 10px 27px rgba(198, 158, 81, .25);
+}
+.sham-winter-secondary {
+  color: #f1dfb4;
+  border: 1px solid rgba(222, 192, 130, .43);
+  background: rgba(255,255,255,.045);
+}
+.sham-winter-secondary:hover {
+  transform: translateY(-2px);
+  border-color: rgba(241, 219, 165, .8);
+  background: rgba(255,255,255,.09);
+}
+.sham-winter-footnote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 23px;
+  color: rgba(229, 215, 184, .72);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.sham-winter-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a5c49b;
+  box-shadow: 0 0 0 4px rgba(165, 196, 155, .1);
+}
+.sham-winter-footnote-separator { color: #b89b60; }
+.sham-winter-art {
+  position: relative;
+  display: flex;
+  min-height: 330px;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 26px;
+}
+.sham-winter-still-life {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 520px);
+  max-height: 340px;
+  overflow: visible;
+  filter: drop-shadow(0 22px 27px rgba(0,0,0,.28));
+}
+.sham-winter-orbit {
+  position: absolute;
+  width: 270px;
+  height: 270px;
+  border: 1px solid rgba(221, 194, 135, .19);
+  border-radius: 50%;
+}
+.sham-winter-orbit-one { width: 290px; height: 290px; }
+.sham-winter-orbit-two { width: 350px; height: 350px; border-style: dashed; opacity: .55; }
+.sham-winter-star {
+  position: absolute;
+  z-index: 3;
+  color: #e8ce91;
+  text-shadow: 0 0 18px rgba(232, 206, 145, .55);
+}
+.sham-winter-star-one { top: 16%; inset-inline-start: 22%; font-size: 24px; }
+.sham-winter-star-two { top: 27%; inset-inline-end: 12%; font-size: 31px; }
+.sham-winter-art-caption {
+  position: absolute;
+  z-index: 4;
+  inset-inline-end: 9%;
+  bottom: 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(232, 210, 158, .69);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .15em;
+}
+.sham-winter-snow {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sham-winter-flake {
+  position: absolute;
+  top: -12px;
+  display: block;
+  border-radius: 50%;
+  background: rgba(255, 249, 230, .8);
+  box-shadow: 0 0 8px rgba(255, 255, 255, .34);
+  opacity: .5;
+  animation-name: sham-winter-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes sham-winter-fall {
+  0% { transform: translate3d(0,-12px,0); opacity: 0; }
+  12% { opacity: .56; }
+  85% { opacity: .38; }
+  100% { transform: translate3d(22px,390px,0); opacity: 0; }
+}
+.sham-winter-modal-backdrop {
+  position: fixed;
+  z-index: 1400;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(3, 10, 7, .77);
+  backdrop-filter: blur(10px);
+}
+.sham-winter-modal {
+  position: relative;
+  width: min(100%, 480px);
+  padding: 35px 30px 29px;
+  border: 1px solid rgba(222, 190, 120, .45);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(171, 132, 63, .17), transparent 48%),
+    linear-gradient(145deg, #18382b, #0c2119);
+  box-shadow: 0 26px 85px rgba(0,0,0,.46);
+  text-align: center;
+  color: #f7f0dd;
+}
+.sham-winter-modal-close {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: #ead9b2;
+  border: 1px solid rgba(222, 190, 120, .25);
+  border-radius: 50%;
+  background: rgba(255,255,255,.05);
+  cursor: pointer;
+}
+.sham-winter-modal-icon {
+  display: grid;
+  width: 66px;
+  height: 66px;
+  place-items: center;
+  margin: 0 auto 17px;
+  color: #f0d79a;
+  border: 1px solid rgba(230, 202, 139, .53);
+  border-radius: 20px;
+  background: rgba(216, 183, 111, .1);
+  box-shadow: 0 0 32px rgba(216, 183, 111, .1);
+}
+.sham-winter-modal-eyebrow {
+  color: #d6b875;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .15em;
+}
+.sham-winter-modal h3 {
+  margin: 10px 0 8px;
+  color: #fff2d2;
+  font-family: Georgia, 'Amiri', serif;
+  font-size: 30px;
+  font-weight: 600;
+}
+.sham-winter-modal p {
+  margin: 0;
+  color: rgba(248, 240, 220, .78);
+  font-size: 13px;
+  line-height: 1.95;
+}
+.sham-winter-modal-actions { justify-content: center; margin-top: 24px; }
+.sham-winter-modal-actions button { flex: 1 1 155px; }
+
+@media (max-width: 760px) {
+  .sham-winter-ribbon-inner { justify-content: center; gap: 7px 9px; padding: 8px 10px; font-size: 10px; text-align: center; }
+  .sham-winter-ribbon-copy { flex: 1 1 calc(100% - 45px); text-align: start; }
+  .sham-winter-ribbon-time { font-size: 9px; }
+  .sham-winter-ribbon-link { font-size: 10px; }
+  .sham-winter-hero-wrap { padding: 11px 10px 16px; }
+  .sham-winter-hero { grid-template-columns: 1fr; border-radius: 20px; }
+  .sham-winter-copy { padding: 28px 24px 10px; }
+  .sham-winter-kicker { margin-bottom: 12px; font-size: 8px; }
+  .sham-winter-copy h2 { font-size: clamp(29px, 8.5vw, 39px); }
+  .sham-winter-copy p { margin-top: 10px; font-size: 12px; }
+  .sham-winter-actions { margin-top: 19px; }
+  .sham-winter-primary, .sham-winter-secondary { min-height: 41px; padding: 0 13px; font-size: 11px; }
+  .sham-winter-footnote { margin-top: 15px; font-size: 9px; }
+  .sham-winter-art { min-height: 220px; max-height: 245px; padding: 0 12px 14px; }
+  .sham-winter-still-life { width: min(100%, 390px); max-height: 245px; }
+  .sham-winter-orbit-one { width: 205px; height: 205px; }
+  .sham-winter-orbit-two { width: 255px; height: 255px; }
+  .sham-winter-star-one { top: 6%; inset-inline-start: 19%; }
+  .sham-winter-star-two { top: 15%; inset-inline-end: 12%; }
+  .sham-winter-art-caption { bottom: 5px; font-size: 8px; }
+  .sham-winter-modal { padding: 31px 21px 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sham-winter-flake,
+  .sham-winter-primary,
+  .sham-winter-secondary {
+    animation: none !important;
+    transition: none !important;
+  }
+}

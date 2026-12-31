@@ -16,6 +16,7 @@ import { PerfumerAIChatbot } from './components/PerfumerAIChatbot';
 import { FloatingDockManager } from './components/FloatingDock';
 import { Footer } from './components/Footer';
 import { TopPromoHub } from './components/TopPromoHub';
+import { WinterCelebration } from './components/WinterCelebration';
 import { CookieConsent } from './components/CookieConsent';
 import { ClockToolsProvider } from './components/clock/ClockTools';
 import { NavigationBreadcrumbs } from './components/NavigationBreadcrumbs';
@@ -1338,6 +1339,13 @@ export default function App() {
           onOpenEnvironmentModal={handleOpenEnvironmentModal}
           onOpenPrivacyModal={handleOpenPrivacyModal}
           onOpenProfilePage={() => currentUser && (getSessionToken() ? navigateToTab('community/me') : handleOpenProfilePage(currentUser))}
+        />
+
+        {/* Seasonal campaign: fixed 72-hour window; renders a slim ribbon across routes and the full feature on home. */}
+        <WinterCelebration
+          activeTab={activeTab}
+          currentLang={currentLang}
+          onNavigate={(tab) => navigateToTab(tab)}
         />
 
         {/* On the light home pages, the tool pages and the news route the shared clock sits below the page, so the first thing read is the page itself. */}
