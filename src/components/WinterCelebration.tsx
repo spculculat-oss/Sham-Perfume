@@ -37,7 +37,11 @@ export function WinterCelebration({ activeTab, currentLang, onNavigate }: Winter
   const [giftOpen, setGiftOpen] = useState(false);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= CELEBRATION_END_AT) window.clearInterval(timer);
+    }, 30_000);
     return () => window.clearInterval(timer);
   }, []);
 
