@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Clock3, FlaskConical, Gift, Sparkles, X } from 'lucide-react';
 import './WinterCelebration.css';
+import './WinterCelebrationExtras.css';
 
 type WinterCelebrationProps = {
   activeTab: string;
@@ -35,6 +36,7 @@ export function WinterCelebration({ activeTab, currentLang, onNavigate }: Winter
   const isHome = activeTab === 'home';
   const [now, setNow] = useState(() => Date.now());
   const [giftOpen, setGiftOpen] = useState(false);
+  const [santaVisible, setSantaVisible] = useState(false);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -43,6 +45,22 @@ export function WinterCelebration({ activeTab, currentLang, onNavigate }: Winter
       if (current >= CELEBRATION_END_AT) window.clearInterval(timer);
     }, 30_000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let hideTimer: number | undefined;
+    const showSanta = () => {
+      setSantaVisible(true);
+      if (hideTimer) window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => setSantaVisible(false), 7_200);
+    };
+    const firstDrop = window.setTimeout(showSanta, 3_500);
+    const drops = window.setInterval(showSanta, 46_000);
+    return () => {
+      window.clearTimeout(firstDrop);
+      window.clearInterval(drops);
+      if (hideTimer) window.clearTimeout(hideTimer);
+    };
   }, []);
 
   useEffect(() => {
@@ -64,6 +82,8 @@ export function WinterCelebration({ activeTab, currentLang, onNavigate }: Winter
 
   return (
     <section className="sham-winter-celebration" aria-label={isArabic ? 'احتفالية شام الشتوية' : 'Sham winter celebration'} dir={isArabic ? 'rtl' : 'ltr'}>
+      {santaVisible && <div className="sham-winter-santa-drop" aria-hidden="true"><span className="sham-winter-santa-rope" /><span className="sham-winter-santa">🎅</span><span className="sham-winter-santa-spark">✦</span></div>}
+
       <div className="sham-winter-ribbon">
         <div className="sham-winter-ribbon-inner">
           <span className="sham-winter-ribbon-mark" aria-hidden="true"><Sparkles size={15} /></span>
@@ -142,7 +162,12 @@ export function WinterCelebration({ activeTab, currentLang, onNavigate }: Winter
               </div>
             </div>
 
-            <div className="sham-winter-art" aria-hidden="true">
+            <div className="sham-winter-art">
+              <button className="sham-winter-tree" type="button" aria-label={isArabic ? 'افتح مفاجأة شجرة شام' : 'Open the Sham tree surprise'} onClick={() => setGiftOpen(true)}>
+                <span className="sham-winter-tree-star">✦</span><span className="sham-winter-tree-layer tree-layer-one" /><span className="sham-winter-tree-layer tree-layer-two" /><span className="sham-winter-tree-layer tree-layer-three" /><span className="sham-winter-tree-trunk" />
+                <span className="sham-winter-tree-bauble bauble-one" /><span className="sham-winter-tree-bauble bauble-two" /><span className="sham-winter-tree-bauble bauble-three" /><span className="sham-winter-tree-bauble bauble-four" />
+                <span className="sham-winter-tree-gift tree-gift-one" /><span className="sham-winter-tree-gift tree-gift-two" /><span className="sham-winter-tree-label">{isArabic ? 'مفاجأة شام' : 'SHAM SURPRISE'}</span>
+              </button>
               <div className="sham-winter-orbit sham-winter-orbit-one" />
               <div className="sham-winter-orbit sham-winter-orbit-two" />
               <div className="sham-winter-star sham-winter-star-one">✦</div>
