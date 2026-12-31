@@ -8,9 +8,9 @@ type WinterCelebrationProps = {
   onNavigate: (tab: string) => void;
 };
 
-// The campaign expires after the 72-hour launch window: 3 Jan 2027, 02:30 Africa/Cairo.
-// This is fixed so later deployments do not restart the celebration.
-const CELEBRATION_END_AT = Date.parse('2027-01-03T00:30:00.000Z');
+// Fixed expiry: 3 Jan 2027, 03:15 Africa/Cairo (72 hours after the expected production activation window).
+// Later deployments do not restart or extend the celebration.
+const CELEBRATION_END_AT = Date.parse('2027-01-03T01:15:00.000Z');
 
 const SNOWFLAKES = Array.from({ length: 16 }, (_, index) => ({
   left: `${(index * 37 + 7) % 100}%`,
