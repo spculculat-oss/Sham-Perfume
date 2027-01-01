@@ -263,9 +263,7 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="md:col-span-4 bg-stone-900 rounded-xl border border-stone-800 p-3 space-y-1">
             <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">⚖️ {pickArEn(currentLang, 'معلومات قانونية', 'Legal Info')}</div>
             <div className="text-[11px] text-stone-400 leading-relaxed">
-              {currentLang === 'ar'
-                ? `الرقم الضريبي: لم يُضف بعد | ${contactEmail('privacy')}`
-                : `VAT number: not added yet | ${contactEmail('privacy')}`}
+              {pickArEn(currentLang, 'الخصوصية', 'Privacy')}: <span dir="ltr">{contactEmail('privacy')}</span>
             </div>
             <div className="text-[10px] text-stone-400">
               {currentLang === 'ar'

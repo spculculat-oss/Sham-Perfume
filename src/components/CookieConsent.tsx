@@ -96,6 +96,13 @@ export const CookieConsent: React.FC<{ currentLang?: SupportedLanguage; onOpenPo
     return () => { window.removeEventListener('cookie-consent-updated', handler); };
   }, []);
 
+  // P0.1: mark the page while the bar is open so index.css can lift the floating launchers above it
+  // (the bar spans the bottom edge on small/medium screens and would cover them).
+  useEffect(() => {
+    document.documentElement.classList.toggle('cookie-consent-open', visible);
+    return () => { document.documentElement.classList.remove('cookie-consent-open'); };
+  }, [visible]);
+
   if (!visible) return null;
 
   const handleAcceptAll = () => { saveConsent({ analytics: true, marketing: true }); setVisible(false); };

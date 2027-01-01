@@ -9,6 +9,13 @@
 /* «مجتمع شام» messenger: hide the site's floating helpers so they never cover the message box. */
 body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
 
+/* P0.1: while the cookie bar is open it spans the bottom edge on small/medium screens — lift the
+   floating launchers above it so Shaheen, the assistant, the specialists and the messenger stay
+   reachable instead of sitting covered under the bar. */
+@media (max-width: 1023px) {
+  html.cookie-consent-open .sham-floating { bottom: 12.5rem !important; }
+}
+
 /* ── Sham cinema reel (TopPromoHub): real motion on the scene stills ── */
 @keyframes sham-kb-0 { 0% { transform: scale(1.04) translate3d(0,0,0); } 100% { transform: scale(1.18) translate3d(-3%,-2%,0); } }
 @keyframes sham-kb-1 { 0% { transform: scale(1.2) translate3d(2%,1%,0); } 100% { transform: scale(1.05) translate3d(-1%,-1%,0); } }
