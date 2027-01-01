@@ -1,4 +1,5 @@
 import { popBelongsToCheckout } from './utils/checkoutHistory';
+import { initialHistoryStack, pushHistoryTab, syncHistoryStackOnPop } from './utils/navHistoryStack';
 import { appHashRoute } from './utils/appHashRoute';
 import { setInsightsContext, trackInsight } from './utils/insightsTracker';
 import { isVerifiedCustomer } from './utils/paymentAccess';
@@ -274,12 +275,14 @@ export default function App() {
     launcher?.focus({ preventScroll: true });
   }, []);
   const [historyStack, setHistoryStack] = useState<string[]>(() => {
+    // Mirror the activeTab initializer above: a deep link must start its stack at the tab it opens on,
+    // so the back button exists and labels the right previous page (was always ['home'] before).
     try {
+      if (new URLSearchParams(window.location.search).has('checkout')) return initialHistoryStack('store');
       const clean = appHashRoute(window.location.hash);
-      if (clean.match(/^product=(\d+)$/)) {
-        return ['productDetail'];
-      }
-      return ['home'];
+      if (clean === 'formula' || clean === 'spec') return initialHistoryStack('concentration');
+      if (clean.match(/^product=(\d+)$/)) return initialHistoryStack('productDetail');
+      return initialHistoryStack(clean || 'home');
     } catch {
       return ['home'];
     }
@@ -437,7 +440,7 @@ export default function App() {
     closeAllModalsDirectly();
 
     if (pushHistory) {
-      setHistoryStack((prev) => [...prev, tab]);
+      setHistoryStack((prev) => pushHistoryTab(prev, tab));
       try {
         window.history.pushState({ tab, isAppNav: true }, '', `#${target}`);
       } catch (e) {
@@ -464,11 +467,21 @@ export default function App() {
       return;
     }
 
-    if (window.history.length > 1 && historyStack.length > 1) {
+    if (historyStack.length > 1 && window.history.state?.isAppNav) {
+      // An entry we pushed ourselves is behind us: walk back through it (popstate syncs the stack).
       window.history.back();
-    } else {
-      navigateToTab('home');
+      return;
     }
+    // No earlier in-app entry (deep link, reload): go home by REPLACING the current entry.
+    // The old fallback pushed a new #home entry, so the browser back button bounced the visitor
+    // straight back to the page they had just left — the back button looked broken.
+    closeAllModalsDirectly();
+    try {
+      window.history.replaceState({ tab: 'home', isAppNav: true }, '', '#home');
+    } catch { /* the tab state below still moves home */ }
+    setHistoryStack(['home']);
+    setActiveTab('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Exit guard ref to prevent accidental tab closing when clicking back on Home
@@ -530,12 +543,7 @@ export default function App() {
 
       // 4. Update tab & synchronize historyStack
       setActiveTab(targetTab);
-      setHistoryStack((prev) => {
-        if (prev.length > 1 && prev[prev.length - 2] === targetTab) {
-          return prev.slice(0, -1);
-        }
-        return [...prev, targetTab];
-      });
+      setHistoryStack((prev) => syncHistoryStackOnPop(prev, targetTab));
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
