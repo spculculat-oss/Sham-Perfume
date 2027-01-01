@@ -482,12 +482,12 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-4xl rounded-3xl shadow-2xl border border-stone-200 overflow-hidden my-6 animate-in fade-in zoom-in-95 text-stone-900 flex flex-col max-h-[92vh]"
+        className="bg-gradient-to-br from-[#16110d] via-[#110d0a] to-[#0c0907] w-full max-w-4xl rounded-3xl shadow-2xl border border-[#2a211b] overflow-hidden my-6 animate-in fade-in zoom-in-95 text-[#f4ece2] flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         
         {/* Top Header */}
-        <div className="bg-gradient-to-r from-stone-900 via-stone-850 to-amber-950 text-white p-5 sm:p-6 flex items-center justify-between shrink-0">
+        <div className="bg-gradient-to-r from-[#1a1410] via-[#16110d] to-[#2a1a08] text-white p-5 sm:p-6 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30 text-xl font-bold shadow-inner">
               {selectedCountry.flag}
@@ -498,7 +498,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                   <Globe className="w-3.5 h-3.5 text-amber-400" />
                   <span>{L('header_badge')}</span>
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-stone-800 text-stone-300 text-[10px] font-mono border border-stone-700">
+                <span className="px-2 py-0.5 rounded-full bg-[#2a211b] text-[#c9bba8] text-[10px] font-mono border border-[#2e241d]">
                   {selectedCountry.code} · {selectedCountry.currencyCode}
                 </span>
               </div>
@@ -509,7 +509,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="px-3.5 py-1.5 bg-stone-800 hover:bg-rose-700 text-stone-200 hover:text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border border-stone-700 shadow-sm"
+            className="px-3.5 py-1.5 bg-[#2a211b] hover:bg-rose-700 text-[#e7ddd1] hover:text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border border-[#2e241d] shadow-sm"
             title={L('close_window_tooltip')}
           >
             <X className="w-4 h-4 text-rose-400" />
@@ -518,27 +518,27 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex border-b border-stone-200 bg-stone-100/70 p-2 gap-2 text-xs font-semibold shrink-0">
+        <div className="flex border-b border-[#2e241d] bg-[#110d0a] p-2 gap-2 text-xs font-semibold shrink-0">
           <button
             onClick={() => setActiveTab('country')}
             className={`flex-1 py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
               activeTab === 'country'
-                ? 'bg-white text-stone-900 shadow-xs border border-stone-200/80 font-bold'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
+                ? 'bg-amber-500/15 text-amber-200 shadow-xs border border-amber-500/40 font-bold'
+                : 'text-[#bcae9c] hover:text-[#f4ece2] hover:bg-[#2a211b]'
             }`}
           >
-            <Globe className="w-4 h-4 text-amber-700" />
+            <Globe className="w-4 h-4 text-amber-400" />
             <span>{fmt(L('tab1_tpl'), { n: WORLD_COUNTRIES.length })}</span>
           </button>
           <button
             onClick={() => setActiveTab('address')}
             className={`flex-1 py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer ${
               activeTab === 'address'
-                ? 'bg-white text-stone-900 shadow-xs border border-stone-200/80 font-bold'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
+                ? 'bg-amber-500/15 text-amber-200 shadow-xs border border-amber-500/40 font-bold'
+                : 'text-[#bcae9c] hover:text-[#f4ece2] hover:bg-[#2a211b]'
             }`}
           >
-            <Building className="w-4 h-4 text-amber-700" />
+            <Building className="w-4 h-4 text-amber-400" />
             <span>{L('tab2')}</span>
             {addressForm.city && (
               <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
@@ -548,13 +548,13 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
             onClick={() => setActiveTab('currencies')}
             className={`flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === 'currencies'
-                ? 'bg-white text-stone-900 shadow-xs border border-stone-200/80 font-bold'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
+                ? 'bg-amber-500/15 text-amber-200 shadow-xs border border-amber-500/40 font-bold'
+                : 'text-[#bcae9c] hover:text-[#f4ece2] hover:bg-[#2a211b]'
             }`}
           >
-            <Coins className="w-4 h-4 text-amber-700" />
+            <Coins className="w-4 h-4 text-amber-400" />
             <span>{fmt(L('tab3_tpl'), { n: WORLD_CURRENCIES.length })}</span>
-            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-mono font-bold">
+            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 text-[10px] font-mono font-bold">
               {currentProfile.currencyCode}
             </span>
           </button>
@@ -562,13 +562,13 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
             onClick={() => setActiveTab('languages')}
             className={`flex-1 py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === 'languages'
-                ? 'bg-white text-stone-900 shadow-xs border border-stone-200/80 font-bold'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
+                ? 'bg-amber-500/15 text-amber-200 shadow-xs border border-amber-500/40 font-bold'
+                : 'text-[#bcae9c] hover:text-[#f4ece2] hover:bg-[#2a211b]'
             }`}
           >
-            <Languages className="w-4 h-4 text-amber-700" />
+            <Languages className="w-4 h-4 text-amber-400" />
             <span>{fmt(L('tab4_tpl'), { n: SUPPORTED_LANGUAGES.length })}</span>
-            <span className="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 text-[10px] font-mono font-bold">
+            <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-100 text-[10px] font-mono font-bold">
               {currentLang.toUpperCase()}
             </span>
           </button>
@@ -582,29 +582,29 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
             <div className="space-y-6">
               
               {/* Active Selected Country Banner */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-50 to-stone-50 border border-amber-200/80 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 to-[#1a1410] border border-amber-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <span className="text-4xl shadow-xs">{selectedCountry.flag}</span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-stone-950 text-base sm:text-lg">
+                      <span className="font-bold text-[#f4ece2] text-base sm:text-lg">
                         {pickArEn(currentLang, selectedCountry.nameAr, selectedCountry.nameEn)}
                       </span>
-                      <span className="text-xs text-stone-500 font-mono">
+                      <span className="text-xs text-[#9c8b73] font-mono">
                         ({selectedCountry.nameEn})
                       </span>
                     </div>
-                    <div className="text-xs text-stone-600 mt-0.5 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
+                    <div className="text-xs text-[#bcae9c] mt-0.5 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 font-semibold text-amber-300">
                         <Thermometer className="w-3.5 h-3.5" />
                         <span>{pickArEn(currentLang, selectedCountry.climateLabelAr, selectedCountry.climateLabelEn)}</span>
                       </span>
                       <span>•</span>
-                      <span className="font-mono text-stone-700">
+                      <span className="font-mono text-[#c9bba8]">
                         {fmt(L('currency_tpl'), { sym: pickArEn(currentLang, selectedCountry.currencySymbolAr, selectedCountry.currencySymbolEn), code: selectedCountry.currencyCode })}
                       </span>
                       <span>•</span>
-                      <span className="font-mono text-stone-700">
+                      <span className="font-mono text-[#c9bba8]">
                         {fmt(L('phone_code_tpl'), { code: selectedCountry.phoneCode })}
                       </span>
                     </div>
@@ -614,14 +614,14 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                 <div className="flex items-center gap-2 w-full md:w-auto">
                   <button
                     onClick={handleApplyRegionalFormula}
-                    className="flex-1 md:flex-initial px-4 py-2.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                    className="flex-1 md:flex-initial px-4 py-2.5 rounded-xl sham-bone-pill font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
                   >
                     <FlaskConical className="w-4 h-4 text-amber-300" />
                     <span>{fmt(L('apply_country_tpl'), { country: pickArEn(currentLang, selectedCountry.nameAr, selectedCountry.nameEn).split('(')[0] })}</span>
                   </button>
                   <button
                     onClick={() => setActiveTab('address')}
-                    className="px-3 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer border border-stone-200"
+                    className="px-3 py-2.5 rounded-xl bg-[#110d0a] hover:bg-[#2a211b] text-[#e7ddd1] font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer border border-[#2e241d]"
                   >
                     <span>{L('write_address')}</span>
                   </button>
@@ -630,52 +630,52 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
 
               {/* Fragrance Compounding Recommendations Card */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex flex-col justify-between">
-                  <span className="text-[11px] text-stone-500">{L('rec_conc_lbl')}</span>
+                <div className="p-3.5 rounded-xl bg-[#1a1410] border border-[#2e241d] flex flex-col justify-between">
+                  <span className="text-[11px] text-[#9c8b73]">{L('rec_conc_lbl')}</span>
                   <div className="mt-1 flex items-baseline gap-1.5">
-                    <span className="text-xl font-bold text-amber-900">
+                    <span className="text-xl font-bold text-amber-200">
                       {selectedCountry.recommendedConcentrationPercent}%
                     </span>
-                    <span className="text-xs font-semibold text-stone-700 uppercase">
+                    <span className="text-xs font-semibold text-[#c9bba8] uppercase">
                       ({selectedCountry.recommendedConcentrationType})
                     </span>
                   </div>
-                  <span className="text-[10px] text-stone-500 mt-1">
+                  <span className="text-[10px] text-[#9c8b73] mt-1">
                     {L('rec_conc_note')}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex flex-col justify-between">
-                  <span className="text-[11px] text-stone-500">{L('fixative_lbl')}</span>
+                <div className="p-3.5 rounded-xl bg-[#1a1410] border border-[#2e241d] flex flex-col justify-between">
+                  <span className="text-[11px] text-[#9c8b73]">{L('fixative_lbl')}</span>
                   <div className="mt-1 flex items-baseline gap-1.5">
-                    <span className="text-xl font-bold text-amber-900">
+                    <span className="text-xl font-bold text-amber-200">
                       {selectedCountry.recommendedFixativePercent}%
                     </span>
-                    <span className="text-xs font-semibold text-stone-700">Ambroxan/DPG</span>
+                    <span className="text-xs font-semibold text-[#c9bba8]">Ambroxan/DPG</span>
                   </div>
-                  <span className="text-[10px] text-stone-500 mt-1">
+                  <span className="text-[10px] text-[#9c8b73] mt-1">
                     {L('fixative_note')}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex flex-col justify-between">
-                  <span className="text-[11px] text-stone-500">{L('tola_lbl')}</span>
+                <div className="p-3.5 rounded-xl bg-[#1a1410] border border-[#2e241d] flex flex-col justify-between">
+                  <span className="text-[11px] text-[#9c8b73]">{L('tola_lbl')}</span>
                   <div className="mt-1 flex items-baseline gap-1.5">
-                    <span className="text-lg font-bold text-stone-900">
+                    <span className="text-lg font-bold text-[#f4ece2]">
                       {selectedCountry.tolaSupport ? L('tola_on') : L('tola_off')}
                     </span>
                   </div>
-                  <span className="text-[10px] text-stone-500 mt-1">
+                  <span className="text-[10px] text-[#9c8b73] mt-1">
                     {selectedCountry.tolaSupport ? L('tola_on_note') : L('tola_off_note')}
                   </span>
                 </div>
               </div>
 
               {/* Climate Advice Text */}
-              <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-700 leading-relaxed flex items-start gap-3">
-                <Info className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
+              <div className="p-4 rounded-xl bg-[#1a1410] border border-[#2e241d] text-xs text-[#c9bba8] leading-relaxed flex items-start gap-3">
+                <Info className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-stone-900">{fmt(L('climate_advice_tpl'), { country: pickArEn(currentLang, selectedCountry.nameAr, selectedCountry.nameEn) })} </span>
+                  <span className="font-bold text-[#f4ece2]">{fmt(L('climate_advice_tpl'), { country: pickArEn(currentLang, selectedCountry.nameAr, selectedCountry.nameEn) })} </span>
                   <span>{pickArEn(currentLang, selectedCountry.climateAdviceAr, selectedCountry.climateAdviceEn)}</span>
                 </div>
               </div>
@@ -684,18 +684,18 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row items-center gap-3">
                   <div className="relative flex-1 w-full">
-                    <Search className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-[#bcae9c] absolute right-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder={L('search_country_ph')}
-                      className="w-full pl-4 pr-10 py-2.5 rounded-xl border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800"
+                      className="w-full pl-4 pr-10 py-2.5 rounded-xl border border-[#4a3a28] bg-[#110d0a] text-xs text-[#f4ece2] focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-800"
                     />
                     {searchQuery && (
                       <button
                         onClick={() => setSearchQuery('')}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[#bcae9c] hover:text-[#bcae9c]"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -716,8 +716,8 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                         onClick={() => setRegionFilter(pill.id as any)}
                         className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
                           regionFilter === pill.id
-                            ? 'bg-stone-900 text-white font-bold'
-                            : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                            ? 'bg-[#f4ece2] text-[#16110d] font-bold'
+                            : 'bg-[#110d0a] text-[#bcae9c] hover:bg-[#2a211b]'
                         }`}
                       >
                         {pill.label}
@@ -736,17 +736,17 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                         onClick={() => handleSelectCountry(country)}
                         className={`p-3 rounded-xl border ${isRTL(currentLang) ? 'text-right' : 'text-left'} transition-all flex items-center justify-between gap-3 cursor-pointer ${
                           isSelected
-                            ? 'bg-amber-50/90 border-amber-800/70 shadow-xs ring-1 ring-amber-800/20'
-                            : 'bg-white hover:bg-stone-50 border-stone-200 hover:border-stone-300'
+                            ? 'bg-amber-500/10 border-amber-500/40 shadow-xs ring-1 ring-amber-500/25'
+                            : 'bg-[#110d0a] hover:bg-[#1a1410] border-[#2e241d] hover:border-[#4a3a28]'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className="text-2xl shrink-0">{country.flag}</span>
                           <div className="min-w-0">
-                            <div className="font-bold text-stone-900 text-xs truncate">
+                            <div className="font-bold text-[#f4ece2] text-xs truncate">
                               {pickArEn(currentLang, country.nameAr, country.nameEn)}
                             </div>
-                            <div className="text-[10px] text-stone-500 font-mono truncate">
+                            <div className="text-[10px] text-[#9c8b73] font-mono truncate">
                               {country.nameEn} · {country.currencyCode}
                             </div>
                           </div>
@@ -761,7 +761,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                     );
                   })}
                   {filteredCountries.length === 0 && (
-                    <div className="col-span-full py-8 text-center text-stone-500 text-xs">
+                    <div className="col-span-full py-8 text-center text-[#9c8b73] text-xs">
                       {fmt(L('no_country_tpl'), { q: searchQuery })}
                     </div>
                   )}
@@ -776,10 +776,10 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
             <form onSubmit={handleSaveAddress} className="space-y-6">
               
               {/* Info Banner */}
-              <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-stone-700 text-xs leading-relaxed flex items-start gap-3">
-                <Building className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-[#c9bba8] text-xs leading-relaxed flex items-start gap-3">
+                <Building className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-stone-900">{L('addr_banner_title')} </span>
+                  <span className="font-bold text-[#f4ece2]">{L('addr_banner_title')} </span>
                   {L('addr_banner_p')}
                 </div>
               </div>
@@ -788,17 +788,17 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                 
                 {/* 1. Country Selection */}
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#c9bba8] mb-1.5">
                     {L('country_lbl')}
                   </label>
-                  <div className="flex items-center gap-2 p-2.5 rounded-xl border border-stone-300 bg-stone-50 text-stone-900 text-xs">
+                  <div className="flex items-center gap-2 p-2.5 rounded-xl border border-[#4a3a28] bg-[#1a1410] text-[#f4ece2] text-xs">
                     <span className="text-xl">{selectedCountry.flag}</span>
                     <span className="font-bold">{pickArEn(currentLang, selectedCountry.nameAr, selectedCountry.nameEn)}</span>
-                    <span className="text-stone-500 font-mono">({selectedCountry.code})</span>
+                    <span className="text-[#9c8b73] font-mono">({selectedCountry.code})</span>
                     <button
                       type="button"
                       onClick={() => setActiveTab('country')}
-                      className="mr-auto text-[11px] text-amber-800 hover:underline font-semibold cursor-pointer"
+                      className="mr-auto text-[11px] text-amber-300 hover:underline font-semibold cursor-pointer"
                     >
                       {L('change_country')}
                     </button>
@@ -807,7 +807,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
 
                 {/* 2. Facility Name */}
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#c9bba8] mb-1.5">
                     {L('facility_name_lbl')}
                   </label>
                   <input
@@ -816,19 +816,19 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                     value={addressForm.labOrFacilityName}
                     onChange={(e) => setAddressForm({ ...addressForm, labOrFacilityName: e.target.value })}
                     placeholder={L('facility_name_ph')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#4a3a28] bg-[#110d0a] text-xs text-[#f4ece2] focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-800"
                   />
                 </div>
 
                 {/* 3. Facility Type */}
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#c9bba8] mb-1.5">
                     {L('facility_type_lbl')}
                   </label>
                   <select
                     value={addressForm.facilityType}
                     onChange={(e) => setAddressForm({ ...addressForm, facilityType: e.target.value as any })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#4a3a28] bg-[#110d0a] text-xs text-[#f4ece2] focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-800 cursor-pointer"
                   >
                     {Object.entries(FACILITY_TYPE_LABELS).map(([key, val]) => (
                       <option key={key} value={key}>
@@ -840,7 +840,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
 
                 {/* 4. City / Governorate / State */}
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#c9bba8] mb-1.5">
                     {L('city_lbl')}
                   </label>
                   <input
@@ -849,13 +849,13 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                     value={addressForm.city}
                     onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
                     placeholder={L('city_ph')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#4a3a28] bg-[#110d0a] text-xs text-[#f4ece2] focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-800"
                   />
                 </div>
 
                 {/* 5. District / Neighborhood */}
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#c9bba8] mb-1.5">
                     {L('district_lbl')}
                   </label>
                   <input
@@ -863,13 +863,13 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                     value={addressForm.district}
                     onChange={(e) => setAddressForm({ ...addressForm, district: e.target.value })}
                     placeholder={L('district_ph')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#4a3a28] bg-[#110d0a] text-xs text-[#f4ece2] focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-800"
                   />
                 </div>
 
                 {/* 6. Street Address & Building / Lab Number */}
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#c9bba8] mb-1.5">
                     {L('street_lbl')}
                   </label>
                   <input
@@ -877,13 +877,13 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                     value={addressForm.street}
                     onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })}
                     placeholder={L('street_ph')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#4a3a28] bg-[#110d0a] text-xs text-[#f4ece2] focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-800"
                   />
                 </div>
 
                 {/* 7. Postal / ZIP Code */}
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#c9bba8] mb-1.5">
                     {L('postal_lbl')}
                   </label>
                   <input
@@ -891,13 +891,13 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                     value={addressForm.postalCode}
                     onChange={(e) => setAddressForm({ ...addressForm, postalCode: e.target.value })}
                     placeholder={L('postal_ph')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#4a3a28] bg-[#110d0a] text-xs text-[#f4ece2] focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-800"
                   />
                 </div>
 
                 {/* 8. Phone Number */}
                 <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#c9bba8] mb-1.5">
                     {L('phone_lbl')}
                   </label>
                   <input
@@ -905,13 +905,13 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                     value={addressForm.phoneNumber}
                     onChange={(e) => setAddressForm({ ...addressForm, phoneNumber: e.target.value })}
                     placeholder={`${selectedCountry.phoneCode} 5XXXXXXXX`}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800 ltr:text-left text-left font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#4a3a28] bg-[#110d0a] text-xs text-[#f4ece2] focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-800 ltr:text-left text-left font-mono"
                   />
                 </div>
 
                 {/* 9. Additional Notes (Full width) */}
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#c9bba8] mb-1.5">
                     {L('notes_lbl')}
                   </label>
                   <textarea
@@ -919,18 +919,18 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                     value={addressForm.additionalNotes}
                     onChange={(e) => setAddressForm({ ...addressForm, additionalNotes: e.target.value })}
                     placeholder={L('notes_ph')}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800 resize-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#4a3a28] bg-[#110d0a] text-xs text-[#f4ece2] focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-800 resize-none"
                   />
                 </div>
 
               </div>
 
               {/* Form Actions */}
-              <div className="pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-3 border-t border-[#2e241d] flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white font-semibold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl sham-bone-pill font-semibold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
                   >
                     <Save className="w-4 h-4" />
                     <span>{L('save_addr')}</span>
@@ -939,16 +939,16 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyFormattedAddress}
-                    className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-xs flex items-center gap-1.5 border border-stone-200 transition-all cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-[#110d0a] hover:bg-[#2a211b] text-[#e7ddd1] font-semibold text-xs flex items-center gap-1.5 border border-[#2e241d] transition-all cursor-pointer"
                   >
                     {copiedAddress ? (
                       <>
-                        <Check className="w-4 h-4 text-emerald-600" />
-                        <span className="text-emerald-700 font-bold">{L('copied_ok')}</span>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        <span className="text-emerald-400 font-bold">{L('copied_ok')}</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-4 h-4 text-stone-500" />
+                        <Copy className="w-4 h-4 text-[#9c8b73]" />
                         <span>{L('copy_addr')}</span>
                       </>
                     )}
@@ -956,8 +956,8 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                 </div>
 
                 {savedSuccess && (
-                  <span className="text-xs font-bold text-emerald-700 flex items-center gap-1.5 animate-in fade-in">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5 animate-in fade-in">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                     <span>{L('saved_ok')}</span>
                   </span>
                 )}
@@ -971,49 +971,49 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
             <div className="space-y-6 animate-in fade-in">
               
               {/* Active Lab Currency Highlight Card */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-50 to-stone-50 border border-amber-300 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/10 to-[#1a1410] border border-amber-500/40 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500 text-stone-950 flex items-center justify-center text-2xl font-bold shadow-md">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500 text-[#f4ece2] flex items-center justify-center text-2xl font-bold shadow-md">
                     {findCurrencyByCode(currentProfile.currencyCode).flag}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-stone-900 text-base sm:text-lg">
+                      <span className="font-bold text-[#f4ece2] text-base sm:text-lg">
                         {pickArEn(currentLang, findCurrencyByCode(currentProfile.currencyCode).nameAr, findCurrencyByCode(currentProfile.currencyCode).nameEn)}
                       </span>
-                      <span className="text-xs text-amber-900 font-mono font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">
+                      <span className="text-xs text-amber-200 font-mono font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">
                         {currentProfile.currencyCode} · {pickArEn(currentLang, currentProfile.currencySymbolAr, currentProfile.currencySymbolEn)}
                       </span>
                     </div>
-                    <p className="text-xs text-stone-600 mt-0.5">
+                    <p className="text-xs text-[#bcae9c] mt-0.5">
                       {L('lab_currency_p')}
                     </p>
                   </div>
                 </div>
 
-                <div className="text-left md:text-right text-xs text-stone-500 font-mono">
+                <div className="text-left md:text-right text-xs text-[#9c8b73] font-mono">
                   <span>{L('exchange_lbl')}</span>
-                  <div className="font-bold text-stone-800 text-sm">
+                  <div className="font-bold text-[#e7ddd1] text-sm">
                     1 USD ≈ {findCurrencyByCode(currentProfile.currencyCode).rateToUSD} {currentProfile.currencyCode}
                   </div>
                 </div>
               </div>
 
               {currencySavedMessage && (
-                <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <div className="p-3 bg-emerald-500/10 text-emerald-300 border border-emerald-500/40 rounded-xl text-xs font-bold flex items-center gap-2 animate-in fade-in">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   <span>{currencySavedMessage}</span>
                 </div>
               )}
 
               {/* Live Interactive Currency Converter */}
-              <div className="p-5 rounded-2xl bg-stone-900 text-white border border-stone-800 shadow-lg space-y-4">
-                <div className="flex items-center justify-between border-b border-stone-800 pb-3">
+              <div className="p-5 rounded-2xl bg-[#0c0907] text-white border border-[#2a211b] shadow-lg space-y-4">
+                <div className="flex items-center justify-between border-b border-[#2a211b] pb-3">
                   <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
                     <ArrowRightLeft className="w-4 h-4 text-amber-400" />
                     <span>{L('converter_title')}</span>
                   </div>
-                  <span className="text-[11px] text-stone-400 font-mono">
+                  <span className="text-[11px] text-[#bcae9c] font-mono">
                     {L('converter_note')}
                   </span>
                 </div>
@@ -1021,23 +1021,23 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                   {/* Amount Input */}
                   <div className="md:col-span-3">
-                    <label className="text-[11px] text-stone-400 block mb-1">{L('amount_lbl')}</label>
+                    <label className="text-[11px] text-[#bcae9c] block mb-1">{L('amount_lbl')}</label>
                     <LocalizedNumberInput
                       lang={currentLang}
                       min={0}
                       value={calcAmount}
                       onValue={(n) => setCalcAmount(n || 0)}
-                      className="w-full px-3 py-2 bg-stone-800 border border-stone-700 rounded-xl text-sm font-mono font-bold text-white focus:outline-none focus:border-amber-400"
+                      className="w-full px-3 py-2 bg-[#2a211b] border border-[#2e241d] rounded-xl text-sm font-mono font-bold text-white focus:outline-none focus:border-amber-400"
                     />
                   </div>
 
                   {/* From Currency */}
                   <div className="md:col-span-4">
-                    <label className="text-[11px] text-stone-400 block mb-1">{L('from_lbl')}</label>
+                    <label className="text-[11px] text-[#bcae9c] block mb-1">{L('from_lbl')}</label>
                     <select
                       value={calcFromCurrency}
                       onChange={(e) => setCalcFromCurrency(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-800 border border-stone-700 rounded-xl text-xs font-semibold text-stone-200 focus:outline-none focus:border-amber-400"
+                      className="w-full px-3 py-2 bg-[#2a211b] border border-[#2e241d] rounded-xl text-xs font-semibold text-[#e7ddd1] focus:outline-none focus:border-amber-400"
                     >
                       {WORLD_CURRENCIES.map((c) => (
                         <option key={`from-${c.code}`} value={c.code}>
@@ -1056,7 +1056,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                         setCalcFromCurrency(calcToCurrency);
                         setCalcToCurrency(temp);
                       }}
-                      className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-400 border border-stone-700 transition-colors cursor-pointer"
+                      className="p-2 rounded-xl bg-[#2a211b] hover:bg-[#332820] text-amber-400 border border-[#2e241d] transition-colors cursor-pointer"
                       title={L('swap_tooltip')}
                     >
                       <ArrowRightLeft className="w-4 h-4" />
@@ -1065,11 +1065,11 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
 
                   {/* To Currency */}
                   <div className="md:col-span-4">
-                    <label className="text-[11px] text-stone-400 block mb-1">{L('to_lbl')}</label>
+                    <label className="text-[11px] text-[#bcae9c] block mb-1">{L('to_lbl')}</label>
                     <select
                       value={calcToCurrency}
                       onChange={(e) => setCalcToCurrency(e.target.value)}
-                      className="w-full px-3 py-2 bg-stone-800 border border-stone-700 rounded-xl text-xs font-semibold text-stone-200 focus:outline-none focus:border-amber-400"
+                      className="w-full px-3 py-2 bg-[#2a211b] border border-[#2e241d] rounded-xl text-xs font-semibold text-[#e7ddd1] focus:outline-none focus:border-amber-400"
                     >
                       {WORLD_CURRENCIES.map((c) => (
                         <option key={`to-${c.code}`} value={c.code}>
@@ -1081,9 +1081,9 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                 </div>
 
                 {/* Conversion Result Display */}
-                <div className="p-3.5 bg-stone-850 rounded-xl border border-stone-750 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                <div className="p-3.5 bg-[#1a1410] rounded-xl border border-[#2e241d] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-stone-400">{L('result_lbl')}</span>
+                    <span className="font-mono text-[#bcae9c]">{L('result_lbl')}</span>
                     <span className="font-mono font-extrabold text-base sm:text-lg text-amber-400">
                       {calcAmount.toLocaleString(LOCALE_MAP[currentLang])} {pickArEn(currentLang, findCurrencyByCode(calcFromCurrency).symbolAr, findCurrencyByCode(calcFromCurrency).symbolEn)} ={' '}
                       {convertCurrency(calcAmount, calcFromCurrency, calcToCurrency).toLocaleString(undefined, {
@@ -1093,7 +1093,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                     </span>
                   </div>
 
-                  <div className="text-[11px] text-stone-400 font-mono">
+                  <div className="text-[11px] text-[#bcae9c] font-mono">
                     1 {calcFromCurrency} ≈{' '}
                     {convertCurrency(1, calcFromCurrency, calcToCurrency).toFixed(4)} {calcToCurrency}
                   </div>
@@ -1106,17 +1106,17 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                   
                   {/* Search Bar */}
                   <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[#bcae9c] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       placeholder={L('search_currency_ph')}
                       value={currencySearch}
                       onChange={(e) => setCurrencySearch(e.target.value)}
-                      className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-xs sm:text-sm text-stone-900 focus:outline-none focus:border-amber-700 focus:bg-white transition-colors"
+                      className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-[#2e241d] bg-[#1a1410] text-xs sm:text-sm text-[#f4ece2] focus:outline-none focus:border-amber-500/70 focus:bg-[#110d0a] transition-colors"
                     />
                   </div>
 
-                  <span className="text-xs text-stone-500 font-medium shrink-0 self-center">
+                  <span className="text-xs text-[#9c8b73] font-medium shrink-0 self-center">
                     {fmt(L('currencies_count_tpl'), { n: filteredCurrencies.length })}
                   </span>
                 </div>
@@ -1138,7 +1138,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                       className={`whitespace-nowrap px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                         currencyRegion === cat.id
                           ? 'bg-amber-800 text-white shadow-xs'
-                          : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                          : 'bg-[#110d0a] text-[#bcae9c] hover:bg-[#2a211b]'
                       }`}
                     >
                       {cat.label}
@@ -1157,8 +1157,8 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                       key={curr.code}
                       className={`p-3.5 rounded-xl border transition-all flex flex-col justify-between gap-2.5 ${
                         isActive
-                          ? 'bg-amber-50/90 border-amber-400 ring-2 ring-amber-400/30 shadow-xs'
-                          : 'bg-white border-stone-200/90 hover:border-stone-300 hover:bg-stone-50/50'
+                          ? 'bg-amber-500/10 border-amber-400 ring-2 ring-amber-500/30 shadow-xs'
+                          : 'bg-[#110d0a] border-[#2e241d] hover:border-[#4a3a28] hover:bg-[#1a1410]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -1166,41 +1166,41 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                           <span className="text-2xl">{curr.flag}</span>
                           <div>
                             <div className="flex items-center gap-1.5">
-                              <span className="font-bold text-stone-900 text-xs">
+                              <span className="font-bold text-[#f4ece2] text-xs">
                                 {pickArEn(currentLang, curr.nameAr, curr.nameEn)}
                               </span>
-                              <span className="font-mono text-[10px] font-bold text-stone-600 bg-stone-100 px-1.5 py-0.2 rounded">
+                              <span className="font-mono text-[10px] font-bold text-[#bcae9c] bg-[#110d0a] px-1.5 py-0.2 rounded">
                                 {curr.code}
                               </span>
                             </div>
-                            <span className="text-[10px] text-stone-500 font-mono">
+                            <span className="text-[10px] text-[#9c8b73] font-mono">
                               {curr.nameEn} · {pickArEn(currentLang, curr.symbolAr, curr.symbolEn)}
                             </span>
                           </div>
                         </div>
 
                         {curr.popular && (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 text-[9px] font-bold">
                             {L('popular')}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-[10px]">
-                        <span className="text-stone-500 font-mono">
+                      <div className="flex items-center justify-between pt-2 border-t border-[#2a211b] text-[10px]">
+                        <span className="text-[#9c8b73] font-mono">
                           1 USD ≈ {curr.rateToUSD} {curr.code}
                         </span>
 
                         {isActive ? (
-                          <span className="text-emerald-700 font-bold flex items-center gap-1 bg-emerald-100/80 px-2 py-0.5 rounded-md">
-                            <Check className="w-3 h-3 text-emerald-600" />
+                          <span className="text-emerald-400 font-bold flex items-center gap-1 bg-emerald-500/15 px-2 py-0.5 rounded-md">
+                            <Check className="w-3 h-3 text-emerald-400" />
                             <span>{L('active_in_lab')}</span>
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleSelectLabCurrency(curr)}
-                            className="px-2.5 py-1 rounded-md bg-stone-900 hover:bg-amber-700 text-white font-semibold transition-colors cursor-pointer"
+                            className="px-2.5 py-1 rounded-md sham-bone-pill font-semibold transition-colors cursor-pointer"
                           >
                             {L('set_lab_currency')}
                           </button>
@@ -1219,7 +1219,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
             <div className="space-y-5 animate-in fade-in duration-200">
               
               {/* Header Banner */}
-              <div className="bg-gradient-to-r from-stone-900 via-amber-950 to-stone-900 text-white p-5 rounded-2xl shadow-sm border border-amber-900/40">
+              <div className="bg-gradient-to-r from-[#1a1410] via-[#2a1a08] to-[#110d0a] text-white p-5 rounded-2xl shadow-sm border border-amber-500/30">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center border border-amber-500/40 text-xl shrink-0">
@@ -1232,18 +1232,18 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                           {fmt(L('langs_badge'), { n: SUPPORTED_LANGUAGES.length })}
                         </span>
                       </h4>
-                      <p className="text-xs text-stone-300 mt-1 max-w-xl">
+                      <p className="text-xs text-[#c9bba8] mt-1 max-w-xl">
                         {L('lang_header_p')}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 bg-stone-850/80 p-2.5 rounded-xl border border-stone-700/60 shrink-0">
+                  <div className="flex items-center gap-2 bg-[#1a1410] p-2.5 rounded-xl border border-[#2e241d] shrink-0">
                     <span className="text-2xl leading-none">
                       {SUPPORTED_LANGUAGES.find((l) => l.code === currentLang)?.flag || '🇸🇦'}
                     </span>
                     <div className="text-right">
-                      <div className="text-[10px] text-stone-400">{L('current_lang_lbl')}</div>
+                      <div className="text-[10px] text-[#bcae9c]">{L('current_lang_lbl')}</div>
                       <div className="font-bold text-xs text-amber-300">
                         {SUPPORTED_LANGUAGES.find((l) => l.code === currentLang)?.nativeName} ({currentLang.toUpperCase()})
                       </div>
@@ -1254,25 +1254,25 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
 
               {/* Notification Banner */}
               {languageSavedMessage && (
-                <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs animate-in fade-in">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/40 text-emerald-200 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs animate-in fade-in">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>{languageSavedMessage}</span>
                 </div>
               )}
 
               {/* Search Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-50 p-3 rounded-xl border border-stone-200">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#1a1410] p-3 rounded-xl border border-[#2e241d]">
                 <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#bcae9c] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     placeholder={L('search_lang_ph')}
                     value={languageSearch}
                     onChange={(e) => setLanguageSearch(e.target.value)}
-                    className="w-full pl-3 pr-9 py-2 bg-white border border-stone-200 rounded-xl text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-600 focus:ring-1 focus:ring-amber-500"
+                    className="w-full pl-3 pr-9 py-2 bg-[#110d0a] border border-[#2e241d] rounded-xl text-xs text-[#f4ece2] placeholder:text-[#bcae9c] focus:outline-none focus:border-amber-600 focus:ring-1 focus:ring-amber-500"
                   />
                 </div>
-                <div className="text-xs text-stone-500 font-medium px-2">
+                <div className="text-xs text-[#9c8b73] font-medium px-2">
                   {fmt(L('langs_count_tpl'), { a: filteredLanguages.length, b: SUPPORTED_LANGUAGES.length })}
                 </div>
               </div>
@@ -1287,8 +1287,8 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                       onClick={() => handleSelectLanguage(lang.code)}
                       className={`p-4 rounded-2xl border transition-all cursor-pointer relative group flex flex-col justify-between ${
                         isActive
-                          ? 'bg-amber-50/80 border-amber-400 shadow-sm ring-2 ring-amber-300/40'
-                          : 'bg-white hover:bg-stone-50 border-stone-200 hover:border-amber-300'
+                          ? 'bg-amber-500/10 border-amber-400 shadow-sm ring-2 ring-amber-500/30'
+                          : 'bg-[#110d0a] hover:bg-[#1a1410] border-[#2e241d] hover:border-amber-500/40'
                       }`}
                     >
                       <div>
@@ -1298,10 +1298,10 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                               {lang.flag}
                             </span>
                             <div>
-                              <div className="font-bold text-sm text-stone-900 group-hover:text-amber-900 transition-colors">
+                              <div className="font-bold text-sm text-[#f4ece2] group-hover:text-amber-200 transition-colors">
                                 {lang.nativeName}
                               </div>
-                              <div className="text-xs text-stone-500">
+                              <div className="text-xs text-[#9c8b73]">
                                 {lang.name} · <span className="font-mono font-bold uppercase">{lang.code}</span>
                               </div>
                             </div>
@@ -1311,8 +1311,8 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                             <span
                               className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-semibold ${
                                 lang.dir === 'rtl'
-                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                  : 'bg-blue-50 text-blue-800 border border-blue-200'
+                                  ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'
+                                  : 'bg-blue-500/10 text-blue-300 border border-blue-500/30'
                               }`}
                             >
                               {lang.dir === 'rtl' ? L('rtl_lbl') : L('ltr_lbl')}
@@ -1321,7 +1321,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                         </div>
 
                         {/* Sample preview text */}
-                        <div className="mt-2.5 p-2 rounded-lg bg-stone-100/70 border border-stone-200/60 text-[11px] text-stone-600 font-serif-luxury truncate">
+                        <div className="mt-2.5 p-2 rounded-lg bg-[#110d0a] border border-[#2e241d] text-[11px] text-[#bcae9c] font-serif-luxury truncate">
                           {lang.code === 'ar' && '«صمم عطرك مع شام: الدقة الكيميائية والإبداع الفني العالمي»'}
                           {lang.code === 'en' && '“Design Perfume with Sham: Chemical Precision & Haute Artistry”'}
                           {lang.code === 'fr' && '«Créez Votre Parfum avec Sham : Précision Chimique et Haute Parfumerie»'}
@@ -1335,14 +1335,14 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-3 mt-3 border-t border-stone-150 text-xs">
-                        <span className="text-[11px] text-stone-500">
+                      <div className="flex items-center justify-between pt-3 mt-3 border-t border-[#2e241d] text-xs">
+                        <span className="text-[11px] text-[#9c8b73]">
                           {isActive ? L('active_lang') : L('click_switch')}
                         </span>
 
                         {isActive ? (
-                          <span className="text-amber-900 font-bold flex items-center gap-1.5 bg-amber-200/80 px-2.5 py-1 rounded-lg">
-                            <Check className="w-3.5 h-3.5 text-amber-900 stroke-[3]" />
+                          <span className="text-amber-200 font-bold flex items-center gap-1.5 bg-amber-200/80 px-2.5 py-1 rounded-lg">
+                            <Check className="w-3.5 h-3.5 text-amber-200 stroke-[3]" />
                             <span>{L('enabled')}</span>
                           </span>
                         ) : (
@@ -1352,7 +1352,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
                               e.stopPropagation();
                               handleSelectLanguage(lang.code);
                             }}
-                            className="px-3 py-1 rounded-lg bg-stone-900 hover:bg-amber-800 text-white font-semibold transition-colors cursor-pointer text-xs"
+                            className="px-3 py-1 rounded-lg sham-bone-pill font-semibold transition-colors cursor-pointer text-xs"
                           >
                             {L('enable_lang')}
                           </button>
@@ -1369,15 +1369,15 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-stone-100 p-4 sm:p-5 border-t border-stone-200 flex items-center justify-between shrink-0 text-xs">
-          <div className="text-stone-500 text-[11px] flex items-center gap-2">
+        <div className="bg-[#110d0a] p-4 sm:p-5 border-t border-[#2e241d] flex items-center justify-between shrink-0 text-xs">
+          <div className="text-[#9c8b73] text-[11px] flex items-center gap-2">
             <span>{fmt(L('active_country_tpl'), { flag: selectedCountry.flag, name: pickArEn(currentLang, selectedCountry.nameAr, selectedCountry.nameEn) })}</span>
             <span>•</span>
             <span>{fmt(L('footer_currency_tpl'), { code: selectedCountry.currencyCode })}</span>
           </div>
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-medium transition-colors cursor-pointer"
+            className="px-5 py-2 rounded-xl sham-bone-pill font-medium transition-colors cursor-pointer"
           >
             {L('close')}
           </button>

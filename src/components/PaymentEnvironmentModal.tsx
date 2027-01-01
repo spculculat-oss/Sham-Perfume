@@ -253,21 +253,21 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
       className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
       dir={rtl ? 'rtl' : 'ltr'}
     >
-      <div className="bg-white rounded-3xl w-full max-w-4xl shadow-2xl overflow-hidden border border-stone-200 relative my-auto animate-in fade-in zoom-in-95 flex flex-col max-h-[92vh]">
+      <div className="bg-gradient-to-br from-[#16110d] via-[#110d0a] to-[#0c0907] rounded-3xl w-full max-w-4xl shadow-2xl overflow-hidden border border-[#2a211b] relative my-auto animate-in fade-in zoom-in-95 flex flex-col max-h-[92vh] text-[#f4ece2]">
         {/* Header */}
-        <div className="bg-gradient-to-r from-stone-950 via-stone-900 to-amber-950 text-white p-4 sm:p-6 shrink-0 border-b border-amber-900/40 relative">
+        <div className="bg-gradient-to-r from-[#1a1410] via-[#16110d] to-[#2a1a08] text-white p-4 sm:p-6 shrink-0 border-b border-amber-500/30 relative">
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 end-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-stone-300 hover:text-white transition-colors cursor-pointer"
+            className="absolute top-4 end-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#c9bba8] hover:text-white transition-colors cursor-pointer"
             aria-label={currentLang === 'ar' ? 'إغلاق' : 'Close'}
           >
             <X className="w-5 h-5" />
           </button>
 
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-stone-950 flex items-center justify-center font-bold shadow-md shrink-0">
-              <ShieldCheck className="w-7 h-7 text-stone-950" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-[#f4ece2] flex items-center justify-center font-bold shadow-md shrink-0">
+              <ShieldCheck className="w-7 h-7 text-[#f4ece2]" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -280,7 +280,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                   Tokenized · 256-Bit SSL
                 </span>
               </div>
-              <p className="text-xs text-stone-300 mt-1 max-w-xl">
+              <p className="text-xs text-[#c9bba8] mt-1 max-w-xl">
                 {currentLang === 'ar'
                   ? 'إدارة وحفظ البطاقات والمحافظ الإلكترونية وخدمات إنستاباي والتقسيط — والدفع نفسه من «بنك شام».'
                   : 'Manage and securely tokenize your cards, mobile wallets, InstaPay and BNPL — the payment itself runs through Sham Bank.'}
@@ -326,8 +326,8 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-amber-500 text-stone-950 shadow-xs'
-                      : 'text-stone-300 hover:text-white hover:bg-white/10'
+                      ? 'bg-amber-500 text-[#16110d] shadow-xs'
+                      : 'text-[#c9bba8] hover:text-white hover:bg-white/10'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -345,10 +345,10 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-extrabold text-sm sm:text-base text-stone-900">
+                  <h3 className="font-extrabold text-sm sm:text-base text-[#f4ece2]">
                     {currentLang === 'ar' ? 'وسائل الدفع الجاهزة للاستخدام' : 'Saved Payment Methods for 1-Click Checkout'}
                   </h3>
-                  <p className="text-xs text-stone-500">
+                  <p className="text-xs text-[#9c8b73]">
                     {currentLang === 'ar'
                       ? 'تُحفظ وسيلة الدفع كرمز بديل، ولا نحفظ رمز التحقق (CVV).'
                       : 'Your payment method is kept as a substitute token. We never store the CVV.'}
@@ -365,12 +365,12 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
               </div>
 
               {methods.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50 space-y-3">
-                  <CreditCard className="w-10 h-10 text-stone-300 mx-auto" />
-                  <p className="text-sm font-bold text-stone-700">
+                <div className="p-8 text-center rounded-2xl border-2 border-dashed border-[#2e241d] bg-[#1a1410] space-y-3">
+                  <CreditCard className="w-10 h-10 text-[#c9bba8] mx-auto" />
+                  <p className="text-sm font-bold text-[#c9bba8]">
                     {currentLang === 'ar' ? 'لا توجد وسائل دفع محفوظة حتى الآن' : 'No saved payment methods yet'}
                   </p>
-                  <p className="text-xs text-stone-500 max-w-md mx-auto">
+                  <p className="text-xs text-[#9c8b73] max-w-md mx-auto">
                     {currentLang === 'ar'
                       ? 'أضف بطاقتك الائتمانية أو محفظتك الإلكترونية لحفظها وتسريع عمليات الشراء المستقبلية.'
                       : 'Add your credit card or mobile wallet to enable quick 1-click purchases.'}
@@ -393,22 +393,22 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                         key={method.id}
                         className={`rounded-2xl p-4 sm:p-5 border transition-all relative overflow-hidden flex flex-col justify-between ${
                           method.isDefault
-                            ? 'border-amber-400 bg-gradient-to-br from-amber-50/60 to-white ring-2 ring-amber-400/40 shadow-sm'
-                            : 'border-stone-200 bg-white hover:border-amber-200 hover:shadow-xs'
+                            ? 'border-amber-400 bg-gradient-to-br from-amber-500/15 to-amber-500/5 ring-2 ring-amber-400/40 shadow-sm'
+                            : 'border-[#2e241d] bg-[#110d0a] hover:border-amber-500/40 hover:shadow-xs'
                         }`}
                       >
                         {/* Top Bar inside card */}
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded-md bg-stone-900 text-white font-mono text-[10px] font-bold tracking-wider">
+                            <span className="px-2 py-0.5 rounded-md bg-[#2a211b] text-amber-200 font-mono text-[10px] font-bold tracking-wider">
                               {meta.badge}
                             </span>
-                            <span className="font-extrabold text-stone-900 text-sm">
+                            <span className="font-extrabold text-[#f4ece2] text-sm">
                               {currentLang === 'ar' ? method.title : method.titleEn}
                             </span>
                           </div>
                           {method.isDefault && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold flex items-center gap-1 shrink-0">
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 text-[10px] font-bold flex items-center gap-1 shrink-0">
                               <Star className="w-3 h-3 text-amber-600 fill-amber-500" />
                               <span>{currentLang === 'ar' ? 'الافتراضية' : 'Default'}</span>
                             </span>
@@ -417,10 +417,10 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
 
                         {/* Identifier & Holder */}
                         <div className="my-3 space-y-1">
-                          <div className="text-base font-mono font-bold text-stone-800 tracking-wider">
+                          <div className="text-base font-mono font-bold text-[#e7ddd1] tracking-wider">
                             {method.identifier}
                           </div>
-                          <div className="text-xs text-stone-500 flex items-center justify-between">
+                          <div className="text-xs text-[#9c8b73] flex items-center justify-between">
                             <span>{method.holderName}</span>
                             {method.expiry && (
                               <span className="font-mono">{method.expiry}</span>
@@ -429,7 +429,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                         </div>
 
                         {/* Card Actions */}
-                        <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-2 text-xs">
+                        <div className="pt-3 border-t border-[#2a211b] flex items-center justify-between gap-2 text-xs">
                           {selectableMode ? (
                             <button
                               type="button"
@@ -444,7 +444,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleSetDefault(method.id)}
-                                  className="text-stone-600 hover:text-amber-800 font-semibold cursor-pointer"
+                                  className="text-[#bcae9c] hover:text-amber-300 font-semibold cursor-pointer"
                                 >
                                   {currentLang === 'ar' ? 'تعيين كافتراضية' : 'Set as default'}
                                 </button>
@@ -455,7 +455,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => handleDelete(method.id)}
-                            className="p-1.5 text-stone-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                            className="p-1.5 text-[#bcae9c] hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors cursor-pointer"
                             title={currentLang === 'ar' ? 'حذف الوسيلة' : 'Delete'}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -473,10 +473,10 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
           {activeTab === 'add' && (
             <div className="space-y-5 max-w-2xl mx-auto">
               <div>
-                <h3 className="font-extrabold text-sm sm:text-base text-stone-900">
+                <h3 className="font-extrabold text-sm sm:text-base text-[#f4ece2]">
                   {currentLang === 'ar' ? 'إضافة وسيلة دفع جديدة وحفظها' : 'Add & Save New Payment Method'}
                 </h3>
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-[#9c8b73]">
                   {currentLang === 'ar'
                     ? 'اختر وسيلة الدفع التي تفضلها لحفظها في ملفك. من البطاقة نحفظ آخر ٤ أرقام فقط.'
                     : 'Choose the payment method to keep in your profile. For a card we keep only the last 4 digits.'}
@@ -500,11 +500,11 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                       onClick={() => setServiceType(s.id as PaymentServiceType)}
                       className={`p-3 rounded-2xl border text-center flex flex-col items-center gap-1.5 transition-all cursor-pointer ${
                         isCur
-                          ? 'border-amber-600 bg-amber-50 text-amber-900 font-bold ring-1 ring-amber-400'
-                          : 'border-stone-200 bg-stone-50/60 hover:bg-white text-stone-700'
+                          ? 'border-amber-600 bg-amber-500/10 text-amber-200 font-bold ring-1 ring-amber-400'
+                          : 'border-[#2e241d] bg-[#1a1410] hover:bg-[#110d0a] text-[#c9bba8]'
                       }`}
                     >
-                      <Icon className="w-5 h-5 text-amber-700" />
+                      <Icon className="w-5 h-5 text-amber-400" />
                       <span className="text-xs">{s.label}</span>
                     </button>
                   );
@@ -512,7 +512,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
               </div>
 
               {/* Form by Service Type */}
-              <form onSubmit={handleAddMethod} className="space-y-4 bg-stone-50 p-4 sm:p-6 rounded-2xl border border-stone-200">
+              <form onSubmit={handleAddMethod} className="space-y-4 bg-[#1a1410] p-4 sm:p-6 rounded-2xl border border-[#2e241d]">
                 {serviceType === 'card' && (
                   <div className="space-y-3">
                     {/* Interactive Live Card Preview */}
@@ -526,20 +526,20 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                       <div className="text-lg font-mono tracking-widest text-center text-amber-100">
                         {cardNumber ? formatCardNumber(cardNumber) : '•••• •••• •••• ••••'}
                       </div>
-                      <div className="flex items-center justify-between text-xs text-stone-300 font-mono">
+                      <div className="flex items-center justify-between text-xs text-[#c9bba8] font-mono">
                         <div>
-                          <span className="block text-[9px] text-stone-400">CARDHOLDER</span>
+                          <span className="block text-[9px] text-[#bcae9c]">CARDHOLDER</span>
                           <span className="font-bold text-white uppercase">{cardHolder || 'CUSTOMER NAME'}</span>
                         </div>
                         <div>
-                          <span className="block text-[9px] text-stone-400">EXPIRES</span>
+                          <span className="block text-[9px] text-[#bcae9c]">EXPIRES</span>
                           <span className="font-bold text-white">{expiry || 'MM/YY'}</span>
                         </div>
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                      <label className="block text-xs font-bold text-[#c9bba8] mb-1">
                         {currentLang === 'ar' ? 'رقم البطاقة (16 رقماً)' : 'Card Number'}
                       </label>
                       <input
@@ -549,13 +549,13 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                         placeholder="4242 •••• •••• 4242"
                         value={cardNumber}
                         onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                        className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-amber-700"
+                        className="w-full px-3 py-2 bg-[#110d0a] border border-[#2e241d] rounded-xl text-xs font-mono focus:outline-none focus:border-amber-500/70"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                        <label className="block text-xs font-bold text-[#c9bba8] mb-1">
                           {currentLang === 'ar' ? 'تاريخ الانتهاء' : 'Expiry Date'}
                         </label>
                         <input
@@ -565,11 +565,11 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                           placeholder="MM/YY"
                           value={expiry}
                           onChange={(e) => setExpiry(formatExpiry(e.target.value))}
-                          className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-amber-700"
+                          className="w-full px-3 py-2 bg-[#110d0a] border border-[#2e241d] rounded-xl text-xs font-mono focus:outline-none focus:border-amber-500/70"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                        <label className="block text-xs font-bold text-[#c9bba8] mb-1">
                           {currentLang === 'ar' ? 'اسم صاحب البطاقة' : 'Cardholder Name'}
                         </label>
                         <input
@@ -578,13 +578,13 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                           placeholder={customerName}
                           value={cardHolder}
                           onChange={(e) => setCardHolder(e.target.value)}
-                          className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-amber-700"
+                          className="w-full px-3 py-2 bg-[#110d0a] border border-[#2e241d] rounded-xl text-xs focus:outline-none focus:border-amber-500/70"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                      <label className="block text-xs font-bold text-[#c9bba8] mb-1">
                         {currentLang === 'ar' ? 'اسم توضيحي للبطاقة (اختياري)' : 'Card Nickname (Optional)'}
                       </label>
                       <input
@@ -592,7 +592,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                         placeholder={currentLang === 'ar' ? 'مثال: فيزا البنك الأهلي' : 'e.g. My Primary Card'}
                         value={cardNickname}
                         onChange={(e) => setCardNickname(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-amber-700"
+                        className="w-full px-3 py-2 bg-[#110d0a] border border-[#2e241d] rounded-xl text-xs focus:outline-none focus:border-amber-500/70"
                       />
                     </div>
                   </div>
@@ -601,7 +601,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                 {serviceType === 'wallet' && (
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                      <label className="block text-xs font-bold text-[#c9bba8] mb-1">
                         {currentLang === 'ar' ? 'مزود المحفظة الإلكترونية' : 'Wallet Provider'}
                       </label>
                       <div className="grid grid-cols-2 gap-2">
@@ -619,7 +619,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                             className={`p-2.5 rounded-xl border text-xs font-bold text-start cursor-pointer transition-colors ${
                               walletProvider === w.id
                                 ? 'bg-amber-800 text-white border-amber-800'
-                                : 'bg-white text-stone-700 border-stone-200'
+                                : 'bg-[#110d0a] text-[#c9bba8] border-[#2e241d]'
                             }`}
                           >
                             {w.label}
@@ -629,7 +629,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                      <label className="block text-xs font-bold text-[#c9bba8] mb-1">
                         {currentLang === 'ar' ? 'رقم هاتف المحفظة' : 'Mobile Number'}
                       </label>
                       <input
@@ -638,7 +638,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                         placeholder="010XXXXXXXX"
                         value={walletPhone}
                         onChange={(e) => setWalletPhone(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-amber-700"
+                        className="w-full px-3 py-2 bg-[#110d0a] border border-[#2e241d] rounded-xl text-xs font-mono focus:outline-none focus:border-amber-500/70"
                       />
                     </div>
                   </div>
@@ -653,7 +653,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                      <label className="block text-xs font-bold text-[#c9bba8] mb-1">
                         {currentLang === 'ar' ? 'عنوان الدفع اللحظي (IPA) أو رقم الموبايل' : 'IPA Handle or Phone'}
                       </label>
                       <input
@@ -662,7 +662,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                         placeholder="username@instapay"
                         value={instapayHandle}
                         onChange={(e) => setInstapayHandle(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs font-mono focus:outline-none focus:border-amber-700"
+                        className="w-full px-3 py-2 bg-[#110d0a] border border-[#2e241d] rounded-xl text-xs font-mono focus:outline-none focus:border-amber-500/70"
                       />
                     </div>
                   </div>
@@ -671,7 +671,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                 {serviceType === 'bnpl' && (
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-xs font-bold text-stone-700 mb-1">
+                      <label className="block text-xs font-bold text-[#c9bba8] mb-1">
                         {currentLang === 'ar' ? 'اختر خدمة التقسيط المعتمدة' : 'Select BNPL Service'}
                       </label>
                       <div className="grid grid-cols-3 gap-2">
@@ -687,7 +687,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                             className={`p-3 rounded-xl border text-center cursor-pointer transition-colors ${
                               bnplProvider === b.id
                                 ? 'bg-amber-800 text-white border-amber-800'
-                                : 'bg-white text-stone-700 border-stone-200'
+                                : 'bg-[#110d0a] text-[#c9bba8] border-[#2e241d]'
                             }`}
                           >
                             <span className="block font-bold text-xs">{b.label}</span>
@@ -707,14 +707,14 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                     onChange={(e) => setIsDefault(e.target.checked)}
                     className="w-4 h-4 accent-amber-800 rounded"
                   />
-                  <span className="text-xs font-bold text-stone-700">
+                  <span className="text-xs font-bold text-[#c9bba8]">
                     {currentLang === 'ar' ? 'تعيين كوسيلة دفع رئيسية في حسابي' : 'Set as primary default payment method'}
                   </span>
                 </label>
 
                 {savedSuccessMsg && (
-                  <div className="p-3 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-bold flex items-center gap-2 animate-in fade-in">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-200 border border-emerald-500/30 text-xs font-bold flex items-center gap-2 animate-in fade-in">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>{savedSuccessMsg}</span>
                   </div>
                 )}
@@ -734,10 +734,10 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
           {activeTab === 'services' && (
             <div className="space-y-4">
               <div>
-                <h3 className="font-extrabold text-sm sm:text-base text-stone-900">
+                <h3 className="font-extrabold text-sm sm:text-base text-[#f4ece2]">
                   {currentLang === 'ar' ? 'بوابة خدمات الدفع المعتمدة لدى شام' : 'All Integrated Payment Services on Sham'}
                 </h3>
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-[#9c8b73]">
                   {currentLang === 'ar'
                     ? 'نظام مدفوعات شامل يغطي كافة الوسائل النقدية والرقمية والتقسيط في الوطن العربي والعالم.'
                     : 'Comprehensive payment network spanning cards, digital wallets, instant bank networks, and installments.'}
@@ -748,20 +748,20 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                 {Object.entries(PROVIDER_METAS).map(([providerKey, meta]) => (
                   <div
                     key={providerKey}
-                    className="p-3.5 rounded-2xl border border-stone-200 bg-stone-50/60 hover:bg-white hover:shadow-xs transition-all space-y-2"
+                    className="p-3.5 rounded-2xl border border-[#2e241d] bg-[#1a1410] hover:bg-[#110d0a] hover:shadow-xs transition-all space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="px-2 py-0.5 rounded-md bg-stone-900 text-white font-mono text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-md bg-[#2a211b] text-amber-200 font-mono text-[10px] font-bold">
                         {meta.badge}
                       </span>
-                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                      <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/30">
                         {currentLang === 'ar' ? 'مفعّل ✓' : 'Active ✓'}
                       </span>
                     </div>
-                    <div className="font-bold text-xs text-stone-900">
+                    <div className="font-bold text-xs text-[#f4ece2]">
                       {currentLang === 'ar' ? meta.nameAr : meta.nameEn}
                     </div>
-                    <div className="text-[11px] text-stone-500">
+                    <div className="text-[11px] text-[#9c8b73]">
                       {meta.type === 'card' && (currentLang === 'ar' ? 'دفع فوري عبر البطاقات البنكية الدولية والمحلية' : 'Direct credit/debit card processing')}
                       {meta.type === 'wallet' && (currentLang === 'ar' ? 'شحن وخصم فوري عبر المحفظة ورقم الموبايل' : 'Mobile wallet one-touch settlement')}
                       {meta.type === 'instapay' && (currentLang === 'ar' ? 'تحويل لحظي بالتعاون مع البنك المركزي المصري' : 'Direct instant account settlement')}
@@ -784,7 +784,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                     {currentLang === 'ar' ? 'حماية الدفع' : 'Payment protection'}
                   </h3>
                 </div>
-                <p className="text-xs text-stone-300 leading-relaxed">
+                <p className="text-xs text-[#c9bba8] leading-relaxed">
                   {currentLang === 'ar'
                     ? 'في منصة شام بنستخدم تقنية الترميز الآمن (Tokenization) لتخزين بيانات البطاقة، ولا بنخزّن رمز التحقق (CVV) أو رقم السر إطلاقاً. الدفع نفسه بيتنفّذ من «بنك شام».'
                     : 'Sham uses secure tokenization to keep your card data; CVV and PIN codes are never stored. The payment itself runs through Sham Bank.'}
@@ -818,12 +818,12 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
                     descEn: 'Available methods depend on your country and are shown before you confirm.',
                   },
                 ].map((item, i) => (
-                  <div key={i} className="p-3.5 rounded-xl border border-stone-200 bg-stone-50 space-y-1">
-                    <div className="flex items-center gap-1.5 font-bold text-xs text-stone-900">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <div key={i} className="p-3.5 rounded-xl border border-[#2e241d] bg-[#1a1410] space-y-1">
+                    <div className="flex items-center gap-1.5 font-bold text-xs text-[#f4ece2]">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                       <span>{currentLang === 'ar' ? item.titleAr : item.titleEn}</span>
                     </div>
-                    <p className="text-[11px] text-stone-600 leading-relaxed">
+                    <p className="text-[11px] text-[#bcae9c] leading-relaxed">
                       {currentLang === 'ar' ? item.descAr : item.descEn}
                     </p>
                   </div>
@@ -836,10 +836,10 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
           {activeTab === 'history' && (
             <div className="space-y-4">
               <div>
-                <h3 className="font-extrabold text-sm sm:text-base text-stone-900">
+                <h3 className="font-extrabold text-sm sm:text-base text-[#f4ece2]">
                   {currentLang === 'ar' ? 'سجل العمليات والمدفوعات' : 'Payment History & Receipts'}
                 </h3>
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-[#9c8b73]">
                   {currentLang === 'ar'
                     ? 'عرض وتوثيق المدفوعات السابقة المنفذة عبر المتجر مع أرقام التفويض البنكي.'
                     : 'Review previous transactions and authorization reference receipts.'}
@@ -847,37 +847,37 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
               </div>
 
               {transactions.length === 0 ? (
-                <div className="p-8 text-center rounded-2xl border border-stone-200 bg-stone-50 space-y-2">
-                  <FileText className="w-8 h-8 text-stone-300 mx-auto" />
-                  <p className="text-xs font-bold text-stone-600">
+                <div className="p-8 text-center rounded-2xl border border-[#2e241d] bg-[#1a1410] space-y-2">
+                  <FileText className="w-8 h-8 text-[#c9bba8] mx-auto" />
+                  <p className="text-xs font-bold text-[#bcae9c]">
                     {currentLang === 'ar' ? 'لا توجد مدفوعات مسجلة حتى الآن' : 'No transactions recorded yet'}
                   </p>
-                  <p className="text-[11px] text-stone-400">
+                  <p className="text-[11px] text-[#bcae9c]">
                     {currentLang === 'ar'
                       ? 'عند إتمام أول طلب شراء ستظهر تفاصيل العملية وإيصالها هنا.'
                       : 'Completed orders will appear here with authorization receipts.'}
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-stone-100 rounded-2xl border border-stone-200 overflow-hidden bg-white">
+                <div className="divide-y divide-[#2a211b] rounded-2xl border border-[#2e241d] overflow-hidden bg-[#110d0a]">
                   {transactions.map((tx) => (
                     <div key={tx.id} className="p-3.5 flex items-center justify-between gap-3 text-xs">
                       <div className="space-y-0.5">
-                        <div className="font-bold text-stone-900 flex items-center gap-2">
+                        <div className="font-bold text-[#f4ece2] flex items-center gap-2">
                           <span>{tx.orderRef}</span>
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold">
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300 font-bold">
                             {tx.status}
                           </span>
                         </div>
-                        <div className="text-[11px] text-stone-500">
+                        <div className="text-[11px] text-[#9c8b73]">
                           {tx.paymentMethodTitle} · {localeDate(currentLang, new Date(tx.createdAt), { day: 'numeric', month: 'short', year: 'numeric' })}
                         </div>
                       </div>
                       <div className="text-end font-mono">
-                        <div className="font-extrabold text-stone-900 text-sm">
+                        <div className="font-extrabold text-[#f4ece2] text-sm">
                           {formatLocalizedNumber(currentLang, tx.amount)} {tx.currency}
                         </div>
-                        <div className="text-[10px] text-stone-400">Auth: {tx.authCode}</div>
+                        <div className="text-[10px] text-[#bcae9c]">Auth: {tx.authCode}</div>
                       </div>
                     </div>
                   ))}

@@ -711,12 +711,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-stone-200 overflow-hidden my-6 animate-in fade-in zoom-in-95 text-stone-900"
+        className="bg-gradient-to-br from-[#16110d] via-[#110d0a] to-[#0c0907] w-full max-w-md rounded-3xl shadow-2xl border border-[#2a211b] overflow-hidden my-6 animate-in fade-in zoom-in-95 text-[#f4ece2]"
         onClick={(e) => e.stopPropagation()}
       >
         
         {/* Top Header */}
-        <div className="bg-gradient-to-r from-stone-900 via-stone-850 to-amber-950 text-white p-6 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-[#1a1410] via-[#16110d] to-[#2a1a08] text-white p-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-base border border-amber-500/30">
               <ShieldCheck className="w-5 h-5 text-amber-400" />
@@ -728,7 +728,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     : stage === 'forgot' || stage === 'forgot_code' ? L('forgot_title')
                       : mode === 'login' ? L('login_title') : L('register_title')}
               </h3>
-              <p className="text-[11px] text-stone-300">
+              <p className="text-[11px] text-[#c9bba8]">
                 {L('header_sub')}
               </p>
             </div>
@@ -736,14 +736,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-white rounded-lg cursor-pointer"
+            className="p-1.5 text-[#bcae9c] hover:text-white rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab switchers */}
-        <div className="flex border-b border-stone-200 bg-stone-50 text-xs font-semibold">
+        <div className="flex border-b border-[#2e241d] bg-[#1a1410] text-xs font-semibold">
           <button
             disabled={stage === 'phone_setup'}
             onClick={() => {
@@ -752,8 +752,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             }}
             className={`flex-1 py-3 text-center transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
               mode === 'login'
-                ? 'bg-white text-stone-950 border-b-2 border-amber-800'
-                : 'text-stone-500 hover:text-stone-800'
+                ? 'bg-[#1a1410] text-[#f4ece2] border-b-2 border-amber-500'
+                : 'text-[#9c8b73] hover:text-[#e7ddd1]'
             }`}
           >
             {L('tab_login')}
@@ -766,8 +766,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             }}
             className={`flex-1 py-3 text-center transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
               mode === 'register'
-                ? 'bg-white text-stone-950 border-b-2 border-amber-800'
-                : 'text-stone-500 hover:text-stone-800'
+                ? 'bg-[#1a1410] text-[#f4ece2] border-b-2 border-amber-500'
+                : 'text-[#9c8b73] hover:text-[#e7ddd1]'
             }`}
           >
             {L('tab_register')}
@@ -777,14 +777,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           {localOnlyProfile() && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2" role="status" data-testid="auth-pay-needs-account">
-              <Lock className="w-4 h-4 shrink-0 text-amber-700" />
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-center gap-2" role="status" data-testid="auth-pay-needs-account">
+              <Lock className="w-4 h-4 shrink-0 text-amber-400" />
               <span>{L('pay_needs_account')}</span>
             </div>
           )}
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/40 text-red-400 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -792,40 +792,40 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {stage === 'phone' && (
             <>
               <div>
-                <label className="font-semibold text-stone-800 block mb-1">{L(phoneChannel === 'sms' ? 'sms_code_label' : 'whatsapp_code_label')}</label>
-                <p className="text-[11px] text-stone-500 mb-2">{phoneCodeRequested ? L('phone_code_accepted') : L('phone_code_waiting')}</p>
+                <label className="font-semibold text-[#e7ddd1] block mb-1">{L(phoneChannel === 'sms' ? 'sms_code_label' : 'whatsapp_code_label')}</label>
+                <p className="text-[11px] text-[#9c8b73] mb-2">{phoneCodeRequested ? L('phone_code_accepted') : L('phone_code_waiting')}</p>
                 <div className="relative">
-                  <ShieldCheck className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-emerald-600`} />
+                  <ShieldCheck className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-emerald-400`} />
                   <input
                     type="text" required inputMode="numeric" maxLength={6} autoComplete="one-time-code"
                     placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                    className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 tracking-[0.4em] text-center focus:outline-none focus:border-emerald-700`}
+                    className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-[#1a1410] border border-[#2e241d] rounded-xl text-[#f4ece2] tracking-[0.4em] text-center focus:outline-none focus:border-emerald-500/60`}
                     dir="ltr"
                   />
                 </div>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => toStep('auth')} className="flex-1 py-2 text-stone-600 hover:text-stone-800 text-xs underline cursor-pointer">{L('totp_back')}</button>
-                <button type="button" onClick={() => void requestPhoneCode()} disabled={phoneBusy || phoneResendCooldown > 0} className="flex-1 py-2 text-emerald-700 hover:text-emerald-800 text-xs font-semibold cursor-pointer disabled:opacity-60">{phoneBusy ? '…' : phoneResendCooldown > 0 ? `${pickArEn(currentLang, 'إعادة الإرسال بعد', 'Resend in')} ${phoneResendCooldown}s` : (pickArEn(currentLang, 'إعادة إرسال الكود', 'Resend code'))}</button>
+                <button type="button" onClick={() => toStep('auth')} className="flex-1 py-2 text-[#bcae9c] hover:text-[#e7ddd1] text-xs underline cursor-pointer">{L('totp_back')}</button>
+                <button type="button" onClick={() => void requestPhoneCode()} disabled={phoneBusy || phoneResendCooldown > 0} className="flex-1 py-2 text-emerald-400 hover:text-emerald-300 text-xs font-semibold cursor-pointer disabled:opacity-60">{phoneBusy ? '…' : phoneResendCooldown > 0 ? `${pickArEn(currentLang, 'إعادة الإرسال بعد', 'Resend in')} ${phoneResendCooldown}s` : (pickArEn(currentLang, 'إعادة إرسال الكود', 'Resend code'))}</button>
               </div>
             </>
           )}
 
           {stage === 'phone_setup' && (
             <div className="space-y-3">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
                 <p className="text-xs font-bold text-emerald-950">{L('whatsapp_setup_title')}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-stone-600">
+                <p className="mt-1 text-[11px] leading-relaxed text-[#bcae9c]">
                   {L(phoneCodeRequested ? 'whatsapp_setup_accepted' : 'whatsapp_setup_waiting')}
                 </p>
-                <p className="mt-1 font-mono text-xs text-stone-700" dir="ltr">{whatsappPhone}</p>
+                <p className="mt-1 font-mono text-xs text-[#c9bba8]" dir="ltr">{whatsappPhone}</p>
               </div>
-              <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-3 text-center font-mono text-lg tracking-[0.4em]" dir="ltr" />
+              <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} className="w-full rounded-xl border border-[#2e241d] bg-[#1a1410] px-3 py-3 text-center font-mono text-lg tracking-[0.4em]" dir="ltr" />
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <button type="button" onClick={() => void requestPhoneSetupCode()} disabled={phoneBusy || phoneResendCooldown > 0} className="font-semibold text-emerald-800 underline disabled:text-stone-400 disabled:no-underline">
+                <button type="button" onClick={() => void requestPhoneSetupCode()} disabled={phoneBusy || phoneResendCooldown > 0} className="font-semibold text-emerald-300 underline disabled:text-[#bcae9c] disabled:no-underline">
                   {phoneBusy ? '…' : phoneResendCooldown > 0 ? `${pickArEn(currentLang, 'إعادة الإرسال بعد', 'Resend in')} ${phoneResendCooldown}s` : L('whatsapp_resend')}
                 </button>
-                <button type="button" onClick={() => void continueWithoutWhatsApp()} disabled={phoneBusy} className="text-stone-600 underline disabled:opacity-50">
+                <button type="button" onClick={() => void continueWithoutWhatsApp()} disabled={phoneBusy} className="text-[#bcae9c] underline disabled:opacity-50">
                   {L('whatsapp_continue')}
                 </button>
               </div>
@@ -835,39 +835,39 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {stage === 'totp' && (
             <>
               <div>
-                <label className="font-semibold text-stone-800 block mb-1">{L('totp_title')}</label>
-                <p className="text-[11px] text-stone-500 mb-2">{L('totp_hint')}</p>
+                <label className="font-semibold text-[#e7ddd1] block mb-1">{L('totp_title')}</label>
+                <p className="text-[11px] text-[#9c8b73] mb-2">{L('totp_hint')}</p>
                 <div className="relative">
                   <ShieldCheck className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-amber-600`} />
                   <input
                     type="text" required inputMode="numeric" maxLength={6} autoComplete="one-time-code"
                     placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                    className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 tracking-[0.4em] text-center focus:outline-none focus:border-amber-700`}
+                    className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-[#1a1410] border border-[#2e241d] rounded-xl text-[#f4ece2] tracking-[0.4em] text-center focus:outline-none focus:border-amber-500/70`}
                     dir="ltr"
                   />
                 </div>
               </div>
-              <button type="button" onClick={() => toStep('auth')} className="text-[11px] text-amber-800 underline cursor-pointer self-start">{L('totp_back')}</button>
+              <button type="button" onClick={() => toStep('auth')} className="text-[11px] text-amber-300 underline cursor-pointer self-start">{L('totp_back')}</button>
             </>
           )}
 
           {stage === 'forgot' && (
             <div className="space-y-3">
               <div>
-                <label className="font-semibold text-stone-800 block mb-1">{L('forgot_title')}</label>
-                <p className="text-[11px] text-stone-500 leading-snug mb-2">{currentLang==='ar' ? 'اكتب بريدك المسجل — لو موجود هنبعتلك كود 6 أرقام صالح 10 دقايق (نفس أسلوب جوجل وميتا).' : 'Enter your registered e-mail — if it exists we will send a 6-digit code valid 10 min (like Google/Meta).'}</p>
+                <label className="font-semibold text-[#e7ddd1] block mb-1">{L('forgot_title')}</label>
+                <p className="text-[11px] text-[#9c8b73] leading-snug mb-2">{currentLang==='ar' ? 'اكتب بريدك المسجل — لو موجود هنبعتلك كود 6 أرقام صالح 10 دقايق (نفس أسلوب جوجل وميتا).' : 'Enter your registered e-mail — if it exists we will send a 6-digit code valid 10 min (like Google/Meta).'}</p>
                 <div className="relative">
-                  <Mail className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-stone-400`} />
+                  <Mail className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-[#bcae9c]`} />
                   <input
                     type="email" required autoFocus placeholder="perfumer@domain.com" value={email} onChange={(e) => setEmail(e.target.value)}
-                    className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:border-amber-700 text-left font-mono`}
+                    className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-[#1a1410] border border-[#2e241d] rounded-xl text-[#f4ece2] focus:outline-none focus:border-amber-500/70 text-left font-mono`}
                     dir="ltr"
                   />
                 </div>
               </div>
               <div className="flex justify-between items-center">
-                <button type="button" onClick={() => toStep('auth')} className="text-[11px] text-stone-600 underline cursor-pointer">{L('totp_back')}</button>
-                <span className="text-[10px] text-stone-400">{currentLang==='ar' ? 'هنرد بنفس الرسالة سواء البريد موجود أو لا (حماية الخصوصية)' : 'Same response whether e-mail exists (privacy protection)'}</span>
+                <button type="button" onClick={() => toStep('auth')} className="text-[11px] text-[#bcae9c] underline cursor-pointer">{L('totp_back')}</button>
+                <span className="text-[10px] text-[#bcae9c]">{currentLang==='ar' ? 'هنرد بنفس الرسالة سواء البريد موجود أو لا (حماية الخصوصية)' : 'Same response whether e-mail exists (privacy protection)'}</span>
               </div>
             </div>
           )}
@@ -876,43 +876,43 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <>
               <div className="rounded-xl bg-sky-50 border border-sky-200 p-3">
                 <p className="text-[11px] text-sky-900 leading-snug">{L('forgot_sent')}</p>
-                <p className="text-xs font-mono text-stone-700 mt-1" dir="ltr">{email}</p>
+                <p className="text-xs font-mono text-[#c9bba8] mt-1" dir="ltr">{email}</p>
               </div>
               <div>
-                <label className="font-semibold text-stone-800 block mb-1 text-xs">{L('code_label')} <span className="text-stone-400 font-normal text-[10px]">— 6 أرقام</span></label>
+                <label className="font-semibold text-[#e7ddd1] block mb-1 text-xs">{L('code_label')} <span className="text-[#bcae9c] font-normal text-[10px]">— 6 أرقام</span></label>
                 <input
                   type="text" required inputMode="numeric" maxLength={6} autoComplete="one-time-code"
                   placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 tracking-[0.4em] text-center focus:outline-none focus:border-amber-700 text-lg font-mono"
+                  className="w-full px-3 py-2.5 bg-[#1a1410] border border-[#2e241d] rounded-xl text-[#f4ece2] tracking-[0.4em] text-center focus:outline-none focus:border-amber-500/70 text-lg font-mono"
                   dir="ltr"
                   autoFocus
                 />
                 <div className="flex justify-between items-center mt-2">
-                  <button type="button" onClick={() => { if (forgotCooldown>0) return; void (async()=>{ const r=await requestPasswordReset(email); if(r.success) setForgotCooldown(60); })(); }} disabled={forgotCooldown>0} className="text-[11px] text-amber-800 underline cursor-pointer disabled:text-stone-400 disabled:no-underline">
+                  <button type="button" onClick={() => { if (forgotCooldown>0) return; void (async()=>{ const r=await requestPasswordReset(email); if(r.success) setForgotCooldown(60); })(); }} disabled={forgotCooldown>0} className="text-[11px] text-amber-300 underline cursor-pointer disabled:text-[#bcae9c] disabled:no-underline">
                     {forgotCooldown>0 ? `${currentLang==='ar' ? 'إعادة الإرسال بعد' : 'Resend in'} ${forgotCooldown}s` : (currentLang==='ar' ? 'إعادة إرسال الكود' : 'Resend code')}
                   </button>
-                  <button type="button" onClick={() => toStep('forgot')} className="text-[11px] text-stone-600 underline cursor-pointer">{L('totp_back')}</button>
+                  <button type="button" onClick={() => toStep('forgot')} className="text-[11px] text-[#bcae9c] underline cursor-pointer">{L('totp_back')}</button>
                 </div>
               </div>
               <div>
-                <label className="font-semibold text-stone-800 block mb-1 text-xs">{L('new_pw_label')}</label>
+                <label className="font-semibold text-[#e7ddd1] block mb-1 text-xs">{L('new_pw_label')}</label>
                 <div className="relative">
-                  <Lock className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-stone-400`} />
+                  <Lock className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-[#bcae9c]`} />
                   <input
                     type={showNewPassword ? 'text' : 'password'} required placeholder="••••••••" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
-                    className={`w-full ${rtl ? 'pl-10 pr-9' : 'pl-9 pr-10'} py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:border-amber-700 text-left font-mono`}
+                    className={`w-full ${rtl ? 'pl-10 pr-9' : 'pl-9 pr-10'} py-2.5 bg-[#1a1410] border border-[#2e241d] rounded-xl text-[#f4ece2] focus:outline-none focus:border-amber-500/70 text-left font-mono`}
                     dir="ltr" autoComplete="new-password"
                   />
-                  <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className={`absolute ${rtl ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer`}>
+                  <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} className={`absolute ${rtl ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-[#bcae9c] hover:text-[#c9bba8] cursor-pointer`}>
                     {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
                 {newPassword.length>0 && (
                   <div className="mt-2 space-y-1.5">
                     <div className="grid grid-cols-4 gap-1">
-                      {([0,1,2,3] as const).map((i)=>{ const s=newPassword.length>=8 ? (newPassword.length>=12?4:3) : (newPassword.length>=6?1:0); const ok = (/\d/.test(newPassword) && /[A-Za-z\u0600-\u06FF]/.test(newPassword)); const score = ok ? s : Math.max(0,s-1); return <span key={i} className={`h-1.5 rounded-full ${i < score ? (score>=3 ? 'bg-emerald-500' : score===2 ? 'bg-amber-500' : 'bg-rose-500') : 'bg-stone-200'}`} />; })}
+                      {([0,1,2,3] as const).map((i)=>{ const s=newPassword.length>=8 ? (newPassword.length>=12?4:3) : (newPassword.length>=6?1:0); const ok = (/\d/.test(newPassword) && /[A-Za-z\u0600-\u06FF]/.test(newPassword)); const score = ok ? s : Math.max(0,s-1); return <span key={i} className={`h-1.5 rounded-full ${i < score ? (score>=3 ? 'bg-emerald-500' : score===2 ? 'bg-amber-500' : 'bg-rose-500') : 'bg-[#2a211b]'}`} />; })}
                     </div>
-                    <p className="text-[10px] text-stone-500">• {newPassword.length>=8 && /\d/.test(newPassword) && /[A-Za-z\u0600-\u06FF]/.test(newPassword) ? '✓ ' : ''}{L('err_password').split('،')[0]} — {newPassword.length>=8? '✓' : ''} 8+ أحرف + أرقام</p>
+                    <p className="text-[10px] text-[#9c8b73]">• {newPassword.length>=8 && /\d/.test(newPassword) && /[A-Za-z\u0600-\u06FF]/.test(newPassword) ? '✓ ' : ''}{L('err_password').split('،')[0]} — {newPassword.length>=8? '✓' : ''} 8+ أحرف + أرقام</p>
                   </div>
                 )}
               </div>
@@ -922,9 +922,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {stage === 'totp_setup' && (
             <div className="space-y-3">
               <div>
-                <label className="font-semibold text-stone-800 block mb-1">{pickArEn(currentLang, 'إعداد التحقق بخطوتين', 'Set up two-step verification')}</label>
-                <p className="text-[11px] text-stone-500 mb-2">{pickArEn(currentLang, 'افتح تطبيق المصادقة (جوجل أوثنتاكر، أوثي، إلخ) وأضف حساباً جديداً باستخدام الكود التالي:', 'Open your authenticator app (Google Authenticator, Authy, etc.) and add a new account using this code:')}</p>
-                <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 text-center font-mono text-lg tracking-wider text-stone-900 select-text">
+                <label className="font-semibold text-[#e7ddd1] block mb-1">{pickArEn(currentLang, 'إعداد التحقق بخطوتين', 'Set up two-step verification')}</label>
+                <p className="text-[11px] text-[#9c8b73] mb-2">{pickArEn(currentLang, 'افتح تطبيق المصادقة (جوجل أوثنتاكر، أوثي، إلخ) وأضف حساباً جديداً باستخدام الكود التالي:', 'Open your authenticator app (Google Authenticator, Authy, etc.) and add a new account using this code:')}</p>
+                <div className="bg-[#1a1410] border border-[#2e241d] rounded-xl p-3 text-center font-mono text-lg tracking-wider text-[#f4ece2] select-text">
                   {totpSetupSecret}
                 </div>
                 <button
@@ -936,25 +936,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       });
                     }
                   }}
-                  className="text-[11px] text-amber-800 underline cursor-pointer"
+                  className="text-[11px] text-amber-300 underline cursor-pointer"
                 >
                   {pickArEn(currentLang, 'نسخ الكود', 'Copy code')}
                 </button>
               </div>
-              <p className="text-[10px] text-stone-400 leading-snug bg-stone-50 p-2 rounded-lg border border-stone-200">
+              <p className="text-[10px] text-[#bcae9c] leading-snug bg-[#1a1410] p-2 rounded-lg border border-[#2e241d]">
                 {pickArEn(currentLang, 'بعد الإضافة، سيعطيك التطبيق كوداً من 6 أرقام setiap 30 ثانية. ادخله عند تسجيل الدخول من جهاز جديد.', 'After adding, the app gives a 6-digit code every 30 seconds. Enter it when signing in from a new device.')}
               </p>
               <button
                 type="button"
                 onClick={() => { setTotpSetupSecret(null); onClose(); }}
-                className="w-full py-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                className="w-full py-3 rounded-xl sham-bone-pill font-bold text-xs shadow-md transition-all cursor-pointer"
               >
                 {pickArEn(currentLang, 'اكتمل الإعداد', 'Setup complete')}
               </button>
               <button
                 type="button"
                 onClick={() => { setTotpSetupSecret(null); toStep('auth'); }}
-                className="w-full py-2.5 rounded-xl border border-stone-200 bg-white text-stone-600 font-semibold text-xs transition-colors hover:bg-stone-50 cursor-pointer"
+                className="w-full py-2.5 rounded-xl border border-[#2e241d] bg-[#110d0a] text-[#bcae9c] font-semibold text-xs transition-colors hover:bg-[#1a1410] cursor-pointer"
               >
                 {pickArEn(currentLang, 'تجاوز الآن', 'Skip for now')}
               </button>
@@ -965,36 +965,36 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <>
           {mode === 'register' && (
             <div>
-              <label className="font-semibold text-stone-800 block mb-1">
+              <label className="font-semibold text-[#e7ddd1] block mb-1">
                 {L('name_label')}
               </label>
               <div className="relative">
-                <User className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-stone-400`} />
+                <User className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-[#bcae9c]`} />
                 <input
                   type="text"
                   required
                   placeholder={L('name_ph')}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:border-amber-700`}
+                  className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-[#1a1410] border border-[#2e241d] rounded-xl text-[#f4ece2] focus:outline-none focus:border-amber-500/70`}
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="font-semibold text-stone-800 block mb-1">
+            <label className="font-semibold text-[#e7ddd1] block mb-1">
               {L('email_label')}
             </label>
             <div className="relative">
-              <Mail className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-stone-400`} />
+              <Mail className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-[#bcae9c]`} />
               <input
                 type="email"
                 required
                 placeholder="perfumer@domain.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-stone-50 border ${!emailValid && email ? 'border-rose-500' : 'border-stone-200'} rounded-xl text-stone-900 focus:outline-none focus:border-amber-700 text-left font-mono`}
+                className={`w-full ${rtl ? 'pl-3 pr-9' : 'pl-9 pr-3'} py-2.5 bg-[#1a1410] border ${!emailValid && email ? 'border-rose-500' : 'border-[#2e241d]'} rounded-xl text-[#f4ece2] focus:outline-none focus:border-amber-500/70 text-left font-mono`}
                 dir="ltr"
               />
               {!email && !emailValid ? null : email && !emailValid ? (
@@ -1004,25 +1004,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
 
           <div>
-            <label className="font-semibold text-stone-800 block mb-1">
+            <label className="font-semibold text-[#e7ddd1] block mb-1">
               {L('password_label')}
             </label>
             <div className="relative">
-              <Lock className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-stone-400`} />
+              <Lock className={`w-4 h-4 absolute ${rtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-[#bcae9c]`} />
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={`w-full ${rtl ? 'pl-10 pr-9' : 'pl-9 pr-10'} py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:border-amber-700 text-left font-mono`}
+                className={`w-full ${rtl ? 'pl-10 pr-9' : 'pl-9 pr-10'} py-2.5 bg-[#1a1410] border border-[#2e241d] rounded-xl text-[#f4ece2] focus:outline-none focus:border-amber-500/70 text-left font-mono`}
                 dir="ltr"
                 autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className={`absolute ${rtl ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 cursor-pointer`}
+                className={`absolute ${rtl ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-[#bcae9c] hover:text-[#c9bba8] cursor-pointer`}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -1031,12 +1031,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="mt-2 space-y-1.5">
                 <div className="grid grid-cols-4 gap-1">
                   {[0, 1, 2, 3].map((i) => (
-                    <span key={i} className={`h-1.5 rounded-full ${i < pwScore ? (pwScore >= 3 ? 'bg-emerald-500' : pwScore === 2 ? 'bg-amber-500' : 'bg-rose-500') : 'bg-stone-200'}`} />
+                    <span key={i} className={`h-1.5 rounded-full ${i < pwScore ? (pwScore >= 3 ? 'bg-emerald-500' : pwScore === 2 ? 'bg-amber-500' : 'bg-rose-500') : 'bg-[#2a211b]'}`} />
                   ))}
                 </div>
                 <ul className="text-[10px] leading-relaxed space-y-0.5">
-                  <li className={password.length >= 8 ? 'text-emerald-600' : 'text-stone-500'}>• {password.length >= 8 ? '✓ ' : ''}{L('err_password').split('،')[0]}</li>
-                  <li className={pwOk ? 'text-emerald-600' : 'text-stone-500'}>• {pickArEn(currentLang, 'لا نسمح بكلمات المرور المنتشرة (مثل 123456، password)', 'We block common passwords (e.g. 123456, password)')} {pwOk ? '✓' : ''}</li>
+                  <li className={password.length >= 8 ? 'text-emerald-400' : 'text-[#9c8b73]'}>• {password.length >= 8 ? '✓ ' : ''}{L('err_password').split('،')[0]}</li>
+                  <li className={pwOk ? 'text-emerald-400' : 'text-[#9c8b73]'}>• {pickArEn(currentLang, 'لا نسمح بكلمات المرور المنتشرة (مثل 123456، password)', 'We block common passwords (e.g. 123456, password)')} {pwOk ? '✓' : ''}</li>
                 </ul>
               </div>
             )}
@@ -1045,13 +1045,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {mode === 'register' && (
             <>
               <div>
-                <label className="font-semibold text-stone-800 block mb-1">
+                <label className="font-semibold text-[#e7ddd1] block mb-1">
                   {L('craft_label')}
                 </label>
                 <select
                   value={craftLevel}
                   onChange={(e) => setCraftLevel(e.target.value as any)}
-                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:border-amber-700"
+                  className="w-full px-3 py-2.5 bg-[#1a1410] border border-[#2e241d] rounded-xl text-[#f4ece2] focus:outline-none focus:border-amber-500/70"
                 >
                   <option value="hobbyist">{L('craft_hobbyist')}</option>
                   <option value="perfumer">{L('craft_perfumer')}</option>
@@ -1060,13 +1060,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               <div>
-                <label className="font-semibold text-stone-800 block mb-1">
+                <label className="font-semibold text-[#e7ddd1] block mb-1">
                   {L('country_label')}
                 </label>
                 <select
                   value={regionId}
                   onChange={(e) => setRegionId(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:border-amber-700"
+                  className="w-full px-3 py-2.5 bg-[#1a1410] border border-[#2e241d] rounded-xl text-[#f4ece2] focus:outline-none focus:border-amber-500/70"
                 >
                   {WORLD_COUNTRIES.map((country) => (
                     <option key={country.code} value={country.code}>
@@ -1082,42 +1082,42 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   id="enable-2fa"
                   checked={enable2fa}
                   onChange={(e) => { setEnable2fa(e.target.checked); if (e.target.checked) setEnableWhatsApp2fa(false); }}
-                  className="mt-0.5 rounded text-amber-700 focus:ring-amber-700 cursor-pointer"
+                  className="mt-0.5 rounded text-amber-400 focus:ring-amber-500/40 cursor-pointer"
                 />
-                <label htmlFor="enable-2fa" className="text-[11px] text-stone-600 leading-snug cursor-pointer select-none">
+                <label htmlFor="enable-2fa" className="text-[11px] text-[#bcae9c] leading-snug cursor-pointer select-none">
                   {pickArEn(currentLang, 'تفعيل التحقق بخطوتين (اختياري) — كود من تطبيق المصادقة', 'Enable two-step verification (optional) — a code from your authenticator app')}
                 </label>
               </div>
 
               {whatsappConfigLoaded && whatsappAvailable && (
-                <details className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <details className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
                   <summary className="cursor-pointer text-[11px] font-bold text-emerald-950">
                     {L('whatsapp_security_title')}
                   </summary>
                   <div className="mt-3 space-y-2">
-                    <label className="flex items-start gap-2 text-[11px] leading-snug text-stone-700">
-                      <input type="checkbox" checked={enableWhatsApp2fa} onChange={(e) => { setEnableWhatsApp2fa(e.target.checked); if (e.target.checked) setEnable2fa(false); }} className="mt-0.5 rounded text-emerald-700" />
+                    <label className="flex items-start gap-2 text-[11px] leading-snug text-[#c9bba8]">
+                      <input type="checkbox" checked={enableWhatsApp2fa} onChange={(e) => { setEnableWhatsApp2fa(e.target.checked); if (e.target.checked) setEnable2fa(false); }} className="mt-0.5 rounded text-emerald-400" />
                       <span>{L('whatsapp_security_consent')}</span>
                     </label>
                     {enableWhatsApp2fa && (
                       <>
-                        <input type="tel" inputMode="tel" autoComplete="tel" dir="ltr" required placeholder="+201001234567" value={whatsappPhone} onChange={(e) => setWhatsappPhone(e.target.value)} className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-left font-mono text-xs" aria-label={pickArEn(currentLang, 'رقم واتساب بالصيغة الدولية', 'WhatsApp number in international format')} />
-                        <p className="text-[10px] leading-relaxed text-stone-600">{L('whatsapp_security_note')}</p>
+                        <input type="tel" inputMode="tel" autoComplete="tel" dir="ltr" required placeholder="+201001234567" value={whatsappPhone} onChange={(e) => setWhatsappPhone(e.target.value)} className="w-full rounded-xl border border-emerald-500/30 bg-[#110d0a] px-3 py-2 text-left font-mono text-xs" aria-label={pickArEn(currentLang, 'رقم واتساب بالصيغة الدولية', 'WhatsApp number in international format')} />
+                        <p className="text-[10px] leading-relaxed text-[#bcae9c]">{L('whatsapp_security_note')}</p>
                       </>
                     )}
                   </div>
                 </details>
               )}
               {whatsappConfigLoaded && !whatsappAvailable && (
-                <p className="rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-[10px] leading-relaxed text-stone-500">
+                <p className="rounded-xl border border-[#2e241d] bg-[#1a1410] p-2.5 text-[10px] leading-relaxed text-[#9c8b73]">
                   {L(whatsappConfigError ? 'whatsapp_config_unknown' : 'whatsapp_not_configured')}
                 </p>
               )}
 
               {/* Sham Security — Google/Apple/Meta practices visible */}
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[10px] leading-relaxed text-amber-900">
-                <div className="flex items-center gap-1.5 font-bold"><ShieldCheck className="w-3.5 h-3.5 text-amber-700" />{pickArEn(currentLang, 'حماية الحساب', 'Account protection')}</div>
-                <ul className="mt-1 list-disc list-inside space-y-0.5 text-stone-700">
+              <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-2.5 text-[10px] leading-relaxed text-amber-200">
+                <div className="flex items-center gap-1.5 font-bold"><ShieldCheck className="w-3.5 h-3.5 text-amber-400" />{pickArEn(currentLang, 'حماية الحساب', 'Account protection')}</div>
+                <ul className="mt-1 list-disc list-inside space-y-0.5 text-[#c9bba8]">
                   <li>{pickArEn(currentLang, 'كلمة المرور تُفحص ضد 10 آلاف كلمة مسرّبة + تشفير scrypt', 'Password checked vs 10k breached + scrypt hashing')}</li>
                   <li>{pickArEn(currentLang, 'قفل الحساب 15 دقيقة بعد 5 محاولات خاطئة', 'Lockout 15 min after 5 failed attempts')}</li>
                   <li>{pickArEn(currentLang, 'تحقق بخطوتين + دخول بالبصمة/الوجه (Passkey)', '2-Step + Passkey (fingerprint/face)')}</li>
@@ -1139,9 +1139,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   id="remember-me"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="mt-0.5 rounded text-amber-700 focus:ring-amber-700 cursor-pointer"
+                  className="mt-0.5 rounded text-amber-400 focus:ring-amber-500/40 cursor-pointer"
                 />
-                <label htmlFor="remember-me" className="text-stone-600 cursor-pointer select-none">
+                <label htmlFor="remember-me" className="text-[#bcae9c] cursor-pointer select-none">
                   {pickArEn(currentLang, 'تذكرني (احفظ الجلسة)', 'Remember me')}
                 </label>
               </div>
@@ -1161,7 +1161,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             <button
               type="submit"
-              className="w-full py-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white font-bold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-xl sham-bone-pill font-bold text-xs shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
             >
               <ShieldCheck className="w-4 h-4 text-amber-300" />
               <span>
@@ -1178,7 +1178,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="button"
                 onClick={() => { if (forgotCooldown>0) return; void (async()=>{ const r=await requestPasswordReset(email); if(r.success) setForgotCooldown(60); })(); toStep('forgot'); }}
-                className="w-full py-2.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 font-semibold text-xs transition-colors hover:bg-amber-100 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 font-semibold text-xs transition-colors hover:bg-amber-500/15 cursor-pointer flex items-center justify-center gap-2"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
                 <span>{pickArEn(currentLang, 'الرابط السحري (بدون كلمة مرور)', 'Magic link (passwordless)')}</span>
@@ -1189,7 +1189,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="button"
                 onClick={() => toStep('forgot')}
-                className="w-full py-2 text-amber-800 hover:text-amber-900 font-semibold text-xs transition-colors cursor-pointer"
+                className="w-full py-2 text-amber-300 hover:text-amber-200 font-semibold text-xs transition-colors cursor-pointer"
               >
                 {L('forgot_link')}
               </button>
@@ -1199,8 +1199,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </form>
 
         {/* Security badge footer */}
-        <div className="p-3 bg-stone-50 border-t border-stone-200 text-[10px] text-stone-500 flex items-center justify-center gap-2 text-center">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+        <div className="p-3 bg-[#1a1410] border-t border-[#2e241d] text-[10px] text-[#9c8b73] flex items-center justify-center gap-2 text-center">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span>{L('footer_security')}</span>
         </div>
 
