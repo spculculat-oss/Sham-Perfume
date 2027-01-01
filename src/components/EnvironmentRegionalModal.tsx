@@ -116,7 +116,7 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-[#bcae9c] hover:text-white rounded-full bg-[#2a211b] hover:bg-[#332820] transition-colors cursor-pointer"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#2a211b] text-[#bcae9c] hover:text-white hover:bg-[#332820] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

@@ -259,7 +259,7 @@ export const PaymentEnvironmentModal: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 end-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#c9bba8] hover:text-white transition-colors cursor-pointer"
+            className="absolute top-4 end-4 grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20 text-[#c9bba8] hover:text-white transition-colors cursor-pointer"
             aria-label={currentLang === 'ar' ? 'إغلاق' : 'Close'}
           >
             <X className="w-5 h-5" />

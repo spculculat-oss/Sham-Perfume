@@ -164,9 +164,9 @@ export function FloatingDock({ id, lang, className, children, style }: FloatingD
         onClick={(e) => { e.stopPropagation(); setDockHidden(id, true); }}
         aria-label={L('hide')}
         title={L('hide')}
-        className={`absolute -top-2 ${rtl ? '-right-2' : '-left-2'} z-10 flex h-6 w-6 items-center justify-center rounded-full border border-[#2e241d] bg-[#16110d]/95 text-[#c9bba8] shadow-md transition hover:bg-amber-500 hover:text-[#16110d] cursor-pointer pointer-fine:opacity-0 pointer-fine:group-hover/dock:opacity-100 focus-visible:opacity-100`}
+        className={`absolute -top-2 ${rtl ? '-right-2' : '-left-2'} z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#2e241d] bg-[#16110d]/95 text-[#c9bba8] shadow-md transition hover:bg-amber-500 hover:text-[#16110d] cursor-pointer pointer-fine:opacity-0 pointer-fine:group-hover/dock:opacity-100 focus-visible:opacity-100`}
       >
-        <EyeOff className="h-3.5 w-3.5" />
+        <EyeOff className="h-4 w-4" />
       </button>
     </div>
   );
@@ -207,7 +207,7 @@ export function FloatingDockManager({ lang, onNavigate, activeTab }: { lang: Sup
         <div className={`w-64 max-w-[85vw] bg-gradient-to-br from-[#16110d] via-[#110d0a] to-[#0c0907] border border-[#2a211b] text-[#f4ece2] shadow-2xl p-3 ${rtl ? 'rounded-l-2xl' : 'rounded-r-2xl'}`}>
           <div className="flex items-center justify-between gap-2 mb-1">
             <p className="text-sm font-bold text-[#f4ece2]">{L('manager')}</p>
-            <button type="button" onClick={() => setOpen(false)} aria-label={L('close')} className="rounded-full p-1 text-[#bcae9c] hover:bg-[#2a211b] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setOpen(false)} aria-label={L('close')} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#bcae9c] hover:bg-[#2a211b] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
           </div>
           <p className="text-[11px] text-[#9c8b73] mb-2">{L('manager_hint')}</p>
           <ul className="space-y-1.5 mb-2">
