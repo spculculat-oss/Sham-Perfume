@@ -123,7 +123,7 @@ export default function EarthInteractiveMap({
 
     for (const place of places.slice(0, 120)) {
       if (!Number.isFinite(place.lat) || !Number.isFinite(place.lon)) continue;
-      const isLive = activePlaceIds.has(place.placeId);
+      const isLive = activePlaceIds.has(place.id);
       const radius = Math.max(6, Math.min(20, 6 + (place.visits / maxVisits) * 14));
       const marker = L.circleMarker([place.lat, place.lon], {
         radius,
