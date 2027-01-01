@@ -1305,7 +1305,8 @@ export default function App() {
   const isHomeStage = ['home', 'perfumes', 'more', 'sources'].includes(activeTab);
   // These pages answer «what do I do here?» first; the clock sits under them, like on the news desk.
   const isToolPage = FORMULATION_TABS.has(activeTab);
-  const clockBelow = inNews || isHomeStage || isToolPage;
+  // P0.2 (roadmap): the local clock/weather dashboard lives in ONE optional space under the page on
+  // every route — never above the content — so the page itself is the first thing read everywhere.
   const clockDashboard = <VisitorLocalDashboard currentLang={currentLang} showHomeDetails={activeTab === 'home'} calculatorState={calculator} onOpenCalculator={openCalculator} onNavigate={navigateToTab} />;
 
   const promoStrip = (
@@ -1355,9 +1356,6 @@ export default function App() {
           currentLang={currentLang}
           onNavigate={(tab) => navigateToTab(tab)}
         />
-
-        {/* On the light home pages, the tool pages and the news route the shared clock sits below the page, so the first thing read is the page itself. */}
-        {!clockBelow && clockDashboard}
 
         {/* Give the community, workspace, reading hall, news desk, tools and the light home pages their own first screen. */}
         {!(activeTab === 'community' || activeTab.startsWith('community/') || activeTab === 'workspace' || activeTab === 'islamic_library' || inNews || isHomeStage || isToolPage) && promoStrip}
@@ -1868,7 +1866,8 @@ export default function App() {
             />
           </div>
         )}
-        {clockBelow && clockDashboard}
+        {/* The shared local clock/weather dashboard: one optional space under every page, above the footer (P0.2). */}
+        {clockDashboard}
         {(activeTab === 'home' || isToolPage) && promoStrip}
         </div>
 
