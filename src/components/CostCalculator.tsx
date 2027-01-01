@@ -1181,6 +1181,18 @@ export const CostCalculator: React.FC<CostCalculatorProps> = ({
     ? Math.ceil((selectedItem.totalCost * costing.batchSize) / selectedItem.activeSellingPrice)
     : costing.batchSize;
 
+  // Roadmap P0.4: outside project mode the calculator opens with built-in trial prices, so every
+  // money figure on screen is a worked example until the user edits a price. Say so plainly while
+  // the untouched benchmark set is still in place; the notice disappears on the first real edit.
+  const usingBenchmarkPrices = !projectMode
+    && costing.oilCostPerKg === 650
+    && costing.alcoholCostPerLiter === 35
+    && costing.bottleUnitCost === 18
+    && costing.packagingUnitCost === 12
+    && costing.laborAndOverheadPerUnit === 6
+    && costing.batchSize === 50
+    && costing.targetMarginPercent === 80;
+
   return (
     <div className="space-y-8">
       {/* Section Header */}
@@ -1192,6 +1204,8 @@ export const CostCalculator: React.FC<CostCalculatorProps> = ({
           {L('page_desc')}
         </p>
       </div>
+
+      {usingBenchmarkPrices && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950" role="note">{currentLang === 'ar' ? 'تنبيه: الأسعار الحالية افتراضية تجريبية من الحاسبة نفسها، وكل النتائج المبنية عليها أمثلة للتجربة فقط. عدّل أسعار الزيت أو الكحول أو العبوة أو التغليف أو التشغيل لتظهر تكلفتك وأسعارك الحقيقية.' : 'Heads up: the current prices are the calculator’s built-in trial defaults, so every result below is a worked example only. Edit the oil, alcohol, bottle, packaging or labor prices to see your real costs and prices.'}</p>}
 
       {projectMode && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">{currentLang === 'ar' ? 'مدخلات التكلفة الصفرية تعني «غير مدخلة» في هذا المشروع. راجع أسعار الشراء والعملة والدفعة قبل الاعتماد على أي ناتج. النسبة الحالية زيادة على التكلفة وليست هامشًا إجماليًا.' : 'Zero cost inputs mean “not entered” for this project. Verify purchase prices, currency, and batch size before relying on results. The current rate is markup-on-cost, not gross margin.'}</p>}
 

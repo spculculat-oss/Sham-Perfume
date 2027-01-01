@@ -40,6 +40,24 @@ interface PyramidCalculatorProps {
   result: CalculationResult;
 }
 
+/**
+ * Roadmap P0.4: the workbench starts with the first curated preset already loaded into the
+ * pyramid, so the preset strip must truthfully show which preset is currently loaded. A preset
+ * counts as loaded only while every note still matches it (id, category, share, Arabic name) —
+ * any user edit breaks the match and clears the highlight automatically.
+ */
+export const pyramidNotesMatchPreset = (notes: PyramidNote[], presetNotes: PyramidNote[]): boolean =>
+  notes.length === presetNotes.length &&
+  notes.every((note, index) => {
+    const preset = presetNotes[index];
+    return (
+      note.id === preset.id &&
+      note.category === preset.category &&
+      note.percentageOfOil === preset.percentageOfOil &&
+      note.nameAr === preset.nameAr
+    );
+  });
+
 const S = {
   page_title: {
     ar: 'حاسبة الهرم العطري ومزج الزيوت الخام',
@@ -865,15 +883,24 @@ export const PyramidCalculator: React.FC<PyramidCalculatorProps> = ({
           <span>{L('presets_strip')}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {CURATED_FORMULA_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              onClick={() => handleLoadPreset(preset.id)}
-              className="px-3 py-1.5 text-xs rounded-md bg-stone-50 hover:bg-amber-50 hover:border-amber-400 border border-stone-200 text-stone-700 font-medium transition-all cursor-pointer"
-            >
-              {rtl ? preset.title.split('(')[0] : ((preset as any).titleEn || preset.title.split('(')[0])}
-            </button>
-          ))}
+          {CURATED_FORMULA_PRESETS.map((preset) => {
+            const isLoadedPreset = pyramidNotesMatchPreset(pyramidNotes, preset.pyramidNotes);
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={isLoadedPreset}
+                onClick={() => handleLoadPreset(preset.id)}
+                className={
+                  isLoadedPreset
+                    ? 'px-3 py-1.5 text-xs rounded-md bg-amber-950 text-white border border-amber-800 font-bold shadow-xs transition-all cursor-pointer'
+                    : 'px-3 py-1.5 text-xs rounded-md bg-stone-50 hover:bg-amber-50 hover:border-amber-400 border border-stone-200 text-stone-700 font-medium transition-all cursor-pointer'
+                }
+              >
+                {rtl ? preset.title.split('(')[0] : ((preset as any).titleEn || preset.title.split('(')[0])}
+              </button>
+            );
+          })}
         </div>
       </div>
       )}
