@@ -518,6 +518,7 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
 
       {/* 1. Interactive Colored Country World Heatmap + Exact Entry Pinpoints */}
       {(activeSubTab === 'all' || activeSubTab === 'heatmap') && (
+        <>
         <WorldVisitHeatmap
           report={report}
           liveNow={liveNow}
@@ -538,12 +539,13 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
           </div>
           <EarthInteractiveMap
             report={report}
-            places={places}
+            places={placesList}
             liveNow={liveNow}
             isAr={isAr}
             focusTarget={earthFocusTarget}
           />
         </div>
+        </>
       )}
 
       {/* 2. Exact Sub-Country Visitor Entry Locations & Live Recent Entry Radar */}

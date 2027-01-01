@@ -104,12 +104,12 @@ export const DataPrivacyModal: React.FC<DataPrivacyModalProps> = ({
       onClick={wiping ? undefined : onClose}
     >
       <div
-        className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-stone-200 overflow-hidden my-6 animate-in fade-in zoom-in-95 text-stone-900"
+        className="bg-gradient-to-br from-[#16110d] via-[#110d0a] to-[#0c0907] w-full max-w-2xl rounded-3xl shadow-2xl border border-[#2a211b] overflow-hidden my-6 animate-in fade-in zoom-in-95 text-[#f4ece2]"
         onClick={(e) => e.stopPropagation()}
       >
         
         {/* Header */}
-        <div className="bg-gradient-to-r from-stone-900 via-stone-850 to-amber-950 text-white p-6 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-[#1a1410] via-[#16110d] to-[#2a1a08] text-white p-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
               <ShieldCheck className="w-6 h-6 text-emerald-400" />
@@ -118,7 +118,7 @@ export const DataPrivacyModal: React.FC<DataPrivacyModalProps> = ({
               <h3 className="text-xl font-bold font-serif-luxury">
                 {L('header_title')}
               </h3>
-              <p className="text-xs text-stone-300">
+              <p className="text-xs text-[#c9bba8]">
                 {L('header_sub')}
               </p>
             </div>
@@ -126,99 +126,99 @@ export const DataPrivacyModal: React.FC<DataPrivacyModalProps> = ({
           <button
             disabled={wiping}
             onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-white rounded-lg cursor-pointer"
+            className="p-1.5 text-[#bcae9c] hover:text-white rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 sm:p-8 space-y-6 text-xs sm:text-sm text-stone-700 leading-relaxed">
+        <div className="p-6 sm:p-8 space-y-6 text-xs sm:text-sm text-[#c9bba8] leading-relaxed">
           
           {/* Highlights 4 Pillars */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2">
-              <div className="font-bold text-stone-900 flex items-center gap-2 text-xs">
-                <Lock className="w-4 h-4 text-amber-700" />
+            <div className="p-4 rounded-2xl bg-[#1a1410] border border-[#2e241d] space-y-2">
+              <div className="font-bold text-[#f4ece2] flex items-center gap-2 text-xs">
+                <Lock className="w-4 h-4 text-amber-400" />
                 <span>{L('p1_title')}</span>
               </div>
-              <p className="text-[11px] text-stone-600 leading-normal">
+              <p className="text-[11px] text-[#bcae9c] leading-normal">
                 {L('p1_p')}
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2">
-              <div className="font-bold text-stone-900 flex items-center gap-2 text-xs">
-                <EyeOff className="w-4 h-4 text-emerald-700" />
+            <div className="p-4 rounded-2xl bg-[#1a1410] border border-[#2e241d] space-y-2">
+              <div className="font-bold text-[#f4ece2] flex items-center gap-2 text-xs">
+                <EyeOff className="w-4 h-4 text-emerald-400" />
                 <span>{L('p2_title')}</span>
               </div>
-              <p className="text-[11px] text-stone-600 leading-normal">
+              <p className="text-[11px] text-[#bcae9c] leading-normal">
                 {L('p2_p')}
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2">
-              <div className="font-bold text-stone-900 flex items-center gap-2 text-xs">
-                <Download className="w-4 h-4 text-blue-700" />
+            <div className="p-4 rounded-2xl bg-[#1a1410] border border-[#2e241d] space-y-2">
+              <div className="font-bold text-[#f4ece2] flex items-center gap-2 text-xs">
+                <Download className="w-4 h-4 text-blue-400" />
                 <span>{L('p3_title')}</span>
               </div>
-              <p className="text-[11px] text-stone-600 leading-normal">
+              <p className="text-[11px] text-[#bcae9c] leading-normal">
                 {L('p3_p')}
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-2">
-              <div className="font-bold text-stone-900 flex items-center gap-2 text-xs">
-                <Trash2 className="w-4 h-4 text-red-700" />
+            <div className="p-4 rounded-2xl bg-[#1a1410] border border-[#2e241d] space-y-2">
+              <div className="font-bold text-[#f4ece2] flex items-center gap-2 text-xs">
+                <Trash2 className="w-4 h-4 text-red-400" />
                 <span>{L('p4_title')}</span>
               </div>
-              <p className="text-[11px] text-stone-600 leading-normal">
+              <p className="text-[11px] text-[#bcae9c] leading-normal">
                 {L('p4_p')}
               </p>
             </div>
           </div>
 
           {/* User Actions */}
-          <div className="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-4">
-            <div className="font-bold text-amber-900 text-xs">
+          <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-4">
+            <div className="font-bold text-amber-200 text-xs">
               {L('panel_title')}
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
               <div>
-                <div className="font-semibold text-stone-900 text-xs">
+                <div className="font-semibold text-[#f4ece2] text-xs">
                   {L('export_title')}
                 </div>
-                <div className="text-[11px] text-stone-500">
+                <div className="text-[11px] text-[#9c8b73]">
                   {L('export_sub')}
                 </div>
               </div>
 
               <button
                 onClick={handleExport}
-                className="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all shrink-0 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl sham-bone-pill text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all shrink-0 cursor-pointer"
               >
                 {exportSuccess ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
                     <span>{L('export_ok')}</span>
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4 text-amber-400" />
+                    <Download className="w-4 h-4 text-[#ff5a1f]" />
                     <span>{L('export_btn')}</span>
                   </>
                 )}
               </button>
             </div>
 
-            <div className="pt-3 border-t border-amber-200/70 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="pt-3 border-t border-amber-500/25 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div>
-                <div className="font-semibold text-red-900 text-xs flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-red-600" />
+                <div className="font-semibold text-red-200 text-xs flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-red-400" />
                   <span>{L('wipe_title')}</span>
                 </div>
-                <div className="text-[11px] text-stone-500">
+                <div className="text-[11px] text-[#9c8b73]">
                   {L('wipe_sub')}
                 </div>
               </div>
@@ -228,7 +228,7 @@ export const DataPrivacyModal: React.FC<DataPrivacyModalProps> = ({
                   <button
                     disabled={wiping}
                     onClick={() => { setConfirmWipe(false); setWipeFailed(false); }}
-                    className="px-3 py-2 rounded-xl bg-stone-200 text-stone-700 text-xs font-medium cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-[#2a211b] text-[#e7ddd1] hover:bg-[#332820] text-xs font-medium cursor-pointer"
                   >
                     {L('cancel')}
                   </button>
@@ -243,26 +243,26 @@ export const DataPrivacyModal: React.FC<DataPrivacyModalProps> = ({
               ) : (
                 <button
                   onClick={() => setConfirmWipe(true)}
-                  className="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition-all shrink-0 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/40 text-xs font-semibold transition-all shrink-0 cursor-pointer"
                 >
                   {L('wipe_btn')}
                 </button>
               )}
             </div>
-            {wipeFailed && <p className="text-xs text-red-800" role="alert">{L('wipe_audio_failed')}</p>}
+            {wipeFailed && <p className="text-xs text-red-300" role="alert">{L('wipe_audio_failed')}</p>}
           </div>
 
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-stone-100 border-t border-stone-200 flex items-center justify-between">
-          <span className="text-[11px] text-stone-500">
+        <div className="p-4 bg-[#110d0a] border-t border-[#2a211b] flex items-center justify-between">
+          <span className="text-[11px] text-[#9c8b73]">
             {L('footer_note')}
           </span>
           <button
             disabled={wiping}
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer"
+            className="px-5 py-2 rounded-xl sham-bone-pill text-xs font-bold cursor-pointer"
           >
             {L('close')}
           </button>

@@ -101,10 +101,10 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl border border-stone-200 overflow-hidden my-6 animate-in fade-in zoom-in-95 text-stone-900">
+      <div className="bg-gradient-to-br from-[#16110d] via-[#110d0a] to-[#0c0907] w-full max-w-3xl rounded-3xl shadow-2xl border border-[#2a211b] overflow-hidden my-6 animate-in fade-in zoom-in-95 text-[#f4ece2]">
         
         {/* Top Header */}
-        <div className="bg-gradient-to-r from-stone-900 via-stone-850 to-amber-950 text-white p-6 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-[#1a1410] via-[#16110d] to-[#2a1a08] text-white p-6 flex items-center justify-between">
           <div className="space-y-1">
             <span className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
               <Compass className="w-4 h-4 text-amber-400 animate-spin" />
@@ -116,7 +116,7 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-stone-400 hover:text-white rounded-full bg-stone-800 hover:bg-stone-700 transition-colors cursor-pointer"
+            className="p-2 text-[#bcae9c] hover:text-white rounded-full bg-[#2a211b] hover:bg-[#332820] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -126,10 +126,10 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
         <div className="p-6 sm:p-8 space-y-6 text-xs sm:text-sm">
           
           {/* Explanation Banner */}
-          <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-stone-700 leading-relaxed text-xs flex items-start gap-3">
-            <Thermometer className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-[#c9bba8] leading-relaxed text-xs flex items-start gap-3">
+            <Thermometer className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold text-amber-900 block mb-0.5">
+              <span className="font-bold text-amber-200 block mb-0.5">
                 {L('why_title')}
               </span>
               {L('why_p')}
@@ -138,7 +138,7 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
 
           {/* Region Selector Grid */}
           <div>
-            <label className="font-bold text-stone-900 block mb-3 text-xs uppercase tracking-wider">
+            <label className="font-bold text-[#f4ece2] block mb-3 text-xs uppercase tracking-wider">
               {L('select_region_lbl')}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -150,27 +150,27 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
                     onClick={() => handleSelectAndSave(profile.regionId)}
                     className={`p-3.5 rounded-2xl border ${isRTL(currentLang) ? 'text-right' : 'text-left'} transition-all flex flex-col justify-between cursor-pointer ${
                       isSelected
-                        ? 'border-amber-700 bg-amber-50/70 shadow-sm ring-2 ring-amber-700/20'
-                        : 'border-stone-200 hover:border-stone-300 hover:bg-stone-50 bg-white'
+                        ? 'border-amber-500/60 bg-amber-500/10 shadow-sm ring-2 ring-amber-500/25'
+                        : 'border-[#2e241d] hover:border-amber-500/40 hover:bg-[#1a1410] bg-[#110d0a]'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="font-bold text-stone-900 text-xs">
+                        <span className="font-bold text-[#f4ece2] text-xs">
                           {pickArEn(currentLang, profile.countryNameAr, profile.countryNameEn).split('(')[0]}
                         </span>
                         {isSelected && (
                           <span className="w-2 h-2 rounded-full bg-amber-600" />
                         )}
                       </div>
-                      <div className="text-[11px] text-stone-500 line-clamp-1 mb-2">
+                      <div className="text-[11px] text-[#9c8b73] line-clamp-1 mb-2">
                         {pickArEn(currentLang, profile.climateLabelAr, profile.climateLabelEn)}
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-[10px] text-stone-600">
+                    <div className="flex items-center justify-between pt-2 border-t border-[#2a211b] text-[10px] text-[#bcae9c]">
                       <span>{fmt(L('rec_conc_tpl'), { v: profile.recommendedConcentrationPercent })}</span>
-                      <span className="font-bold text-amber-800">{pickArEn(currentLang, profile.currencySymbolAr, profile.currencySymbolEn)}</span>
+                      <span className="font-bold text-amber-300">{pickArEn(currentLang, profile.currencySymbolAr, profile.currencySymbolEn)}</span>
                     </div>
                   </button>
                 );
@@ -179,19 +179,19 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
           </div>
 
           {/* Active Profile Details Card */}
-          <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200/90 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
+          <div className="p-5 rounded-2xl bg-[#1a1410] border border-[#2e241d] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2e241d] pb-3">
               <div>
-                <span className="text-[11px] text-stone-500 block">{L('current_env_lbl')}</span>
-                <span className="text-base font-bold text-stone-950 font-serif-luxury">
+                <span className="text-[11px] text-[#9c8b73] block">{L('current_env_lbl')}</span>
+                <span className="text-base font-bold text-[#f4ece2] font-serif-luxury">
                   {pickArEn(currentLang, activeProfile.countryNameAr, activeProfile.countryNameEn)}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold border border-amber-200">
+                <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-200 text-xs font-bold border border-amber-500/30">
                   {pickArEn(currentLang, activeProfile.climateLabelAr, activeProfile.climateLabelEn)}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-stone-200 text-stone-800 text-xs font-mono font-bold">
+                <span className="px-2.5 py-1 rounded-lg bg-[#2a211b] text-[#e7ddd1] text-xs font-mono font-bold">
                   {fmt(L('currency_tpl'), { code: activeProfile.currencyCode, sym: pickArEn(currentLang, activeProfile.currencySymbolAr, activeProfile.currencySymbolEn) })}
                 </span>
               </div>
@@ -199,31 +199,31 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
 
             {/* Scientific Advice */}
             <div className="space-y-1">
-              <span className="font-bold text-stone-900 text-xs flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-700" />
+              <span className="font-bold text-[#f4ece2] text-xs flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                 <span>{L('climate_advice_lbl')}</span>
               </span>
-              <p className="text-stone-600 text-xs leading-relaxed">
+              <p className="text-[#bcae9c] text-xs leading-relaxed">
                 {pickArEn(currentLang, activeProfile.climateAdviceAr, activeProfile.climateAdviceEn)}
               </p>
             </div>
 
             {/* Traditional Accords */}
             <div className="space-y-2 pt-2">
-              <span className="font-bold text-stone-900 text-xs block">
+              <span className="font-bold text-[#f4ece2] text-xs block">
                 {L('traditional_lbl')}
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(activeProfile.traditionalNotes || []).map((note: any, idx: number) => (
                   <div
                     key={idx}
-                    className="p-2.5 rounded-xl bg-white border border-stone-200 flex items-center justify-between text-xs"
+                    className="p-2.5 rounded-xl bg-[#110d0a] border border-[#2e241d] flex items-center justify-between text-xs"
                   >
                     <div>
-                      <div className="font-semibold text-stone-900">{note.nameAr}</div>
-                      <div className="text-[10px] text-stone-400">{note.description}</div>
+                      <div className="font-semibold text-[#f4ece2]">{note.nameAr}</div>
+                      <div className="text-[10px] text-[#bcae9c]">{note.description}</div>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-900 font-mono-numbers text-xs font-bold shrink-0">
+                    <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 font-mono-numbers text-xs font-bold shrink-0">
                       {note.percentageOfOil}%
                     </span>
                   </div>
@@ -235,9 +235,9 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
             <div className="pt-2">
               <button
                 onClick={handleApplyRegionalFormula}
-                className="w-full py-3 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                className="w-full py-3 rounded-xl sham-bone-pill text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
               >
-                <FlaskConical className="w-4 h-4 text-amber-300" />
+                <FlaskConical className="w-4 h-4 text-[#ff5a1f]" />
                 <span>{L('apply_btn')}</span>
               </button>
             </div>
@@ -246,13 +246,13 @@ export const EnvironmentRegionalModal: React.FC<EnvironmentRegionalModalProps> =
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-stone-100 border-t border-stone-200 flex items-center justify-between">
-          <span className="text-[11px] text-stone-500">
+        <div className="p-4 bg-[#110d0a] border-t border-[#2a211b] flex items-center justify-between">
+          <span className="text-[11px] text-[#9c8b73]">
             {L('footer_note')}
           </span>
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold cursor-pointer"
+            className="px-5 py-2 rounded-xl sham-bone-pill text-xs font-bold cursor-pointer"
           >
             {L('close_apply')}
           </button>
