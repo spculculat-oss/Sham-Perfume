@@ -509,7 +509,7 @@ export const CountryAndAddressModal: React.FC<CountryAndAddressModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="px-3.5 py-1.5 bg-[#2a211b] hover:bg-rose-700 text-[#e7ddd1] hover:text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border border-[#2e241d] shadow-sm"
+            className="px-4 py-2 min-h-10 bg-[#2a211b] hover:bg-rose-700 text-[#e7ddd1] hover:text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors border border-[#2e241d] shadow-sm"
             title={L('close_window_tooltip')}
           >
             <X className="w-4 h-4 text-rose-400" />

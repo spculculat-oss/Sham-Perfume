@@ -18,6 +18,17 @@ test('phone-width text fields carry a 16px floor (no iOS focus magnification)', 
   assert.match(block, /select,[\s\S]*?textarea/, 'selects and textareas are covered too');
 });
 
+test('modal close buttons and dock controls meet the 40px touch target the cookie bar already uses', () => {
+  const read = (name: string) => readFileSync(new URL(`../src/components/${name}.tsx`, import.meta.url), 'utf8');
+  for (const name of ['AuthModal', 'DataPrivacyModal', 'EnvironmentRegionalModal', 'PaymentEnvironmentModal']) {
+    assert.match(read(name), /grid h-10 w-10/, `${name} close button is a 40px touch target`);
+  }
+  assert.match(read('CountryAndAddressModal'), /min-h-10/, 'the country modal close button keeps a 40px height');
+  const dock = read('FloatingDock');
+  assert.match(dock, /flex h-8 w-8 items-center justify-center rounded-full/, 'the per-icon hide badge grew from 24px to 32px');
+  assert.match(dock, /grid h-10 w-10 shrink-0 place-items-center rounded-full text-\[#bcae9c\]/, 'the quick-access panel close is a 40px target');
+});
+
 test('manufacturing spec tables scroll on phones instead of clipping their columns', () => {
   const src = readFileSync(new URL('../src/components/ManufacturingSpecSheet.tsx', import.meta.url), 'utf8');
   assert.equal(src.match(/border border-stone-200 rounded-xl overflow-x-auto/g)?.length, 2, 'both breakdown tables sit in sideways-scroll wrappers');
