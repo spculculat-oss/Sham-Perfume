@@ -80,7 +80,7 @@ export function FloatingMessengerDock({ lang, userId, onClose, onExpand, toast }
 
   if (minimized) {
     return (
-      <FloatingDock id="messenger" lang={lang} className="fixed bottom-4 end-4 z-[60] sm:end-6">
+      <FloatingDock id="messenger" lang={lang} className="fixed bottom-4 end-4 z-[60] sm:end-6 sham-floating">
       <MotionConfig reducedMotion="user">
       <div className="flex cursor-pointer items-center gap-2.5 rounded-full border border-amber-200 bg-white p-2 shadow-xl transition hover:scale-105 hover:border-amber-400" onClick={() => setMinimized(false)}>
         <span className="relative">{other ? <Avatar user={other} size={38} ring /> : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-600 text-white">💬</span>}</span>
