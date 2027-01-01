@@ -1392,6 +1392,11 @@ export default function App() {
                 savedCount={savedFormulas.length}
                 activeProjectName={activeProject?.name}
                 onNavigate={(tab) => navigateToTab(tab)}
+                // P0.2: where the breadcrumbs show their full card, the stage header goes compact
+                // (same badges/title/links, tighter) so content starts sooner. The quiet one-line
+                // breadcrumb pages (news, home-stage tabs are suppressed anyway) and the reading
+                // hall keep the full stage.
+                compact={!['perfume_news', 'perfumes', 'more', 'sources'].includes(activeTab) && activeTab !== 'islamic_library'}
               />
             </Suspense>
           )}

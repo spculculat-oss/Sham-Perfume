@@ -420,6 +420,13 @@ export interface SectionStageHeaderProps {
   savedCount: number;
   activeProjectName?: string;
   onNavigate: (tab: string) => void;
+  /**
+   * Roadmap P0.2 header unification: slimmer stage (tighter padding, smaller title, description
+   * clamped to two lines with the full text in the tooltip) for pages that already carry the full
+   * breadcrumbs card — same badges, title and links, just less vertical delay before the content.
+   * Defaults to the full stage so standalone renders and SEO checks are unchanged.
+   */
+  compact?: boolean;
 }
 
 const NO_OWN_H1 = new Set(['library', 'alcohol', 'costing', 'maceration_simulator', 'perfume_atlas', 'perfumer_game', 'studio_voice', 'studio_3d', 'world_perfumes', 'pyramid', 'raw_materials', 'guide', 'master_ai', 'community']);
@@ -433,6 +440,7 @@ export const SectionStageHeader: React.FC<SectionStageHeaderProps> = ({
   savedCount,
   activeProjectName,
   onNavigate,
+  compact = false,
 }) => {
   // One <h1> per page: these tabs have none of their own below this header.
   const Title = NO_OWN_H1.has(activeTab) ? 'h1' : 'h2';
@@ -445,7 +453,8 @@ export const SectionStageHeader: React.FC<SectionStageHeaderProps> = ({
   return (
     <section
       data-testid="section-stage-header"
-      className="relative mb-6 overflow-hidden rounded-2xl border border-[#2a211b] bg-gradient-to-br from-[#16110d] via-[#110d0a] to-[#0c0907] p-4 sm:p-6 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.85)] print:hidden"
+      data-compact={compact || undefined}
+      className={`relative overflow-hidden rounded-2xl border border-[#2a211b] bg-gradient-to-br from-[#16110d] via-[#110d0a] to-[#0c0907] shadow-[0_20px_50px_-24px_rgba(0,0,0,0.85)] print:hidden ${compact ? 'mb-3 p-3 sm:p-4' : 'mb-6 p-4 sm:p-6'}`}
     >
       <div
         aria-hidden="true"
@@ -456,8 +465,8 @@ export const SectionStageHeader: React.FC<SectionStageHeaderProps> = ({
         className="pointer-events-none absolute -bottom-24 -start-20 h-56 w-56 rounded-full bg-amber-500/10 blur-3xl"
       />
 
-      <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-2 max-w-3xl">
+      <div className={`relative flex flex-col lg:flex-row lg:items-center lg:justify-between ${compact ? 'gap-3' : 'gap-4'}`}>
+        <div className={`max-w-3xl ${compact ? 'space-y-1.5' : 'space-y-2'}`}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ff5a1f]/40 bg-[#ff5a1f]/12 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#ff8a5c]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#ff5a1f] sham-signal-dot" />
@@ -479,10 +488,13 @@ export const SectionStageHeader: React.FC<SectionStageHeaderProps> = ({
             )}
           </div>
 
-          <Title className="text-lg sm:text-2xl font-black tracking-tight text-[#f4ece2]">
+          <Title className={`font-black tracking-tight text-[#f4ece2] ${compact ? 'text-base sm:text-lg' : 'text-lg sm:text-2xl'}`}>
             {t(meta.titleAr, meta.titleEn)}
           </Title>
-          <p className="text-xs sm:text-sm leading-relaxed text-[#bcae9c]">
+          <p
+            className={`text-xs leading-relaxed text-[#bcae9c] ${compact ? 'line-clamp-2 sm:text-[13px]' : 'sm:text-sm'}`}
+            title={compact ? t(meta.descAr, meta.descEn) : undefined}
+          >
             {t(meta.descAr, meta.descEn)}
           </p>
         </div>

@@ -149,6 +149,26 @@ test('SectionStageHeader and static SEO/product generators apply the 7lol obsidi
     assert.doesNotMatch(enHtml, /[\u0600-\u06FF]/, `English SectionStageHeader for ${tab} must not leak Arabic script`);
   }
 
+  // Roadmap P0.2: compact stage keeps every badge/title/link but tightens the block and clamps
+  // the description to two lines (full text stays in the DOM and in the tooltip).
+  for (const lang of ['ar', 'en'] as const) {
+    const compactHtml = renderToStaticMarkup(
+      React.createElement(SectionStageHeader, {
+        activeTab: 'store',
+        currentLang: lang,
+        bottleVolumeMl: 50,
+        concentrationPercent: 20,
+        currencyCode: 'USD',
+        savedCount: 4,
+        onNavigate: () => {},
+        compact: true,
+      }),
+    );
+    assert.match(compactHtml, /data-testid="section-stage-header" data-compact="true"/, `compact stage renders for ${lang}`);
+    assert.match(compactHtml, /line-clamp-2/, 'compact description is clamped to two lines');
+    if (lang === 'en') assert.doesNotMatch(compactHtml, /[\u0600-\u06FF]/, 'compact English stage must not leak Arabic script');
+  }
+
   const toolsIndexHtml = renderToolsIndex([], { siteUrl: 'https://spculculat-oss.github.io/Sham-Perfume/' });
   assert.match(toolsIndexHtml, /background:#0b0907;color:#f4ece2/);
   assert.match(productRenderSource, /background:#0b0907;color:#f4ece2/);
