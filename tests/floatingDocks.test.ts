@@ -43,7 +43,7 @@ test('every floating icon on the site is wrapped in the movable, hideable dock',
     assert.match(src, new RegExp(`<FloatingDock id="${id}"`), `${file} wraps its launcher`);
   }
   // The manager (bring back / reset) is on the public site and in the admin screens.
-  assert.match(readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8'), /<FloatingDockManager lang=\{currentLang\} \/>/);
+  assert.match(readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8'), /<FloatingDockManager lang=\{currentLang\} onNavigate=\{\(tab\) => navigateToTab\(tab\)\} activeTab=\{activeTab\} \/>/);
   assert.match(readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8'), /<FloatingDockManager /);
   const dock = readFileSync(new URL('../src/components/FloatingDock.tsx', import.meta.url), 'utf8');
   assert.match(dock, /onClickCapture/, 'a drag never counts as a tap');
