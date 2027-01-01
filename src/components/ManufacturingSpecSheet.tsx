@@ -1288,8 +1288,8 @@ export const ManufacturingSpecSheet: React.FC<ManufacturingSpecSheetProps> = ({
             <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wider">
               {L('section1')}
             </h4>
-            <div className="border border-stone-200 rounded-xl overflow-hidden">
-              <table className={`w-full ${rtl ? 'text-right' : 'text-left'} text-xs`}>
+            <div className="border border-stone-200 rounded-xl overflow-x-auto">
+              <table className={`w-full min-w-[560px] ${rtl ? 'text-right' : 'text-left'} text-xs`}>
                 <thead className="bg-stone-100 text-stone-700 font-semibold border-b border-stone-200">
                   <tr>
                     <th className="py-2.5 px-4">{L('th_component')}</th>
@@ -1358,8 +1358,8 @@ export const ManufacturingSpecSheet: React.FC<ManufacturingSpecSheetProps> = ({
               <h4 className="text-xs font-bold text-stone-900 uppercase tracking-wider">
                 {L('section2')}
               </h4>
-              <div className="border border-stone-200 rounded-xl overflow-hidden">
-                <table className={`w-full ${rtl ? 'text-right' : 'text-left'} text-xs`}>
+              <div className="border border-stone-200 rounded-xl overflow-x-auto">
+                <table className={`w-full min-w-[560px] ${rtl ? 'text-right' : 'text-left'} text-xs`}>
                   <thead className="bg-stone-100 text-stone-700 font-semibold border-b border-stone-200">
                     <tr>
                       <th className="py-2.5 px-4">{L('th_note')}</th>

@@ -16,6 +16,17 @@ body[data-sham-focus='messenger'] .sham-floating { display: none !important; }
   html.cookie-consent-open .sham-floating { bottom: 12.5rem !important; }
 }
 
+/* Phase 2 (mobile): iOS Safari magnifies the whole page when a focused field's text is smaller than
+   16px, shifting layouts under the visitor's finger. On phone widths every text field gets a 16px
+   floor; desktop density is untouched. Range/checkbox/radio/file/color controls take no text. */
+@media (max-width: 767.98px) {
+  input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* ── Sham cinema reel (TopPromoHub): real motion on the scene stills ── */
 @keyframes sham-kb-0 { 0% { transform: scale(1.04) translate3d(0,0,0); } 100% { transform: scale(1.18) translate3d(-3%,-2%,0); } }
 @keyframes sham-kb-1 { 0% { transform: scale(1.2) translate3d(2%,1%,0); } 100% { transform: scale(1.05) translate3d(-1%,-1%,0); } }
