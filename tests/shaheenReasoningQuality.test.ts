@@ -3,6 +3,7 @@
  * Offline only: no LLM, paid provider, customer data, or external network.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { routeEnhanced, type RouteResult } from '../server/core/router';
 import { defaultServices } from '../server/core/seed';
@@ -70,16 +71,21 @@ test('Shaheen fails closed on current-news requests when live data is disabled',
 });
 
 test('Shaheen never presents a stale bundled bulletin as current news after a refresh failure', async () => {
+  // Pin the clock to the bundled bulletin's own date (newsContext's `now`): the bulletin ages with the
+  // calendar, so an unpinned clock made this test pass or fail by the run date — inside the 36h tolerance
+  // a failed refresh legitimately serves the bundled copy, outside it must serve nothing.
+  const bundled = JSON.parse(readFileSync(new URL('../src/data/live/shaheen-news.json', import.meta.url), 'utf8')) as { updatedAt: string };
+  const publishedAt = Date.parse(bundled.updatedAt);
+  assert.ok(Number.isFinite(publishedAt), 'the bundled bulletin is dated');
   let refreshAttempted = false;
-  const answer = await newsContext(
-    'What are the latest perfume launches?',
-    'en',
-    { NODE_ENV: 'production', SHAM_LIVE_DATA_URL: 'https://offline.invalid/' },
-    (async () => {
-      refreshAttempted = true;
-      return new Response('', { status: 503 });
-    }) as typeof fetch,
-  );
+  const failingFetch = (async () => {
+    refreshAttempted = true;
+    return new Response('', { status: 503 });
+  }) as typeof fetch;
+  const env = { NODE_ENV: 'production', SHAM_LIVE_DATA_URL: 'https://offline.invalid/' };
+  const stale = await newsContext('What are the latest perfume launches?', 'en', env, failingFetch, publishedAt + 37 * 60 * 60_000);
   assert.equal(refreshAttempted, true);
-  assert.equal(answer, '', 'stale bundled headlines must not enter the current-news prompt');
+  assert.equal(stale, '', 'stale bundled headlines must not enter the current-news prompt');
+  const fresh = await newsContext('What are the latest perfume launches?', 'en', env, failingFetch, publishedAt + 60 * 60_000);
+  assert.ok(fresh.length > 0, 'a bulletin inside the tolerance window may still be served after one missed refresh');
 });

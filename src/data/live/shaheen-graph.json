@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updatedAt": "2026-12-16T20:44:12.817Z",
+ "updatedAt": "2027-01-01T23:43:37.149Z",
  "nodes": [
   {
    "id": "brand:Afnan",
@@ -18440,6 +18440,12 @@
    "ref": "src/utils/shaheenSpecialists.ts"
   },
   {
+   "id": "section:more",
+   "kind": "section",
+   "labelAr": "more",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
    "id": "section:perfume_atlas",
    "kind": "section",
    "labelAr": "perfume_atlas",
@@ -18491,6 +18497,12 @@
    "id": "section:raw_materials",
    "kind": "section",
    "labelAr": "raw_materials",
+   "ref": "src/utils/shaheenSpecialists.ts"
+  },
+  {
+   "id": "section:sources",
+   "kind": "section",
+   "labelAr": "sources",
    "ref": "src/utils/shaheenSpecialists.ts"
   },
   {
@@ -55050,6 +55062,13 @@
   },
   {
    "from": "specialist:specialist_culture",
+   "to": "section:more",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_culture",
    "to": "section:perfume_news",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
@@ -55163,6 +55182,13 @@
   {
    "from": "specialist:specialist_health",
    "to": "section:raw_materials",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_health",
+   "to": "section:sources",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
    "confidence": 1
@@ -55337,6 +55363,13 @@
   },
   {
    "from": "specialist:specialist_scents",
+   "to": "section:sources",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_scents",
    "to": "section:store",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
@@ -55456,6 +55489,13 @@
   },
   {
    "from": "specialist:specialist_science",
+   "to": "section:sources",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_science",
    "to": "section:studio",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
@@ -55526,6 +55566,13 @@
   },
   {
    "from": "specialist:specialist_society",
+   "to": "section:more",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_society",
    "to": "section:perfume_atlas",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
@@ -55589,6 +55636,13 @@
   },
   {
    "from": "specialist:specialist_tech",
+   "to": "section:more",
+   "relation": "advises",
+   "source": "src/utils/shaheenSpecialists.ts",
+   "confidence": 1
+  },
+  {
+   "from": "specialist:specialist_tech",
    "to": "section:studio_3d",
    "relation": "advises",
    "source": "src/utils/shaheenSpecialists.ts",
@@ -55640,8 +55694,8 @@
   }
  ],
  "stats": {
-  "nodes": 2537,
-  "edges": 5111,
+  "nodes": 2539,
+  "edges": 5117,
   "byKind": {
    "brand": 33,
    "carrier": 2,
@@ -55650,7 +55704,7 @@
    "lesson": 1078,
    "origin": 3,
    "product": 1161,
-   "section": 33,
+   "section": 35,
    "specialist": 10,
    "supplier": 3,
    "topic": 66
@@ -55664,7 +55718,7 @@
    "delivers_to": 74,
    "brand_of": 1161,
    "supplied_by": 1161,
-   "advises": 96,
+   "advises": 102,
    "ships_from": 3
   },
   "orphans": [],
@@ -55677,7 +55731,7 @@
    {
     "id": "specialist:specialist_tech",
     "labelAr": "م. عمر الحاسوب",
-    "degree": 431
+    "degree": 432
    },
    {
     "id": "brand:Maison Alhambra",
@@ -55692,7 +55746,7 @@
    {
     "id": "specialist:specialist_society",
     "labelAr": "أ. مريم المجتمع",
-    "degree": 140
+    "degree": 141
    },
    {
     "id": "specialist:specialist_business",
@@ -55717,7 +55771,7 @@
    {
     "id": "specialist:specialist_science",
     "labelAr": "د. هند العلوم",
-    "degree": 95
+    "degree": 96
    },
    {
     "id": "brand:Ard Al Zaafaran",
@@ -55741,5 +55795,5 @@
   "depth": 25,
   "whyAr": "أضعف حلقات العقل: 0 وجهة من غير سعر شحن موثّق · 0 درس مش موصول بمتخصصه · 0 منتج مش موصول بمورده · 0 حافة عالمية قديمة أو بلا تاريخ"
  },
- "summaryAr": "عقل شاهين: 2537 عقدة و5111 حافة (100/100). منتج 1161 · درس 1078 · وجهة 74 · شركة شحن 2 · جمارك 74 · مورد 3 · ماركة 33 · موضوع 66 · متخصص 10."
+ "summaryAr": "عقل شاهين: 2539 عقدة و5117 حافة (100/100). منتج 1161 · درس 1078 · وجهة 74 · شركة شحن 2 · جمارك 74 · مورد 3 · ماركة 33 · موضوع 66 · متخصص 10."
 }

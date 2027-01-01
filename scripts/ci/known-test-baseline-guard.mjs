@@ -1,5 +1,7 @@
 /**
- * Keep the Pages deployment gate useful while four pre-existing regression failures are being repaired.
+ * Keep the Pages deployment gate useful while the last pre-existing regression failure is being repaired
+ * (the four others were fixed in the A1 baseline slice: catalog names, mind/immune one-run stamp,
+ * reflex prices from the current engine, and the stale-bulletin test's pinned clock).
  *
  * This wrapper still runs the complete suite. It quarantines only the explicitly documented baseline failures;
  * any new failing test (including new failures in these same areas) continues to fail the build.
@@ -8,12 +10,9 @@
 import { spawn } from 'node:child_process';
 
 const knownBaselineFailures = [
+  // Remaining: PlatformCensusPanel still ships hard-coded Arabic labels outside T()/ADMIN_STRINGS.
+  // Tracked as slice A2 (admin localization conversion); remove as soon as that screen is converted.
   'no admin screen still ships a hard-coded Arabic label',
-  'the published catalog is clean, and cleaning it again changes nothing',
-  'the real immune report is dated and every finding carries a fix',
-  'المطابق: الإجابة الفورية بالعربي والإنجليزي من نفس المدخل',
-  // This one was present in the 28 Dec main-branch baseline and may be intermittent.
-  'Shaheen never presents a stale bundled bulletin as current news after a refresh failure',
 ];
 
 const child = spawn('bun', ['run', 'test'], {
