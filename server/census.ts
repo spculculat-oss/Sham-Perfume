@@ -334,12 +334,15 @@ export function createCensusService(options: CensusServiceOptions) {
     const clientTz = typeof input.body?.tz === 'string' ? input.body.tz.trim().slice(0, 48) : undefined;
     const initialCountry = edgeCountry || bodyCountry;
 
+    const bodyLat = typeof input.body?.lat === 'number' && Number.isFinite(input.body.lat) ? input.body.lat : undefined;
+    const bodyLon = typeof input.body?.lon === 'number' && Number.isFinite(input.body.lon) ? input.body.lon : undefined;
+
     const resolvedLoc = resolveVisitorEntryLocation({
       country: initialCountry,
       cityHeader: geoHeaders.city,
       regionHeader: geoHeaders.region,
-      latHeader: geoHeaders.lat,
-      lonHeader: geoHeaders.lon,
+      latHeader: bodyLat ?? geoHeaders.lat,
+      lonHeader: bodyLon ?? geoHeaders.lon,
       timezone: geoHeaders.timezone || clientTz,
       fallbackCoords: initialCountry ? COUNTRY_COORDS[initialCountry] : undefined,
       countryNameAr: initialCountry ? countryNameAr(initialCountry) : undefined,
@@ -485,8 +488,8 @@ export function createCensusService(options: CensusServiceOptions) {
         country,
         city: geoHeaders.city,
         region: geoHeaders.region,
-        lat: geoHeaders.lat,
-        lon: geoHeaders.lon,
+        lat: bodyLat ?? geoHeaders.lat,
+        lon: bodyLon ?? geoHeaders.lon,
         timezone: geoHeaders.timezone || clientTz,
         section,
         device,

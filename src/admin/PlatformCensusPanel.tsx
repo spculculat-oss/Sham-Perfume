@@ -39,6 +39,7 @@ import { OWNER } from '../utils/ownerAuthority';
 import { apiUrl, isStaticHosting } from '../utils/api';
 import { T, TP, adminLocale, formatAdminNumber, getAdminLang, useAdminLanguage } from './adminL10n';
 import WorldVisitHeatmap from './WorldVisitHeatmap';
+import EarthInteractiveMap, { type EarthFocusTarget } from './EarthInteractiveMap';
 import {
   CENSUS_BOT,
   CENSUS_SECTIONS,
@@ -149,6 +150,7 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
   const [storageKind, setStorageKind] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
+  const [earthFocusTarget, setEarthFocusTarget] = useState<EarthFocusTarget | null>(null);
   const [copied, setCopied] = useState(false);
   const [dayPartScope, setDayPartScope] = useState<'today' | 'all'>('today');
   const [activeSubTab, setActiveSubTab] = useState<'all' | 'heatmap' | 'places' | 'report' | 'statement'>('all');
@@ -522,6 +524,26 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
           selectedCountry={selectedCountry}
           onSelectCountry={setSelectedCountry}
         />
+
+        <div className="rounded-2xl border border-stone-200 bg-white p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-black text-stone-900">
+              {isAr
+                ? '🛰️ خريطة الأرض التفاعلية (Google Earth View — المدن والمحافظات والدخول المكاني)'
+                : '🛰️ Interactive Earth Map (Cities, Governorates & Spatial Entry)'}
+            </h4>
+            <span className="text-[11px] text-emerald-700 font-bold">
+              {isAr ? 'اضغط على أي دخول بالأسفل للانتقال إليه على الخريطة' : 'Click any entry below to fly to it'}
+            </span>
+          </div>
+          <EarthInteractiveMap
+            report={report}
+            places={places}
+            liveNow={liveNow}
+            isAr={isAr}
+            focusTarget={earthFocusTarget}
+          />
+        </div>
       )}
 
       {/* 2. Exact Sub-Country Visitor Entry Locations & Live Recent Entry Radar */}
@@ -607,7 +629,18 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
                   return (
                     <li
                       key={`${entry.at}-${entry.placeId}-${idx}`}
-                      className="py-2 flex items-center justify-between gap-2"
+                      onClick={() =>
+                        setEarthFocusTarget({
+                          lat: entry.lat,
+                          lon: entry.lon,
+                          title: `${isAr ? entry.cityAr : entry.cityEn} — ${isAr ? countryNameAr(entry.country) : countryNameEn(entry.country)}`,
+                          subtitle: isAr ? secMeta.ar : secMeta.en,
+                          entry,
+                          ts: Date.now(),
+                        })
+                      }
+                      className="py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-emerald-50/50 px-1.5 rounded-lg transition"
+                      title={isAr ? 'اضغط لعرض الموقع على خريطة الأرض التفاعلية' : 'Click to locate on Earth map'}
                     >
                       <div className="min-w-0">
                         <div className="font-bold text-stone-900 truncate">

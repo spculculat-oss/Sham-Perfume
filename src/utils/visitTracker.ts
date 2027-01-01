@@ -24,6 +24,29 @@ let latestParams: { section: string; country?: string; lang?: string } | null = 
 let inMemorySessionId: string | null = null;
 let sessionVisitSent = false;
 const visitedSections = new Set<string>();
+let cachedGeoCoords: { lat: number; lon: number } | null = null;
+
+function tryReadGrantedGeolocation(): void {
+  if (typeof navigator === 'undefined' || !navigator.geolocation || !navigator.permissions) return;
+  try {
+    void navigator.permissions.query({ name: 'geolocation' }).then((status) => {
+      if (status.state === 'granted') {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            cachedGeoCoords = {
+              lat: Number(pos.coords.latitude.toFixed(5)),
+              lon: Number(pos.coords.longitude.toFixed(5)),
+            };
+          },
+          () => { /* ignore */ },
+          { maximumAge: 300_000, timeout: 4_000 },
+        );
+      }
+    }).catch(() => { /* ignore */ });
+  } catch {
+    // ignore
+  }
+}
 
 // Active visible time tracking
 let visibleSinceMs: number | null = typeof document !== 'undefined' && document.visibilityState === 'visible' ? Date.now() : null;
@@ -113,6 +136,7 @@ function sendBeaconPayload(kind: BeaconKind, info: { section: string; country?: 
     durationSec: getActiveDurationSec(),
     pagesCount: Math.max(1, visitedSections.size),
     trafficType: detectTestEnvironment() ? 'test' : 'real',
+    ...(cachedGeoCoords ? { lat: cachedGeoCoords.lat, lon: cachedGeoCoords.lon } : {}),
   });
 
   if (kind === 'leave' && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
@@ -135,6 +159,7 @@ function sendBeaconPayload(kind: BeaconKind, info: { section: string; country?: 
 
 function ensureLifecycleAndHeartbeat(): void {
   if (typeof window === 'undefined') return;
+  if (!cachedGeoCoords) tryReadGrantedGeolocation();
   if (!heartbeatTimer) {
     heartbeatTimer = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
