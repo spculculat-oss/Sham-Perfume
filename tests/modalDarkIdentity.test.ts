@@ -22,3 +22,15 @@ test('primary actions in the converted modals use the shared bone pill', () => {
   assert.match(read('DataPrivacyModal'), /sham-bone-pill/, 'export/close actions are bone pills');
   assert.match(read('EnvironmentRegionalModal'), /sham-bone-pill/, 'apply-formula/close actions are bone pills');
 });
+
+test('auth, country/address and payment modals also carry the dark identity (roadmap P0 slice 6)', () => {
+  for (const name of ['AuthModal', 'CountryAndAddressModal', 'PaymentEnvironmentModal']) {
+    const src = read(name);
+    assert.match(src, /bg-gradient-to-br from-\[#16110d\] via-\[#110d0a\] to-\[#0c0907\]/, `${name} shell is the obsidian gradient`);
+    assert.doesNotMatch(src, /bg-white(?![0-9/])/, `${name} has no bare light surface left (translucent white on dark headers is allowed)`);
+    assert.doesNotMatch(src, /bg-stone-(50|100|200)(?![0-9/])/, `${name} has no light stone surfaces left`);
+    assert.doesNotMatch(src, /text-stone-(900|950)\b/, `${name} has no light-theme body text left`);
+  }
+  assert.match(read('PaymentEnvironmentModal'), /from-amber-500\/15 to-amber-500\/5/, 'the default payment card keeps its golden selection wash on dark');
+  assert.match(read('CountryAndAddressModal'), /bg-amber-500\/15 text-amber-200/, 'the selected country tab stays readable on dark');
+});
