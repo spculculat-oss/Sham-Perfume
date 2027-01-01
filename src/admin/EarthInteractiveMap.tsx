@@ -55,7 +55,10 @@ export default function EarthInteractiveMap({
   const baseLayerRef = useRef<L.TileLayer | null>(null);
   const labelsLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const heatLayerRef = useRef<L.LayerGroup | null>(null);
   const [layerMode, setLayerMode] = useState<LayerMode>('satellite');
+  const [showHeatmap, setShowHeatmap] = useState<boolean>(true);
+  const [showLiveEntries, setShowLiveEntries] = useState<boolean>(true);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -67,6 +70,7 @@ export default function EarthInteractiveMap({
       zoomControl: true,
     });
     mapRef.current = map;
+    heatLayerRef.current = L.layerGroup().addTo(map);
     markersLayerRef.current = L.layerGroup().addTo(map);
 
     return () => {
@@ -74,6 +78,7 @@ export default function EarthInteractiveMap({
       mapRef.current = null;
       baseLayerRef.current = null;
       labelsLayerRef.current = null;
+      heatLayerRef.current = null;
       markersLayerRef.current = null;
     };
   }, []);
@@ -215,6 +220,28 @@ export default function EarthInteractiveMap({
                   : isAr ? '🌑 الوضع الليلي' : '🌑 Dark'}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setShowHeatmap((v) => !v)}
+            className={`px-2.5 py-1 rounded-lg font-bold border transition ${
+              showHeatmap
+                ? 'bg-rose-600 text-white border-rose-500'
+                : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50'
+            }`}
+          >
+            {isAr ? '🔥 الخريطة الحرارية' : '🔥 Heatmap'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowLiveEntries((v) => !v)}
+            className={`px-2.5 py-1 rounded-lg font-bold border transition ${
+              showLiveEntries
+                ? 'bg-sky-600 text-white border-sky-500'
+                : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50'
+            }`}
+          >
+            {isAr ? '📍 الدخول الفعلي' : '📍 Live Entries'}
+          </button>
         </div>
         <span className="text-[11px] text-stone-500">
           {isAr
