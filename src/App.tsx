@@ -1897,7 +1897,7 @@ export default function App() {
         {activeTab !== 'islamic_library' && activeTab !== 'workspace' && <SpecialistsHub section={activeTab} lang={currentLang} />}
 
         {/* «الأيقونات العائمة»: شريط جانبي يظهر بس لما أيقونة تتخفي أو تتحرك — يرجّعها أو يرجّع أماكنها */}
-        <FloatingDockManager lang={currentLang} />
+        <FloatingDockManager lang={currentLang} onNavigate={(tab) => navigateToTab(tab)} activeTab={activeTab} />
       </div>
       {calculator !== 'closed' && (
         <ErrorBoundary compact area="Calculator" ar={currentLang === 'ar'} onReset={closeCalculator}>

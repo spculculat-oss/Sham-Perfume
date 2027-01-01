@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { Eye, EyeOff, Move, RotateCcw, X } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, LifeBuoy, RotateCcw, ShoppingBag, X } from 'lucide-react';
+import { contactMailto } from '../config/contact';
 import type { SupportedLanguage } from '../types/i18n';
 import { isRTL } from '../لغات/localizedContent';
 import { makeT } from '../لغات/localize';
@@ -21,8 +22,12 @@ import {
 const S = {
   hide: { ar: 'إخفاء الأيقونة (تقدر ترجعها من الشريط الجانبي)', en: 'Hide this icon (bring it back from the side tab)' },
   drag: { ar: 'اسحب الأيقونة لأي مكان', en: 'Drag the icon anywhere' },
-  manager: { ar: 'الأيقونات العائمة', en: 'Floating icons' },
-  manager_hint: { ar: 'اسحب أي أيقونة لمكان يريحك، أو اخفيها وارجعها من هنا.', en: 'Drag any icon where it suits you, or hide it and bring it back here.' },
+  manager: { ar: 'الوصول السريع لشام', en: 'Sham Quick Access' },
+  manager_hint: { ar: 'أيقونات الموقع العائمة وروابط سريعة — اسحب أي أيقونة لمكان يريحك، أو اخفيها وارجعها من هنا.', en: 'Floating site icons and quick links — drag any icon where it suits you, or hide it and bring it back here.' },
+  visible: { ar: 'ظاهرة الآن', en: 'Visible now' },
+  quick_actions: { ar: 'روابط سريعة', en: 'Quick links' },
+  quick_store: { ar: 'متجر شام', en: 'Sham Store' },
+  quick_support: { ar: 'الدعم بالإيميل', en: 'Email support' },
   show: { ar: 'إظهار', en: 'Show' },
   hide_short: { ar: 'إخفاء', en: 'Hide' },
   show_all: { ar: 'إظهار الكل', en: 'Show all' },
@@ -159,7 +164,7 @@ export function FloatingDock({ id, lang, className, children, style }: FloatingD
         onClick={(e) => { e.stopPropagation(); setDockHidden(id, true); }}
         aria-label={L('hide')}
         title={L('hide')}
-        className={`absolute -top-2 ${rtl ? '-right-2' : '-left-2'} z-10 flex h-6 w-6 items-center justify-center rounded-full border border-stone-300 bg-white/95 text-stone-600 shadow-md transition hover:bg-stone-900 hover:text-white cursor-pointer pointer-fine:opacity-0 pointer-fine:group-hover/dock:opacity-100 focus-visible:opacity-100`}
+        className={`absolute -top-2 ${rtl ? '-right-2' : '-left-2'} z-10 flex h-6 w-6 items-center justify-center rounded-full border border-[#2e241d] bg-[#16110d]/95 text-[#c9bba8] shadow-md transition hover:bg-amber-500 hover:text-[#16110d] cursor-pointer pointer-fine:opacity-0 pointer-fine:group-hover/dock:opacity-100 focus-visible:opacity-100`}
       >
         <EyeOff className="h-3.5 w-3.5" />
       </button>
@@ -168,10 +173,12 @@ export function FloatingDock({ id, lang, className, children, style }: FloatingD
 }
 
 /**
- * The slim side tab that appears only when an icon was hidden or moved: show any hidden icon again, show all,
- * or put every icon back in its original place.
+ * Sham Quick Access (roadmap P0.1): the one slim side tab for every floating helper. It stays while any
+ * launcher is on the page, lists every mounted icon (show/hide, moved state), offers show-all/reset, and —
+ * when the host passes navigation — quick links that follow the current page (the store hides itself while
+ * the visitor is already shopping). The launchers themselves are untouched: same drag, same saved spots.
  */
-export function FloatingDockManager({ lang }: { lang: SupportedLanguage }) {
+export function FloatingDockManager({ lang, onNavigate, activeTab }: { lang: SupportedLanguage; onNavigate?: (tab: string) => void; activeTab?: string }) {
   useDockStore();
   const L = makeT(lang, S);
   const rtl = isRTL(lang);
@@ -180,10 +187,7 @@ export function FloatingDockManager({ lang }: { lang: SupportedLanguage }) {
   const onPage = mountedDocks();
   const hiddenIds = onPage.filter((id) => states[id]?.hidden);
   const movedIds = onPage.filter((id) => states[id] && (states[id]!.dx || states[id]!.dy));
-  const listed = onPage.filter((id) => hiddenIds.includes(id) || movedIds.includes(id));
-
-  useEffect(() => { if (!listed.length) setOpen(false); }, [listed.length]);
-  if (!listed.length) return null;
+  if (!onPage.length) return null;
 
   const side = rtl ? 'right-0' : 'left-0';
   return (
@@ -194,31 +198,31 @@ export function FloatingDockManager({ lang }: { lang: SupportedLanguage }) {
           onClick={() => setOpen(true)}
           aria-label={L('manager')}
           title={L('manager')}
-          className={`flex items-center gap-1 bg-stone-900/85 text-amber-200 shadow-lg px-1.5 py-3 cursor-pointer hover:bg-stone-900 ${rtl ? 'rounded-l-xl' : 'rounded-r-xl'}`}
+          className={`flex items-center gap-1 bg-[#16110d]/90 border border-amber-800/40 border-s-0 text-amber-200 shadow-lg px-1.5 py-3 cursor-pointer hover:bg-[#110d0a] ${rtl ? 'rounded-l-xl' : 'rounded-r-xl'}`}
         >
-          {hiddenIds.length ? <Eye className="h-4 w-4" /> : <Move className="h-4 w-4" />}
+          <LayoutGrid className="h-4 w-4" />
           {hiddenIds.length > 0 && <span className="text-[10px] font-bold">{hiddenIds.length}</span>}
         </button>
       ) : (
-        <div className={`w-64 max-w-[85vw] bg-white border border-stone-200 shadow-2xl p-3 ${rtl ? 'rounded-l-2xl' : 'rounded-r-2xl'}`}>
+        <div className={`w-64 max-w-[85vw] bg-gradient-to-br from-[#16110d] via-[#110d0a] to-[#0c0907] border border-[#2a211b] text-[#f4ece2] shadow-2xl p-3 ${rtl ? 'rounded-l-2xl' : 'rounded-r-2xl'}`}>
           <div className="flex items-center justify-between gap-2 mb-1">
-            <p className="text-sm font-bold text-stone-900">{L('manager')}</p>
-            <button type="button" onClick={() => setOpen(false)} aria-label={L('close')} className="rounded-full p-1 text-stone-500 hover:bg-stone-100 cursor-pointer"><X className="h-4 w-4" /></button>
+            <p className="text-sm font-bold text-[#f4ece2]">{L('manager')}</p>
+            <button type="button" onClick={() => setOpen(false)} aria-label={L('close')} className="rounded-full p-1 text-[#bcae9c] hover:bg-[#2a211b] hover:text-white cursor-pointer"><X className="h-4 w-4" /></button>
           </div>
-          <p className="text-[11px] text-stone-500 mb-2">{L('manager_hint')}</p>
+          <p className="text-[11px] text-[#9c8b73] mb-2">{L('manager_hint')}</p>
           <ul className="space-y-1.5 mb-2">
-            {listed.map((id) => {
+            {onPage.map((id) => {
               const isHidden = hiddenIds.includes(id);
               return (
-                <li key={id} className="flex items-center justify-between gap-2 rounded-lg bg-stone-50 px-2 py-1.5">
+                <li key={id} className="flex items-center justify-between gap-2 rounded-lg bg-[#1a1410] border border-[#2b2118] px-2 py-1.5">
                   <span className="min-w-0">
-                    <span className="block truncate text-xs font-semibold text-stone-800">{L(LABEL_KEY[id])}</span>
-                    <span className="block text-[10px] text-stone-500">{isHidden ? L('hidden') : L('moved')}</span>
+                    <span className="block truncate text-xs font-semibold text-[#f4ece2]">{L(LABEL_KEY[id])}</span>
+                    <span className="block text-[10px] text-[#9c8b73]">{isHidden ? L('hidden') : movedIds.includes(id) ? L('moved') : L('visible')}</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setDockHidden(id, !isHidden)}
-                    className="shrink-0 inline-flex items-center gap-1 rounded-full bg-stone-900 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer hover:bg-amber-800"
+                    className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold cursor-pointer ${isHidden ? 'sham-bone-pill' : 'bg-[#2a211b] text-[#e7ddd1] hover:bg-[#332820]'}`}
                   >
                     {isHidden ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                     {isHidden ? L('show') : L('hide_short')}
@@ -227,11 +231,24 @@ export function FloatingDockManager({ lang }: { lang: SupportedLanguage }) {
               );
             })}
           </ul>
+          <div className="mb-3 border-t border-[#2a211b] pt-3">
+            <p className="mb-2 text-[11px] font-bold text-[#bcae9c]">{L('quick_actions')}</p>
+            <div className="flex flex-col gap-1.5">
+              {onNavigate && activeTab !== 'store' && activeTab !== 'productDetail' && (
+                <button type="button" onClick={() => { onNavigate('store'); setOpen(false); }} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-1.5 text-xs font-bold text-amber-200 cursor-pointer hover:bg-amber-500/25">
+                  <ShoppingBag className="h-3.5 w-3.5" />{L('quick_store')}
+                </button>
+              )}
+              <a href={contactMailto('support', lang)} onClick={() => setOpen(false)} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-1.5 text-xs font-bold text-amber-200 cursor-pointer hover:bg-amber-500/25">
+                <LifeBuoy className="h-3.5 w-3.5" />{L('quick_support')}
+              </a>
+            </div>
+          </div>
           <div className="flex flex-col gap-1.5">
             {hiddenIds.length > 1 && (
-              <button type="button" onClick={showAllDocks} className="rounded-xl bg-amber-700 px-3 py-1.5 text-xs font-bold text-white cursor-pointer hover:bg-amber-800">{L('show_all')}</button>
+              <button type="button" onClick={showAllDocks} className="rounded-xl sham-bone-pill px-3 py-1.5 text-xs font-bold cursor-pointer">{L('show_all')}</button>
             )}
-            <button type="button" onClick={() => { resetAllDocks(); setOpen(false); }} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 cursor-pointer hover:bg-stone-100">
+            <button type="button" onClick={() => { resetAllDocks(); setOpen(false); }} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#2e241d] px-3 py-1.5 text-xs font-semibold text-[#e7ddd1] cursor-pointer hover:bg-[#2a211b]">
               <RotateCcw className="h-3.5 w-3.5" />{L('reset')}
             </button>
           </div>
