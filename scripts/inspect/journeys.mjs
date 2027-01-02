@@ -74,7 +74,10 @@ const newPageAt = async (size) => {
     try {
       localStorage.setItem('sham_perfume_user_language', 'ar');
       localStorage.setItem('sham_perfume_user_override_lang', 'ar');
-      localStorage.setItem('sham-store-country', JSON.stringify({ code: 'EG', manual: true }));
+      // `at` ≈ now (slightly ahead, so it beats the page-open timestamp): a manual pick made on this visit is
+      // protected by followEntryCountry — without it the runner's US geo answer overwrites the EG seed and
+      // Shaheen's EGP reflex prices render converted to USD (localizeChatPrices), failing the reflex journey.
+      localStorage.setItem('sham-store-country', JSON.stringify({ code: 'EG', manual: true, at: Date.now() + 3600000 }));
     } catch { /* opaque origin before the first page */ }
   });
   return { page, errors };
@@ -88,7 +91,7 @@ const openHash = async (page, hash) => {
       localStorage.setItem('sham_perfume_user_language', 'ar');
       localStorage.setItem('sham_perfume_user_override_lang', 'ar');
       localStorage.setItem('sham_perfume_user_country_code', 'EG');
-      localStorage.setItem('sham-store-country', JSON.stringify({ code: 'EG', manual: true }));
+      localStorage.setItem('sham-store-country', JSON.stringify({ code: 'EG', manual: true, at: Date.now() + 3600000 }));
     } catch { /* private mode */ }
   });
   await page.goto(`${SITE}${hash}`, { waitUntil: 'networkidle2', timeout: 60_000 });
