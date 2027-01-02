@@ -227,8 +227,14 @@ try {
     const box = form?.closest('[class*="fixed"],[class*="panel"],aside,section') || form?.parentElement;
     return (box?.className || '').toString().slice(0, 120);
   }).catch(() => '');
+  // Stage-wise diagnostics file (uploaded with the screenshots artifact): survives annotation caps and crashes.
+  const diagLines = [`button=${JSON.stringify(clicked)} panel=${panelHint}`];
+  const flushDiag = (stage) => { try { writeFileSync(`${SHOTS}/reflex-diagnostics.txt`, [...diagLines, `[${stage}] api=${JSON.stringify(apiCalls.slice(0, 8))}`].join('\n')); } catch { /* ignore */ } };
+  flushDiag('after-click');
   await page.type('form input[maxlength="4000"]', 'الشحن لمصر بكام؟');
   const typedValue = await page.evaluate(() => document.querySelector('form input[maxlength="4000"]')?.value || '').catch(() => '');
+  diagLines.push(`typed=${JSON.stringify(typedValue)}`);
+  flushDiag('after-type');
   await page.click('form button[type="submit"]');
   const answered = await page.waitForFunction(() => [...document.querySelectorAll('div.font-sans[dir="auto"]')].some((el) => (el.textContent || '').includes('المصدر') && (el.textContent || '').includes('ج.م')), { timeout: 45_000 }).then(() => true).catch(() => false);
   if (!answered) {
@@ -239,8 +245,12 @@ try {
       bubbles: [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim().slice(0, 120)),
       lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
     })).catch(() => ({}));
+    diagLines.push(`bubbles=${JSON.stringify(diag.bubbles || [])} html=${diag.htmlLang}/${diag.dir} ls=${JSON.stringify(diag.lsLang || [])}`);
+    flushDiag('after-wait');
     throw new Error(`reflex answer with price + source did not appear — button=${JSON.stringify(clicked)} panel=${panelHint} typed=${JSON.stringify(typedValue)} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(0, 6))} html=${diag.htmlLang}/${diag.dir} ls=${JSON.stringify(diag.lsLang || [])}`);
   }
+  diagLines.push('answered=true');
+  flushDiag('done');
   if (errors.length) throw new Error(`JS errors: ${errors.join(' / ')}`);
   note('notice', 'Journey: Shaheen reflex', 'shipping answer with EGP price and source, answered instantly');
   await page.close();
