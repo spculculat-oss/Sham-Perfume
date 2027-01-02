@@ -285,6 +285,17 @@ try {
     const greetChatCalls = apiCalls.slice(apiBeforeGreet).filter((c) => c.includes('/chat'));
     diagLines.push(`greeting=${JSON.stringify(greeting)} chatCallsDuringGreeting=${JSON.stringify(greetChatCalls)}`);
     flushDiag('after-greeting');
+    // Alcohol dilution is another quick app (after reflex in quickAnswer): local answer ⇒ quickAnswer runs
+    // and only its reflex branch misses; a server answer ⇒ quickAnswer is bypassed wholesale in the bundle.
+    const apiBeforeAlcohol = apiCalls.length;
+    const alcohol = await askInChat('شات بوت|Master Perfumer|Chatbot', 'عايز أخفف كحول 96% إلى 70%', ['تخفيف الكحول'], 20_000, true);
+    const alcoholChatCalls = apiCalls.slice(apiBeforeAlcohol).filter((c) => c.includes('/chat'));
+    diagLines.push(`alcohol=${JSON.stringify(alcohol)} chatCallsDuringAlcohol=${JSON.stringify(alcoholChatCalls)}`);
+    flushDiag('after-alcohol');
+    // The reflex entry's own recorded question, verbatim: separates a matcher nuance from a dead data path.
+    const exact = await askInChat('شات بوت|Master Perfumer|Chatbot', 'الشحن لـمصر بكام؟', ['المصدر', 'ج.م'], 20_000, true);
+    diagLines.push(`exactQuestion=${JSON.stringify(exact)}`);
+    flushDiag('after-exact');
     const lab = await askInChat('خبير المعمل|Master AI Lab|Shahin AI|شاهين AI', 'الشحن لمصر بكام؟', ['المصدر', 'ج.م'], 30_000);
     diagLines.push(`lab=${JSON.stringify(lab)}`);
     flushDiag('after-lab');
