@@ -272,7 +272,7 @@ try {
       else if (input) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     }, BOX).catch(() => {});
     const ok = await page.waitForFunction((parts) => [...document.querySelectorAll('div.font-sans[dir="auto"]')].some((el) => parts.every((p) => (el.textContent || '').includes(p))), { timeout: waitMs }, expectParts).then(() => true).catch(() => false);
-    return { clicked, panel, typed, ok };
+    return { clicked, panel, typed, typedCps, ok };
   };
   const floating = await askInChat('شات بوت|Master Perfumer|Chatbot', 'الشحن لمصر بكام؟', ['المصدر', 'ج.م'], 30_000);
   diagLines.push(`floating=${JSON.stringify(floating)}`);
@@ -299,12 +299,25 @@ try {
     const lab = await askInChat('خبير المعمل|Master AI Lab|Shahin AI|شاهين AI', 'الشحن لمصر بكام؟', ['المصدر', 'ج.م'], 30_000);
     diagLines.push(`lab=${JSON.stringify(lab)}`);
     flushDiag('after-lab');
-    const diag = await page.evaluate(() => ({
-      htmlLang: document.documentElement.lang || '',
-      bubbles: [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim().slice(0, 120)),
-      lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
-    })).catch(() => ({}));
-    throw new Error(`reflex did not answer in the visitor chat — floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greeting)} greetChatCalls=${JSON.stringify(greetChatCalls)} alcohol=${JSON.stringify(alcohol)} alcoholChatCalls=${JSON.stringify(alcoholChatCalls)} exact=${JSON.stringify(exact)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
+    const diag = await page.evaluate(async () => {
+      // What reflex data does the deployed bundle actually carry? (fetch the loaded chunks, find the EG entry)
+      let bundleSnippet = '';
+      try {
+        const urls = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.includes('.js'));
+        for (const u of urls) {
+          const txt = await (await fetch(u)).text().catch(() => '');
+          const i = txt.indexOf('reflex-ship-EG');
+          if (i >= 0) { bundleSnippet = `${u.split('/').pop()}: ${txt.slice(i, i + 240)}`; break; }
+        }
+      } catch { /* ignore */ }
+      return {
+        htmlLang: document.documentElement.lang || '',
+        bubbles: [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim().slice(0, 120)),
+        lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
+        bundleSnippet,
+      };
+    }).catch(() => ({}));
+    throw new Error(`reflex did not answer in the visitor chat — floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greeting)} greetChatCalls=${JSON.stringify(greetChatCalls)} alcohol=${JSON.stringify(alcohol)} alcoholChatCalls=${JSON.stringify(alcoholChatCalls)} exact=${JSON.stringify(exact)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bundle=${diag.bundleSnippet || ''} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
   }
   diagLines.push('answered=true (visitor chat)');
   flushDiag('done');
