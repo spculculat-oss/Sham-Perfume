@@ -1,0 +1,104 @@
+name: Journeys and visual checks (critical paths, phone + desktop)
+
+# Opens the live site in Chrome (scripts/inspect/journeys.mjs): drives the critical journeys (store →
+# cart, perfume project create + persistence, Shaheen's instant reflex answer) and compares
+# home/store/studio/product screenshots at the four approved sizes against the baselines in
+# tests/visual-baselines (canvas pixel diff, tolerance 1.5%). Dispatch with update_baselines=true to
+# re-seed the baselines — the job commits them back to the branch it ran on.
+# Not a merge gate yet: it runs after a successful Pages deploy on main and on arena pushes touching
+# the harness. Promotion to a required PR check comes after the first green compare on main
+# (docs/SHAM_FOUNDATIONS_GAP_AUDIT.md, slice A3).
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: Site to test
+        default: https://spculculat-oss.github.io/Sham-Perfume/
+      update_baselines:
+        description: Write fresh visual baselines and commit them back to this branch
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: ['Build, test and deploy Pages']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: ['arena/**']
+    paths: ['scripts/inspect/journeys.mjs', '.github/workflows/journeys-visual.yml', 'tests/visual-baselines/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: journeys-visual
+  cancel-in-progress: true
+
+jobs:
+  # «مفتاح صاحب الموقع»: the owner can pause this robot or freeze every robot (src/data/owner/controls.json,
+  # changed only from his GitHub account through «مكتب صاحب الموقع»). Branch and pull-request runs are not affected.
+  owner:
+    name: Owner's switch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      allowed: ${{ steps.gate.outputs.allowed }}
+    steps:
+      - name: Read the owner's switches
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            src/data/owner
+            scripts/owner
+      - name: May this robot run?
+        id: gate
+        run: node scripts/owner/gate.mjs journeys
+
+  check:
+    name: Critical journeys + visual baselines
+    needs: owner
+    if: needs.owner.outputs.allowed == 'true' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # contents: write is used only by the seed step below (dispatch-only, on the branch it ran on);
+    # this workflow has no pull_request trigger, so the token never reaches PR code.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install headless browser driver
+        run: mkdir -p /tmp/pp && cd /tmp/pp && npm init -y >/dev/null && npm i --no-audit --no-fund puppeteer-core@24 >/dev/null
+      - name: Journeys and visual comparison
+        run: node scripts/inspect/journeys.mjs
+        env:
+          INSPECT_SITE: ${{ inputs.site_url || 'https://spculculat-oss.github.io/Sham-Perfume/' }}
+          INSPECT_UPDATE_BASELINES: ${{ inputs.update_baselines && '1' || '' }}
+          INSPECT_SHOTS: /tmp/shots
+          PUPPETEER_PATH: /tmp/pp/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: journeys-screenshots
+          path: /tmp/shots
+          retention-days: 7
+      - name: Commit re-seeded baselines (dispatch only)
+        if: github.event_name == 'workflow_dispatch' && inputs.update_baselines
+        run: |
+          git add tests/visual-baselines
+          if git diff --cached --quiet; then
+            echo "Baselines unchanged — nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "اختبارات بصرية: تحديث الأساسيات (تشغيل البذر اليدوي)"
+          git push origin HEAD:${{ github.ref_name }}
