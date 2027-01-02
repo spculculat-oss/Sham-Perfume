@@ -74,7 +74,10 @@ const newPageAt = async (size) => {
     try {
       localStorage.setItem('sham_perfume_user_language', 'ar');
       localStorage.setItem('sham_perfume_user_override_lang', 'ar');
-      localStorage.setItem('sham-store-country', JSON.stringify({ code: 'EG', manual: true }));
+      // `at` ≈ now (slightly ahead, so it beats the page-open timestamp): a manual pick made on this visit is
+      // protected by followEntryCountry — without it the runner's US geo answer overwrites the EG seed and
+      // Shaheen's EGP reflex prices render converted to USD (localizeChatPrices), failing the reflex journey.
+      localStorage.setItem('sham-store-country', JSON.stringify({ code: 'EG', manual: true, at: Date.now() + 3600000 }));
     } catch { /* opaque origin before the first page */ }
   });
   return { page, errors };
@@ -87,7 +90,8 @@ const openHash = async (page, hash) => {
     try {
       localStorage.setItem('sham_perfume_user_language', 'ar');
       localStorage.setItem('sham_perfume_user_override_lang', 'ar');
-      localStorage.setItem('sham-store-country', JSON.stringify({ code: 'EG', manual: true }));
+      localStorage.setItem('sham_perfume_user_country_code', 'EG');
+      localStorage.setItem('sham-store-country', JSON.stringify({ code: 'EG', manual: true, at: Date.now() + 3600000 }));
     } catch { /* private mode */ }
   });
   await page.goto(`${SITE}${hash}`, { waitUntil: 'networkidle2', timeout: 60_000 });
@@ -118,6 +122,11 @@ const diffJpegs = (aB64, bB64) => diffPage.evaluate(async ([a, b]) => {
 }, [`data:image/jpeg;base64,${aB64}`, `data:image/jpeg;base64,${bB64}`]);
 
 // ── 1) Visual screens × approved sizes (screenshots, sideways-scroll, baselines) ──────────────────
+// Seeded/missing/OK outcomes are aggregated into one annotation each: sixteen near-identical
+// annotations flood the check-run annotation cap and used to push the journey results out (slice A3c).
+const seededLabels = [];
+const missingLabels = [];
+const okLabels = [];
 for (const size of SIZES) {
   for (const screen of SCREENS) {
     const label = `${screen.id} ${size.width}x${size.height}`;
@@ -132,14 +141,14 @@ for (const size of SIZES) {
       const baselinePath = `${BASELINES}${screen.id}-${size.width}x${size.height}.jpg`;
       if (UPDATE) {
         writeFileSync(baselinePath, shot);
-        note('notice', `${label} seeded`, `baseline written (${Math.round(shot.length / 1024)} KB)`);
+        seededLabels.push(label);
       } else if (!existsSync(baselinePath)) {
-        problem(label, 'no baseline yet — seed it with a dispatch run (update_baselines)');
+        missingLabels.push(label);
       } else {
         const { pct, why } = await diffJpegs(readFileSync(baselinePath).toString('base64'), shot.toString('base64'));
         if (why) problem(label, why);
         else if (pct > TOLERANCE_PCT) problem(label, `${pct.toFixed(2)}% of pixels differ from baseline (tolerance ${TOLERANCE_PCT}%) — deliberate UI change? re-seed baselines`);
-        else note('notice', `${label} OK`, `${pct.toFixed(2)}% pixels differ`);
+        else okLabels.push(`${label} (${pct.toFixed(2)}%)`);
       }
     } catch (e) {
       problem(label, String(e).slice(0, 300));
@@ -147,6 +156,9 @@ for (const size of SIZES) {
     await page.close();
   }
 }
+if (seededLabels.length) note('notice', 'Visual baselines seeded', `${seededLabels.length} written: ${seededLabels.join(', ')}`);
+if (missingLabels.length) problem('Visual baselines missing', `${missingLabels.length} missing — seed with a dispatch run (update_baselines): ${missingLabels.join(', ')}`);
+if (okLabels.length) note('notice', 'Visual comparisons OK', `${okLabels.length} within ${TOLERANCE_PCT}% tolerance: ${okLabels.join(', ')}`);
 
 // ── 2) Store journey: grid → add to cart → drawer with checkout steps → survives reload ───────────
 try {
@@ -205,23 +217,163 @@ try {
 // ── 4) Shaheen journey: instant reflex answer with price + source, no waiting on the engine ───────
 try {
   const { page, errors } = await newPageAt(SIZES[0]);
+  const apiCalls = [];
+  page.on('response', async (res) => {
+    try {
+      const url = new URL(res.url());
+      if (!url.pathname.startsWith('/api/')) return;
+      let extra = '';
+      if (url.pathname.includes('/chat') && res.request().method() === 'POST') {
+        extra = (await res.text().catch(() => '')).slice(0, 160).replace(/\s+/g, ' ');
+      }
+      apiCalls.push(`${res.request().method()} ${url.pathname} -> ${res.status()}${extra ? ` ${extra}` : ''}`);
+    } catch { /* ignore */ }
+  });
+  // Request-side capture: which questions actually POSTed to /api/chat (and the exact text sent).
+  const chatReqs = [];
+  page.on('request', (req) => {
+    try {
+      const url = new URL(req.url());
+      if (url.pathname.includes('/api/chat') && req.method() === 'POST') {
+        let msg = '';
+        try { msg = String(JSON.parse(req.postData() || '{}').message || '').slice(0, 50); } catch { /* ignore */ }
+        chatReqs.push(msg);
+      }
+    } catch { /* ignore */ }
+  });
   await openHash(page, '');
-  await page.waitForFunction(() => [...document.querySelectorAll('button[title]')].some((b) => /شاهين|Shahin|Perfumer/i.test(b.title)), { timeout: 30_000 })
-    .catch(async () => { throw new Error(`chat button not found: ${JSON.stringify(await page.$$eval('button', (bs) => bs.map((b) => b.title || b.textContent.trim().slice(0, 30)).slice(0, 40)))}`); });
-  await page.evaluate(() => { [...document.querySelectorAll('button[title]')].find((b) => /شاهين|Shahin|Perfumer/i.test(b.title))?.click(); });
-  await page.waitForSelector('form input[maxlength="4000"]', { timeout: 15_000 });
-  await page.type('form input[maxlength="4000"]', 'الشحن لمصر بكام؟');
-  await page.click('form button[type="submit"]');
-  const answered = await page.waitForFunction(() => [...document.querySelectorAll('div.font-sans[dir="auto"]')].some((el) => (el.textContent || '').includes('المصدر') && (el.textContent || '').includes('ج.م')), { timeout: 45_000 }).then(() => true).catch(() => false);
-  if (!answered) {
-    const last = await page.evaluate(() => [...document.querySelectorAll('div.font-sans[dir="auto"]')].pop()?.textContent?.trim().slice(0, 300) || '(no answer bubble)');
-    throw new Error(`reflex answer with price + source did not appear — last bubble: ${last}`);
+  // Stage-wise diagnostics file (uploaded with the screenshots artifact): survives annotation caps and crashes.
+  const diagLines = [];
+  const flushDiag = (stage) => { try { writeFileSync(`${SHOTS}/reflex-diagnostics.txt`, [...diagLines, `[${stage}] api=${JSON.stringify(apiCalls.slice(-8))}`].join('\n')); } catch { /* ignore */ } };
+  // Ask a chat surface: click the launcher whose title matches, type the question into that surface's own
+  // box (the visitor chat uses a textarea, the lab an input — both maxlength 4000, tagged here by visibility),
+  // submit that form, and watch for a bubble holding every expected fragment. The visitor surface is the
+  // floating chatbot; the lab nav button (خبير المعمل) opens a different chat sharing the same store — trying
+  // both separates a wrong-surface harness mistake from a dead reflex (slice A3c). A greeting probe in the
+  // visitor chat then separates "the local path is bypassed entirely" (agent/attached flags) from
+  // "the reflex branch specifically does not match in the deployed bundle".
+  const askInChat = async (titleRe, question, expectParts, waitMs, alreadyOpen = false) => {
+    const found = await page.waitForFunction((src) => [...document.querySelectorAll('button[title]')].some((b) => new RegExp(src, 'i').test(b.title)), { timeout: 30_000 }, titleRe).then(() => true).catch(() => false);
+    if (!found) return { clicked: null, panel: '', typed: '', ok: false };
+    const clicked = alreadyOpen ? { title: '(already open)' } : await page.evaluate((src) => {
+      const b = [...document.querySelectorAll('button[title]')].find((x) => new RegExp(src, 'i').test(x.title));
+      const info = b ? { title: b.title, aria: b.getAttribute('aria-label') || '' } : null;
+      b?.click();
+      return info;
+    }, titleRe).catch(() => null);
+    const tagged = await page.waitForFunction(() => {
+      const boxes = [...document.querySelectorAll('form textarea[maxlength="4000"], form input[maxlength="4000"]')];
+      boxes.forEach((e) => e.removeAttribute('data-journey-box'));
+      const el = boxes.find((e) => e.getClientRects().length > 0);
+      if (!el) return false;
+      el.setAttribute('data-journey-box', '1');
+      return true;
+    }, { timeout: 15_000 }).then(() => true).catch(() => false);
+    if (!tagged) return { clicked, panel: '', typed: '', ok: false };
+    await wait(900);
+    const BOX = '[data-journey-box="1"]';
+    const panel = await page.evaluate((sel) => {
+      const form = document.querySelector(sel)?.closest('form');
+      const box = form?.closest('[class*="fixed"],aside,section') || form?.parentElement;
+      return (box?.className || '').toString().slice(0, 100);
+    }, BOX).catch(() => '');
+    await page.type(BOX, question).catch(() => {});
+    const typed = await page.evaluate((sel) => document.querySelector(sel)?.value || '', BOX).catch(() => '');
+    const typedCps = [...typed].map((c) => c.codePointAt(0).toString(16)).join(' ');
+    await page.evaluate((sel) => {
+      const input = document.querySelector(sel);
+      const form = input?.closest('form');
+      const btn = form?.querySelector('button[type="submit"]');
+      if (btn) btn.click();
+      else if (input) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    }, BOX).catch(() => {});
+    const ok = await page.waitForFunction((parts) => [...document.querySelectorAll('div.font-sans')].some((el) => { const t = el.textContent || ''; return t.length < 4000 && parts.every((p) => t.includes(p)); }), { timeout: waitMs }, expectParts).then(() => true).catch(() => false);
+    return { clicked, panel, typed, typedCps, ok };
+  };
+  const floating = await askInChat('شات بوت|Master Perfumer|Chatbot', 'الشحن لمصر بكام؟', ['المصدر', 'ج.م'], 30_000);
+  diagLines.push(`floating=${JSON.stringify(floating)}`);
+  flushDiag('after-floating');
+  if (!floating.ok) {
+    const anywhere = await page.evaluate(() => document.body.innerText.includes('المصدر')).catch(() => false);
+    diagLines.push(`sourceTextAnywhere=${anywhere}`);
+    const apiBeforeGreet = apiCalls.length;
+    const greeting = await askInChat('شات بوت|Master Perfumer|Chatbot', 'هاي', ['أهلاً وسهلاً'], 20_000, true);
+    const greetChatCalls = apiCalls.slice(apiBeforeGreet).filter((c) => c.includes('/chat'));
+    const greetingOk = greeting.ok;
+    diagLines.push(`greeting=${JSON.stringify(greeting)} chatCallsDuringGreeting=${JSON.stringify(greetChatCalls)}`);
+    flushDiag('after-greeting');
+    // Alcohol dilution is another quick app (after reflex in quickAnswer): local answer ⇒ quickAnswer runs
+    // and only its reflex branch misses; a server answer ⇒ quickAnswer is bypassed wholesale in the bundle.
+    const apiBeforeAlcohol = apiCalls.length;
+    const alcohol = await askInChat('شات بوت|Master Perfumer|Chatbot', 'عايز أخفف كحول 96% إلى 70%', ['تخفيف الكحول'], 20_000, true);
+    const alcoholChatCalls = apiCalls.slice(apiBeforeAlcohol).filter((c) => c.includes('/chat'));
+    const alcoholOk = alcohol.ok;
+    diagLines.push(`alcohol=${JSON.stringify(alcohol)} chatCallsDuringAlcohol=${JSON.stringify(alcoholChatCalls)}`);
+    flushDiag('after-alcohol');
+    // The reflex entry's own recorded question, verbatim: separates a matcher nuance from a dead data path.
+    const exact = await askInChat('شات بوت|Master Perfumer|Chatbot', 'الشحن لـمصر بكام؟', ['المصدر', 'ج.م'], 20_000, true);
+    diagLines.push(`exactQuestion=${JSON.stringify(exact)}`);
+    flushDiag('after-exact');
+    const apiBeforeCustoms = apiCalls.length;
+    const customs = await askInChat('شات بوت|Master Perfumer|Chatbot', 'جمارك مصر كام؟', ['جمارك مصر'], 20_000, true);
+    diagLines.push(`customs=${JSON.stringify(customs)} chatCalls=${JSON.stringify(apiCalls.slice(apiBeforeCustoms).filter((c) => c.includes('/chat')))}`);
+    const saudi = await askInChat('شات بوت|Master Perfumer|Chatbot', 'الشحن للسعودية بكام؟', ['ج.م'], 20_000, true);
+    diagLines.push(`saudi=${JSON.stringify(saudi)}`);
+    flushDiag('after-customs-saudi');
+    const lab = await askInChat('خبير المعمل|Master AI Lab|Shahin AI|شاهين AI', 'الشحن لمصر بكام؟', ['المصدر', 'ج.م'], 30_000);
+    diagLines.push(`lab=${JSON.stringify(lab)}`);
+    flushDiag('after-lab');
+    const diag = await page.evaluate(async () => {
+      // What reflex data + matcher + quickAnswer does the deployed bundle actually carry? (fetch the
+      // loaded chunks, run the bundle's own matcher/reflexAnswer in this page, capture quickAnswer's text)
+      let bundleSnippet = '';
+      let nhWindow = '';
+      let pmProbe = '';
+      try {
+        const urls = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.includes('.js'));
+        for (const u of urls) {
+          const txt = await (await fetch(u)).text().catch(() => '');
+          const i = txt.indexOf('reflex-ship-EG');
+          if (i >= 0 && !bundleSnippet) bundleSnippet = `${u.split('/').pop()}: ${txt.slice(i, i + 240)}`;
+          const rIdx = txt.indexOf('app:`reflex`');
+          if (rIdx >= 0 && !nhWindow) nhWindow = txt.slice(Math.max(0, rIdx - 950), rIdx + 450);
+          if (i >= 0 && !pmProbe) {
+            try {
+              const iOm = txt.indexOf('Om=Dm', i);
+              const iDm = txt.lastIndexOf('Dm=', iOm);
+              const iFm = txt.indexOf('function Fm(', iOm);
+              const iFmEnd = txt.indexOf('var Im=', iFm);
+              if (iDm < 0 || iFm < 0 || iFmEnd < 0) pmProbe = 'anchors missing';
+              else {
+                const win = txt.slice(iDm, iFmEnd);
+                const fn = new Function(`${win}; return (Pm('الشحن لمصر بكام؟')?.id || 'NO-MATCH') + '|' + String(Fm('الشحن لمصر بكام؟','ar') || '').slice(0, 45);`);
+                pmProbe = String(fn());
+              }
+            } catch (err) { pmProbe = `eval-error: ${String(err).slice(0, 140)}`; }
+          }
+          if (bundleSnippet && nhWindow && pmProbe) break;
+        }
+      } catch (err) { pmProbe = `probe-error: ${String(err).slice(0, 140)}`; }
+      const bubbleTexts = [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim());
+      return {
+        htmlLang: document.documentElement.lang || '',
+        bubbles: bubbleTexts.map((t) => t.slice(0, 120)),
+        lastBubbleFull: bubbleTexts.filter((t) => t.includes('الشحن لأول')).pop()?.slice(0, 420) || '',
+        lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
+        bundleSnippet,
+        nhWindow,
+        pmProbe,
+      };
+    }).catch(() => ({}));
+    throw new Error(`PM>>${diag.pmProbe || ''}<<REQS>>${JSON.stringify(chatReqs)}<<NH>>${diag.nhWindow || ''}<<LASTBUBBLE>>${diag.lastBubbleFull || ''}<<REFLEX>> floatingOk=${floating.ok} greeting=${greetingOk} alcohol=${alcoholOk} exactOk=${exact.ok} customsOk=${customs.ok} saudiOk=${saudi.ok} labOk=${lab.ok} anywhere=${anywhere} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
   }
+  diagLines.push('answered=true (visitor chat)');
+  flushDiag('done');
   if (errors.length) throw new Error(`JS errors: ${errors.join(' / ')}`);
-  note('notice', 'Journey: Shaheen reflex', 'shipping answer with EGP price and source, answered instantly');
+  note('notice', 'Journey: Shaheen reflex', 'shipping answer with EGP price and source in the visitor chat, answered instantly');
   await page.close();
 } catch (e) {
-  problem('Journey: Shaheen reflex', String(e).slice(0, 400));
+  problem('Journey: Shaheen reflex', String(e).slice(0, 3400));
 }
 
 await browser.close();
