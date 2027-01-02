@@ -284,6 +284,7 @@ try {
     const apiBeforeGreet = apiCalls.length;
     const greeting = await askInChat('شات بوت|Master Perfumer|Chatbot', 'هاي', ['أهلاً وسهلاً'], 20_000, true);
     const greetChatCalls = apiCalls.slice(apiBeforeGreet).filter((c) => c.includes('/chat'));
+    const greetingOk = greeting.ok;
     diagLines.push(`greeting=${JSON.stringify(greeting)} chatCallsDuringGreeting=${JSON.stringify(greetChatCalls)}`);
     flushDiag('after-greeting');
     // Alcohol dilution is another quick app (after reflex in quickAnswer): local answer ⇒ quickAnswer runs
@@ -291,6 +292,7 @@ try {
     const apiBeforeAlcohol = apiCalls.length;
     const alcohol = await askInChat('شات بوت|Master Perfumer|Chatbot', 'عايز أخفف كحول 96% إلى 70%', ['تخفيف الكحول'], 20_000, true);
     const alcoholChatCalls = apiCalls.slice(apiBeforeAlcohol).filter((c) => c.includes('/chat'));
+    const alcoholOk = alcohol.ok;
     diagLines.push(`alcohol=${JSON.stringify(alcohol)} chatCallsDuringAlcohol=${JSON.stringify(alcoholChatCalls)}`);
     flushDiag('after-alcohol');
     // The reflex entry's own recorded question, verbatim: separates a matcher nuance from a dead data path.
@@ -307,9 +309,11 @@ try {
     diagLines.push(`lab=${JSON.stringify(lab)}`);
     flushDiag('after-lab');
     const diag = await page.evaluate(async () => {
-      // What reflex data + matcher does the deployed bundle actually carry? (fetch the loaded chunks)
+      // What reflex data + matcher does the deployed bundle actually carry? (fetch the loaded chunks,
+      // then run the bundle's own matcher on the question, in this page)
       let bundleSnippet = '';
       let matcherWindow = '';
+      let pmProbe = '';
       try {
         const urls = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.includes('.js'));
         for (const u of urls) {
@@ -318,9 +322,22 @@ try {
           if (i >= 0 && !bundleSnippet) bundleSnippet = `${u.split('/').pop()}: ${txt.slice(i, i + 240)}`;
           const j = txt.indexOf('un1266|مواد خطره', Math.max(0, txt.indexOf('un1266|مواد خطره') + 1));
           if (j >= 0 && !matcherWindow) matcherWindow = txt.slice(Math.max(0, j - 500), j + 1500);
-          if (bundleSnippet && matcherWindow) break;
+          if (i >= 0 && !pmProbe) {
+            try {
+              const iOm = txt.indexOf('Om=Dm', i);
+              const iDm = txt.lastIndexOf('Dm=', iOm);
+              const iFm = txt.indexOf('function Fm(', iOm);
+              if (iDm < 0 || iFm < 0) pmProbe = 'anchors missing';
+              else {
+                const win = txt.slice(iDm, iFm);
+                const fn = new Function(`${win}; return Pm('الشحن لمصر بكام؟')?.id || 'NO-MATCH';`);
+                pmProbe = String(fn());
+              }
+            } catch (err) { pmProbe = `eval-error: ${String(err).slice(0, 140)}`; }
+          }
+          if (bundleSnippet && matcherWindow && pmProbe) break;
         }
-      } catch { /* ignore */ }
+      } catch (err) { pmProbe = `probe-error: ${String(err).slice(0, 140)}`; }
       const bubbleTexts = [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim());
       return {
         htmlLang: document.documentElement.lang || '',
@@ -329,9 +346,10 @@ try {
         lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
         bundleSnippet,
         matcherWindow,
+        pmProbe,
       };
     }).catch(() => ({}));
-    throw new Error(`MATCHER>>${diag.matcherWindow || ''}<<BUNDLE>>${diag.bundleSnippet || ''}<<LASTBUBBLE>>${diag.lastBubbleFull || ''}<<REFLEX>> floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greeting)} alcohol=${JSON.stringify(alcohol)} alcoholChatCalls=${JSON.stringify(alcoholChatCalls)} exact=${JSON.stringify(exact)} customs=${JSON.stringify(customs)} saudi=${JSON.stringify(saudi)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
+    throw new Error(`PM>>${diag.pmProbe || ''}<<LASTBUBBLE>>${diag.lastBubbleFull || ''}<<REFLEX>> floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greetingOk)} alcohol=${JSON.stringify(alcoholOk)} exactOk=${exact.ok} customs=${JSON.stringify(customs)} saudi=${JSON.stringify(saudi)} lab=${JSON.stringify(lab)} anywhere=${anywhere} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}<<BUNDLE>>${diag.bundleSnippet || ''}<<MATCHER>>${diag.matcherWindow || ''}`);
   }
   diagLines.push('answered=true (visitor chat)');
   flushDiag('done');
