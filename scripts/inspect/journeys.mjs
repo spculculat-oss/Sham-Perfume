@@ -297,28 +297,41 @@ try {
     const exact = await askInChat('شات بوت|Master Perfumer|Chatbot', 'الشحن لـمصر بكام؟', ['المصدر', 'ج.م'], 20_000, true);
     diagLines.push(`exactQuestion=${JSON.stringify(exact)}`);
     flushDiag('after-exact');
+    const apiBeforeCustoms = apiCalls.length;
+    const customs = await askInChat('شات بوت|Master Perfumer|Chatbot', 'جمارك مصر كام؟', ['جمارك مصر'], 20_000, true);
+    diagLines.push(`customs=${JSON.stringify(customs)} chatCalls=${JSON.stringify(apiCalls.slice(apiBeforeCustoms).filter((c) => c.includes('/chat')))}`);
+    const saudi = await askInChat('شات بوت|Master Perfumer|Chatbot', 'الشحن للسعودية بكام؟', ['ج.م'], 20_000, true);
+    diagLines.push(`saudi=${JSON.stringify(saudi)}`);
+    flushDiag('after-customs-saudi');
     const lab = await askInChat('خبير المعمل|Master AI Lab|Shahin AI|شاهين AI', 'الشحن لمصر بكام؟', ['المصدر', 'ج.م'], 30_000);
     diagLines.push(`lab=${JSON.stringify(lab)}`);
     flushDiag('after-lab');
     const diag = await page.evaluate(async () => {
-      // What reflex data does the deployed bundle actually carry? (fetch the loaded chunks, find the EG entry)
+      // What reflex data + matcher does the deployed bundle actually carry? (fetch the loaded chunks)
       let bundleSnippet = '';
+      let matcherWindow = '';
       try {
         const urls = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.includes('.js'));
         for (const u of urls) {
           const txt = await (await fetch(u)).text().catch(() => '');
           const i = txt.indexOf('reflex-ship-EG');
-          if (i >= 0) { bundleSnippet = `${u.split('/').pop()}: ${txt.slice(i, i + 240)}`; break; }
+          if (i >= 0 && !bundleSnippet) bundleSnippet = `${u.split('/').pop()}: ${txt.slice(i, i + 240)}`;
+          const j = txt.indexOf('un1266|مواد خطره', Math.max(0, txt.indexOf('un1266|مواد خطره') + 1));
+          if (j >= 0 && !matcherWindow) matcherWindow = txt.slice(Math.max(0, j - 500), j + 1500);
+          if (bundleSnippet && matcherWindow) break;
         }
       } catch { /* ignore */ }
+      const bubbleTexts = [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim());
       return {
         htmlLang: document.documentElement.lang || '',
-        bubbles: [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim().slice(0, 120)),
+        bubbles: bubbleTexts.map((t) => t.slice(0, 120)),
+        lastBubbleFull: bubbleTexts.filter((t) => t.includes('الشحن لأول')).pop()?.slice(0, 420) || '',
         lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
         bundleSnippet,
+        matcherWindow,
       };
     }).catch(() => ({}));
-    throw new Error(`reflex did not answer in the visitor chat — floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greeting)} greetChatCalls=${JSON.stringify(greetChatCalls)} alcohol=${JSON.stringify(alcohol)} alcoholChatCalls=${JSON.stringify(alcoholChatCalls)} exact=${JSON.stringify(exact)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bundle=${diag.bundleSnippet || ''} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
+    throw new Error(`MATCHER>>${diag.matcherWindow || ''}<<BUNDLE>>${diag.bundleSnippet || ''}<<LASTBUBBLE>>${diag.lastBubbleFull || ''}<<REFLEX>> floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greeting)} alcohol=${JSON.stringify(alcohol)} alcoholChatCalls=${JSON.stringify(alcoholChatCalls)} exact=${JSON.stringify(exact)} customs=${JSON.stringify(customs)} saudi=${JSON.stringify(saudi)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
   }
   diagLines.push('answered=true (visitor chat)');
   flushDiag('done');
@@ -326,7 +339,7 @@ try {
   note('notice', 'Journey: Shaheen reflex', 'shipping answer with EGP price and source in the visitor chat, answered instantly');
   await page.close();
 } catch (e) {
-  problem('Journey: Shaheen reflex', String(e).slice(0, 1600));
+  problem('Journey: Shaheen reflex', String(e).slice(0, 3400));
 }
 
 await browser.close();
