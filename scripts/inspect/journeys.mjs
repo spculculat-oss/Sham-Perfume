@@ -264,6 +264,7 @@ try {
     }, BOX).catch(() => '');
     await page.type(BOX, question).catch(() => {});
     const typed = await page.evaluate((sel) => document.querySelector(sel)?.value || '', BOX).catch(() => '');
+    const typedCps = [...typed].map((c) => c.codePointAt(0).toString(16)).join(' ');
     await page.evaluate((sel) => {
       const input = document.querySelector(sel);
       const form = input?.closest('form');
