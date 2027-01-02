@@ -118,6 +118,11 @@ const diffJpegs = (aB64, bB64) => diffPage.evaluate(async ([a, b]) => {
 }, [`data:image/jpeg;base64,${aB64}`, `data:image/jpeg;base64,${bB64}`]);
 
 // ── 1) Visual screens × approved sizes (screenshots, sideways-scroll, baselines) ──────────────────
+// Seeded/missing/OK outcomes are aggregated into one annotation each: sixteen near-identical
+// annotations flood the check-run annotation cap and used to push the journey results out (slice A3c).
+const seededLabels = [];
+const missingLabels = [];
+const okLabels = [];
 for (const size of SIZES) {
   for (const screen of SCREENS) {
     const label = `${screen.id} ${size.width}x${size.height}`;
@@ -132,14 +137,14 @@ for (const size of SIZES) {
       const baselinePath = `${BASELINES}${screen.id}-${size.width}x${size.height}.jpg`;
       if (UPDATE) {
         writeFileSync(baselinePath, shot);
-        note('notice', `${label} seeded`, `baseline written (${Math.round(shot.length / 1024)} KB)`);
+        seededLabels.push(label);
       } else if (!existsSync(baselinePath)) {
-        problem(label, 'no baseline yet — seed it with a dispatch run (update_baselines)');
+        missingLabels.push(label);
       } else {
         const { pct, why } = await diffJpegs(readFileSync(baselinePath).toString('base64'), shot.toString('base64'));
         if (why) problem(label, why);
         else if (pct > TOLERANCE_PCT) problem(label, `${pct.toFixed(2)}% of pixels differ from baseline (tolerance ${TOLERANCE_PCT}%) — deliberate UI change? re-seed baselines`);
-        else note('notice', `${label} OK`, `${pct.toFixed(2)}% pixels differ`);
+        else okLabels.push(`${label} (${pct.toFixed(2)}%)`);
       }
     } catch (e) {
       problem(label, String(e).slice(0, 300));
@@ -147,6 +152,9 @@ for (const size of SIZES) {
     await page.close();
   }
 }
+if (seededLabels.length) note('notice', 'Visual baselines seeded', `${seededLabels.length} written: ${seededLabels.join(', ')}`);
+if (missingLabels.length) problem('Visual baselines missing', `${missingLabels.length} missing — seed with a dispatch run (update_baselines): ${missingLabels.join(', ')}`);
+if (okLabels.length) note('notice', 'Visual comparisons OK', `${okLabels.length} within ${TOLERANCE_PCT}% tolerance: ${okLabels.join(', ')}`);
 
 // ── 2) Store journey: grid → add to cart → drawer with checkout steps → survives reload ───────────
 try {
