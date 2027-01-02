@@ -205,23 +205,47 @@ try {
 // ── 4) Shaheen journey: instant reflex answer with price + source, no waiting on the engine ───────
 try {
   const { page, errors } = await newPageAt(SIZES[0]);
+  const apiCalls = [];
+  page.on('response', (res) => {
+    try {
+      const url = new URL(res.url());
+      if (url.pathname.startsWith('/api/')) apiCalls.push(`${res.request().method()} ${url.pathname} -> ${res.status()}`);
+    } catch { /* ignore */ }
+  });
   await openHash(page, '');
   await page.waitForFunction(() => [...document.querySelectorAll('button[title]')].some((b) => /شاهين|Shahin|Perfumer/i.test(b.title)), { timeout: 30_000 })
     .catch(async () => { throw new Error(`chat button not found: ${JSON.stringify(await page.$$eval('button', (bs) => bs.map((b) => b.title || b.textContent.trim().slice(0, 30)).slice(0, 40)))}`); });
-  await page.evaluate(() => { [...document.querySelectorAll('button[title]')].find((b) => /شاهين|Shahin|Perfumer/i.test(b.title))?.click(); });
+  const clicked = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('button[title]')].find((x) => /شاهين|Shahin|Perfumer/i.test(x.title));
+    const info = b ? { title: b.title, aria: b.getAttribute('aria-label') || '', text: (b.textContent || '').trim().slice(0, 40) } : null;
+    b?.click();
+    return info;
+  });
   await page.waitForSelector('form input[maxlength="4000"]', { timeout: 15_000 });
+  const panelHint = await page.evaluate(() => {
+    const form = document.querySelector('form input[maxlength="4000"]')?.closest('form');
+    const box = form?.closest('[class*="fixed"],[class*="panel"],aside,section') || form?.parentElement;
+    return (box?.className || '').toString().slice(0, 120);
+  }).catch(() => '');
   await page.type('form input[maxlength="4000"]', 'الشحن لمصر بكام؟');
+  const typedValue = await page.evaluate(() => document.querySelector('form input[maxlength="4000"]')?.value || '').catch(() => '');
   await page.click('form button[type="submit"]');
   const answered = await page.waitForFunction(() => [...document.querySelectorAll('div.font-sans[dir="auto"]')].some((el) => (el.textContent || '').includes('المصدر') && (el.textContent || '').includes('ج.م')), { timeout: 45_000 }).then(() => true).catch(() => false);
   if (!answered) {
-    const last = await page.evaluate(() => [...document.querySelectorAll('div.font-sans[dir="auto"]')].pop()?.textContent?.trim().slice(0, 300) || '(no answer bubble)');
-    throw new Error(`reflex answer with price + source did not appear — last bubble: ${last}`);
+    // Diagnostics (slice A3c): which button/panel, what was really typed, every bubble, API calls, settled language.
+    const diag = await page.evaluate(() => ({
+      htmlLang: document.documentElement.lang || '',
+      dir: document.documentElement.dir || '',
+      bubbles: [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim().slice(0, 120)),
+      lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
+    })).catch(() => ({}));
+    throw new Error(`reflex answer with price + source did not appear — button=${JSON.stringify(clicked)} panel=${panelHint} typed=${JSON.stringify(typedValue)} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(0, 6))} html=${diag.htmlLang}/${diag.dir} ls=${JSON.stringify(diag.lsLang || [])}`);
   }
   if (errors.length) throw new Error(`JS errors: ${errors.join(' / ')}`);
   note('notice', 'Journey: Shaheen reflex', 'shipping answer with EGP price and source, answered instantly');
   await page.close();
 } catch (e) {
-  problem('Journey: Shaheen reflex', String(e).slice(0, 400));
+  problem('Journey: Shaheen reflex', String(e).slice(0, 1600));
 }
 
 await browser.close();
