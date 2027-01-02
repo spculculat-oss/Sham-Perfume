@@ -1,7 +1,8 @@
 /**
- * Keep the Pages deployment gate useful while the last pre-existing regression failure is being repaired
- * (the four others were fixed in the A1 baseline slice: catalog names, mind/immune one-run stamp,
- * reflex prices from the current engine, and the stale-bulletin test's pinned clock).
+ * Keep the Pages deployment gate useful: the documented baseline is fully repaired (A1: catalog names,
+ * mind/immune one-run stamp, reflex prices from the current engine, stale-bulletin pinned clock;
+ * A2: PlatformCensusPanel localized through T()/ADMIN_STRINGS). The list below is empty on purpose —
+ * any regression failure now blocks publication and must be fixed, not quarantined.
  *
  * This wrapper still runs the complete suite. It quarantines only the explicitly documented baseline failures;
  * any new failing test (including new failures in these same areas) continues to fail the build.
@@ -9,11 +10,9 @@
  */
 import { spawn } from 'node:child_process';
 
-const knownBaselineFailures = [
-  // Remaining: PlatformCensusPanel still ships hard-coded Arabic labels outside T()/ADMIN_STRINGS.
-  // Tracked as slice A2 (admin localization conversion); remove as soon as that screen is converted.
-  'no admin screen still ships a hard-coded Arabic label',
-];
+// Empty since slice A2: the full suite passes with no quarantined failures (2528/2528 locally).
+// Do not add entries here to make a red build green — fix the failure instead.
+const knownBaselineFailures = [];
 
 const child = spawn('bun', ['run', 'test'], {
   stdio: ['ignore', 'pipe', 'pipe'],
