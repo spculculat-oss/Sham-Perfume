@@ -226,6 +226,18 @@ try {
       apiCalls.push(`${res.request().method()} ${url.pathname} -> ${res.status()}${extra ? ` ${extra}` : ''}`);
     } catch { /* ignore */ }
   });
+  // Request-side capture: which questions actually POSTed to /api/chat (and the exact text sent).
+  const chatReqs = [];
+  page.on('request', (req) => {
+    try {
+      const url = new URL(req.url());
+      if (url.pathname.includes('/api/chat') && req.method() === 'POST') {
+        let msg = '';
+        try { msg = String(JSON.parse(req.postData() || '{}').message || '').slice(0, 50); } catch { /* ignore */ }
+        chatReqs.push(msg);
+      }
+    } catch { /* ignore */ }
+  });
   await openHash(page, '');
   // Stage-wise diagnostics file (uploaded with the screenshots artifact): survives annotation caps and crashes.
   const diagLines = [];
@@ -272,7 +284,7 @@ try {
       if (btn) btn.click();
       else if (input) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     }, BOX).catch(() => {});
-    const ok = await page.waitForFunction((parts) => [...document.querySelectorAll('div.font-sans[dir="auto"]')].some((el) => parts.every((p) => (el.textContent || '').includes(p))), { timeout: waitMs }, expectParts).then(() => true).catch(() => false);
+    const ok = await page.waitForFunction((parts) => [...document.querySelectorAll('div.font-sans')].some((el) => { const t = el.textContent || ''; return t.length < 4000 && parts.every((p) => t.includes(p)); }), { timeout: waitMs }, expectParts).then(() => true).catch(() => false);
     return { clicked, panel, typed, typedCps, ok };
   };
   const floating = await askInChat('شات بوت|Master Perfumer|Chatbot', 'الشحن لمصر بكام؟', ['المصدر', 'ج.م'], 30_000);
@@ -309,10 +321,10 @@ try {
     diagLines.push(`lab=${JSON.stringify(lab)}`);
     flushDiag('after-lab');
     const diag = await page.evaluate(async () => {
-      // What reflex data + matcher does the deployed bundle actually carry? (fetch the loaded chunks,
-      // then run the bundle's own matcher on the question, in this page)
+      // What reflex data + matcher + quickAnswer does the deployed bundle actually carry? (fetch the
+      // loaded chunks, run the bundle's own matcher/reflexAnswer in this page, capture quickAnswer's text)
       let bundleSnippet = '';
-      let matcherWindow = '';
+      let nhWindow = '';
       let pmProbe = '';
       try {
         const urls = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.includes('.js'));
@@ -320,22 +332,23 @@ try {
           const txt = await (await fetch(u)).text().catch(() => '');
           const i = txt.indexOf('reflex-ship-EG');
           if (i >= 0 && !bundleSnippet) bundleSnippet = `${u.split('/').pop()}: ${txt.slice(i, i + 240)}`;
-          const j = txt.indexOf('un1266|مواد خطره', Math.max(0, txt.indexOf('un1266|مواد خطره') + 1));
-          if (j >= 0 && !matcherWindow) matcherWindow = txt.slice(Math.max(0, j - 500), j + 1500);
+          const rIdx = txt.indexOf('app:`reflex`');
+          if (rIdx >= 0 && !nhWindow) nhWindow = txt.slice(Math.max(0, rIdx - 950), rIdx + 450);
           if (i >= 0 && !pmProbe) {
             try {
               const iOm = txt.indexOf('Om=Dm', i);
               const iDm = txt.lastIndexOf('Dm=', iOm);
               const iFm = txt.indexOf('function Fm(', iOm);
-              if (iDm < 0 || iFm < 0) pmProbe = 'anchors missing';
+              const iFmEnd = txt.indexOf('var Im=', iFm);
+              if (iDm < 0 || iFm < 0 || iFmEnd < 0) pmProbe = 'anchors missing';
               else {
-                const win = txt.slice(iDm, iFm);
-                const fn = new Function(`${win}; return Pm('الشحن لمصر بكام؟')?.id || 'NO-MATCH';`);
+                const win = txt.slice(iDm, iFmEnd);
+                const fn = new Function(`${win}; return (Pm('الشحن لمصر بكام؟')?.id || 'NO-MATCH') + '|' + String(Fm('الشحن لمصر بكام؟','ar') || '').slice(0, 45);`);
                 pmProbe = String(fn());
               }
             } catch (err) { pmProbe = `eval-error: ${String(err).slice(0, 140)}`; }
           }
-          if (bundleSnippet && matcherWindow && pmProbe) break;
+          if (bundleSnippet && nhWindow && pmProbe) break;
         }
       } catch (err) { pmProbe = `probe-error: ${String(err).slice(0, 140)}`; }
       const bubbleTexts = [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim());
@@ -345,11 +358,11 @@ try {
         lastBubbleFull: bubbleTexts.filter((t) => t.includes('الشحن لأول')).pop()?.slice(0, 420) || '',
         lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
         bundleSnippet,
-        matcherWindow,
+        nhWindow,
         pmProbe,
       };
     }).catch(() => ({}));
-    throw new Error(`PM>>${diag.pmProbe || ''}<<LASTBUBBLE>>${diag.lastBubbleFull || ''}<<REFLEX>> floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greetingOk)} alcohol=${JSON.stringify(alcoholOk)} exactOk=${exact.ok} customs=${JSON.stringify(customs)} saudi=${JSON.stringify(saudi)} lab=${JSON.stringify(lab)} anywhere=${anywhere} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}<<BUNDLE>>${diag.bundleSnippet || ''}<<MATCHER>>${diag.matcherWindow || ''}`);
+    throw new Error(`PM>>${diag.pmProbe || ''}<<REQS>>${JSON.stringify(chatReqs)}<<NH>>${diag.nhWindow || ''}<<LASTBUBBLE>>${diag.lastBubbleFull || ''}<<REFLEX>> floatingOk=${floating.ok} greeting=${greetingOk} alcohol=${alcoholOk} exactOk=${exact.ok} customsOk=${customs.ok} saudiOk=${saudi.ok} labOk=${lab.ok} anywhere=${anywhere} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
   }
   diagLines.push('answered=true (visitor chat)');
   flushDiag('done');
