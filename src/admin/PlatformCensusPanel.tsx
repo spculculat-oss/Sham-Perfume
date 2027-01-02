@@ -139,6 +139,11 @@ function downloadBlob(filename: string, content: string, mime: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Session duration as «{m}د {s}ث» (or «{s}ث» under a minute), localized through TP so no
+ *  hard-coded Arabic label ships in this screen (adminL10n.test). */
+const durationLabel = (sec: number): string =>
+  sec >= 60 ? TP('{m}د {s}ث', { m: Math.floor(sec / 60), s: sec % 60 }) : TP('{s}ث', { s: sec });
+
 export default function PlatformCensusPanel({ embedded = false }: { embedded?: boolean }) {
   useAdminLanguage();
   const lang = getAdminLang() === 'ar' ? 'ar' : 'en';
@@ -529,12 +534,10 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
         <div className="rounded-2xl border border-stone-200 bg-white p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-black text-stone-900">
-              {isAr
-                ? '🛰️ خريطة الأرض التفاعلية (Google Earth View — المدن والمحافظات والدخول المكاني)'
-                : '🛰️ Interactive Earth Map (Cities, Governorates & Spatial Entry)'}
+              {T('🛰️ خريطة الأرض التفاعلية (Google Earth View — المدن والمحافظات والدخول المكاني)')}
             </h4>
             <span className="text-[11px] text-emerald-700 font-bold">
-              {isAr ? 'اضغط على أي دخول بالأسفل للانتقال إليه على الخريطة' : 'Click any entry below to fly to it'}
+              {T('اضغط على أي دخول بالأسفل للانتقال إليه على الخريطة')}
             </span>
           </div>
           <EarthInteractiveMap
@@ -642,7 +645,7 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
                         })
                       }
                       className="py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-emerald-50/50 px-1.5 rounded-lg transition"
-                      title={isAr ? 'اضغط لعرض الموقع على خريطة الأرض التفاعلية' : 'Click to locate on Earth map'}
+                      title={T('اضغط لعرض الموقع على خريطة الأرض التفاعلية')}
                     >
                       <div className="min-w-0">
                         <div className="font-bold text-stone-900 truncate">
@@ -664,7 +667,7 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
                           )}
                           {typeof entry.durationSec === 'number' && entry.durationSec > 0 && (
                             <span className="text-amber-700 font-semibold">
-                              ⏱ {entry.durationSec >= 60 ? `${Math.floor(entry.durationSec / 60)}د ${entry.durationSec % 60}ث` : `${entry.durationSec}ث`}
+                              ⏱ {durationLabel(entry.durationSec)}
                             </span>
                           )}
                           {entry.sessionId && (
@@ -690,52 +693,46 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
       <div className="rounded-2xl border border-stone-200 bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-sm font-black text-stone-900">
-            {isAr
-              ? 'تحليل الجلسات الموحدة، مدة البقاء، وعزل اختبارات الموقع'
-              : 'Unified Sessions, Duration Analysis & Test Traffic Isolation'}
+            {T('تحليل الجلسات الموحدة، مدة البقاء، وعزل اختبارات الموقع')}
           </h4>
           <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            {isAr ? 'دخول موحد لكل زائر (بدون تكرار الصفحات)' : 'Unified Session ID Active'}
+            {T('دخول موحد لكل زائر (بدون تكرار الصفحات)')}
           </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div className="rounded-xl bg-stone-50 border border-stone-200/80 p-3">
-            <div className="text-[11px] text-stone-500">{isAr ? 'جلسات حقيقية (دخول موحد)' : 'Real Unified Sessions'}</div>
+            <div className="text-[11px] text-stone-500">{T('جلسات حقيقية (دخول موحد)')}</div>
             <div className="text-lg font-black text-stone-900 mt-0.5">{formatAdminNumber(report.totals.visits)}</div>
             <div className="text-[10px] text-stone-500">
-              {isAr ? 'مشاهدات الصفحات:' : 'Page views:'} {formatAdminNumber(report.totals.pageViews ?? report.totals.visits)}
+              {T('مشاهدات الصفحات:')} {formatAdminNumber(report.totals.pageViews ?? report.totals.visits)}
             </div>
           </div>
 
           <div className="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3">
-            <div className="text-[11px] text-amber-800">{isAr ? 'متوسط مدة بقاء الزائر' : 'Avg. Session Duration'}</div>
+            <div className="text-[11px] text-amber-800">{T('متوسط مدة بقاء الزائر')}</div>
             <div className="text-lg font-black text-amber-900 mt-0.5">
-              {(report.totals.avgDurationSec ?? 0) >= 60
-                ? `${Math.floor((report.totals.avgDurationSec ?? 0) / 60)}د ${(report.totals.avgDurationSec ?? 0) % 60}ث`
-                : `${report.totals.avgDurationSec ?? 0}ث`}
+              {durationLabel(report.totals.avgDurationSec ?? 0)}
             </div>
             <div className="text-[10px] text-amber-700">
-              {isAr ? 'أطول جلسة:' : 'Max:'}{' '}
-              {(report.totals.maxDurationSec ?? 0) >= 60
-                ? `${Math.floor((report.totals.maxDurationSec ?? 0) / 60)}د ${(report.totals.maxDurationSec ?? 0) % 60}ث`
-                : `${report.totals.maxDurationSec ?? 0}ث`}
+              {T('أطول جلسة:')}{' '}
+              {durationLabel(report.totals.maxDurationSec ?? 0)}
             </div>
           </div>
 
           <div className="rounded-xl bg-rose-50/70 border border-rose-200/80 p-3">
-            <div className="text-[11px] text-rose-800">{isAr ? 'اختبارات الموقع المعزولة' : 'Filtered Site Tests'}</div>
+            <div className="text-[11px] text-rose-800">{T('اختبارات الموقع المعزولة')}</div>
             <div className="text-lg font-black text-rose-900 mt-0.5">{formatAdminNumber(report.totals.filteredTestVisits ?? 0)}</div>
             <div className="text-[10px] text-rose-700">
-              {isAr ? 'روبوتات/زواحف معزولة:' : 'Filtered bots:'} {formatAdminNumber(report.totals.filteredBotVisits ?? 0)}
+              {T('روبوتات/زواحف معزولة:')} {formatAdminNumber(report.totals.filteredBotVisits ?? 0)}
             </div>
           </div>
 
           <div className="rounded-xl bg-sky-50/70 border border-sky-200/80 p-3">
-            <div className="text-[11px] text-sky-800">{isAr ? 'توزيع التفاعل بالمدة' : 'Duration Buckets'}</div>
+            <div className="text-[11px] text-sky-800">{T('توزيع التفاعل بالمدة')}</div>
             <div className="text-[11px] font-bold text-sky-900 mt-1 space-y-0.5">
-              <div>&lt;15ث: {report.totals.durationBuckets?.bounce ?? 0} · 15-60ث: {report.totals.durationBuckets?.short ?? 0}</div>
-              <div>1-5د: {report.totals.durationBuckets?.medium ?? 0} · &gt;5د: {report.totals.durationBuckets?.long ?? 0}</div>
+              <div>&lt;15{T('ث')}: {report.totals.durationBuckets?.bounce ?? 0} · 15-60{T('ث')}: {report.totals.durationBuckets?.short ?? 0}</div>
+              <div>1-5{T('د')}: {report.totals.durationBuckets?.medium ?? 0} · &gt;5{T('د')}: {report.totals.durationBuckets?.long ?? 0}</div>
             </div>
           </div>
         </div>
@@ -743,17 +740,17 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
         {liveNow.activeSessions && liveNow.activeSessions.length > 0 && (
           <div className="pt-2 border-t border-stone-100">
             <div className="text-xs font-bold text-stone-700 mb-2">
-              {isAr ? 'الجلسات النشطة حالياً (ربط الـ IP باللوكيشن الدقيق والمدة):' : 'Active Live Sessions (IP + Exact Location + Duration):'}
+              {T('الجلسات النشطة حالياً (ربط الـ IP باللوكيشن الدقيق والمدة):')}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-[11px] text-right">
                 <thead>
                   <tr className="text-stone-500 border-b border-stone-100">
-                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'الـ IP (الجهاز)' : 'Device IP'}</th>
-                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'اللوكيشن الدقيق' : 'Exact Location'}</th>
-                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'القسم الحالي' : 'Section'}</th>
-                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'الصفحات' : 'Pages'}</th>
-                    <th className="py-1.5 px-2 font-semibold">{isAr ? 'المدة' : 'Duration'}</th>
+                    <th className="py-1.5 px-2 font-semibold">{T('الـ IP (الجهاز)')}</th>
+                    <th className="py-1.5 px-2 font-semibold">{T('اللوكيشن الدقيق')}</th>
+                    <th className="py-1.5 px-2 font-semibold">{T('القسم الحالي')}</th>
+                    <th className="py-1.5 px-2 font-semibold">{T('الصفحات')}</th>
+                    <th className="py-1.5 px-2 font-semibold">{T('المدة')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
@@ -768,7 +765,7 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
                       <td className="py-1.5 px-2 text-stone-600">{s.currentSection}</td>
                       <td className="py-1.5 px-2 font-bold">{s.pagesCount}</td>
                       <td className="py-1.5 px-2 text-amber-700 font-bold">
-                        {s.durationSec >= 60 ? `${Math.floor(s.durationSec / 60)}د ${s.durationSec % 60}ث` : `${s.durationSec}ث`}
+                        {durationLabel(s.durationSec)}
                       </td>
                     </tr>
                   ))}
@@ -782,7 +779,7 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
             {report.totals.mostActiveVisitor && (
               <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-1">
                 <div className="font-black text-emerald-900">
-                  {isAr ? '🏆 أكثر زائر استخداماً للموقع' : '🏆 Most Active Visitor'}
+                  {T('🏆 أكثر زائر استخداماً للموقع')}
                 </div>
                 <div className="font-mono text-[11px] text-emerald-800" dir="ltr">
                   IP: {report.totals.mostActiveVisitor.ipAddress} ({report.totals.mostActiveVisitor.ipTag})
@@ -795,12 +792,10 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
                   </span>
                 </div>
                 <div className="text-[11px] font-bold text-emerald-900">
-                  {isAr ? 'مدة الاستمرار:' : 'Duration:'}{' '}
-                  {report.totals.mostActiveVisitor.totalDurationSec >= 60
-                    ? `${Math.floor(report.totals.mostActiveVisitor.totalDurationSec / 60)}د ${report.totals.mostActiveVisitor.totalDurationSec % 60}ث`
-                    : `${report.totals.mostActiveVisitor.totalDurationSec}ث`}{' '}
-                  · {report.totals.mostActiveVisitor.pagesCount} {isAr ? 'صفحة' : 'pages'} ·{' '}
-                  {report.totals.mostActiveVisitor.sessionsCount} {isAr ? 'جلسة' : 'sessions'}
+                  {T('مدة الاستمرار:')}{' '}
+                  {durationLabel(report.totals.mostActiveVisitor.totalDurationSec)}{' '}
+                  · {report.totals.mostActiveVisitor.pagesCount} {T('صفحة')} ·{' '}
+                  {report.totals.mostActiveVisitor.sessionsCount} {T('جلسة')}
                 </div>
               </div>
             )}
@@ -808,7 +803,7 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
             {report.totals.leastActiveVisitor && (
               <div className="rounded-xl bg-stone-50 border border-stone-200 p-3 space-y-1">
                 <div className="font-black text-stone-800">
-                  {isAr ? '📉 أقل زائر استخداماً للموقع' : '📉 Least Active Visitor'}
+                  {T('📉 أقل زائر استخداماً للموقع')}
                 </div>
                 <div className="font-mono text-[11px] text-stone-700" dir="ltr">
                   IP: {report.totals.leastActiveVisitor.ipAddress} ({report.totals.leastActiveVisitor.ipTag})
@@ -821,12 +816,10 @@ export default function PlatformCensusPanel({ embedded = false }: { embedded?: b
                   </span>
                 </div>
                 <div className="text-[11px] font-bold text-stone-700">
-                  {isAr ? 'مدة الاستمرار:' : 'Duration:'}{' '}
-                  {report.totals.leastActiveVisitor.totalDurationSec >= 60
-                    ? `${Math.floor(report.totals.leastActiveVisitor.totalDurationSec / 60)}د ${report.totals.leastActiveVisitor.totalDurationSec % 60}ث`
-                    : `${report.totals.leastActiveVisitor.totalDurationSec}ث`}{' '}
-                  · {report.totals.leastActiveVisitor.pagesCount} {isAr ? 'صفحة' : 'pages'} ·{' '}
-                  {report.totals.leastActiveVisitor.sessionsCount} {isAr ? 'جلسة' : 'sessions'}
+                  {T('مدة الاستمرار:')}{' '}
+                  {durationLabel(report.totals.leastActiveVisitor.totalDurationSec)}{' '}
+                  · {report.totals.leastActiveVisitor.pagesCount} {T('صفحة')} ·{' '}
+                  {report.totals.leastActiveVisitor.sessionsCount} {T('جلسة')}
                 </div>
               </div>
             )}
