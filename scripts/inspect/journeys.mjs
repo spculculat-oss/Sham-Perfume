@@ -230,38 +230,62 @@ try {
   // Stage-wise diagnostics file (uploaded with the screenshots artifact): survives annotation caps and crashes.
   const diagLines = [];
   const flushDiag = (stage) => { try { writeFileSync(`${SHOTS}/reflex-diagnostics.txt`, [...diagLines, `[${stage}] api=${JSON.stringify(apiCalls.slice(-8))}`].join('\n')); } catch { /* ignore */ } };
-  // Ask a chat surface: click the launcher whose title matches, type the reflex question, watch for the EGP+source bubble.
-  // The visitor surface is the floating chatbot; the lab view's nav button (خبير المعمل) opens a different chat that
-  // shares the same store — trying both separates a wrong-surface harness mistake from a dead reflex (slice A3c).
-  const askInChat = async (titleRe, waitMs) => {
+  // Ask a chat surface: click the launcher whose title matches, type the question into that surface's own
+  // box (the visitor chat uses a textarea, the lab an input — both maxlength 4000, tagged here by visibility),
+  // submit that form, and watch for a bubble holding every expected fragment. The visitor surface is the
+  // floating chatbot; the lab nav button (خبير المعمل) opens a different chat sharing the same store — trying
+  // both separates a wrong-surface harness mistake from a dead reflex (slice A3c). A greeting probe in the
+  // visitor chat then separates "the local path is bypassed entirely" (agent/attached flags) from
+  // "the reflex branch specifically does not match in the deployed bundle".
+  const askInChat = async (titleRe, question, expectParts, waitMs, alreadyOpen = false) => {
     const found = await page.waitForFunction((src) => [...document.querySelectorAll('button[title]')].some((b) => new RegExp(src, 'i').test(b.title)), { timeout: 30_000 }, titleRe).then(() => true).catch(() => false);
     if (!found) return { clicked: null, panel: '', typed: '', ok: false };
-    const clicked = await page.evaluate((src) => {
+    const clicked = alreadyOpen ? { title: '(already open)' } : await page.evaluate((src) => {
       const b = [...document.querySelectorAll('button[title]')].find((x) => new RegExp(src, 'i').test(x.title));
       const info = b ? { title: b.title, aria: b.getAttribute('aria-label') || '' } : null;
       b?.click();
       return info;
     }, titleRe).catch(() => null);
-    await page.waitForSelector('form input[maxlength="4000"]', { timeout: 15_000 }).catch(() => {});
+    const tagged = await page.waitForFunction(() => {
+      const boxes = [...document.querySelectorAll('form textarea[maxlength="4000"], form input[maxlength="4000"]')];
+      boxes.forEach((e) => e.removeAttribute('data-journey-box'));
+      const el = boxes.find((e) => e.getClientRects().length > 0);
+      if (!el) return false;
+      el.setAttribute('data-journey-box', '1');
+      return true;
+    }, { timeout: 15_000 }).then(() => true).catch(() => false);
+    if (!tagged) return { clicked, panel: '', typed: '', ok: false };
     await wait(900);
-    const panel = await page.evaluate(() => {
-      const form = document.querySelector('form input[maxlength="4000"]')?.closest('form');
+    const BOX = '[data-journey-box="1"]';
+    const panel = await page.evaluate((sel) => {
+      const form = document.querySelector(sel)?.closest('form');
       const box = form?.closest('[class*="fixed"],aside,section') || form?.parentElement;
       return (box?.className || '').toString().slice(0, 100);
-    }).catch(() => '');
-    await page.type('form input[maxlength="4000"]', 'الشحن لمصر بكام؟').catch(() => {});
-    const typed = await page.evaluate(() => document.querySelector('form input[maxlength="4000"]')?.value || '').catch(() => '');
-    await page.click('form button[type="submit"]').catch(() => {});
-    const ok = await page.waitForFunction(() => [...document.querySelectorAll('div.font-sans[dir="auto"]')].some((el) => (el.textContent || '').includes('المصدر') && (el.textContent || '').includes('ج.م')), { timeout: waitMs }).then(() => true).catch(() => false);
+    }, BOX).catch(() => '');
+    await page.type(BOX, question).catch(() => {});
+    const typed = await page.evaluate((sel) => document.querySelector(sel)?.value || '', BOX).catch(() => '');
+    await page.evaluate((sel) => {
+      const input = document.querySelector(sel);
+      const form = input?.closest('form');
+      const btn = form?.querySelector('button[type="submit"]');
+      if (btn) btn.click();
+      else if (input) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    }, BOX).catch(() => {});
+    const ok = await page.waitForFunction((parts) => [...document.querySelectorAll('div.font-sans[dir="auto"]')].some((el) => parts.every((p) => (el.textContent || '').includes(p))), { timeout: waitMs }, expectParts).then(() => true).catch(() => false);
     return { clicked, panel, typed, ok };
   };
-  const floating = await askInChat('شات بوت|Master Perfumer|Chatbot', 30_000);
+  const floating = await askInChat('شات بوت|Master Perfumer|Chatbot', 'الشحن لمصر بكام؟', ['المصدر', 'ج.م'], 30_000);
   diagLines.push(`floating=${JSON.stringify(floating)}`);
   flushDiag('after-floating');
   if (!floating.ok) {
     const anywhere = await page.evaluate(() => document.body.innerText.includes('المصدر')).catch(() => false);
     diagLines.push(`sourceTextAnywhere=${anywhere}`);
-    const lab = await askInChat('خبير المعمل|Master AI Lab|Shahin AI|شاهين AI', 30_000);
+    const apiBeforeGreet = apiCalls.length;
+    const greeting = await askInChat('شات بوت|Master Perfumer|Chatbot', 'هاي', ['أهلاً وسهلاً'], 20_000, true);
+    const greetChatCalls = apiCalls.slice(apiBeforeGreet).filter((c) => c.includes('/chat'));
+    diagLines.push(`greeting=${JSON.stringify(greeting)} chatCallsDuringGreeting=${JSON.stringify(greetChatCalls)}`);
+    flushDiag('after-greeting');
+    const lab = await askInChat('خبير المعمل|Master AI Lab|Shahin AI|شاهين AI', 'الشحن لمصر بكام؟', ['المصدر', 'ج.م'], 30_000);
     diagLines.push(`lab=${JSON.stringify(lab)}`);
     flushDiag('after-lab');
     const diag = await page.evaluate(() => ({
@@ -269,12 +293,12 @@ try {
       bubbles: [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim().slice(0, 120)),
       lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
     })).catch(() => ({}));
-    throw new Error(`reflex did not answer in the visitor chat — floating=${JSON.stringify(floating)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
+    throw new Error(`reflex did not answer in the visitor chat — floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greeting)} greetChatCalls=${JSON.stringify(greetChatCalls)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
   }
   diagLines.push('answered=true (visitor chat)');
   flushDiag('done');
   if (errors.length) throw new Error(`JS errors: ${errors.join(' / ')}`);
-  note('notice', 'Journey: Shaheen reflex', 'shipping answer with EGP price and source, answered instantly');
+  note('notice', 'Journey: Shaheen reflex', 'shipping answer with EGP price and source in the visitor chat, answered instantly');
   await page.close();
 } catch (e) {
   problem('Journey: Shaheen reflex', String(e).slice(0, 1600));
