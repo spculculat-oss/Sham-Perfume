@@ -46,7 +46,9 @@ child.on('close', (code) => {
 
   if (unexpected.length) {
     console.error('\n::error::New regression-test failures detected; deployment is blocked.');
-    for (const name of unexpected) console.error(` - ${name}`);
+    // One annotation per failure so the failing test names survive in the Checks API
+    // even when the raw job log cannot be downloaded (slice A3b, after the blind #879 failure).
+    for (const name of unexpected) console.error(`::error title=New regression failure::${name.replace(/%/g, '%25').replace(/[\r\n]/g, ' ')}`);
     process.exitCode = 1;
     return;
   }

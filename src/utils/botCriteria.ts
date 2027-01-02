@@ -1,6 +1,6 @@
 /**
- * «معيار نجاح كل دور» — the 76 roles under Shaheen (src/utils/shaheenOrg.ts) are measured, not just listed.
- * 45 roles have their own report (src/data/live/*.json); the remaining 31 are on-demand roles or workflows whose
+ * «معيار نجاح كل دور» — the 77 roles under Shaheen (src/utils/shaheenOrg.ts) are measured, not just listed.
+ * 45 roles have their own report (src/data/live/*.json); the remaining 32 are on-demand roles or workflows whose
  * result is read from another file / run log. This registry gives every one of them a plain-Arabic measure, a
  * pass condition and a concrete source of evidence, so no role is left with «بدون بيانات» and no invented score.
  *
@@ -132,6 +132,11 @@ export const BOT_CRITERIA: Partial<Record<BotId, BotCriterion>> = {
     measureAr: 'سلامة صفحات المنتجات المنشورة',
     passAr: 'كل صفحة منتج بتفتح وبيطابق بيانات منتجات المتجر من غير أخطاء',
     sourceAr: 'سجل تشغيل product-pages-check.yml و store-review.json',
+  },
+  journeys: {
+    measureAr: 'نجاح الرحلات الحرجة في المتصفح ومطابقة اللقطات البصرية للأساسيات',
+    passAr: 'الرحلات الثلاث بتعدّي في متصفح حقيقي، وفرق اللقطات عن الأساسيات أقل من 1.5%',
+    sourceAr: 'سجل تشغيل journeys-visual.yml وأثر اللقطات المرفق به',
   },
   inspect: {
     measureAr: 'فحص إجابات شاهين عند الطلب',

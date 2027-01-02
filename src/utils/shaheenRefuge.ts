@@ -137,7 +137,7 @@ const reportEntry = (file: string): RefugeEntry => {
 /** سير العمل: كل ملف في .github/workflows مفهرس بصاحبه. */
 const WORKFLOW_OWNER: Record<string, BotId> = {
   'aistudio-bridge.yml': 'studio_bridge', 'aistudio-intake.yml': 'intake', 'aistudio-zip.yml': 'studio_zip',
-  'live-smoke.yml': 'live_check', 'pages.yml': 'deploy', 'product-pages-check.yml': 'product_pages',
+  'live-smoke.yml': 'live_check', 'pages.yml': 'deploy', 'product-pages-check.yml': 'product_pages', 'journeys-visual.yml': 'journeys',
   'shaheen-council.yml': 'council', 'shaheen-discover.yml': 'school', 'shaheen-doctor.yml': 'doctor',
   'shaheen-finance.yml': 'finance', 'shaheen-import.yml': 'importer', 'shaheen-inspect.yml': 'inspect',
   'shaheen-keys.yml': 'keys', 'shaheen-languages.yml': 'languages', 'shaheen-manus.yml': 'verifier',
@@ -155,6 +155,7 @@ const WORKFLOW_NAMES: Record<string, [string, string]> = {
   'live-smoke.yml': ['فحص شاهين على الموقع الحي', 'Live-site smoke check'],
   'pages.yml': ['بناء ونشر الموقع', 'Build & deploy Pages'],
   'product-pages-check.yml': ['فحص صفحات المنتجات', 'Product pages check'],
+  'journeys-visual.yml': ['فحص الرحلات الحرجة والأساسيات البصرية', 'Critical journeys & visual checks'],
   'shaheen-council.yml': ['اجتماع شاهين اليومي', "Shaheen's daily council"],
   'shaheen-discover.yml': ['كشّاف المصادر ومدرسة شاهين', 'Sources scout & school'],
   'shaheen-doctor.yml': ['طبيب شاهين (الصيانة)', 'Shaheen doctor'],
