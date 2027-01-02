@@ -128,6 +128,7 @@ export const TRIGGERS_AR: Record<string, string> = {
   'pages.yml': 'بيشتغل مع كل تحديث للموقع',
   'aistudio-intake.yml': 'بيشتغل بعد كل نشر للموقع',
   'product-pages-check.yml': 'وكمان بعد كل نشر للموقع',
+  'journeys-visual.yml': 'بيشتغل بعد كل نشر للموقع، وعلى فروع التطوير عند لمس ملفات الفحص',
   'aistudio-zip.yml': 'بيشتغل لما يوصل ملف من الاستوديو',
   'shaheen-inspect.yml': 'بيشتغل لما حد يطلبه',
   'shaheen-keys.yml': 'بيشتغل مع كل تحديث للموقع',

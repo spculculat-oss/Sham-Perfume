@@ -44,7 +44,7 @@ export type BotId =
   | 'specialist_scents' | 'specialist_tech' | 'specialist_security' | 'specialist_science' | 'specialist_business' | 'specialist_society'
   | 'specialist_health' | 'specialist_engineering' | 'specialist_learning' | 'specialist_culture' | 'lab' | 'census'
   | 'service' | 'inventory' | 'brain' | 'sales' | 'catalog_review' | 'trade_lanes' | 'carriers' | 'synapse' | 'immune' | 'tutor' | 'examiner' | 'reflex' | 'ears'
-  | 'senses_site' | 'senses_world' | 'weaver' | 'curator';
+  | 'senses_site' | 'senses_world' | 'weaver' | 'curator' | 'journeys';
 
 export interface Bot {
   id: BotId;
@@ -100,6 +100,7 @@ export const BOTS: Bot[] = [
   { id: 'weaver', nameAr: 'الناسج — الربط بين العقل والبيانات', nameEn: 'Weaver — linking mind to data', dept: 'content', workflow: 'shaheen-weave.yml', report: 'weave.json', everyHours: 24, dutiesAr: 'يبسّط كل وجهة مع تكلفتها الحقيقية، شركتها، جماركها، منطقتها، واتفاقيتها في صف واحدة موثّقة بالمصدر والتاريخ، ويراجع كل حافة في شبكة العقل هل هي مبنية على بيانات حقيقية. الناقصة تسجل «غير متاح» من غير اختراع. تقريره src/data/live/weave.json.' },
   { id: 'curator', nameAr: 'المؤرشف — بطاقات المعرفة', nameEn: 'Curator — knowledge cards', dept: 'content', workflow: 'shaheen-weave.yml', report: 'curate.json', everyHours: 24, dutiesAr: 'يحول كل إجابة مؤكدة (من خطة الدراسة، امتحان الممتحن، إجابات الانعكاس، تقارير الحسّاسات) إلى بطاقة معرفة: الإجابة، المصدر، تاريخ الفحص، وهل لسه طازجة ولا تحتاج مراجعة. البطاقة القديمة تقول «تحتاج مراجعة» من غير ما تُقدم كمؤكدة. تقريره src/data/live/curate.json.' },
   { id: 'product_pages', nameAr: 'فاحص صفحات المنتجات على الموبايل', nameEn: 'Product pages check (phone)', dept: 'store', workflow: 'product-pages-check.yml', everyHours: 24, dutiesAr: 'يفتح صفحات المنتجات على الموقع الحقيقي زي زائر على الموبايل ويتأكد إنها سليمة.' },
+  { id: 'journeys', nameAr: 'فاحص الرحلات الحرجة والأساسيات البصرية', nameEn: 'Critical journeys & visual baselines checker', dept: 'reliability', workflow: 'journeys-visual.yml', everyHours: 24, dutiesAr: 'بعد كل نشر ناجح بيفتح الموقع الحي في متصفح حقيقي ويسوق الرحلات الحرجة زي زائر: المتجر للسلة وخطوات الدفع (والسلة عايشة بعد إعادة التحميل)، إنشاء مشروع عطر وحفظه، وسؤال الشحن الفوري لشاهين برقمه ومصدره — وبيقارن لقطات أربع شاشات بالمقاسات المعتمدة بأساسيات بصرية ثابتة، وبيبلّغ عن أي انحراف بدل ما يتساب يعدّي.' },
   { id: 'store_advisor', nameAr: 'مستشار التسوق «اسأل شاهين»', nameEn: 'Shopping advisor', dept: 'store', aiTools: ['store_advisor'], dutiesAr: 'يختار للزائر من منتجات المتجر الحقيقية حسب طلبه.' },
   // ── Content & search ──
   { id: 'news', nameAr: 'نشرة الأخبار ودروس المساعد', nameEn: 'News bulletin & assistant lessons', dept: 'content', workflow: 'shaheen-news.yml', report: 'shaheen-news.json', everyHours: 12, aiTools: ['news_bulletin', 'assistant_training', 'news_articles'], dutiesAr: 'أخبار العطور الحقيقية كل 12 ساعة، ودروس لمساعد شام عن الأسئلة اللي مالقاش لها إجابة.' },

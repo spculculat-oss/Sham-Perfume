@@ -67,6 +67,7 @@ on:
           - importer
           - images
           - product_pages
+          - journeys
           - seo
           - languages
           - localization_audit
