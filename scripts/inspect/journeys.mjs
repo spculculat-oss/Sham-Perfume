@@ -87,6 +87,7 @@ const openHash = async (page, hash) => {
     try {
       localStorage.setItem('sham_perfume_user_language', 'ar');
       localStorage.setItem('sham_perfume_user_override_lang', 'ar');
+      localStorage.setItem('sham_perfume_user_country_code', 'EG');
       localStorage.setItem('sham-store-country', JSON.stringify({ code: 'EG', manual: true }));
     } catch { /* private mode */ }
   });
@@ -214,50 +215,63 @@ try {
 try {
   const { page, errors } = await newPageAt(SIZES[0]);
   const apiCalls = [];
-  page.on('response', (res) => {
+  page.on('response', async (res) => {
     try {
       const url = new URL(res.url());
-      if (url.pathname.startsWith('/api/')) apiCalls.push(`${res.request().method()} ${url.pathname} -> ${res.status()}`);
+      if (!url.pathname.startsWith('/api/')) return;
+      let extra = '';
+      if (url.pathname.includes('/chat') && res.request().method() === 'POST') {
+        extra = (await res.text().catch(() => '')).slice(0, 160).replace(/\s+/g, ' ');
+      }
+      apiCalls.push(`${res.request().method()} ${url.pathname} -> ${res.status()}${extra ? ` ${extra}` : ''}`);
     } catch { /* ignore */ }
   });
   await openHash(page, '');
-  await page.waitForFunction(() => [...document.querySelectorAll('button[title]')].some((b) => /شاهين|Shahin|Perfumer/i.test(b.title)), { timeout: 30_000 })
-    .catch(async () => { throw new Error(`chat button not found: ${JSON.stringify(await page.$$eval('button', (bs) => bs.map((b) => b.title || b.textContent.trim().slice(0, 30)).slice(0, 40)))}`); });
-  const clicked = await page.evaluate(() => {
-    const b = [...document.querySelectorAll('button[title]')].find((x) => /شاهين|Shahin|Perfumer/i.test(x.title));
-    const info = b ? { title: b.title, aria: b.getAttribute('aria-label') || '', text: (b.textContent || '').trim().slice(0, 40) } : null;
-    b?.click();
-    return info;
-  });
-  await page.waitForSelector('form input[maxlength="4000"]', { timeout: 15_000 });
-  const panelHint = await page.evaluate(() => {
-    const form = document.querySelector('form input[maxlength="4000"]')?.closest('form');
-    const box = form?.closest('[class*="fixed"],[class*="panel"],aside,section') || form?.parentElement;
-    return (box?.className || '').toString().slice(0, 120);
-  }).catch(() => '');
   // Stage-wise diagnostics file (uploaded with the screenshots artifact): survives annotation caps and crashes.
-  const diagLines = [`button=${JSON.stringify(clicked)} panel=${panelHint}`];
-  const flushDiag = (stage) => { try { writeFileSync(`${SHOTS}/reflex-diagnostics.txt`, [...diagLines, `[${stage}] api=${JSON.stringify(apiCalls.slice(0, 8))}`].join('\n')); } catch { /* ignore */ } };
-  flushDiag('after-click');
-  await page.type('form input[maxlength="4000"]', 'الشحن لمصر بكام؟');
-  const typedValue = await page.evaluate(() => document.querySelector('form input[maxlength="4000"]')?.value || '').catch(() => '');
-  diagLines.push(`typed=${JSON.stringify(typedValue)}`);
-  flushDiag('after-type');
-  await page.click('form button[type="submit"]');
-  const answered = await page.waitForFunction(() => [...document.querySelectorAll('div.font-sans[dir="auto"]')].some((el) => (el.textContent || '').includes('المصدر') && (el.textContent || '').includes('ج.م')), { timeout: 45_000 }).then(() => true).catch(() => false);
-  if (!answered) {
-    // Diagnostics (slice A3c): which button/panel, what was really typed, every bubble, API calls, settled language.
+  const diagLines = [];
+  const flushDiag = (stage) => { try { writeFileSync(`${SHOTS}/reflex-diagnostics.txt`, [...diagLines, `[${stage}] api=${JSON.stringify(apiCalls.slice(-8))}`].join('\n')); } catch { /* ignore */ } };
+  // Ask a chat surface: click the launcher whose title matches, type the reflex question, watch for the EGP+source bubble.
+  // The visitor surface is the floating chatbot; the lab view's nav button (خبير المعمل) opens a different chat that
+  // shares the same store — trying both separates a wrong-surface harness mistake from a dead reflex (slice A3c).
+  const askInChat = async (titleRe, waitMs) => {
+    const found = await page.waitForFunction((src) => [...document.querySelectorAll('button[title]')].some((b) => new RegExp(src, 'i').test(b.title)), { timeout: 30_000 }, titleRe).then(() => true).catch(() => false);
+    if (!found) return { clicked: null, panel: '', typed: '', ok: false };
+    const clicked = await page.evaluate((src) => {
+      const b = [...document.querySelectorAll('button[title]')].find((x) => new RegExp(src, 'i').test(x.title));
+      const info = b ? { title: b.title, aria: b.getAttribute('aria-label') || '' } : null;
+      b?.click();
+      return info;
+    }, titleRe).catch(() => null);
+    await page.waitForSelector('form input[maxlength="4000"]', { timeout: 15_000 }).catch(() => {});
+    await wait(900);
+    const panel = await page.evaluate(() => {
+      const form = document.querySelector('form input[maxlength="4000"]')?.closest('form');
+      const box = form?.closest('[class*="fixed"],aside,section') || form?.parentElement;
+      return (box?.className || '').toString().slice(0, 100);
+    }).catch(() => '');
+    await page.type('form input[maxlength="4000"]', 'الشحن لمصر بكام؟').catch(() => {});
+    const typed = await page.evaluate(() => document.querySelector('form input[maxlength="4000"]')?.value || '').catch(() => '');
+    await page.click('form button[type="submit"]').catch(() => {});
+    const ok = await page.waitForFunction(() => [...document.querySelectorAll('div.font-sans[dir="auto"]')].some((el) => (el.textContent || '').includes('المصدر') && (el.textContent || '').includes('ج.م')), { timeout: waitMs }).then(() => true).catch(() => false);
+    return { clicked, panel, typed, ok };
+  };
+  const floating = await askInChat('شات بوت|Master Perfumer|Chatbot', 30_000);
+  diagLines.push(`floating=${JSON.stringify(floating)}`);
+  flushDiag('after-floating');
+  if (!floating.ok) {
+    const anywhere = await page.evaluate(() => document.body.innerText.includes('المصدر')).catch(() => false);
+    diagLines.push(`sourceTextAnywhere=${anywhere}`);
+    const lab = await askInChat('خبير المعمل|Master AI Lab|Shahin AI|شاهين AI', 30_000);
+    diagLines.push(`lab=${JSON.stringify(lab)}`);
+    flushDiag('after-lab');
     const diag = await page.evaluate(() => ({
       htmlLang: document.documentElement.lang || '',
-      dir: document.documentElement.dir || '',
       bubbles: [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim().slice(0, 120)),
       lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
     })).catch(() => ({}));
-    diagLines.push(`bubbles=${JSON.stringify(diag.bubbles || [])} html=${diag.htmlLang}/${diag.dir} ls=${JSON.stringify(diag.lsLang || [])}`);
-    flushDiag('after-wait');
-    throw new Error(`reflex answer with price + source did not appear — button=${JSON.stringify(clicked)} panel=${panelHint} typed=${JSON.stringify(typedValue)} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(0, 6))} html=${diag.htmlLang}/${diag.dir} ls=${JSON.stringify(diag.lsLang || [])}`);
+    throw new Error(`reflex did not answer in the visitor chat — floating=${JSON.stringify(floating)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
   }
-  diagLines.push('answered=true');
+  diagLines.push('answered=true (visitor chat)');
   flushDiag('done');
   if (errors.length) throw new Error(`JS errors: ${errors.join(' / ')}`);
   note('notice', 'Journey: Shaheen reflex', 'shipping answer with EGP price and source, answered instantly');
