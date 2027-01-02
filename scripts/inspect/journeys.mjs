@@ -293,7 +293,7 @@ try {
       bubbles: [...document.querySelectorAll('div.font-sans[dir="auto"]')].map((el) => (el.textContent || '').trim().slice(0, 120)),
       lsLang: Object.keys(localStorage).filter((k) => /lang|locale|country|currency/i.test(k)).map((k) => `${k}=${String(localStorage.getItem(k)).slice(0, 40)}`),
     })).catch(() => ({}));
-    throw new Error(`reflex did not answer in the visitor chat — floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greeting)} greetChatCalls=${JSON.stringify(greetChatCalls)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
+    throw new Error(`reflex did not answer in the visitor chat — floating=${JSON.stringify(floating)} greeting=${JSON.stringify(greeting)} greetChatCalls=${JSON.stringify(greetChatCalls)} alcohol=${JSON.stringify(alcohol)} alcoholChatCalls=${JSON.stringify(alcoholChatCalls)} exact=${JSON.stringify(exact)} lab=${JSON.stringify(lab)} anywhere=${anywhere} bubbles=${JSON.stringify(diag.bubbles || [])} api=${JSON.stringify(apiCalls.slice(-6))} html=${diag.htmlLang} ls=${JSON.stringify(diag.lsLang || [])}`);
   }
   diagLines.push('answered=true (visitor chat)');
   flushDiag('done');
